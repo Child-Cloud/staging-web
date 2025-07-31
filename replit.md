@@ -34,8 +34,9 @@ The application uses a PostgreSQL database with Drizzle ORM:
 
 - **Database**: PostgreSQL for reliable relational data storage
 - **ORM**: Drizzle ORM for type-safe database queries and migrations
-- **Schema Definition**: Centralized schema definitions in TypeScript
+- **Schema Definition**: Centralized schema definitions in TypeScript with proper relations
 - **Connection**: Neon Database serverless PostgreSQL for cloud deployment
+- **Storage Implementation**: DatabaseStorage class providing full CRUD operations with proper foreign key relationships
 
 ### Database Schema Design
 The system follows a hierarchical school management structure:

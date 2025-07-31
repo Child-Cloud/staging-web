@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, relations } from "drizzle-orm";
 import { pgTable, text, varchar, integer, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -80,3 +80,31 @@ export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type InsertParent = z.infer<typeof insertParentSchema>;
+
+// Relations
+export const schoolsRelations = relations(schools, ({ many }) => ({
+  staff: many(staff),
+  students: many(students),
+}));
+
+export const staffRelations = relations(staff, ({ one }) => ({
+  school: one(schools, {
+    fields: [staff.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+export const studentsRelations = relations(students, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [students.schoolId],
+    references: [schools.id],
+  }),
+  parents: many(parents),
+}));
+
+export const parentsRelations = relations(parents, ({ one }) => ({
+  student: one(students, {
+    fields: [parents.studentId],
+    references: [students.id],
+  }),
+}));

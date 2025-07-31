@@ -6,9 +6,14 @@ import {
   type InsertSchool,
   type InsertStaff,
   type InsertStudent,
-  type InsertParent
+  type InsertParent,
+  schools,
+  staff,
+  students,
+  parents
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { eq } from "drizzle-orm";
+import { db } from "./db";
 
 export interface IStorage {
   // Schools
@@ -48,336 +53,149 @@ export interface IStorage {
   createUser(user: any): Promise<any>;
 }
 
-export class MemStorage implements IStorage {
-  private schools: Map<string, School>;
-  private staff: Map<string, Staff>;
-  private students: Map<string, Student>;
-  private parents: Map<string, Parent>;
-
+export class DatabaseStorage implements IStorage {
   constructor() {
-    this.schools = new Map();
-    this.staff = new Map();
-    this.students = new Map();
-    this.parents = new Map();
-
-    // Pre-seed with sample data for testing
-    this.seedData();
-  }
-
-  private seedData() {
-    // Sample schools
-    const school1: School = {
-      id: "sch_001",
-      name: "Greenfield Primary School",
-      address: "123 Education Lane, London",
-      country: "United Kingdom",
-      timezone: "GMT+0",
-      phone: "+44 20 1234 5678",
-      email: "info@greenfield.edu",
-      createdAt: new Date(),
-    };
-
-    const school2: School = {
-      id: "sch_002",
-      name: "Sunshine Academy",
-      address: "456 Learning Ave, Sydney",
-      country: "Australia",
-      timezone: "AEST",
-      phone: "+61 2 9876 5432",
-      email: "admin@sunshine.edu.au",
-      createdAt: new Date(),
-    };
-
-    const school3: School = {
-      id: "sch_003",
-      name: "River Valley School",
-      address: "789 Valley Road, Toronto",
-      country: "Canada",
-      timezone: "EST",
-      phone: "+1 416 555 0123",
-      email: "contact@rivervalley.ca",
-      createdAt: new Date(),
-    };
-
-    this.schools.set(school1.id, school1);
-    this.schools.set(school2.id, school2);
-    this.schools.set(school3.id, school3);
-
-    // Sample staff
-    const staff1: Staff = {
-      id: "stf_001",
-      schoolId: "sch_001",
-      name: "Sarah Johnson",
-      email: "sarah.j@greenfield.edu",
-      phone: "+44 20 1234 5678",
-      role: "Teacher",
-      password: "hashed_password",
-      photoUrl: null,
-      isActive: 1,
-      createdAt: new Date(),
-    };
-
-    const staff2: Staff = {
-      id: "stf_002",
-      schoolId: "sch_002",
-      name: "Michael Chen",
-      email: "m.chen@sunshine.edu.au",
-      phone: "+61 2 9876 5432",
-      role: "Administrator",
-      password: "hashed_password",
-      photoUrl: null,
-      isActive: 1,
-      createdAt: new Date(),
-    };
-
-    const staff3: Staff = {
-      id: "stf_003",
-      schoolId: "sch_003",
-      name: "Emma Thompson",
-      email: "e.thompson@rivervalley.ca",
-      phone: "+1 416 555 0123",
-      role: "Teacher",
-      password: "hashed_password",
-      photoUrl: null,
-      isActive: 0,
-      createdAt: new Date(),
-    };
-
-    this.staff.set(staff1.id, staff1);
-    this.staff.set(staff2.id, staff2);
-    this.staff.set(staff3.id, staff3);
-
-    // Sample students
-    const student1: Student = {
-      id: "std_001",
-      schoolId: "sch_001",
-      name: "Oliver Martinez",
-      dateOfBirth: new Date("2017-03-15"),
-      className: "Year 2",
-      gender: "Male",
-      photoUrl: null,
-      createdAt: new Date(),
-    };
-
-    const student2: Student = {
-      id: "std_002",
-      schoolId: "sch_002",
-      name: "Sophie Kim",
-      dateOfBirth: new Date("2016-08-22"),
-      className: "Year 3",
-      gender: "Female",
-      photoUrl: null,
-      createdAt: new Date(),
-    };
-
-    const student3: Student = {
-      id: "std_003",
-      schoolId: "sch_003",
-      name: "Lucas Anderson",
-      dateOfBirth: new Date("2018-01-10"),
-      className: "Year 1",
-      gender: "Male",
-      photoUrl: null,
-      createdAt: new Date(),
-    };
-
-    this.students.set(student1.id, student1);
-    this.students.set(student2.id, student2);
-    this.students.set(student3.id, student3);
-
-    // Sample parents
-    const parent1: Parent = {
-      id: "par_001",
-      studentId: "std_001",
-      name: "Maria Martinez",
-      email: "maria.martinez@email.com",
-      phone: "+44 7123 456789",
-      relationship: "Mother",
-      isActive: 1,
-      createdAt: new Date(),
-    };
-
-    const parent2: Parent = {
-      id: "par_002",
-      studentId: "std_001",
-      name: "Carlos Martinez",
-      email: "carlos.martinez@email.com",
-      phone: "+44 7987 654321",
-      relationship: "Father",
-      isActive: 1,
-      createdAt: new Date(),
-    };
-
-    const parent3: Parent = {
-      id: "par_003",
-      studentId: "std_002",
-      name: "Jennifer Kim",
-      email: "jennifer.kim@email.com",
-      phone: "+61 412 345 678",
-      relationship: "Mother",
-      isActive: 1,
-      createdAt: new Date(),
-    };
-
-    const parent4: Parent = {
-      id: "par_004",
-      studentId: "std_002",
-      name: "David Kim",
-      email: "david.kim@email.com",
-      phone: "+61 423 456 789",
-      relationship: "Father",
-      isActive: 0,
-      createdAt: new Date(),
-    };
-
-    this.parents.set(parent1.id, parent1);
-    this.parents.set(parent2.id, parent2);
-    this.parents.set(parent3.id, parent3);
-    this.parents.set(parent4.id, parent4);
+    // Database storage - no initialization needed
   }
 
   // Schools
   async getSchools(): Promise<School[]> {
-    return Array.from(this.schools.values());
+    return await db.select().from(schools);
   }
 
   async getSchool(id: string): Promise<School | undefined> {
-    return this.schools.get(id);
+    const [school] = await db.select().from(schools).where(eq(schools.id, id));
+    return school || undefined;
   }
 
   async createSchool(insertSchool: InsertSchool): Promise<School> {
-    const id = randomUUID();
-    const school: School = {
-      ...insertSchool,
-      id,
-      createdAt: new Date(),
-    };
-    this.schools.set(id, school);
+    const [school] = await db
+      .insert(schools)
+      .values(insertSchool)
+      .returning();
     return school;
   }
 
   async updateSchool(id: string, updateData: Partial<InsertSchool>): Promise<School | undefined> {
-    const school = this.schools.get(id);
-    if (!school) return undefined;
-    
-    const updatedSchool = { ...school, ...updateData };
-    this.schools.set(id, updatedSchool);
-    return updatedSchool;
+    const [school] = await db
+      .update(schools)
+      .set(updateData)
+      .where(eq(schools.id, id))
+      .returning();
+    return school || undefined;
   }
 
   async deleteSchool(id: string): Promise<boolean> {
-    return this.schools.delete(id);
+    const result = await db.delete(schools).where(eq(schools.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Staff
   async getStaff(): Promise<Staff[]> {
-    return Array.from(this.staff.values());
+    return await db.select().from(staff);
   }
 
   async getStaffBySchool(schoolId: string): Promise<Staff[]> {
-    return Array.from(this.staff.values()).filter(s => s.schoolId === schoolId);
+    return await db.select().from(staff).where(eq(staff.schoolId, schoolId));
   }
 
   async getStaffMember(id: string): Promise<Staff | undefined> {
-    return this.staff.get(id);
+    const [staffMember] = await db.select().from(staff).where(eq(staff.id, id));
+    return staffMember || undefined;
   }
 
   async createStaff(insertStaff: InsertStaff): Promise<Staff> {
-    const id = randomUUID();
-    const staffMember: Staff = {
-      ...insertStaff,
-      id,
-      createdAt: new Date(),
-    };
-    this.staff.set(id, staffMember);
+    const [staffMember] = await db
+      .insert(staff)
+      .values(insertStaff)
+      .returning();
     return staffMember;
   }
 
   async updateStaff(id: string, updateData: Partial<InsertStaff>): Promise<Staff | undefined> {
-    const staffMember = this.staff.get(id);
-    if (!staffMember) return undefined;
-    
-    const updatedStaff = { ...staffMember, ...updateData };
-    this.staff.set(id, updatedStaff);
-    return updatedStaff;
+    const [staffMember] = await db
+      .update(staff)
+      .set(updateData)
+      .where(eq(staff.id, id))
+      .returning();
+    return staffMember || undefined;
   }
 
   async deleteStaff(id: string): Promise<boolean> {
-    return this.staff.delete(id);
+    const result = await db.delete(staff).where(eq(staff.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Students
   async getStudents(): Promise<Student[]> {
-    return Array.from(this.students.values());
+    return await db.select().from(students);
   }
 
   async getStudentsBySchool(schoolId: string): Promise<Student[]> {
-    return Array.from(this.students.values()).filter(s => s.schoolId === schoolId);
+    return await db.select().from(students).where(eq(students.schoolId, schoolId));
   }
 
   async getStudent(id: string): Promise<Student | undefined> {
-    return this.students.get(id);
+    const [student] = await db.select().from(students).where(eq(students.id, id));
+    return student || undefined;
   }
 
   async createStudent(insertStudent: InsertStudent): Promise<Student> {
-    const id = randomUUID();
-    const student: Student = {
-      ...insertStudent,
-      id,
-      createdAt: new Date(),
-    };
-    this.students.set(id, student);
+    const [student] = await db
+      .insert(students)
+      .values(insertStudent)
+      .returning();
     return student;
   }
 
   async updateStudent(id: string, updateData: Partial<InsertStudent>): Promise<Student | undefined> {
-    const student = this.students.get(id);
-    if (!student) return undefined;
-    
-    const updatedStudent = { ...student, ...updateData };
-    this.students.set(id, updatedStudent);
-    return updatedStudent;
+    const [student] = await db
+      .update(students)
+      .set(updateData)
+      .where(eq(students.id, id))
+      .returning();
+    return student || undefined;
   }
 
   async deleteStudent(id: string): Promise<boolean> {
-    return this.students.delete(id);
+    const result = await db.delete(students).where(eq(students.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Parents
   async getParents(): Promise<Parent[]> {
-    return Array.from(this.parents.values());
+    return await db.select().from(parents);
   }
 
   async getParentsByStudent(studentId: string): Promise<Parent[]> {
-    return Array.from(this.parents.values()).filter(p => p.studentId === studentId);
+    return await db.select().from(parents).where(eq(parents.studentId, studentId));
   }
 
   async getParent(id: string): Promise<Parent | undefined> {
-    return this.parents.get(id);
+    const [parent] = await db.select().from(parents).where(eq(parents.id, id));
+    return parent || undefined;
   }
 
   async createParent(insertParent: InsertParent): Promise<Parent> {
-    const id = randomUUID();
-    const parent: Parent = {
-      ...insertParent,
-      id,
-      createdAt: new Date(),
-    };
-    this.parents.set(id, parent);
+    const [parent] = await db
+      .insert(parents)
+      .values(insertParent)
+      .returning();
     return parent;
   }
 
   async updateParent(id: string, updateData: Partial<InsertParent>): Promise<Parent | undefined> {
-    const parent = this.parents.get(id);
-    if (!parent) return undefined;
-    
-    const updatedParent = { ...parent, ...updateData };
-    this.parents.set(id, updatedParent);
-    return updatedParent;
+    const [parent] = await db
+      .update(parents)
+      .set(updateData)
+      .where(eq(parents.id, id))
+      .returning();
+    return parent || undefined;
   }
 
   async deleteParent(id: string): Promise<boolean> {
-    return this.parents.delete(id);
+    const result = await db.delete(parents).where(eq(parents.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Legacy user methods (keeping for compatibility)
@@ -394,4 +212,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

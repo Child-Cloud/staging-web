@@ -1,0 +1,51 @@
+Build a secure user authentication system for a school management platform using Node.js + Express + SQLite (or Supabase-compatible structure), no React. The system must support:
+
+✅ Role-Based Login for:
+- Platform Admin (global control)
+- School Admin (manage their own school only)
+- Teacher (view/manage their assigned classes/students)
+- Parent (view child details only)
+
+✅ Core Requirements:
+1. Login & Registration pages (HTML + Tailwind or Bootstrap)
+2. User table in DB with fields:
+   - id
+   - name
+   - email (unique)
+   - password_hash
+   - role (enum: admin, school_admin, teacher, parent)
+   - school_id (nullable for platform admin)
+   - 2FA_enabled (boolean)
+   - 2FA_secret (optional, for TOTP)
+
+3. Login logic must:
+   - Validate credentials
+   - Check role
+   - If 2FA is enabled, require TOTP input via Google Authenticator
+   - Use sessions or JWT for login state
+
+4. Registration logic:
+   - Only platform admin can create new school_admins
+   - Only school_admins can add teachers and parents (no open registration)
+   - No public sign-up for parents/students (must be invited or added securely)
+
+5. Frontend navigation:
+   - Show/hide sidebar/menu links based on role
+   - Admins see full dashboard (Schools, Settings, Export, etc.)
+   - School Admins see Staff, Students, Parents (for their school)
+   - Teachers see only Students linked to them
+   - Parents see only their children’s basic data
+
+6. Privacy & Compliance Considerations:
+   - Passwords must be securely hashed with bcrypt or argon2
+   - Include CSRF protection and HTTPS assumption
+   - Store minimal PII
+   - All user actions should be logged (basic audit trail)
+   - Prepare for POPIA/GDPR compliance by allowing data export/deletion
+
+7. Bonus (if possible):
+   - Add 2FA setup page for users to enable/disable 2FA
+   - Use `speakeasy` or similar library for TOTP
+   - Generate a QR code for easy Google Authenticator setup (`qrcode` package)
+
+Structure the app so that it's easy to scale later (e.g., switch to Supabase/PostgreSQL, add Firebase Push, or wrap into a PWA). Use EJS or raw HTML templates, no React.

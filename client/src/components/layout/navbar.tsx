@@ -1,4 +1,4 @@
-import { Bell, Search, Menu, ChevronDown } from "lucide-react";
+import { Bell, Search, Menu, ChevronDown, User, Settings, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -9,8 +9,62 @@ import {
   DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
+import type { User as UserType } from "@shared/schema";
 
 export default function Navbar() {
+  const { toast } = useToast();
+  
+  // Fetch current user
+  const { data: user } = useQuery<UserType>({
+    queryKey: ['/api/auth/me'],
+    retry: false,
+  });
+
+  // Logout mutation
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Logout failed');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Logged out successfully',
+        description: 'You have been signed out of your account.',
+      });
+      window.location.href = '/login';
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to logout',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
+  const getRoleDisplayName = (role: string) => {
+    switch (role) {
+      case 'platform_admin': return 'Platform Admin';
+      case 'school_admin': return 'School Admin';
+      case 'teacher': return 'Teacher';
+      case 'parent': return 'Parent';
+      default: return role;
+    }
+  };
   return (
     <nav className="bg-white shadow-sm px-4 py-3 border-b">
       <div className="flex items-center justify-between">
@@ -67,20 +121,34 @@ export default function Navbar() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="flex items-center space-x-2">
-                <img 
-                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&w=150&h=150&fit=crop&crop=face" 
-                  alt="Admin Profile" 
-                  className="rounded-full w-8 h-8"
-                />
-                <span className="hidden sm:block text-gray-700">Admin User</span>
+                <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                  <User className="w-4 h-4 text-white" />
+                </div>
+                <div className="hidden sm:block text-left">
+                  <span className="text-gray-700 text-sm">{user?.name || 'Guest'}</span>
+                  {user?.role && (
+                    <p className="text-xs text-gray-500">{getRoleDisplayName(user.role)}</p>
+                  )}
+                </div>
                 <ChevronDown className="w-4 h-4 text-gray-500" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>Profile</DropdownMenuItem>
-              <DropdownMenuItem>Settings</DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/profile" className="flex items-center gap-2">
+                  <Settings className="w-4 h-4" />
+                  Profile Settings
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Logout</DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-red-600 focus:text-red-600"
+                disabled={logoutMutation.isPending}
+              >
+                <LogOut className="w-4 h-4" />
+                {logoutMutation.isPending ? 'Signing out...' : 'Sign Out'}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

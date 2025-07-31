@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, date } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, date, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -11,6 +11,33 @@ export const schools = pgTable("schools", {
   timezone: text("timezone").notNull(),
   phone: text("phone"),
   email: text("email"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Authentication users table
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
+  schoolId: varchar("school_id").references(() => schools.id),
+  twoFAEnabled: boolean("two_fa_enabled").default(false),
+  twoFASecret: text("two_fa_secret"),
+  isActive: boolean("is_active").default(true),
+  lastLoginAt: timestamp("last_login_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User activity audit log
+export const userAuditLog = pgTable("user_audit_log", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  action: text("action").notNull(), // login, logout, create, update, delete, etc.
+  resource: text("resource"), // what was affected: student, parent, etc.
+  resourceId: varchar("resource_id"), // ID of the affected resource
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -70,16 +97,31 @@ export const insertParentSchema = createInsertSchema(parents).omit({
   createdAt: true,
 });
 
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  lastLoginAt: true,
+});
+
+export const insertAuditLogSchema = createInsertSchema(userAuditLog).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type School = typeof schools.$inferSelect;
 export type Staff = typeof staff.$inferSelect;
 export type Student = typeof students.$inferSelect;
 export type Parent = typeof parents.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type UserAuditLog = typeof userAuditLog.$inferSelect;
 
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type InsertParent = z.infer<typeof insertParentSchema>;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 
 // Relations
 export const schoolsRelations = relations(schools, ({ many }) => ({
@@ -106,5 +148,20 @@ export const parentsRelations = relations(parents, ({ one }) => ({
   student: one(students, {
     fields: [parents.studentId],
     references: [students.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [users.schoolId],
+    references: [schools.id],
+  }),
+  auditLogs: many(userAuditLog),
+}));
+
+export const userAuditLogRelations = relations(userAuditLog, ({ one }) => ({
+  user: one(users, {
+    fields: [userAuditLog.userId],
+    references: [users.id],
   }),
 }));

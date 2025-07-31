@@ -1,0 +1,420 @@
+import { useState } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Shield, Key, User as UserIcon, Eye, EyeOff } from 'lucide-react';
+import { queryClient } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
+import type { User } from '@shared/schema';
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+  confirmPassword: z.string().min(1, 'Please confirm your password'),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
+
+export default function ProfilePage() {
+  const { toast } = useToast();
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [twoFASetup, setTwoFASetup] = useState<{ secret: string; qrCode: string } | null>(null);
+  const [twoFAToken, setTwoFAToken] = useState('');
+
+  // Fetch current user
+  const { data: user, isLoading } = useQuery<User>({
+    queryKey: ['/api/auth/me'],
+  });
+
+  const passwordForm = useForm<ChangePasswordForm>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: {
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    },
+  });
+
+  // Change password mutation
+  const changePasswordMutation = useMutation({
+    mutationFn: async (data: ChangePasswordForm) => {
+      const response = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword: data.currentPassword,
+          newPassword: data.newPassword,
+        }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to change password');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Password Changed',
+        description: 'Your password has been updated successfully.',
+      });
+      passwordForm.reset();
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to change password',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Setup 2FA mutation
+  const setup2FAMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/auth/2fa/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to setup 2FA');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setTwoFASetup(data);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to setup 2FA',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Enable 2FA mutation
+  const enable2FAMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/auth/2fa/enable', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          secret: twoFASetup?.secret,
+          token: twoFAToken,
+        }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to enable 2FA');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: '2FA Enabled',
+        description: 'Two-factor authentication has been enabled successfully.',
+      });
+      setTwoFASetup(null);
+      setTwoFAToken('');
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to enable 2FA',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Disable 2FA mutation
+  const disable2FAMutation = useMutation({
+    mutationFn: async (currentPassword: string) => {
+      const response = await fetch('/api/auth/2fa/disable', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to disable 2FA');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: '2FA Disabled',
+        description: 'Two-factor authentication has been disabled.',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to disable 2FA',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const getRoleBadgeColor = (role: string) => {
+    switch (role) {
+      case 'platform_admin': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      case 'school_admin': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
+      case 'teacher': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+      case 'parent': return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
+    }
+  };
+
+  const getRoleDisplayName = (role: string) => {
+    switch (role) {
+      case 'platform_admin': return 'Platform Administrator';
+      case 'school_admin': return 'School Administrator';
+      case 'teacher': return 'Teacher';
+      case 'parent': return 'Parent';
+      default: return role;
+    }
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Profile Settings</h1>
+        <p className="text-muted-foreground">
+          Manage your account settings and security preferences.
+        </p>
+      </div>
+
+      <Tabs defaultValue="general" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="general" className="flex items-center gap-2">
+            <UserIcon className="h-4 w-4" />
+            General
+          </TabsTrigger>
+          <TabsTrigger value="security" className="flex items-center gap-2">
+            <Shield className="h-4 w-4" />
+            Security
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="general" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Account Information</CardTitle>
+              <CardDescription>
+                Your account details and role information.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Name</Label>
+                  <Input value={user?.name || ''} disabled />
+                </div>
+                <div>
+                  <Label>Email</Label>
+                  <Input value={user?.email || ''} disabled />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Role</Label>
+                  <div className="mt-2">
+                    <Badge className={getRoleBadgeColor(user?.role || '')}>
+                      {getRoleDisplayName(user?.role || '')}
+                    </Badge>
+                  </div>
+                </div>
+                <div>
+                  <Label>Two-Factor Authentication</Label>
+                  <div className="mt-2">
+                    <Badge variant={user?.twoFAEnabled ? 'default' : 'secondary'}>
+                      {user?.twoFAEnabled ? 'Enabled' : 'Disabled'}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="security" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Change Password</CardTitle>
+              <CardDescription>
+                Update your password to keep your account secure.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={passwordForm.handleSubmit((data) => changePasswordMutation.mutate(data))} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="currentPassword">Current Password</Label>
+                  <div className="relative">
+                    <Input
+                      {...passwordForm.register('currentPassword')}
+                      type={showCurrentPassword ? 'text' : 'password'}
+                      disabled={changePasswordMutation.isPending}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    >
+                      {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                  {passwordForm.formState.errors.currentPassword && (
+                    <p className="text-sm text-red-600">{passwordForm.formState.errors.currentPassword.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="newPassword">New Password</Label>
+                  <div className="relative">
+                    <Input
+                      {...passwordForm.register('newPassword')}
+                      type={showNewPassword ? 'text' : 'password'}
+                      disabled={changePasswordMutation.isPending}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                  {passwordForm.formState.errors.newPassword && (
+                    <p className="text-sm text-red-600">{passwordForm.formState.errors.newPassword.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                  <Input
+                    {...passwordForm.register('confirmPassword')}
+                    type="password"
+                    disabled={changePasswordMutation.isPending}
+                  />
+                  {passwordForm.formState.errors.confirmPassword && (
+                    <p className="text-sm text-red-600">{passwordForm.formState.errors.confirmPassword.message}</p>
+                  )}
+                </div>
+
+                <Button type="submit" disabled={changePasswordMutation.isPending}>
+                  {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5" />
+                Two-Factor Authentication
+              </CardTitle>
+              <CardDescription>
+                Add an extra layer of security to your account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!user?.twoFAEnabled ? (
+                <>
+                  {!twoFASetup ? (
+                    <div className="space-y-4">
+                      <Alert>
+                        <Shield className="h-4 w-4" />
+                        <AlertDescription>
+                          Two-factor authentication is not enabled. Enable it to secure your account with an authenticator app.
+                        </AlertDescription>
+                      </Alert>
+                      <Button onClick={() => setup2FAMutation.mutate()} disabled={setup2FAMutation.isPending}>
+                        {setup2FAMutation.isPending ? 'Setting up...' : 'Setup 2FA'}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <Alert>
+                        <AlertDescription>
+                          1. Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)
+                        </AlertDescription>
+                      </Alert>
+                      <div className="flex justify-center">
+                        <img src={twoFASetup.qrCode} alt="2FA QR Code" className="max-w-xs" />
+                      </div>
+                      <div>
+                        <Label htmlFor="twoFAToken">Enter the 6-digit code from your app</Label>
+                        <Input
+                          value={twoFAToken}
+                          onChange={(e) => setTwoFAToken(e.target.value)}
+                          placeholder="000000"
+                          maxLength={6}
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          onClick={() => enable2FAMutation.mutate()} 
+                          disabled={enable2FAMutation.isPending || !twoFAToken}
+                        >
+                          {enable2FAMutation.isPending ? 'Enabling...' : 'Enable 2FA'}
+                        </Button>
+                        <Button variant="outline" onClick={() => setTwoFASetup(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-4">
+                  <Alert>
+                    <Shield className="h-4 w-4" />
+                    <AlertDescription>
+                      Two-factor authentication is enabled and protecting your account.
+                    </AlertDescription>
+                  </Alert>
+                  <Button 
+                    variant="destructive" 
+                    onClick={() => {
+                      const password = prompt('Enter your current password to disable 2FA:');
+                      if (password) {
+                        disable2FAMutation.mutate(password);
+                      }
+                    }}
+                    disabled={disable2FAMutation.isPending}
+                  >
+                    {disable2FAMutation.isPending ? 'Disabling...' : 'Disable 2FA'}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

@@ -11,18 +11,22 @@ import Staff from "@/pages/staff";
 import Students from "@/pages/students";
 import Parents from "@/pages/parents";
 import Export from "@/pages/export";
+import Profile from "@/pages/profile";
+import Login from "@/pages/login";
 import NotFound from "@/pages/not-found";
 import { useState } from "react";
 
 function Router() {
   return (
     <Switch>
+      <Route path="/login" component={Login} />
       <Route path="/" component={Dashboard} />
       <Route path="/schools" component={Schools} />
       <Route path="/staff" component={Staff} />
       <Route path="/students" component={Students} />
       <Route path="/parents" component={Parents} />
       <Route path="/export" component={Export} />
+      <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>
   );

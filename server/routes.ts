@@ -7,8 +7,12 @@ import {
   insertStudentSchema,
   insertParentSchema
 } from "@shared/schema";
+import authRoutes from "./auth-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  app.use("/api", authRoutes);
+
   // Schools routes
   app.get("/api/schools", async (req, res) => {
     try {

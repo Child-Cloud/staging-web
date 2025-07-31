@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Filter, Edit, Eye, Trash2 } from "lucide-react";
+import { Plus, Search, Filter, Edit, Eye, Trash2, GraduationCap } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddSchoolModal from "@/components/modals/add-school-modal";
@@ -222,7 +222,7 @@ export default function Schools() {
 
         {filteredSchools.length === 0 && (
           <div className="text-center py-12">
-            <School className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <GraduationCap className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-600 mb-2">No schools found</h3>
             <p className="text-gray-500">Try adjusting your search criteria or add a new school.</p>
           </div>

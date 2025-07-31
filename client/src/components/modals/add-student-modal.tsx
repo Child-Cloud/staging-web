@@ -28,7 +28,7 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
     defaultValues: {
       schoolId: "",
       name: "",
-      dateOfBirth: new Date(),
+      dateOfBirth: "",
       className: "",
       gender: "",
       photoUrl: "",
@@ -91,9 +91,7 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
             <div>
               <Label htmlFor="dateOfBirth">Date of Birth</Label>
               <Input
-                {...form.register("dateOfBirth", {
-                  valueAsDate: true,
-                })}
+                {...form.register("dateOfBirth")}
                 type="date"
                 className="mt-1"
               />

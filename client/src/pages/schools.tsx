@@ -49,8 +49,8 @@ export default function Schools() {
   const filteredSchools = schools.filter(school => {
     const matchesSearch = school.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           school.address.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCountry = !countryFilter || school.country === countryFilter;
-    const matchesTimezone = !timezoneFilter || school.timezone === timezoneFilter;
+    const matchesCountry = !countryFilter || countryFilter === "all" || school.country === countryFilter;
+    const matchesTimezone = !timezoneFilter || timezoneFilter === "all" || school.timezone === timezoneFilter;
     
     return matchesSearch && matchesCountry && matchesTimezone;
   });
@@ -120,7 +120,7 @@ export default function Schools() {
                   <SelectValue placeholder="All Countries" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Countries</SelectItem>
+                  <SelectItem value="all">All Countries</SelectItem>
                   <SelectItem value="United Kingdom">United Kingdom</SelectItem>
                   <SelectItem value="Australia">Australia</SelectItem>
                   <SelectItem value="Canada">Canada</SelectItem>
@@ -133,7 +133,7 @@ export default function Schools() {
                   <SelectValue placeholder="All Timezones" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Timezones</SelectItem>
+                  <SelectItem value="all">All Timezones</SelectItem>
                   <SelectItem value="GMT+0">GMT</SelectItem>
                   <SelectItem value="AEST">AEST</SelectItem>
                   <SelectItem value="EST">EST</SelectItem>

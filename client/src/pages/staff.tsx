@@ -53,8 +53,8 @@ export default function StaffPage() {
     const school = schools.find(s => s.id === member.schoolId);
     const matchesSearch = member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           member.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesSchool = !schoolFilter || member.schoolId === schoolFilter;
-    const matchesRole = !roleFilter || member.role === roleFilter;
+    const matchesSchool = !schoolFilter || schoolFilter === "all" || member.schoolId === schoolFilter;
+    const matchesRole = !roleFilter || roleFilter === "all" || member.role === roleFilter;
     
     return matchesSearch && matchesSchool && matchesRole;
   });
@@ -136,7 +136,7 @@ export default function StaffPage() {
                   <SelectValue placeholder="All Schools" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Schools</SelectItem>
+                  <SelectItem value="all">All Schools</SelectItem>
                   {schools.map(school => (
                     <SelectItem key={school.id} value={school.id}>
                       {school.name}
@@ -150,7 +150,7 @@ export default function StaffPage() {
                   <SelectValue placeholder="All Roles" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Roles</SelectItem>
+                  <SelectItem value="all">All Roles</SelectItem>
                   <SelectItem value="Administrator">Administrator</SelectItem>
                   <SelectItem value="Teacher">Teacher</SelectItem>
                   <SelectItem value="Assistant">Teaching Assistant</SelectItem>

@@ -57,9 +57,9 @@ export default function Students() {
 
   const filteredStudents = students.filter(student => {
     const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesClass = !classFilter || student.className === classFilter;
-    const matchesGender = !genderFilter || student.gender === genderFilter;
-    const matchesSchool = !schoolFilter || student.schoolId === schoolFilter;
+    const matchesClass = !classFilter || classFilter === "all" || student.className === classFilter;
+    const matchesGender = !genderFilter || genderFilter === "all" || student.gender === genderFilter;
+    const matchesSchool = !schoolFilter || schoolFilter === "all" || student.schoolId === schoolFilter;
     
     return matchesSearch && matchesClass && matchesGender && matchesSchool;
   });
@@ -143,7 +143,7 @@ export default function Students() {
                   <SelectValue placeholder="All Classes" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Classes</SelectItem>
+                  <SelectItem value="all">All Classes</SelectItem>
                   <SelectItem value="Year 1">Year 1</SelectItem>
                   <SelectItem value="Year 2">Year 2</SelectItem>
                   <SelectItem value="Year 3">Year 3</SelectItem>
@@ -156,7 +156,7 @@ export default function Students() {
                   <SelectValue placeholder="All Genders" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Genders</SelectItem>
+                  <SelectItem value="all">All Genders</SelectItem>
                   <SelectItem value="Male">Male</SelectItem>
                   <SelectItem value="Female">Female</SelectItem>
                 </SelectContent>
@@ -167,7 +167,7 @@ export default function Students() {
                   <SelectValue placeholder="All Schools" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Schools</SelectItem>
+                  <SelectItem value="all">All Schools</SelectItem>
                   {schools.map(school => (
                     <SelectItem key={school.id} value={school.id}>
                       {school.name}

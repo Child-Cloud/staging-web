@@ -1,0 +1,286 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search, Filter, Edit, Eye, Trash2, Download, GraduationCap } from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import AddStudentModal from "@/components/modals/add-student-modal";
+import type { Student, School, Parent } from "@shared/schema";
+
+export default function Students() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [classFilter, setClassFilter] = useState("");
+  const [genderFilter, setGenderFilter] = useState("");
+  const [schoolFilter, setSchoolFilter] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const { toast } = useToast();
+
+  const { data: students = [], isLoading: studentsLoading } = useQuery<Student[]>({
+    queryKey: ["/api/students"],
+  });
+
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ["/api/schools"],
+  });
+
+  const { data: parents = [] } = useQuery<Parent[]>({
+    queryKey: ["/api/parents"],
+  });
+
+  const deleteStudentMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/students/${id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete student');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      toast({
+        title: "Success",
+        description: "Student deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete student",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const filteredStudents = students.filter(student => {
+    const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesClass = !classFilter || student.className === classFilter;
+    const matchesGender = !genderFilter || student.gender === genderFilter;
+    const matchesSchool = !schoolFilter || student.schoolId === schoolFilter;
+    
+    return matchesSearch && matchesClass && matchesGender && matchesSchool;
+  });
+
+  const handleDelete = (id: string) => {
+    if (confirm('Are you sure you want to delete this student?')) {
+      deleteStudentMutation.mutate(id);
+    }
+  };
+
+  const getSchoolName = (schoolId: string) => {
+    const school = schools.find(s => s.id === schoolId);
+    return school?.name || 'Unknown School';
+  };
+
+  const getStudentParents = (studentId: string) => {
+    return parents.filter(p => p.studentId === studentId);
+  };
+
+  const calculateAge = (dateOfBirth: Date) => {
+    const today = new Date();
+    const birthDate = new Date(dateOfBirth);
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
+  };
+
+  const getClassBadgeColor = (className: string) => {
+    const colors: Record<string, string> = {
+      'Year 1': 'bg-yellow-100 text-yellow-800',
+      'Year 2': 'bg-blue-100 text-blue-800',
+      'Year 3': 'bg-green-100 text-green-800',
+      'Year 4': 'bg-purple-100 text-purple-800',
+    };
+    return colors[className] || 'bg-gray-100 text-gray-800';
+  };
+
+  if (studentsLoading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-300 rounded w-48"></div>
+          <div className="h-64 bg-gray-300 rounded"></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="p-6">
+      <div className="container-fluid">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-3xl font-bold text-gray-900">Students Management</h2>
+            <p className="text-gray-600 mt-2">Manage student profiles and enrollment</p>
+          </div>
+          <Button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Student
+          </Button>
+        </div>
+
+        {/* Filters */}
+        <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-center">
+              <Input
+                type="text"
+                placeholder="Search students..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              
+              <Select value={classFilter} onValueChange={setClassFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Classes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Classes</SelectItem>
+                  <SelectItem value="Year 1">Year 1</SelectItem>
+                  <SelectItem value="Year 2">Year 2</SelectItem>
+                  <SelectItem value="Year 3">Year 3</SelectItem>
+                  <SelectItem value="Year 4">Year 4</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={genderFilter} onValueChange={setGenderFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Genders" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Genders</SelectItem>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Schools" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Schools</SelectItem>
+                  {schools.map(school => (
+                    <SelectItem key={school.id} value={school.id}>
+                      {school.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button variant="outline" className="w-full">
+                <Filter className="w-4 h-4 mr-2" />
+                Filter
+              </Button>
+
+              <Button variant="outline" className="w-full">
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Students Table */}
+        <Card>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Class</TableHead>
+                    <TableHead>School</TableHead>
+                    <TableHead>Age</TableHead>
+                    <TableHead>Gender</TableHead>
+                    <TableHead>Parents</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredStudents.map((student) => {
+                    const studentParents = getStudentParents(student.id);
+                    
+                    return (
+                      <TableRow key={student.id}>
+                        <TableCell>
+                          <div className="flex items-center space-x-3">
+                            <img 
+                              src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=random&size=40`}
+                              alt={`${student.name} - Student`}
+                              className="rounded-full w-10 h-10 object-cover"
+                            />
+                            <div>
+                              <div className="font-semibold">{student.name}</div>
+                              <small className="text-gray-500">ID: {student.id}</small>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={getClassBadgeColor(student.className)}>
+                            {student.className}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{getSchoolName(student.schoolId)}</TableCell>
+                        <TableCell>{calculateAge(student.dateOfBirth)} years</TableCell>
+                        <TableCell>{student.gender}</TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {studentParents.map((parent, index) => (
+                              <div key={parent.id} className={index === 0 ? "font-medium" : "text-gray-500"}>
+                                {parent.name}
+                              </div>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex space-x-1">
+                            <Button variant="outline" size="sm">
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button variant="outline" size="sm">
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleDelete(student.id)}
+                              className="text-red-600 hover:text-red-800"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {filteredStudents.length === 0 && (
+          <div className="text-center py-12">
+            <GraduationCap className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-gray-600 mb-2">No students found</h3>
+            <p className="text-gray-500">Try adjusting your search criteria or add a new student.</p>
+          </div>
+        )}
+      </div>
+
+      <AddStudentModal
+        open={showAddModal}
+        onOpenChange={setShowAddModal}
+      />
+    </section>
+  );
+}

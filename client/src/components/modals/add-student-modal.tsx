@@ -1,0 +1,196 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertStudentSchema, type InsertStudent, type School } from "@shared/schema";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface AddStudentModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export default function AddStudentModal({ open, onOpenChange }: AddStudentModalProps) {
+  const { toast } = useToast();
+  
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ["/api/schools"],
+  });
+
+  const form = useForm<InsertStudent>({
+    resolver: zodResolver(insertStudentSchema),
+    defaultValues: {
+      schoolId: "",
+      name: "",
+      dateOfBirth: new Date(),
+      className: "",
+      gender: "",
+      photoUrl: "",
+    },
+  });
+
+  const createStudentMutation = useMutation({
+    mutationFn: async (data: InsertStudent) => {
+      const response = await fetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to create student');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({
+        title: "Success",
+        description: "Student created successfully",
+      });
+      onOpenChange(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create student",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: InsertStudent) => {
+    createStudentMutation.mutate(data);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Add New Student</DialogTitle>
+        </DialogHeader>
+        
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="name">Full Name</Label>
+              <Input
+                {...form.register("name")}
+                placeholder="Enter student's full name"
+                className="mt-1"
+              />
+              {form.formState.errors.name && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.name.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="dateOfBirth">Date of Birth</Label>
+              <Input
+                {...form.register("dateOfBirth", {
+                  valueAsDate: true,
+                })}
+                type="date"
+                className="mt-1"
+              />
+              {form.formState.errors.dateOfBirth && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.dateOfBirth.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="gender">Gender</Label>
+              <Select onValueChange={(value) => form.setValue("gender", value)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select Gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+              {form.formState.errors.gender && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.gender.message}</p>
+              )}
+            </div>
+            
+            <div>
+              <Label htmlFor="className">Class</Label>
+              <Select onValueChange={(value) => form.setValue("className", value)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select Class" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Year 1">Year 1</SelectItem>
+                  <SelectItem value="Year 2">Year 2</SelectItem>
+                  <SelectItem value="Year 3">Year 3</SelectItem>
+                  <SelectItem value="Year 4">Year 4</SelectItem>
+                  <SelectItem value="Year 5">Year 5</SelectItem>
+                  <SelectItem value="Year 6">Year 6</SelectItem>
+                </SelectContent>
+              </Select>
+              {form.formState.errors.className && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.className.message}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="schoolId">School</Label>
+              <Select onValueChange={(value) => form.setValue("schoolId", value)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select School" />
+                </SelectTrigger>
+                <SelectContent>
+                  {schools.map(school => (
+                    <SelectItem key={school.id} value={school.id}>
+                      {school.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {form.formState.errors.schoolId && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.schoolId.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="photoUrl">Profile Photo URL (optional)</Label>
+            <Input
+              {...form.register("photoUrl")}
+              placeholder="https://example.com/photo.jpg"
+              className="mt-1"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              Leave empty to use auto-generated avatar based on student's name
+            </p>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              disabled={createStudentMutation.isPending}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {createStudentMutation.isPending ? "Adding..." : "Add Student"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

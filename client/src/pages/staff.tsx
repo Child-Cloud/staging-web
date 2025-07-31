@@ -1,0 +1,235 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search, Edit, Eye, Trash2, Download } from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import AddStaffModal from "@/components/modals/add-staff-modal";
+import type { Staff, School } from "@shared/schema";
+
+export default function StaffPage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [schoolFilter, setSchoolFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const { toast } = useToast();
+
+  const { data: staff = [], isLoading: staffLoading } = useQuery<Staff[]>({
+    queryKey: ["/api/staff"],
+  });
+
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ["/api/schools"],
+  });
+
+  const deleteStaffMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/staff/${id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete staff member');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      toast({
+        title: "Success",
+        description: "Staff member deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete staff member",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const filteredStaff = staff.filter(member => {
+    const school = schools.find(s => s.id === member.schoolId);
+    const matchesSearch = member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          member.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSchool = !schoolFilter || member.schoolId === schoolFilter;
+    const matchesRole = !roleFilter || member.role === roleFilter;
+    
+    return matchesSearch && matchesSchool && matchesRole;
+  });
+
+  const handleDelete = (id: string) => {
+    if (confirm('Are you sure you want to delete this staff member?')) {
+      deleteStaffMutation.mutate(id);
+    }
+  };
+
+  const getSchoolName = (schoolId: string) => {
+    const school = schools.find(s => s.id === schoolId);
+    return school?.name || 'Unknown School';
+  };
+
+  const getStatusBadge = (isActive: number) => {
+    return isActive === 1 ? (
+      <Badge className="bg-green-100 text-green-800">Active</Badge>
+    ) : (
+      <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">On Leave</Badge>
+    );
+  };
+
+  const getRoleBadge = (role: string) => {
+    const colors: Record<string, string> = {
+      'Administrator': 'bg-blue-100 text-blue-800',
+      'Teacher': 'bg-green-100 text-green-800',
+      'Assistant': 'bg-purple-100 text-purple-800',
+    };
+    return (
+      <Badge className={colors[role] || 'bg-gray-100 text-gray-800'}>
+        {role}
+      </Badge>
+    );
+  };
+
+  if (staffLoading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-300 rounded w-48"></div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-64 bg-gray-300 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="p-6">
+      <div className="container-fluid">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-3xl font-bold text-gray-900">Staff Management</h2>
+            <p className="text-gray-600 mt-2">Manage teachers and administrative staff</p>
+          </div>
+          <Button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Staff Member
+          </Button>
+        </div>
+
+        {/* Filters */}
+        <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+              <Input
+                type="text"
+                placeholder="Search staff..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              
+              <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Schools" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Schools</SelectItem>
+                  {schools.map(school => (
+                    <SelectItem key={school.id} value={school.id}>
+                      {school.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Roles" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Roles</SelectItem>
+                  <SelectItem value="Administrator">Administrator</SelectItem>
+                  <SelectItem value="Teacher">Teacher</SelectItem>
+                  <SelectItem value="Assistant">Teaching Assistant</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button variant="outline" className="w-full">
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Staff Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredStaff.map((member) => (
+            <Card key={member.id} className="hover-lift">
+              <CardContent className="p-6 text-center">
+                <img 
+                  src={member.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=3b82f6&color=fff&size=80`}
+                  alt={`${member.name} - ${member.role}`}
+                  className="rounded-full mb-4 mx-auto w-20 h-20 object-cover"
+                />
+                <h5 className="font-semibold text-lg mb-1">{member.name}</h5>
+                <p className="text-gray-600 mb-2">{member.role}</p>
+                {getStatusBadge(member.isActive)}
+                
+                <div className="text-left mt-4 space-y-2">
+                  <div className="flex items-center text-sm text-gray-600">
+                    <span className="font-medium w-12">School:</span>
+                    <span>{getSchoolName(member.schoolId)}</span>
+                  </div>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <span className="font-medium w-12">Email:</span>
+                    <span className="truncate">{member.email}</span>
+                  </div>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <span className="font-medium w-12">Phone:</span>
+                    <span>{member.phone}</span>
+                  </div>
+                </div>
+                
+                <div className="flex justify-center space-x-2 mt-4">
+                  <Button variant="outline" size="sm">
+                    <Edit className="w-4 h-4" />
+                  </Button>
+                  <Button variant="outline" size="sm">
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleDelete(member.id)}
+                    className="text-red-600 hover:text-red-800"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {filteredStaff.length === 0 && (
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
+              <span className="text-gray-400 text-2xl">👨‍🏫</span>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-600 mb-2">No staff members found</h3>
+            <p className="text-gray-500">Try adjusting your search criteria or add a new staff member.</p>
+          </div>
+        )}
+      </div>
+
+      <AddStaffModal
+        open={showAddModal}
+        onOpenChange={setShowAddModal}
+      />
+    </section>
+  );
+}

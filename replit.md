@@ -1,0 +1,91 @@
+# ChildCloud Global Management System
+
+## Overview
+
+ChildCloud Global Management System is a comprehensive school management platform built to handle multiple schools with their staff, students, and parents. The application serves as a centralized hub for educational administration, featuring a modern web interface with plans for PWA capabilities and push notifications. The system is designed to manage the complete educational ecosystem from school registration to parent-teacher communication.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+The frontend is built with React and TypeScript, utilizing a modern component-based architecture:
+
+- **UI Framework**: React with TypeScript for type safety and developer experience
+- **Styling**: Tailwind CSS with Radix UI components for consistent design system
+- **State Management**: TanStack Query (React Query) for server state management and caching
+- **Routing**: Wouter for lightweight client-side routing
+- **Form Handling**: React Hook Form with Zod validation for robust form management
+- **Component Library**: Extensive use of shadcn/ui components built on Radix UI primitives
+
+### Backend Architecture
+The backend follows a RESTful API design pattern:
+
+- **Runtime**: Node.js with Express.js framework
+- **Language**: TypeScript for full-stack type safety
+- **API Design**: RESTful endpoints for CRUD operations on schools, staff, students, and parents
+- **Validation**: Zod schemas shared between frontend and backend for consistent data validation
+- **Storage Interface**: Abstract storage layer allowing for different database implementations
+
+### Data Storage Solutions
+The application uses a PostgreSQL database with Drizzle ORM:
+
+- **Database**: PostgreSQL for reliable relational data storage
+- **ORM**: Drizzle ORM for type-safe database queries and migrations
+- **Schema Definition**: Centralized schema definitions in TypeScript
+- **Connection**: Neon Database serverless PostgreSQL for cloud deployment
+
+### Database Schema Design
+The system follows a hierarchical school management structure:
+
+- **Schools**: Top-level entities with location and contact information
+- **Staff**: School-associated personnel with roles and authentication
+- **Students**: Enrolled students with class assignments and personal details
+- **Parents**: Guardian relationships linked to students with contact information
+
+All entities include proper foreign key relationships and timestamps for data integrity and audit trails.
+
+### Authentication and Authorization
+Currently implements a basic authentication structure:
+
+- **Staff Authentication**: Password-based login system for staff members
+- **Role-Based Access**: Staff roles determine system permissions
+- **Session Management**: Express session handling for user state
+
+### Development and Build Tools
+The project uses modern development tooling:
+
+- **Build System**: Vite for fast development and optimized production builds
+- **Development Server**: Integrated Express server with Vite middleware for development
+- **Deployment**: esbuild for server bundling and static file serving
+- **Development Environment**: Replit-optimized with specialized plugins and error handling
+
+## External Dependencies
+
+### Database Services
+- **Neon Database**: Serverless PostgreSQL hosting for production data storage
+- **Drizzle Kit**: Database migration and schema management tools
+
+### UI and Styling
+- **Radix UI**: Comprehensive set of accessible, unstyled UI primitives
+- **Tailwind CSS**: Utility-first CSS framework for responsive design
+- **Lucide React**: Icon library for consistent iconography throughout the application
+
+### Development and Hosting
+- **Replit**: Development environment and hosting platform
+- **Vite**: Frontend build tool and development server
+- **TypeScript**: Static type checking across the entire application stack
+
+### Form and Data Management
+- **React Hook Form**: Performant form library with minimal re-renders
+- **Zod**: Schema validation library for runtime type checking
+- **TanStack Query**: Data fetching and caching solution for optimal user experience
+
+### Date and Utility Libraries
+- **Date-fns**: Modern date utility library for date manipulation and formatting
+- **Class Variance Authority**: Utility for managing component variants and styling
+- **CLSX**: Conditional className utility for dynamic styling
+
+The architecture prioritizes type safety, developer experience, and scalability while maintaining a clean separation of concerns between frontend and backend systems.

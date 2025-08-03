@@ -3,6 +3,9 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Edit, Mail, TrendingUp, Users } from "lucide-react";
@@ -14,6 +17,14 @@ import type { Parent, Student } from "@shared/schema";
 export default function Parents() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingParent, setEditingParent] = useState<Parent | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    relationship: "",
+    isActive: 1
+  });
   const { toast } = useToast();
 
   const { data: parents = [], isLoading: parentsLoading } = useQuery<Parent[]>({
@@ -63,9 +74,38 @@ export default function Parents() {
     sendWelcomeEmailMutation.mutate(parentId);
   };
 
+  // Mutation for updating parent
+  const updateParentMutation = useMutation({
+    mutationFn: (data: { id: string; updates: any }) => 
+      apiRequest(`/api/parents/${data.id}`, 'PUT', data.updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({ title: "Parent updated successfully!" });
+      setEditingParent(null);
+    },
+    onError: () => {
+      toast({ title: "Failed to update parent", variant: "destructive" });
+    }
+  });
+
   const handleEditParent = (parent: Parent) => {
-    // TODO: Implement edit functionality
-    toast({ title: `Edit functionality for ${parent.name} coming soon!` });
+    setEditingParent(parent);
+    setEditForm({
+      name: parent.name,
+      email: parent.email,
+      phone: parent.phone,
+      relationship: parent.relationship,
+      isActive: parent.isActive
+    });
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingParent) return;
+    
+    updateParentMutation.mutate({
+      id: editingParent.id,
+      updates: editForm
+    });
   };
 
   const handleViewProgress = (parent: Parent) => {
@@ -253,6 +293,100 @@ export default function Parents() {
         open={showAddModal}
         onOpenChange={setShowAddModal}
       />
+
+      {/* Edit Parent Dialog */}
+      <Dialog open={!!editingParent} onOpenChange={() => setEditingParent(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Parent Details</DialogTitle>
+            <DialogDescription>
+              Update the parent's information below.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-name">Name</Label>
+              <Input
+                id="edit-name"
+                value={editForm.name}
+                onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Parent name"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-email">Email</Label>
+              <Input
+                id="edit-email"
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="parent@email.com"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-phone">Phone</Label>
+              <Input
+                id="edit-phone"
+                value={editForm.phone}
+                onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                placeholder="Phone number"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-relationship">Relationship</Label>
+              <Select
+                value={editForm.relationship}
+                onValueChange={(value) => setEditForm(prev => ({ ...prev, relationship: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select relationship" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Mother">Mother</SelectItem>
+                  <SelectItem value="Father">Father</SelectItem>
+                  <SelectItem value="Guardian">Guardian</SelectItem>
+                  <SelectItem value="Grandmother">Grandmother</SelectItem>
+                  <SelectItem value="Grandfather">Grandfather</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-status">Status</Label>
+              <Select
+                value={editForm.isActive.toString()}
+                onValueChange={(value) => setEditForm(prev => ({ ...prev, isActive: parseInt(value) }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Active</SelectItem>
+                  <SelectItem value="0">Pending Invite</SelectItem>
+                  <SelectItem value="-1">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-2 mt-6">
+            <Button variant="outline" onClick={() => setEditingParent(null)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveEdit}
+              disabled={updateParentMutation.isPending}
+            >
+              {updateParentMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

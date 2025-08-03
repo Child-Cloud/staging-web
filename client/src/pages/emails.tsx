@@ -73,7 +73,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
         tone: aiTone,
         recipientType,
         purpose: aiPurpose
-      }) as { subject: string; body: string; bodyPlain: string };
+      });
 
       setSubject(response.subject);
       setBody(response.body);
@@ -91,7 +91,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
 
   const handleFileUpload = async () => {
     try {
-      const response = await apiRequest('/api/objects/upload', 'POST') as { uploadURL: string };
+      const response = await apiRequest('/api/objects/upload', 'POST');
       return {
         method: 'PUT' as const,
         url: response.uploadURL,
@@ -320,7 +320,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
 function EmailList() {
   const { data: emails = [], isLoading } = useQuery({
     queryKey: ['/api/emails'],
-    queryFn: () => apiRequest('/api/emails?schoolId=school-1') as Promise<Email[]>
+    queryFn: () => apiRequest('/api/emails?schoolId=school-1')
   });
 
   const queryClient = useQueryClient();

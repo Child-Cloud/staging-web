@@ -203,7 +203,7 @@ export const auditLog = (action: string, resource?: string) => {
     
     res.send = function(data) {
       // Log activity after successful response
-      if (req.session.user && res.statusCode < 400) {
+      if (req.session && req.session.user && res.statusCode < 400) {
         const resourceId = req.params.id || req.body.id;
         
         AuthService.logActivity({

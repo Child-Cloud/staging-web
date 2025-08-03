@@ -3,6 +3,7 @@ import {
   type Staff, 
   type Student, 
   type Parent,
+  type User,
   type Email,
   type EmailTemplate,
   type InsertSchool,
@@ -15,6 +16,7 @@ import {
   staff,
   students,
   parents,
+  users,
   emails,
   emailTemplates
 } from "@shared/schema";
@@ -54,7 +56,7 @@ export interface IStorage {
   deleteParent(id: string): Promise<boolean>;
 
   // Email system
-  getEmails(schoolId: string, senderId?: string): Promise<Email[]>;
+  getEmails(schoolId?: string, senderId?: string): Promise<Email[]>;
   getEmail(id: string): Promise<Email | undefined>;
   createEmail(email: InsertEmail): Promise<Email>;
   updateEmail(id: string, email: Partial<InsertEmail>): Promise<Email | undefined>;
@@ -67,7 +69,8 @@ export interface IStorage {
   updateEmailTemplate(id: string, template: Partial<InsertEmailTemplate>): Promise<EmailTemplate | undefined>;
   deleteEmailTemplate(id: string): Promise<boolean>;
 
-  // Legacy user methods (keeping for compatibility)
+  // User methods for authentication
+  getUserById(id: string): Promise<any>;
   getUser(id: string): Promise<any>;
   getUserByUsername(username: string): Promise<any>;
   createUser(user: any): Promise<any>;
@@ -219,11 +222,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Email system
-  async getEmails(schoolId: string, senderId?: string): Promise<Email[]> {
-    if (senderId) {
+  async getEmails(schoolId?: string, senderId?: string): Promise<Email[]> {
+    if (schoolId && senderId) {
       return await db.select().from(emails).where(and(eq(emails.schoolId, schoolId), eq(emails.senderId, senderId)));
     }
-    return await db.select().from(emails).where(eq(emails.schoolId, schoolId));
+    if (schoolId) {
+      return await db.select().from(emails).where(eq(emails.schoolId, schoolId));
+    }
+    // Return all emails if no filters provided
+    return await db.select().from(emails);
   }
 
   async getEmail(id: string): Promise<Email | undefined> {
@@ -285,17 +292,89 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount ?? 0) > 0;
   }
 
-  // Legacy user methods (keeping for compatibility)
-  async getUser(id: string): Promise<any> {
+  // User methods for authentication
+  async getUserById(id: string): Promise<any> {
+    // First check the users table (the main authentication table)
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    if (user) {
+      return {
+        id: user.id,
+        username: user.email,
+        role: user.role,
+        schoolId: user.schoolId,
+        name: user.name,
+        email: user.email,
+        passwordHash: user.passwordHash
+      };
+    }
+    
+    // Fallback: Check if user exists in staff table (legacy)
+    const [staffMember] = await db.select().from(staff).where(eq(staff.id, id));
+    if (staffMember) {
+      return {
+        id: staffMember.id,
+        username: staffMember.email,
+        role: staffMember.role,
+        schoolId: staffMember.schoolId,
+        name: staffMember.name,
+        email: staffMember.email,
+        password: staffMember.password
+      };
+    }
+    
     return undefined;
   }
 
+  // Legacy user methods (keeping for compatibility)
+  async getUser(id: string): Promise<any> {
+    return this.getUserById(id);
+  }
+
   async getUserByUsername(username: string): Promise<any> {
+    // First check the users table (the main authentication table)
+    const [user] = await db.select().from(users).where(eq(users.email, username));
+    if (user) {
+      return {
+        id: user.id,
+        username: user.email,
+        password: user.passwordHash,
+        role: user.role,
+        schoolId: user.schoolId,
+        name: user.name,
+        email: user.email
+      };
+    }
+    
+    // Fallback: Check staff table for legacy authentication
+    const [staffMember] = await db.select().from(staff).where(eq(staff.email, username));
+    if (staffMember) {
+      return {
+        id: staffMember.id,
+        username: staffMember.email,
+        password: staffMember.password,
+        role: staffMember.role,
+        schoolId: staffMember.schoolId,
+        name: staffMember.name,
+        email: staffMember.email
+      };
+    }
+    
     return undefined;
   }
 
   async createUser(user: any): Promise<any> {
-    return undefined;
+    // Create user in the main users table
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        name: user.name,
+        email: user.email,
+        passwordHash: user.password || user.passwordHash,
+        role: user.role,
+        schoolId: user.schoolId
+      })
+      .returning();
+    return newUser;
   }
 }
 

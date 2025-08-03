@@ -907,7 +907,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const parentEmails = allEmails
         .filter(email => email.status === 'sent' && 
                 email.recipients.includes(parent.email))
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA;
+        })
         .slice(0, 10); // Only get recent 10 emails
       
       res.json({

@@ -89,7 +89,7 @@ export default function LoginPage() {
           </div>
           <CardTitle className="text-2xl font-bold text-center">Sign in to ChildCloud</CardTitle>
           <CardDescription className="text-center">
-            Enter your credentials to access your school management dashboard
+            Enter your credentials to access your account
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -26,10 +26,7 @@ export default function Landing() {
           </div>
           <div className="flex items-center space-x-4">
             <Link href="/login">
-              <Button variant="ghost">Staff Login</Button>
-            </Link>
-            <Link href="/parent-login">
-              <Button>Parent Portal</Button>
+              <Button>Login</Button>
             </Link>
           </div>
         </div>
@@ -209,9 +206,9 @@ export default function Landing() {
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
-            <Link href="/parent-login">
+            <Link href="/login">
               <Button size="lg" variant="outline" className="text-lg px-8 py-6">
-                Parent Portal Access
+                Login to Your Account
               </Button>
             </Link>
           </div>

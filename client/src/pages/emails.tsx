@@ -126,7 +126,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
       subject: subject.trim(),
       body: body.trim(),
       bodyPlain: body.replace(/<[^>]*>/g, '').trim(),
-      recipients: [], // Would be populated based on recipient selection
+      recipients: [], // Empty array means send to all recipients of selected type
       recipientType,
       status,
       attachments,

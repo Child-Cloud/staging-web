@@ -126,7 +126,7 @@ IMPORTANT:
     const recipients = [];
 
     if (recipientType === 'parents' || recipientType === 'mixed') {
-      const parentsQuery = recipientIds 
+      const parentsQuery = recipientIds && recipientIds.length > 0
         ? db.select().from(parents).where(and(
             eq(parents.isActive, 1),
             inArray(parents.id, recipientIds)
@@ -148,7 +148,7 @@ IMPORTANT:
     }
 
     if (recipientType === 'staff' || recipientType === 'mixed') {
-      const staffQuery = recipientIds
+      const staffQuery = recipientIds && recipientIds.length > 0
         ? db.select().from(staff).where(and(
             eq(staff.schoolId, schoolId),
             eq(staff.isActive, 1),

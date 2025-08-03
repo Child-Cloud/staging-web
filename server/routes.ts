@@ -403,8 +403,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // If status is 'sending', attempt to actually send the email
       if (email.status === 'sending') {
         try {
-          await sendEmailNow(email);
-          await storage.updateEmail(email.id, { status: 'sent' });
+          await EmailService.sendEmail(email.id);
           console.log(`Email sent successfully: ${email.id}`);
         } catch (emailError) {
           console.error('Failed to send email:', emailError);

@@ -61,8 +61,12 @@ export default function LoginPage() {
           title: 'Login Successful',
           description: `Welcome back, ${data.user.name}!`,
         });
-        // Redirect to dashboard or reload page
-        window.location.href = '/';
+        // Redirect based on user role
+        if (data.user.role === 'parent') {
+          window.location.href = '/parent-dashboard';
+        } else {
+          window.location.href = '/dashboard';
+        }
       }
     },
     onError: (error: any) => {

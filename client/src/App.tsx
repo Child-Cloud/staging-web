@@ -64,14 +64,31 @@ function AppContent() {
   });
 
   const isAuthenticated = !!user && !isLoading;
-  const isPublicRoute = ['/', '/login', '/parent-login', '/parent-dashboard'].includes(location);
-
+  const isParent = (user as any)?.role === 'parent';
+  const isPublicRoute = ['/', '/login', '/parent-login'].includes(location);
+  
   // Show loading while checking auth
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-lg">Loading...</div>
       </div>
+    );
+  }
+
+  // Handle authenticated parent routes
+  if (isAuthenticated && isParent) {
+    return (
+      <TooltipProvider>
+        <div className="min-h-screen">
+          {location === '/parent-dashboard' ? (
+            <ParentDashboard />
+          ) : (
+            <ParentDashboard />
+          )}
+        </div>
+        <Toaster />
+      </TooltipProvider>
     );
   }
 
@@ -83,7 +100,7 @@ function AppContent() {
           <PublicRouter />
         </div>
       ) : (
-        // Authenticated layout (with sidebar/navbar)
+        // Authenticated staff layout (with sidebar/navbar)
         <div className="flex">
           <Sidebar 
             collapsed={sidebarCollapsed} 

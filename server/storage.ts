@@ -1,4 +1,5 @@
 import { 
+  type SchoolGroup,
   type School, 
   type Staff, 
   type Student, 
@@ -6,12 +7,14 @@ import {
   type User,
   type Email,
   type EmailTemplate,
+  type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
   type InsertStudent,
   type InsertParent,
   type InsertEmail,
   type InsertEmailTemplate,
+  schoolGroups,
   schools,
   staff,
   students,
@@ -24,8 +27,16 @@ import { eq, and } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
+  // School Groups
+  getSchoolGroups(): Promise<SchoolGroup[]>;
+  getSchoolGroup(id: string): Promise<SchoolGroup | undefined>;
+  createSchoolGroup(group: InsertSchoolGroup): Promise<SchoolGroup>;
+  updateSchoolGroup(id: string, group: Partial<InsertSchoolGroup>): Promise<SchoolGroup | undefined>;
+  deleteSchoolGroup(id: string): Promise<boolean>;
+
   // Schools
   getSchools(): Promise<School[]>;
+  getSchoolsByGroup(groupId: string): Promise<School[]>;
   getSchool(id: string): Promise<School | undefined>;
   createSchool(school: InsertSchool): Promise<School>;
   updateSchool(id: string, school: Partial<InsertSchool>): Promise<School | undefined>;
@@ -81,9 +92,45 @@ export class DatabaseStorage implements IStorage {
     // Database storage - no initialization needed
   }
 
+  // School Groups
+  async getSchoolGroups(): Promise<SchoolGroup[]> {
+    return await db.select().from(schoolGroups);
+  }
+
+  async getSchoolGroup(id: string): Promise<SchoolGroup | undefined> {
+    const [group] = await db.select().from(schoolGroups).where(eq(schoolGroups.id, id));
+    return group || undefined;
+  }
+
+  async createSchoolGroup(insertGroup: InsertSchoolGroup): Promise<SchoolGroup> {
+    const [group] = await db
+      .insert(schoolGroups)
+      .values(insertGroup)
+      .returning();
+    return group;
+  }
+
+  async updateSchoolGroup(id: string, updateData: Partial<InsertSchoolGroup>): Promise<SchoolGroup | undefined> {
+    const [group] = await db
+      .update(schoolGroups)
+      .set(updateData)
+      .where(eq(schoolGroups.id, id))
+      .returning();
+    return group || undefined;
+  }
+
+  async deleteSchoolGroup(id: string): Promise<boolean> {
+    const result = await db.delete(schoolGroups).where(eq(schoolGroups.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
   // Schools
   async getSchools(): Promise<School[]> {
     return await db.select().from(schools);
+  }
+
+  async getSchoolsByGroup(groupId: string): Promise<School[]> {
+    return await db.select().from(schools).where(eq(schools.groupId, groupId));
   }
 
   async getSchool(id: string): Promise<School | undefined> {

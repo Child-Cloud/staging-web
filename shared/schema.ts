@@ -3,6 +3,15 @@ import { pgTable, text, varchar, integer, timestamp, date, boolean } from "drizz
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// School Groups/Organizations for multi-campus support
+export const schoolGroups = pgTable("school_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  parentCompany: text("parent_company"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const schools = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
@@ -11,6 +20,9 @@ export const schools = pgTable("schools", {
   timezone: text("timezone").notNull(),
   phone: text("phone"),
   email: text("email"),
+  groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
+  isMainCampus: boolean("is_main_campus").default(false), // Identify the main campus
+  campusCode: text("campus_code"), // Short code for campus identification
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -77,7 +89,26 @@ export const parents = pgTable("parents", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Relations
+export const schoolGroupsRelations = relations(schoolGroups, ({ many }) => ({
+  schools: many(schools),
+}));
+
+export const schoolsRelations = relations(schools, ({ one, many }) => ({
+  group: one(schoolGroups, {
+    fields: [schools.groupId],
+    references: [schoolGroups.id],
+  }),
+  staff: many(staff),
+  students: many(students),
+}));
+
 // Insert schemas
+export const insertSchoolGroupSchema = createInsertSchema(schoolGroups).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
@@ -110,6 +141,7 @@ export const insertAuditLogSchema = createInsertSchema(userAuditLog).omit({
 });
 
 // Types
+export type SchoolGroup = typeof schoolGroups.$inferSelect;
 export type School = typeof schools.$inferSelect;
 export type Staff = typeof staff.$inferSelect;
 export type Student = typeof students.$inferSelect;
@@ -117,6 +149,7 @@ export type Parent = typeof parents.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type UserAuditLog = typeof userAuditLog.$inferSelect;
 
+export type InsertSchoolGroup = z.infer<typeof insertSchoolGroupSchema>;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
@@ -124,11 +157,7 @@ export type InsertParent = z.infer<typeof insertParentSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 
-// Relations
-export const schoolsRelations = relations(schools, ({ many }) => ({
-  staff: many(staff),
-  students: many(students),
-}));
+
 
 export const staffRelations = relations(staff, ({ one }) => ({
   school: one(schools, {

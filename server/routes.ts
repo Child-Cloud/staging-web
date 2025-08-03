@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { 
+  insertSchoolGroupSchema,
   insertSchoolSchema,
   insertStaffSchema,
   insertStudentSchema,
@@ -50,6 +51,87 @@ async function sendEmailNow(email: any): Promise<void> {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.use("/api", authRoutes);
+
+  // School Groups routes - for multi-campus management
+  app.get("/api/school-groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const groups = await storage.getSchoolGroups();
+      res.json(groups);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch school groups" });
+    }
+  });
+
+  app.post("/api/school-groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const validatedData = insertSchoolGroupSchema.parse(req.body);
+      const group = await storage.createSchoolGroup(validatedData);
+      res.status(201).json(group);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid school group data", error });
+    }
+  });
+
+  app.put("/api/school-groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const validatedData = insertSchoolGroupSchema.partial().parse(req.body);
+      const group = await storage.updateSchoolGroup(req.params.id, validatedData);
+      if (!group) {
+        return res.status(404).json({ message: "School group not found" });
+      }
+      res.json(group);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid school group data", error });
+    }
+  });
+
+  app.delete("/api/school-groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const deleted = await storage.deleteSchoolGroup(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "School group not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete school group" });
+    }
+  });
 
   // GDPR/POPIA Compliant schools routes - data isolation by user role
   app.get("/api/schools", async (req, res) => {

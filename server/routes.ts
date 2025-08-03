@@ -51,11 +51,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.use("/api", authRoutes);
 
-  // Schools routes
+  // GDPR/POPIA Compliant schools routes - data isolation by user role
   app.get("/api/schools", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
       const schools = await storage.getSchools();
-      res.json(schools);
+
+      if (currentUser.role === 'platform_admin') {
+        // Platform admin sees all schools
+        res.json(schools);
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        // School staff only see their own school
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+        const userSchool = schools.filter(school => school.id === currentUser.schoolId);
+        res.json(userSchool);
+      } else {
+        return res.status(403).json({ message: "Access denied - insufficient permissions" });
+      }
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch schools" });
     }
@@ -108,13 +130,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Staff routes
+  // GDPR/POPIA Compliant staff routes - data isolation by user role
   app.get("/api/staff", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
       const schoolId = req.query.schoolId as string;
-      const staff = schoolId 
-        ? await storage.getStaffBySchool(schoolId)
-        : await storage.getStaff();
+      let staff;
+
+      if (currentUser.role === 'platform_admin') {
+        // Platform admin sees all staff
+        staff = schoolId 
+          ? await storage.getStaffBySchool(schoolId)
+          : await storage.getStaff();
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        // School staff only see staff from their own school
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+        staff = await storage.getStaffBySchool(currentUser.schoolId);
+      } else {
+        return res.status(403).json({ message: "Access denied - insufficient permissions" });
+      }
+
       res.json(staff);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch staff" });
@@ -168,13 +213,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Students routes
+  // GDPR/POPIA Compliant students routes - data isolation by user role  
   app.get("/api/students", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
       const schoolId = req.query.schoolId as string;
-      const students = schoolId 
-        ? await storage.getStudentsBySchool(schoolId)
-        : await storage.getStudents();
+      let students;
+
+      if (currentUser.role === 'platform_admin') {
+        // Platform admin sees all students
+        students = schoolId 
+          ? await storage.getStudentsBySchool(schoolId)
+          : await storage.getStudents();
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        // School staff only see students from their own school
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+        students = await storage.getStudentsBySchool(currentUser.schoolId);
+      } else {
+        return res.status(403).json({ message: "Access denied - insufficient permissions" });
+      }
+
       res.json(students);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch students" });
@@ -228,13 +296,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Parents routes
+  // GDPR/POPIA Compliant parents routes - data isolation by user role
   app.get("/api/parents", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
       const studentId = req.query.studentId as string;
-      const parents = studentId 
-        ? await storage.getParentsByStudent(studentId)
-        : await storage.getParents();
+      let parents;
+
+      if (currentUser.role === 'platform_admin') {
+        // Platform admin sees all parents
+        parents = studentId 
+          ? await storage.getParentsByStudent(studentId)
+          : await storage.getParents();
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        // School staff only see parents from their own school's students
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+        
+        const allParents = await storage.getParents();
+        const allStudents = await storage.getStudents();
+        
+        // Filter parents to only show those linked to students from the staff member's school
+        parents = allParents.filter(parent => {
+          const student = allStudents.find(s => s.id === parent.studentId);
+          return student && student.schoolId === currentUser.schoolId;
+        });
+
+        // If specific studentId requested, further filter
+        if (studentId) {
+          parents = parents.filter(p => p.studentId === studentId);
+        }
+      } else {
+        return res.status(403).json({ message: "Access denied - insufficient permissions" });
+      }
+
       res.json(parents);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch parents" });
@@ -713,9 +817,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Optimized dashboard stats route (already using Promise.all)
+  // GDPR/POPIA Compliant dashboard stats - data isolation by user role
   app.get("/api/dashboard/stats", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
       const [schools, staff, students, parents] = await Promise.all([
         storage.getSchools(),
         storage.getStaff(),
@@ -723,17 +836,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getParents()
       ]);
 
-      const stats = {
-        totalSchools: schools.length,
-        totalStaff: staff.length,
-        totalStudents: students.length,
-        totalParents: parents.length,
-        activeStaff: staff.filter(s => s.isActive === 1).length,
-        activeParents: parents.filter(p => p.isActive === 1).length,
-      };
+      let stats;
+
+      if (currentUser.role === 'platform_admin') {
+        // Master Dashboard - Platform admin sees ALL schools
+        stats = {
+          totalSchools: schools.length,
+          totalStaff: staff.length,
+          totalStudents: students.length,
+          totalParents: parents.length,
+          activeStaff: staff.filter(s => s.isActive === 1).length,
+          activeParents: parents.filter(p => p.isActive === 1).length,
+          userRole: 'platform_admin'
+        };
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        // Staff Portal - School staff only see their school's data
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+        
+        const schoolStaff = staff.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolStudents = students.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolParents = parents.filter(p => {
+          const student = students.find(s => s.id === p.studentId);
+          return student && student.schoolId === currentUser.schoolId;
+        });
+        
+        stats = {
+          totalSchools: 1, // Only their school
+          totalStaff: schoolStaff.length,
+          totalStudents: schoolStudents.length,
+          totalParents: schoolParents.length,
+          activeStaff: schoolStaff.filter(s => s.isActive === 1).length,
+          activeParents: schoolParents.filter(p => p.isActive === 1).length,
+          userRole: currentUser.role,
+          schoolId: currentUser.schoolId
+        };
+      } else {
+        // Invalid role for dashboard access
+        return res.status(403).json({ message: "Access denied - insufficient permissions" });
+      }
 
       res.json(stats);
     } catch (error) {
+      console.error('Dashboard stats error:', error);
       res.status(500).json({ message: "Failed to fetch dashboard stats" });
     }
   });

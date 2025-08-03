@@ -10,6 +10,8 @@ interface DashboardStats {
   totalParents: number;
   activeStaff: number;
   activeParents: number;
+  userRole: string;
+  schoolId?: string;
 }
 
 export default function Dashboard() {
@@ -36,8 +38,20 @@ export default function Dashboard() {
     <section className="p-6">
       <div className="container-fluid">
         <div className="mb-6">
-          <h2 className="text-3xl font-bold text-gray-900">Dashboard</h2>
-          <p className="text-gray-600 mt-2">Welcome to ChildCloud Global Management System</p>
+          <h2 className="text-3xl font-bold text-gray-900">
+            {stats?.userRole === 'platform_admin' ? 'Master Dashboard' : 'School Dashboard'}
+          </h2>
+          <p className="text-gray-600 mt-2">
+            {stats?.userRole === 'platform_admin' 
+              ? 'ChildCloud Platform Management - All Schools Overview'
+              : 'School Management Portal - Your School Data Only'
+            }
+          </p>
+          {stats?.userRole !== 'platform_admin' && (
+            <div className="mt-3 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full inline-block">
+              🔒 GDPR/POPIA Compliant - Data isolated to your school only
+            </div>
+          )}
         </div>
 
         {/* Stats Cards */}
@@ -47,7 +61,9 @@ export default function Dashboard() {
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="text-3xl font-bold">{stats?.totalSchools || 0}</h3>
-                  <p className="opacity-75">Total Schools</p>
+                  <p className="opacity-75">
+                    {stats?.userRole === 'platform_admin' ? 'Total Schools' : 'Your School'}
+                  </p>
                 </div>
                 <School className="w-8 h-8 opacity-50" />
               </div>

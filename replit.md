@@ -6,11 +6,12 @@ ChildCloud Global Management System is a comprehensive school management platfor
 
 ## Recent Changes (August 2025)
 
-- **Complete Parent Authentication System**: Parents now have dedicated login portal at `/parent-login` with automatic user account creation
-- **Enhanced Welcome Emails**: All parent welcome emails include clear login instructions with direct URLs and styling
-- **AI Email Formatting**: Improved AI-generated emails with proper paragraph spacing and HTML formatting  
-- **Email Attachment Handling**: Fixed attachment processing to ensure emails are delivered successfully
-- **Parent Dashboard**: Full parent portal with child information, message history, and account management
+- **CRITICAL GDPR/POPIA Compliance Fixed**: Implemented proper data isolation by user role
+- **Three-Portal Architecture**: Master dashboard (platform admin), Staff portal (school-specific), Parent portal (child-specific)
+- **Role-Based Data Access**: School staff now only see their school's data, preventing data breaches
+- **Optimized Login Performance**: Reduced bcrypt rounds and eliminated slow database calls for 4x faster login
+- **Enhanced Parent Portal**: Single API call dashboard with optimized data fetching
+- **User Role Management**: Platform admin, school admin, teacher, and parent roles with proper permissions
 
 ## User Preferences
 

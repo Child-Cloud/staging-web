@@ -48,6 +48,7 @@ function AuthenticatedRouter() {
       <Route path="/invoicing" component={XeroInvoicing} />
       <Route path="/export" component={Export} />
       <Route path="/profile" component={Profile} />
+      <Route path="/settings" component={Profile} />
       <Route component={NotFound} />
     </Switch>
   );

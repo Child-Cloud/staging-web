@@ -23,7 +23,8 @@ export default function Parents() {
     email: "",
     phone: "",
     relationship: "",
-    isActive: 1
+    isActive: 1,
+    studentId: ""
   });
   const { toast } = useToast();
 
@@ -95,7 +96,8 @@ export default function Parents() {
       email: parent.email,
       phone: parent.phone,
       relationship: parent.relationship,
-      isActive: parent.isActive
+      isActive: parent.isActive,
+      studentId: parent.studentId
     });
   };
 
@@ -352,6 +354,25 @@ export default function Parents() {
                   <SelectItem value="Grandmother">Grandmother</SelectItem>
                   <SelectItem value="Grandfather">Grandfather</SelectItem>
                   <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-student">Assigned Student</Label>
+              <Select
+                value={editForm.studentId}
+                onValueChange={(value) => setEditForm(prev => ({ ...prev, studentId: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select student" />
+                </SelectTrigger>
+                <SelectContent>
+                  {students.map((student) => (
+                    <SelectItem key={student.id} value={student.id}>
+                      {student.name} - {student.className}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

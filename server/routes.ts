@@ -1051,29 +1051,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/xero/invoices/:invoiceId/email", xeroRoutes.emailInvoice);
   app.get("/api/xero/templates", xeroRoutes.getInvoiceTemplates);
 
-  // SPA routing support - serve React app for all non-API routes in production
-  if (process.env.NODE_ENV === 'production') {
-    const path = await import('path');
-    const fs = await import('fs');
-    
-    const staticPath = path.resolve(process.cwd(), 'server', 'public');
-    const indexPath = path.resolve(staticPath, 'index.html');
-    
-    // Catch all non-API routes and serve the React app
-    app.get('*', (req, res) => {
-      // Skip API routes - they should return 404 if not found
-      if (req.originalUrl.startsWith('/api/')) {
-        return res.status(404).json({ error: 'API endpoint not found' });
-      }
-      
-      // For all other routes, serve the React app
-      if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
-      } else {
-        res.status(404).send('Application not found - please ensure the build is complete');
-      }
-    });
-  }
+  // Note: SPA routing is handled by the vite.ts serveStatic function in production
+  // The vite.ts file already has the correct catch-all routing for production
 
   const httpServer = createServer(app);
   return httpServer;

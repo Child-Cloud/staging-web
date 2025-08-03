@@ -17,8 +17,8 @@ router.post('/auth/login', auditLog('login'), async (req: Request, res: Response
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    // Check if user exists and verify password
-    const user = await AuthService.verifyLogin(email, password);
+    // Check if user exists and verify password (normalize email to lowercase)
+    const user = await AuthService.verifyLogin(email.toLowerCase().trim(), password);
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
@@ -251,14 +251,14 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
 
     const signupData: SignupData = validationResult.data;
 
-    // Check if school email already exists
-    const existingSchool = await db.select().from(schools).where(eq(schools.email, signupData.schoolEmail));
+    // Check if school email already exists (normalize to lowercase)
+    const existingSchool = await db.select().from(schools).where(eq(schools.email, signupData.schoolEmail.toLowerCase().trim()));
     if (existingSchool.length > 0) {
       return res.status(400).json({ error: 'A school with this email already exists' });
     }
 
-    // Check if contact email already exists as a user
-    const existingUser = await db.select().from(users).where(eq(users.email, signupData.contactEmail));
+    // Check if contact email already exists as a user (normalize to lowercase)
+    const existingUser = await db.select().from(users).where(eq(users.email, signupData.contactEmail.toLowerCase().trim()));
     if (existingUser.length > 0) {
       return res.status(400).json({ error: 'A user with this email already exists' });
     }
@@ -270,7 +270,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       country: signupData.country,
       timezone: signupData.timezone,
       phone: signupData.schoolPhone,
-      email: signupData.schoolEmail,
+      email: signupData.schoolEmail.toLowerCase().trim(),
       isMainCampus: true, // First school is always main campus
       campusCode: 'MAIN',
     }).returning();
@@ -281,7 +281,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     // Create the admin user
     const [newUser] = await db.insert(users).values({
       name: signupData.contactName,
-      email: signupData.contactEmail,
+      email: signupData.contactEmail.toLowerCase().trim(),
       passwordHash: hashedPassword,
       role: 'school_admin',
       schoolId: newSchool.id,

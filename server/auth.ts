@@ -27,6 +27,7 @@ export class AuthService {
       .insert(users)
       .values({
         ...userData,
+        email: userData.email.toLowerCase().trim(),
         passwordHash: hashedPassword,
       })
       .returning();
@@ -35,7 +36,7 @@ export class AuthService {
 
   // Get user by email
   static async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
+    const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase().trim()));
     return user || undefined;
   }
 

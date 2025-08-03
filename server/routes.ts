@@ -457,21 +457,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertParentSchema.parse(req.body);
       
-      // Generate temporary password for parent
-      const tempPassword = Math.random().toString(36).slice(2, 10).toUpperCase();
-      const hashedPassword = await AuthService.hashPassword(tempPassword);
+      // Check if user with this email already exists
+      let user;
+      let tempPassword = null;
       
-      // First create user account for authentication
-      const userData = {
-        name: validatedData.name,
-        email: validatedData.email,
-        passwordHash: hashedPassword,
-        role: 'parent',
-        schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Get from student or use default
-        isActive: true
-      };
-      
-      const user = await AuthService.createUser(userData);
+      try {
+        const existingUser = await AuthService.getUserByEmail(validatedData.email);
+        if (existingUser) {
+          // Use existing user account
+          user = existingUser;
+          console.log(`Using existing user account for parent: ${validatedData.email}`);
+        } else {
+          // Create new user account
+          tempPassword = Math.random().toString(36).slice(2, 10).toUpperCase();
+          const hashedPassword = await AuthService.hashPassword(tempPassword);
+          
+          const userData = {
+            name: validatedData.name,
+            email: validatedData.email,
+            passwordHash: hashedPassword,
+            role: 'parent',
+            schoolId: req.session.user?.schoolId || null,
+            isActive: true
+          };
+          
+          user = await AuthService.createUser(userData);
+          console.log(`Created new user account for parent: ${validatedData.email}`);
+        }
+      } catch (error: any) {
+        console.error('Error handling user account for parent:', error);
+        return res.status(400).json({ 
+          message: "Failed to create or find parent user account",
+          error: error.message 
+        });
+      }
       
       // Then create parent record linked to user
       const parentData = {
@@ -481,38 +500,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const parent = await storage.createParent(parentData);
       
-      // Send welcome email with login credentials
-      try {
-        const loginUrl = process.env.REPLIT_DEV_DOMAIN 
-          ? `https://${process.env.REPLIT_DEV_DOMAIN}/parent-login` 
-          : 'https://child-cloud.com/parent-login';
-        
-        const welcomeEmailData = {
-          schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Greenfield Primary School
-          senderId: '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14', // Platform admin
-          subject: '🎓 Welcome to ChildCloud - Your Login Details Inside',
-          body: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
-                   <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-                     <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to ChildCloud!</h1>
-                     <p style="color: #bfdbfe; margin: 10px 0 0 0; font-size: 16px;">Your Parent Portal is Ready</p>
-                   </div>
-                   
-                   <div style="padding: 30px;">
-                     <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.name},</p>
-                     <p style="font-size: 16px; line-height: 1.6; color: #374151;">Your parent account has been successfully created! You can now access your child's school communications, updates, and important announcements.</p>
-                     
-                     <div style="background: #f8fafc; border: 2px solid #e0e7ff; padding: 25px; border-radius: 12px; margin: 25px 0;">
-                       <h3 style="color: #1e40af; margin-top: 0; font-size: 18px;">🔑 Your Login Details:</h3>
-                       <div style="margin: 15px 0;">
-                         <p style="margin: 8px 0;"><strong>Login Website:</strong></p>
-                         <a href="${loginUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 5px 0;">${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login</a>
-                       </div>
-                       <p style="margin: 8px 0;"><strong>Email:</strong> <span style="background: #f3f4f6; padding: 4px 8px; border-radius: 4px; font-family: monospace;">${parent.email}</span></p>
-                       <p style="margin: 8px 0;"><strong>Temporary Password:</strong> <span style="background: #fef3c7; padding: 6px 12px; border-radius: 4px; font-family: monospace; font-weight: bold; font-size: 16px;">${tempPassword}</span></p>
+      // Send welcome email with login credentials only if this is a new user account
+      if (tempPassword) {
+        try {
+          const loginUrl = process.env.REPLIT_DEV_DOMAIN 
+            ? `https://${process.env.REPLIT_DEV_DOMAIN}/parent-login` 
+            : 'https://child-cloud.com/parent-login';
+          
+          const welcomeEmailData = {
+            schoolId: req.session.user?.schoolId || 'e593d217-aec9-4f7a-b2a6-842d2f415faa',
+            senderId: req.session.user?.id || '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14',
+            subject: '🎓 Welcome to ChildCloud - Your Login Details Inside',
+            body: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
+                     <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
+                       <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to ChildCloud!</h1>
+                       <p style="color: #bfdbfe; margin: 10px 0 0 0; font-size: 16px;">Your Parent Portal is Ready</p>
                      </div>
                      
-                     <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0;">
-                       <p style="margin: 0; color: #991b1b;"><strong>🔒 Important Security Notice:</strong> Please log in and change your password immediately for security. This temporary password will expire in 30 days.</p>
+                     <div style="padding: 30px;">
+                       <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.name},</p>
+                       <p style="font-size: 16px; line-height: 1.6; color: #374151;">Your parent account has been successfully created! You can now access your child's school communications, updates, and important announcements.</p>
+                       
+                       <div style="background: #f8fafc; border: 2px solid #e0e7ff; padding: 25px; border-radius: 12px; margin: 25px 0;">
+                         <h3 style="color: #1e40af; margin-top: 0; font-size: 18px;">🔑 Your Login Details:</h3>
+                         <div style="margin: 15px 0;">
+                           <p style="margin: 8px 0;"><strong>Login Website:</strong></p>
+                           <a href="${loginUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 5px 0;">${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login</a>
+                         </div>
+                         <p style="margin: 8px 0;"><strong>Email:</strong> <span style="background: #f3f4f6; padding: 4px 8px; border-radius: 4px; font-family: monospace;">${parent.email}</span></p>
+                         <p style="margin: 8px 0;"><strong>Temporary Password:</strong> <span style="background: #fef3c7; padding: 6px 12px; border-radius: 4px; font-family: monospace; font-weight: bold; font-size: 16px;">${tempPassword}</span></p>
+                       </div>
+                       
+                       <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0;">
+                         <p style="margin: 0; color: #991b1b;"><strong>🔒 Important Security Notice:</strong> Please log in and change your password immediately for security. This temporary password will expire in 30 days.</p>
                      </div>
                      
                      <p style="font-size: 16px; line-height: 1.6; color: #374151;">If you have any questions or need assistance, please don't hesitate to contact the school administration.</p>
@@ -545,11 +565,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Failed to send welcome email:', emailError);
         // Don't fail parent creation if email fails
       }
+      }
       
       res.status(201).json(parent);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to create parent:', error);
-      res.status(400).json({ message: "Invalid parent data", error });
+      res.status(400).json({ message: "Invalid parent data", error: error.message });
     }
   });
 

@@ -13,6 +13,7 @@ import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
 import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import * as xeroRoutes from "./xero-routes";
 
 // Simple email sending function using SendGrid
 async function sendEmailNow(email: any): Promise<void> {
@@ -736,6 +737,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch dashboard stats" });
     }
   });
+
+  // Xero API routes
+  app.get("/api/xero/connect", xeroRoutes.connectXero);
+  app.get("/api/xero/callback", xeroRoutes.xeroCallback);
+  app.get("/api/xero/status", xeroRoutes.getXeroStatus);
+  app.post("/api/xero/invoices", xeroRoutes.createInvoice);
+  app.get("/api/xero/invoices/:studentId", xeroRoutes.getStudentInvoices);
+  app.post("/api/xero/invoices/:invoiceId/email", xeroRoutes.emailInvoice);
+  app.get("/api/xero/templates", xeroRoutes.getInvoiceTemplates);
 
   const httpServer = createServer(app);
   return httpServer;

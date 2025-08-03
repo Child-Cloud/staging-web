@@ -10,7 +10,8 @@ import {
   Cloud,
   Menu,
   ArrowLeftRight,
-  Mail
+  Mail,
+  CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ const navigation = [
   { name: "Students", href: "/students", icon: GraduationCap },
   { name: "Parents", href: "/parents", icon: Users },
   { name: "Email", href: "/emails", icon: Mail },
+  { name: "Invoicing", href: "/invoicing", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "Export Data", href: "/export", icon: Download },
 ];

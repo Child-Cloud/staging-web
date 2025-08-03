@@ -281,6 +281,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Resend welcome email to parent
+  app.post("/api/parents/:id/welcome-email", async (req, res) => {
+    try {
+      const parent = await storage.getParent(req.params.id);
+      if (!parent) {
+        return res.status(404).json({ message: "Parent not found" });
+      }
+
+      const welcomeEmailData = {
+        schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Greenfield Primary School
+        senderId: '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14', // Platform admin
+        subject: 'Welcome to ChildCloud - Your School Communication Portal',
+        body: `<p>Dear ${parent.name},</p>
+               <p>Welcome to ChildCloud! Your parent account has been successfully created.</p>
+               <p>You can now access important school communications, updates, and announcements through our platform.</p>
+               <p>If you have any questions, please don't hesitate to contact the school administration.</p>
+               <p>Best regards,<br>The ChildCloud Team</p>`,
+        bodyPlain: `Dear ${parent.name},\n\nWelcome to ChildCloud! Your parent account has been successfully created.\n\nYou can now access important school communications, updates, and announcements through our platform.\n\nIf you have any questions, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
+        recipients: [parent.email],
+        recipientType: 'parents',
+        status: 'sending',
+        attachments: [],
+        aiGenerated: false
+      };
+      
+      const email = await storage.createEmail(welcomeEmailData);
+      res.json({ message: "Welcome email sent successfully", emailId: email.id });
+    } catch (error) {
+      console.error('Failed to send welcome email:', error);
+      res.status(500).json({ message: "Failed to send welcome email" });
+    }
+  });
+
   // Email routes
   app.get("/api/emails", async (req, res) => {
     try {

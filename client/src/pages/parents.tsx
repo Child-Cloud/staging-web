@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Edit, Mail, TrendingUp, Users } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddParentModal from "@/components/modals/add-parent-modal";
 import type { Parent, Student } from "@shared/schema";
@@ -46,6 +46,31 @@ export default function Parents() {
     } else {
       return <Badge variant="secondary" className="bg-gray-100 text-gray-800">Inactive</Badge>;
     }
+  };
+
+  // Mutation for sending welcome email
+  const sendWelcomeEmailMutation = useMutation({
+    mutationFn: (parentId: string) => apiRequest(`/api/parents/${parentId}/welcome-email`, 'POST'),
+    onSuccess: () => {
+      toast({ title: "Welcome email sent successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to send welcome email", variant: "destructive" });
+    }
+  });
+
+  const handleSendWelcomeEmail = (parentId: string) => {
+    sendWelcomeEmailMutation.mutate(parentId);
+  };
+
+  const handleEditParent = (parent: Parent) => {
+    // TODO: Implement edit functionality
+    toast({ title: `Edit functionality for ${parent.name} coming soon!` });
+  };
+
+  const handleViewProgress = (parent: Parent) => {
+    // TODO: Implement progress view
+    toast({ title: `Progress view for ${parent.name} coming soon!` });
   };
 
   const totalParents = parents.length;
@@ -180,13 +205,29 @@ export default function Parents() {
                       <TableCell>{getStatusBadge(parent.isActive)}</TableCell>
                       <TableCell>
                         <div className="flex space-x-1">
-                          <Button variant="outline" size="sm">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleEditParent(parent)}
+                            title="Edit parent details"
+                          >
                             <Edit className="w-4 h-4" />
                           </Button>
-                          <Button variant="outline" size="sm">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleSendWelcomeEmail(parent.id)}
+                            disabled={sendWelcomeEmailMutation.isPending}
+                            title="Send welcome email"
+                          >
                             <Mail className="w-4 h-4" />
                           </Button>
-                          <Button variant="outline" size="sm">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleViewProgress(parent)}
+                            title="View progress"
+                          >
                             <TrendingUp className="w-4 h-4" />
                           </Button>
                         </div>

@@ -10,6 +10,7 @@ import { Plus, Search, Filter, Edit, Eye, Trash2, Download, GraduationCap } from
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddStudentModal from "@/components/modals/add-student-modal";
+import EditStudentModal from "@/components/modals/edit-student-modal";
 import type { Student, School, Parent } from "@shared/schema";
 
 export default function Students() {
@@ -18,6 +19,8 @@ export default function Students() {
   const [genderFilter, setGenderFilter] = useState("");
   const [schoolFilter, setSchoolFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const { toast } = useToast();
 
   const { data: students = [], isLoading: studentsLoading } = useQuery<Student[]>({
@@ -68,6 +71,16 @@ export default function Students() {
     if (confirm('Are you sure you want to delete this student?')) {
       deleteStudentMutation.mutate(id);
     }
+  };
+
+  const handleEdit = (student: Student) => {
+    setEditingStudent(student);
+    setShowEditModal(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setShowEditModal(false);
+    setEditingStudent(null);
   };
 
   const getSchoolName = (schoolId: string) => {
@@ -243,7 +256,11 @@ export default function Students() {
                         </TableCell>
                         <TableCell>
                           <div className="flex space-x-1">
-                            <Button variant="outline" size="sm">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleEdit(student)}
+                            >
                               <Edit className="w-4 h-4" />
                             </Button>
                             <Button variant="outline" size="sm">
@@ -280,6 +297,12 @@ export default function Students() {
       <AddStudentModal
         open={showAddModal}
         onOpenChange={setShowAddModal}
+      />
+
+      <EditStudentModal
+        student={editingStudent}
+        isOpen={showEditModal}
+        onClose={handleCloseEditModal}
       />
     </section>
   );

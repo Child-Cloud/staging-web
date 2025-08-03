@@ -223,6 +223,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertParentSchema.parse(req.body);
       const parent = await storage.createParent(validatedData);
+      
+      // Send welcome email to new parent
+      try {
+        const welcomeEmailData = {
+          schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Greenfield Primary School
+          senderId: '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14', // Platform admin
+          subject: 'Welcome to ChildCloud - Your School Communication Portal',
+          body: `<p>Dear ${parent.name},</p>
+                 <p>Welcome to ChildCloud! Your parent account has been successfully created.</p>
+                 <p>You can now access important school communications, updates, and announcements through our platform.</p>
+                 <p>If you have any questions, please don't hesitate to contact the school administration.</p>
+                 <p>Best regards,<br>The ChildCloud Team</p>`,
+          bodyPlain: `Dear ${parent.name},\n\nWelcome to ChildCloud! Your parent account has been successfully created.\n\nYou can now access important school communications, updates, and announcements through our platform.\n\nIf you have any questions, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
+          recipients: [parent.email],
+          recipientType: 'parents',
+          status: 'sending',
+          attachments: [],
+          aiGenerated: false
+        };
+        
+        const email = await storage.createEmail(welcomeEmailData);
+        console.log(`Welcome email created for parent ${parent.name}: ${email.id}`);
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+        // Don't fail parent creation if email fails
+      }
+      
       res.status(201).json(parent);
     } catch (error) {
       res.status(400).json({ message: "Invalid parent data", error });
@@ -276,8 +303,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add default values for required fields
       const emailData = {
         ...req.body,
-        schoolId: req.body.schoolId || 'school-1',
-        senderId: req.body.senderId || 'user-1',
+        schoolId: req.body.schoolId || 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Greenfield Primary School
+        senderId: req.body.senderId || '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14', // Default admin user
         status: req.body.status || 'draft',
         recipients: req.body.recipients || [],
         recipientType: req.body.recipientType || 'parents',

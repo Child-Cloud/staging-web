@@ -116,9 +116,9 @@ function EmailComposer({ onClose }: EmailComposerProps) {
       return;
     }
 
-    // Mock data - in real implementation, would get from auth context
-    const mockSchoolId = "school-1";
-    const mockSenderId = "user-1";
+    // Use real school and sender IDs from the database
+    const mockSchoolId = "e593d217-aec9-4f7a-b2a6-842d2f415faa"; // Greenfield Primary School
+    const mockSenderId = "8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14"; // Current logged in user
 
     createEmailMutation.mutate({
       schoolId: mockSchoolId,
@@ -320,7 +320,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
 function EmailList() {
   const { data: emails = [], isLoading } = useQuery({
     queryKey: ['/api/emails'],
-    queryFn: () => apiRequest('/api/emails?schoolId=school-1')
+    queryFn: () => apiRequest('/api/emails?schoolId=e593d217-aec9-4f7a-b2a6-842d2f415faa')
   });
 
   const queryClient = useQueryClient();

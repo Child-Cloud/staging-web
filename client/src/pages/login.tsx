@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Shield } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import { Link } from 'wouter';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -157,9 +158,18 @@ export default function LoginPage() {
               type="submit"
               className="w-full"
               disabled={loginMutation.isPending}
+              data-testid="button-login"
             >
               {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
             </Button>
+
+            <div className="text-center pt-4 border-t">
+              <Link href="/forgot-password">
+                <Button variant="link" className="text-sm text-blue-600 hover:text-blue-800" data-testid="link-forgot-password">
+                  Forgot your password?
+                </Button>
+              </Link>
+            </div>
           </form>
 
           <div className="mt-6 text-center">

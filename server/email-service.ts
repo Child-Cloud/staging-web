@@ -377,3 +377,89 @@ IMPORTANT:
     return template;
   }
 }
+
+// Password reset email function
+export async function sendPasswordResetEmail(
+  email: string, 
+  userName: string, 
+  resetToken: string
+) {
+  if (!process.env.SENDGRID_API_KEY) {
+    throw new Error('Email service not configured. SENDGRID_API_KEY is required.');
+  }
+
+  const resetUrl = `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/reset-password?token=${resetToken}`;
+
+  const emailData = {
+    to: email,
+    from: process.env.FROM_EMAIL || 'noreply@childcloud.app',
+    subject: 'Password Reset Request - ChildCloud',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+        <div style="text-align: center; margin-bottom: 30px;">
+          <h1 style="color: #2563eb; margin: 0;">ChildCloud</h1>
+          <p style="color: #6b7280; margin: 5px 0;">School Management System</p>
+        </div>
+        
+        <div style="background: #f8fafc; padding: 30px; border-radius: 8px; margin-bottom: 20px;">
+          <h2 style="color: #1f2937; margin-top: 0;">Password Reset Request</h2>
+          <p>Hello ${userName},</p>
+          <p>We received a request to reset your password for your ChildCloud account.</p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${resetUrl}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: 600;">
+              Reset Your Password
+            </a>
+          </div>
+          
+          <p>If the button above doesn't work, you can copy and paste this link into your browser:</p>
+          <p style="background: #e5e7eb; padding: 10px; border-radius: 4px; font-family: monospace; word-break: break-all; font-size: 14px;">
+            ${resetUrl}
+          </p>
+          
+          <p><strong>This link will expire in 1 hour</strong> for security reasons.</p>
+        </div>
+        
+        <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; font-size: 14px; color: #6b7280;">
+          <p>If you didn't request this password reset, you can safely ignore this email. Your password will not be changed.</p>
+          <p>For security reasons, please do not share this email or link with anyone.</p>
+          
+          <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
+          
+          <p style="text-align: center; font-size: 12px;">
+            <strong>ChildCloud School Management System</strong><br>
+            This is an automated message, please do not reply to this email.
+          </p>
+        </div>
+      </div>
+    `,
+    text: `
+Password Reset Request - ChildCloud
+
+Hello ${userName},
+
+We received a request to reset your password for your ChildCloud account.
+
+To reset your password, please click on the following link or copy and paste it into your browser:
+${resetUrl}
+
+This link will expire in 1 hour for security reasons.
+
+If you didn't request this password reset, you can safely ignore this email. Your password will not be changed.
+
+For security reasons, please do not share this email or link with anyone.
+
+--
+ChildCloud School Management System
+This is an automated message, please do not reply to this email.
+    `
+  };
+
+  try {
+    await mailService.send(emailData);
+    console.log(`Password reset email sent successfully to: ${email}`);
+  } catch (error) {
+    console.error('SendGrid email error:', error);
+    throw new Error('Failed to send password reset email');
+  }
+}

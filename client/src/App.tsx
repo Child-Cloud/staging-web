@@ -19,6 +19,8 @@ import Login from "@/pages/login";
 import SignUp from "@/pages/signup";
 import ParentLogin from "@/pages/parent-login";
 import ParentDashboard from "@/pages/parent-dashboard";
+import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 import NotFound from "@/pages/not-found";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -32,6 +34,8 @@ function PublicRouter() {
       <Route path="/signup" component={SignUp} />
       <Route path="/parent-login" component={ParentLogin} />
       <Route path="/parent-dashboard" component={ParentDashboard} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -68,7 +72,7 @@ function AppContent() {
 
   const isAuthenticated = !!user && !isLoading;
   const isParent = (user as any)?.role === 'parent';
-  const isPublicRoute = ['/', '/login', '/signup', '/parent-login'].includes(location);
+  const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
   
   // Show loading while checking auth
   if (isLoading) {

@@ -1,10 +1,12 @@
 import { Router, Request, Response } from 'express';
 import { AuthService, requireAuth, auditLog } from './auth';
-import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema } from '@shared/schema';
+import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema, passwordResetTokens } from '@shared/schema';
 import { z } from 'zod';
 import { db } from './db';
-import { eq } from 'drizzle-orm';
+import { eq, and, gt } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import { sendPasswordResetEmail } from './email-service';
 
 const router = Router();
 
@@ -310,6 +312,111 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Signup error:', error);
     res.status(500).json({ error: 'Registration failed. Please try again.' });
+  }
+});
+
+// Password reset request endpoint
+router.post('/auth/forgot-password', async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+
+    // Find user by email (case insensitive)
+    const user = await AuthService.getUserByEmail(email.toLowerCase().trim());
+    
+    // Always return success for security (don't reveal if email exists)
+    res.json({ 
+      message: 'If an account with that email exists, you will receive a password reset link shortly.' 
+    });
+
+    if (!user) {
+      console.log(`Password reset requested for non-existent email: ${email}`);
+      return; // Still return success message to prevent email enumeration
+    }
+
+    // Generate secure reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+    // Store reset token in database
+    await db.insert(passwordResetTokens).values({
+      userId: user.id,
+      token: resetToken,
+      expiresAt,
+    });
+
+    // Send password reset email
+    try {
+      await sendPasswordResetEmail(user.email, user.name, resetToken);
+      console.log(`Password reset email sent to: ${user.email}`);
+    } catch (emailError) {
+      console.error('Failed to send password reset email:', emailError);
+      // Don't reveal email sending failure to user for security
+    }
+
+  } catch (error) {
+    console.error('Password reset request error:', error);
+    res.status(500).json({ error: 'Failed to process password reset request' });
+  }
+});
+
+// Password reset confirmation endpoint
+router.post('/auth/reset-password', async (req: Request, res: Response) => {
+  try {
+    const { token, newPassword } = req.body;
+
+    if (!token || !newPassword) {
+      return res.status(400).json({ error: 'Reset token and new password are required' });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+    }
+
+    // Find valid, unused reset token
+    const [resetToken] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(
+        and(
+          eq(passwordResetTokens.token, token),
+          gt(passwordResetTokens.expiresAt, new Date()),
+          eq(passwordResetTokens.usedAt, null as any)
+        )
+      );
+
+    if (!resetToken) {
+      return res.status(400).json({ error: 'Invalid or expired reset token' });
+    }
+
+    // Hash new password
+    const hashedPassword = await AuthService.hashPassword(newPassword);
+
+    // Update user password
+    await db
+      .update(users)
+      .set({ 
+        passwordHash: hashedPassword,
+        lastLoginAt: new Date() // Update to indicate password was changed
+      })
+      .where(eq(users.id, resetToken.userId));
+
+    // Mark token as used
+    await db
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(passwordResetTokens.id, resetToken.id));
+
+    console.log(`Password reset completed for user: ${resetToken.userId}`);
+    
+    res.json({ message: 'Password reset successful. You can now log in with your new password.' });
+
+  } catch (error) {
+    console.error('Password reset error:', error);
+    res.status(500).json({ error: 'Failed to reset password' });
   }
 });
 

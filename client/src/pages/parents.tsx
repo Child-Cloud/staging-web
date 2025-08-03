@@ -100,9 +100,9 @@ export default function Parents() {
     setEditForm({
       name: parent.name,
       email: parent.email,
-      phone: parent.phone,
+      phone: parent.phone || "",
       relationship: parent.relationship,
-      isActive: parent.isActive,
+      isActive: parent.isActive || 1,
       studentId: parent.studentId
     });
   };
@@ -310,7 +310,7 @@ export default function Parents() {
                           <div className="text-gray-500">{parent.phone}</div>
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge(parent.isActive)}</TableCell>
+                      <TableCell>{getStatusBadge(parent.isActive || 1)}</TableCell>
                       <TableCell>
                         <div className="flex space-x-1">
                           <Button 

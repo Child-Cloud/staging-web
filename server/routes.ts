@@ -10,6 +10,7 @@ import {
   insertEmailTemplateSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
+import { AuthService } from "./auth";
 import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 

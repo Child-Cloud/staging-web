@@ -440,16 +440,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Parent not found" });
       }
 
+      const loginUrl = process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}/parent-login` 
+        : 'https://child-cloud.com/parent-login';
+      
       const welcomeEmailData = {
         schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Greenfield Primary School
         senderId: '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14', // Platform admin
-        subject: 'Welcome to ChildCloud - Your School Communication Portal',
-        body: `<p>Dear ${parent.name},</p>
-               <p>Welcome to ChildCloud! Your parent account has been successfully created.</p>
-               <p>You can now access important school communications, updates, and announcements through our platform.</p>
-               <p>If you have any questions, please don't hesitate to contact the school administration.</p>
-               <p>Best regards,<br>The ChildCloud Team</p>`,
-        bodyPlain: `Dear ${parent.name},\n\nWelcome to ChildCloud! Your parent account has been successfully created.\n\nYou can now access important school communications, updates, and announcements through our platform.\n\nIf you have any questions, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
+        subject: '🎓 Welcome to ChildCloud - Access Your Parent Portal',
+        body: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
+                 <div style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
+                   <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to ChildCloud!</h1>
+                   <p style="color: #bfdbfe; margin: 10px 0 0 0; font-size: 16px;">Your Parent Portal Access</p>
+                 </div>
+                 
+                 <div style="padding: 30px;">
+                   <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.name},</p>
+                   <p style="font-size: 16px; line-height: 1.6; color: #374151;">Welcome to ChildCloud! Your parent account is ready and you can now access your child's school communications, updates, and important announcements.</p>
+                   
+                   <div style="background: #f8fafc; border: 2px solid #e0e7ff; padding: 25px; border-radius: 12px; margin: 25px 0;">
+                     <h3 style="color: #1e40af; margin-top: 0; font-size: 18px;">🔑 Access Your Parent Portal:</h3>
+                     <div style="margin: 15px 0;">
+                       <p style="margin: 8px 0;"><strong>Login Website:</strong></p>
+                       <a href="${loginUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 5px 0;">${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login</a>
+                     </div>
+                     <p style="margin: 8px 0;"><strong>Your Email:</strong> <span style="background: #f3f4f6; padding: 4px 8px; border-radius: 4px; font-family: monospace;">${parent.email}</span></p>
+                     <p style="margin: 8px 0; color: #6b7280;"><em>Use the password from your original welcome email, or contact school administration if you need a password reset.</em></p>
+                   </div>
+                   
+                   <p style="font-size: 16px; line-height: 1.6; color: #374151;">If you have any questions or need assistance, please don't hesitate to contact the school administration.</p>
+                   
+                   <div style="text-align: center; margin: 30px 0;">
+                     <a href="${loginUrl}" style="display: inline-block; background: #059669; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Access Parent Portal</a>
+                   </div>
+                   
+                   <p style="font-size: 16px; line-height: 1.6; color: #374151;">Best regards,<br><strong>The ChildCloud Team</strong></p>
+                 </div>
+               </div>`,
+        bodyPlain: `🎓 Welcome to ChildCloud - Access Your Parent Portal\n\nDear ${parent.name},\n\nWelcome to ChildCloud! Your parent account is ready and you can now access your child's school communications, updates, and important announcements.\n\n🔑 Access Your Parent Portal:\nLogin Website: ${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login\nYour Email: ${parent.email}\n\nUse the password from your original welcome email, or contact school administration if you need a password reset.\n\nAccess Parent Portal: ${loginUrl}\n\nIf you have any questions or need assistance, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
         recipients: [parent.email],
         recipientType: 'parents',
         status: 'sending',

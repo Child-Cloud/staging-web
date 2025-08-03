@@ -2,7 +2,15 @@
 
 ## Overview
 
-ChildCloud Global Management System is a comprehensive school management platform built to handle multiple schools with their staff, students, and parents. The application serves as a centralized hub for educational administration, featuring a modern web interface with plans for PWA capabilities and push notifications. The system is designed to manage the complete educational ecosystem from school registration to parent-teacher communication.
+ChildCloud Global Management System is a comprehensive school management platform built to handle multiple schools with their staff, students, and parents. The application serves as a centralized hub for educational administration, featuring a modern web interface with complete email communication system and parent portal authentication. The system is designed to manage the complete educational ecosystem from school registration to parent-teacher communication with AI-powered email composition and robust parent authentication.
+
+## Recent Changes (August 2025)
+
+- **Complete Parent Authentication System**: Parents now have dedicated login portal at `/parent-login` with automatic user account creation
+- **Enhanced Welcome Emails**: All parent welcome emails include clear login instructions with direct URLs and styling
+- **AI Email Formatting**: Improved AI-generated emails with proper paragraph spacing and HTML formatting  
+- **Email Attachment Handling**: Fixed attachment processing to ensure emails are delivered successfully
+- **Parent Dashboard**: Full parent portal with child information, message history, and account management
 
 ## User Preferences
 

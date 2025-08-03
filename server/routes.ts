@@ -713,7 +713,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Dashboard stats route
+  // Optimized dashboard stats route (already using Promise.all)
   app.get("/api/dashboard/stats", async (req, res) => {
     try {
       const [schools, staff, students, parents] = await Promise.all([
@@ -735,6 +735,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(stats);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Optimized parent dashboard data endpoint
+  app.get("/api/parent/dashboard-data", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      // Fetch all parent data in parallel
+      const [parents, students, allEmails] = await Promise.all([
+        storage.getParents(),
+        storage.getStudents(),
+        storage.getEmails()
+      ]);
+      
+      const parent = parents.find(p => p.userId === req.session.userId);
+      if (!parent) {
+        return res.status(404).json({ message: "Parent profile not found" });
+      }
+      
+      const childInfo = students.find(s => s.id === parent.studentId);
+      const parentEmails = allEmails
+        .filter(email => email.status === 'sent' && 
+                email.recipients.includes(parent.email))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 10); // Only get recent 10 emails
+      
+      res.json({
+        parent,
+        child: childInfo,
+        recentEmails: parentEmails
+      });
+    } catch (error) {
+      console.error('Parent dashboard data error:', error);
+      res.status(500).json({ message: "Failed to fetch parent dashboard data" });
     }
   });
 

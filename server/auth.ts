@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 export class AuthService {
   // Hash password
   static async hashPassword(password: string): Promise<string> {
-    const saltRounds = 12;
+    const saltRounds = 10; // Reduced from 12 to 10 for better performance
     return bcrypt.hash(password, saltRounds);
   }
 

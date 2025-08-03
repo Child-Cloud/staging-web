@@ -61,11 +61,11 @@ export default function LoginPage() {
           title: 'Login Successful',
           description: `Welcome back, ${data.user.name}!`,
         });
-        // Redirect based on user role
+        // Optimized redirect - use replace to avoid history entry
         if (data.user.role === 'parent') {
-          window.location.href = '/parent-dashboard';
+          window.location.replace('/parent-dashboard');
         } else {
-          window.location.href = '/dashboard';
+          window.location.replace('/dashboard');
         }
       }
     },

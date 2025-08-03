@@ -25,20 +25,19 @@ export default function ParentDashboard() {
     queryKey: ["/api/auth/me"],
   });
 
-  const { data: parentProfile } = useQuery<Parent>({
-    queryKey: ["/api/parents/profile"],
+  // Use optimized single API call for all dashboard data
+  const { data: dashboardData } = useQuery<{
+    parent: Parent;
+    child: Student;
+    recentEmails: any[];
+  }>({
+    queryKey: ["/api/parent/dashboard-data"],
     enabled: !!currentUser?.id,
   });
 
-  const { data: childInfo } = useQuery<Student>({
-    queryKey: ["/api/students", parentProfile?.studentId],
-    enabled: !!parentProfile?.studentId,
-  });
-
-  const { data: recentEmails = [] } = useQuery<any[]>({
-    queryKey: ["/api/emails/parent"],
-    enabled: !!currentUser?.id,
-  });
+  const parentProfile = dashboardData?.parent;
+  const childInfo = dashboardData?.child;
+  const recentEmails = dashboardData?.recentEmails || [];
 
   const handleLogout = async () => {
     try {

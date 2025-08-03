@@ -46,10 +46,7 @@ router.post('/auth/login', auditLog('login'), async (req: Request, res: Response
       delete req.session.pendingTwoFA;
     }
 
-    // Update last login time
-    await AuthService.updateLastLogin(user.id);
-
-    // Set session
+    // Set session (removing slow updateLastLogin call)
     req.session.userId = user.id;
     req.session.user = user;
 

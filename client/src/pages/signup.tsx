@@ -124,7 +124,7 @@ export default function SignUp() {
       
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Signup failed');
+        throw new Error(error.error || error.message || 'Signup failed');
       }
       
       return response.json();
@@ -137,6 +137,7 @@ export default function SignUp() {
       setLocation('/login');
     },
     onError: (error: any) => {
+      console.error('Signup error:', error);
       toast({
         title: "Registration Failed",
         description: error.message || 'Failed to create account. Please try again.',

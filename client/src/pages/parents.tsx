@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Edit, Mail, TrendingUp, Users } from "lucide-react";
+import { Plus, Search, Edit, Mail, TrendingUp, Users, UserPlus } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddParentModal from "@/components/modals/add-parent-modal";
@@ -17,7 +17,9 @@ import type { Parent, Student } from "@shared/schema";
 export default function Parents() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showSiblingModal, setShowSiblingModal] = useState(false);
   const [editingParent, setEditingParent] = useState<Parent | null>(null);
+  const [siblingParent, setSiblingParent] = useState<Parent | null>(null);
   const [editForm, setEditForm] = useState({
     name: "",
     email: "",
@@ -25,6 +27,10 @@ export default function Parents() {
     relationship: "",
     isActive: 1,
     studentId: ""
+  });
+  const [siblingForm, setSiblingForm] = useState({
+    studentId: "",
+    relationship: ""
   });
   const { toast } = useToast();
 
@@ -113,6 +119,59 @@ export default function Parents() {
   const handleViewProgress = (parent: Parent) => {
     // TODO: Implement progress view
     toast({ title: `Progress view for ${parent.name} coming soon!` });
+  };
+
+  const handleAddSibling = (parent: Parent) => {
+    setSiblingParent(parent);
+    setSiblingForm({ studentId: "", relationship: parent.relationship });
+    setShowSiblingModal(true);
+  };
+
+  // Mutation for creating sibling parent record
+  const createSiblingMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch('/api/parents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to create sibling parent record');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({ title: "Sibling added successfully!" });
+      setShowSiblingModal(false);
+      setSiblingParent(null);
+    },
+    onError: () => {
+      toast({ title: "Failed to add sibling", variant: "destructive" });
+    }
+  });
+
+  const handleSaveSibling = () => {
+    if (!siblingParent || !siblingForm.studentId) return;
+    
+    // Create new parent record with same details but different student
+    const siblingData = {
+      name: siblingParent.name,
+      email: siblingParent.email,
+      phone: siblingParent.phone,
+      relationship: siblingForm.relationship,
+      studentId: siblingForm.studentId,
+      isActive: siblingParent.isActive
+    };
+    
+    createSiblingMutation.mutate(siblingData);
+  };
+
+  // Find all siblings for a parent (same parent name/email with different students)
+  const getParentSiblings = (parent: Parent) => {
+    return parents.filter(p => 
+      p.email === parent.email && 
+      p.name === parent.name && 
+      p.id !== parent.id
+    );
   };
 
   const totalParents = parents.length;
@@ -233,9 +292,16 @@ export default function Parents() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="bg-gray-100 text-gray-800">
-                          {getStudentName(parent.studentId)}
-                        </Badge>
+                        <div className="space-y-1">
+                          <Badge variant="secondary" className="bg-gray-100 text-gray-800">
+                            {getStudentName(parent.studentId)}
+                          </Badge>
+                          {getParentSiblings(parent).length > 0 && (
+                            <div className="text-xs text-gray-500">
+                              +{getParentSiblings(parent).length} more child{getParentSiblings(parent).length > 1 ? 'ren' : ''}
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>{parent.relationship}</TableCell>
                       <TableCell>
@@ -263,6 +329,14 @@ export default function Parents() {
                             title="Send welcome email"
                           >
                             <Mail className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleAddSibling(parent)}
+                            title="Add sibling"
+                          >
+                            <UserPlus className="w-4 h-4" />
                           </Button>
                           <Button 
                             variant="outline" 
@@ -404,6 +478,82 @@ export default function Parents() {
               disabled={updateParentMutation.isPending}
             >
               {updateParentMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Sibling Dialog */}
+      <Dialog open={showSiblingModal} onOpenChange={(open) => {
+        setShowSiblingModal(open);
+        if (!open) setSiblingParent(null);
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Sibling for {siblingParent?.name}</DialogTitle>
+            <DialogDescription>
+              Create a new record linking this parent to another child.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sibling-student">Select Child</Label>
+              <Select
+                value={siblingForm.studentId}
+                onValueChange={(value) => setSiblingForm(prev => ({ ...prev, studentId: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select student" />
+                </SelectTrigger>
+                <SelectContent>
+                  {students
+                    .filter(student => {
+                      // Exclude students already linked to this parent
+                      if (!siblingParent) return true;
+                      const existingSiblings = getParentSiblings(siblingParent);
+                      const linkedStudentIds = [siblingParent.studentId, ...existingSiblings.map(p => p.studentId)];
+                      return !linkedStudentIds.includes(student.id);
+                    })
+                    .map((student) => (
+                      <SelectItem key={student.id} value={student.id}>
+                        {student.name} - {student.className}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="sibling-relationship">Relationship</Label>
+              <Select
+                value={siblingForm.relationship}
+                onValueChange={(value) => setSiblingForm(prev => ({ ...prev, relationship: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select relationship" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Mother">Mother</SelectItem>
+                  <SelectItem value="Father">Father</SelectItem>
+                  <SelectItem value="Guardian">Guardian</SelectItem>
+                  <SelectItem value="Grandmother">Grandmother</SelectItem>
+                  <SelectItem value="Grandfather">Grandfather</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-2 mt-6">
+            <Button variant="outline" onClick={() => setShowSiblingModal(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveSibling}
+              disabled={createSiblingMutation.isPending || !siblingForm.studentId}
+            >
+              {createSiblingMutation.isPending ? "Adding..." : "Add Sibling"}
             </Button>
           </div>
         </DialogContent>

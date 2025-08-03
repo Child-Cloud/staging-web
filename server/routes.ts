@@ -179,6 +179,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/schools", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      // Only platform admins can create new schools
+      if (currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
       const validatedData = insertSchoolSchema.parse(req.body);
       const school = await storage.createSchool(validatedData);
       res.status(201).json(school);

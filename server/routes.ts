@@ -254,20 +254,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/parents", async (req, res) => {
     try {
       const validatedData = insertParentSchema.parse(req.body);
-      const parent = await storage.createParent(validatedData);
       
-      // Send welcome email to new parent
+      // Generate temporary password for parent
+      const tempPassword = Math.random().toString(36).slice(2, 10).toUpperCase();
+      const hashedPassword = await AuthService.hashPassword(tempPassword);
+      
+      // First create user account for authentication
+      const userData = {
+        name: validatedData.name,
+        email: validatedData.email,
+        passwordHash: hashedPassword,
+        role: 'parent',
+        schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Get from student or use default
+        isActive: true
+      };
+      
+      const user = await storage.createUser(userData);
+      
+      // Then create parent record linked to user
+      const parentData = {
+        ...validatedData,
+        userId: user.id
+      };
+      
+      const parent = await storage.createParent(parentData);
+      
+      // Send welcome email with login credentials
       try {
         const welcomeEmailData = {
           schoolId: 'e593d217-aec9-4f7a-b2a6-842d2f415faa', // Greenfield Primary School
           senderId: '8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14', // Platform admin
-          subject: 'Welcome to ChildCloud - Your School Communication Portal',
-          body: `<p>Dear ${parent.name},</p>
-                 <p>Welcome to ChildCloud! Your parent account has been successfully created.</p>
-                 <p>You can now access important school communications, updates, and announcements through our platform.</p>
-                 <p>If you have any questions, please don't hesitate to contact the school administration.</p>
-                 <p>Best regards,<br>The ChildCloud Team</p>`,
-          bodyPlain: `Dear ${parent.name},\n\nWelcome to ChildCloud! Your parent account has been successfully created.\n\nYou can now access important school communications, updates, and announcements through our platform.\n\nIf you have any questions, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
+          subject: 'Welcome to ChildCloud - Your Login Credentials',
+          body: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                   <h2 style="color: #2563eb;">Welcome to ChildCloud!</h2>
+                   <p>Dear ${parent.name},</p>
+                   <p>Your parent account has been successfully created! You can now access your child's school communications and updates.</p>
+                   
+                   <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                     <h3 style="color: #1e40af; margin-top: 0;">Your Login Details:</h3>
+                     <p><strong>Website:</strong> <a href="https://child-cloud.com/parent-login">child-cloud.com/parent-login</a></p>
+                     <p><strong>Email:</strong> ${parent.email}</p>
+                     <p><strong>Temporary Password:</strong> <code style="background: #e5e7eb; padding: 4px 8px; border-radius: 4px;">${tempPassword}</code></p>
+                   </div>
+                   
+                   <p><strong>Important:</strong> Please log in and change your password immediately for security.</p>
+                   <p>If you have any questions, please contact the school administration.</p>
+                   <p>Best regards,<br>The ChildCloud Team</p>
+                 </div>`,
+          bodyPlain: `Welcome to ChildCloud!\n\nDear ${parent.name},\n\nYour parent account has been successfully created! You can now access your child's school communications and updates.\n\nYour Login Details:\nWebsite: https://child-cloud.com/parent-login\nEmail: ${parent.email}\nTemporary Password: ${tempPassword}\n\nIMPORTANT: Please log in and change your password immediately for security.\n\nIf you have any questions, please contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
           recipients: [parent.email],
           recipientType: 'parents',
           status: 'sending',
@@ -279,12 +313,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Actually send the email
         try {
-          await sendEmailNow(email);
-          await storage.updateEmail(email.id, { status: 'sent' });
-          console.log(`Welcome email sent to new parent ${parent.name}: ${parent.email}`);
+          await EmailService.sendEmail(email.id);
+          console.log(`Welcome email with login credentials sent to ${parent.name}: ${parent.email}`);
         } catch (emailError) {
           console.error('Failed to send welcome email to new parent:', emailError);
-          await storage.updateEmail(email.id, { status: 'failed' });
         }
       } catch (emailError) {
         console.error('Failed to send welcome email:', emailError);
@@ -293,6 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(parent);
     } catch (error) {
+      console.error('Failed to create parent:', error);
       res.status(400).json({ message: "Invalid parent data", error });
     }
   });

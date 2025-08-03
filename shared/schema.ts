@@ -68,6 +68,7 @@ export const students = pgTable("students", {
 export const parents = pgTable("parents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   studentId: varchar("student_id").references(() => students.id).notNull(),
+  userId: varchar("user_id").references(() => users.id), // Link to users table for authentication
   name: text("name").notNull(),
   email: text("email").notNull(),
   phone: text("phone"),
@@ -148,6 +149,10 @@ export const parentsRelations = relations(parents, ({ one }) => ({
   student: one(students, {
     fields: [parents.studentId],
     references: [students.id],
+  }),
+  user: one(users, {
+    fields: [parents.userId],
+    references: [users.id],
   }),
 }));
 

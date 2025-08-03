@@ -60,27 +60,27 @@ export default function XeroInvoicing() {
   // Check Xero connection status
   const { data: xeroStatus, isLoading: statusLoading } = useQuery({
     queryKey: ["/api/xero/status"],
-  });
+  }) as { data: any, isLoading: boolean };
 
   // Get students list
   const { data: students } = useQuery({
     queryKey: ["/api/students"],
-  });
+  }) as { data: any[] };
 
   // Get invoice templates
   const { data: templates } = useQuery({
     queryKey: ["/api/xero/templates"],
-  });
+  }) as { data: any };
 
   // Get invoices for selected student
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["/api/xero/invoices", selectedStudent],
     enabled: !!selectedStudent,
-  });
+  }) as { data: any[], isLoading: boolean };
 
   // Connect to Xero mutation
   const connectXeroMutation = useMutation({
-    mutationFn: () => apiRequest("/api/xero/connect", { method: "GET" }),
+    mutationFn: () => apiRequest("/api/xero/connect", "GET"),
     onSuccess: (data) => {
       if (data.authUrl) {
         window.open(data.authUrl, "_blank");
@@ -101,10 +101,7 @@ export default function XeroInvoicing() {
 
   // Create invoice mutation
   const createInvoiceMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/xero/invoices", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: (data: any) => apiRequest("/api/xero/invoices", "POST", data),
     onSuccess: () => {
       toast({
         title: "Invoice Created",
@@ -126,9 +123,7 @@ export default function XeroInvoicing() {
 
   // Email invoice mutation
   const emailInvoiceMutation = useMutation({
-    mutationFn: (invoiceId: string) => apiRequest(`/api/xero/invoices/${invoiceId}/email`, {
-      method: "POST",
-    }),
+    mutationFn: (invoiceId: string) => apiRequest(`/api/xero/invoices/${invoiceId}/email`, "POST"),
     onSuccess: () => {
       toast({
         title: "Invoice Sent",

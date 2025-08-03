@@ -273,11 +273,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/emails", async (req, res) => {
     try {
-      const validatedData = insertEmailSchema.parse(req.body);
+      // Add default values for required fields
+      const emailData = {
+        ...req.body,
+        schoolId: req.body.schoolId || 'school-1',
+        senderId: req.body.senderId || 'user-1',
+        status: req.body.status || 'draft',
+        recipients: req.body.recipients || [],
+        recipientType: req.body.recipientType || 'parents',
+        attachments: req.body.attachments || [],
+        aiGenerated: req.body.aiGenerated || false
+      };
+      
+      const validatedData = insertEmailSchema.parse(emailData);
       const email = await storage.createEmail(validatedData);
       res.status(201).json(email);
     } catch (error) {
-      res.status(500).json({ message: "Failed to create email" });
+      console.error('Email creation error:', error);
+      res.status(500).json({ 
+        message: "Failed to create email", 
+        error: error instanceof Error ? error.message : error 
+      });
     }
   });
 

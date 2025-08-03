@@ -77,10 +77,13 @@ ${request.purpose ? `Purpose: ${request.purpose}` : ''}
 
 Please respond with a JSON object containing:
 - subject: A clear, appropriate subject line
-- body: A well-formatted HTML email body
-- bodyPlain: A plain text version of the email body
+- body: A well-formatted HTML email body with proper HTML tags
+- bodyPlain: A plain text version of the email body (NO HTML tags, just plain text)
 
-The email should be professional, clear, and appropriate for the school environment.
+IMPORTANT: 
+- The bodyPlain field must contain ONLY plain text without any HTML tags
+- Make the bodyPlain version clear and readable
+- The email should be professional, clear, and appropriate for the school environment
 `;
 
     try {

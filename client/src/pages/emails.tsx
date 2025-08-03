@@ -76,7 +76,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
       });
 
       setSubject(response.subject);
-      setBody(response.body);
+      setBody(response.bodyPlain); // Use plain text version for the form
       toast({ title: "AI content generated successfully" });
     } catch (error) {
       toast({ 

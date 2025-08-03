@@ -270,7 +270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isActive: true
       };
       
-      const user = await storage.createUser(userData);
+      const user = await AuthService.createUser(userData);
       
       // Then create parent record linked to user
       const parentData = {

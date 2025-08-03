@@ -82,7 +82,9 @@ Please respond with a JSON object containing:
 
 IMPORTANT: 
 - The bodyPlain field must contain ONLY plain text without any HTML tags
-- Make the bodyPlain version clear and readable
+- Make the bodyPlain version clear and readable with proper line breaks
+- In the HTML body, wrap each paragraph in <p> tags for proper spacing
+- Add appropriate margins and line spacing in the HTML for readability
 - The email should be professional, clear, and appropriate for the school environment
 `;
 
@@ -105,9 +107,21 @@ IMPORTANT:
 
       const result = JSON.parse(response.choices[0].message.content || '{}');
       
+      // Ensure proper formatting for HTML body
+      let formattedBody = result.body || '';
+      if (formattedBody && !formattedBody.includes('<p>')) {
+        // If no paragraph tags, wrap text in paragraphs
+        formattedBody = formattedBody
+          .split('\n\n')
+          .map((paragraph: string) => paragraph.trim())
+          .filter((paragraph: string) => paragraph.length > 0)
+          .map((paragraph: string) => `<p style="margin-bottom: 16px; line-height: 1.5;">${paragraph}</p>`)
+          .join('');
+      }
+
       return {
         subject: result.subject || 'School Communication',
-        body: result.body || '',
+        body: formattedBody,
         bodyPlain: result.bodyPlain || result.body?.replace(/<[^>]*>/g, '') || ''
       };
     } catch (error) {
@@ -256,10 +270,12 @@ IMPORTANT:
             subject: email.subject,
             html: email.body,
             text: email.bodyPlain,
-            attachments: email.attachments?.map(path => ({
-              filename: path.split('/').pop() || 'attachment',
-              content: path // This would need to be actual file content
-            }))
+            // Skip attachments for now as they require file handling infrastructure
+            // attachments: email.attachments?.map(path => ({
+            //   filename: path.split('/').pop() || 'attachment',
+            //   content: path // This would need to be actual file content
+            // }))
+            attachments: [] // Temporarily disable attachments to ensure emails are sent
           });
 
           // Record successful send

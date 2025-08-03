@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   Mail, 
-  User, 
+  User as UserIcon, 
   Calendar, 
   BookOpen, 
   Bell, 
@@ -35,7 +35,7 @@ export default function ParentDashboard() {
     enabled: !!parentProfile?.studentId,
   });
 
-  const { data: recentEmails = [] } = useQuery({
+  const { data: recentEmails = [] } = useQuery<any[]>({
     queryKey: ["/api/emails/parent"],
     enabled: !!currentUser?.id,
   });
@@ -69,7 +69,7 @@ export default function ParentDashboard() {
             <div className="flex items-center space-x-4">
               <Avatar className="h-8 w-8">
                 <AvatarFallback>
-                  {currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                  {currentUser.name.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <span className="text-sm text-gray-700">{currentUser.name}</span>
@@ -140,7 +140,7 @@ export default function ParentDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <User className="w-5 h-5 mr-2" />
+                <UserIcon className="w-5 h-5 mr-2" />
                 Child Information
               </CardTitle>
             </CardHeader>
@@ -151,7 +151,7 @@ export default function ParentDashboard() {
                     <Avatar className="h-16 w-16">
                       <AvatarImage src={childInfo.photoUrl || ''} />
                       <AvatarFallback className="text-lg">
-                        {childInfo.name.split(' ').map(n => n[0]).join('')}
+                        {childInfo.name.split(' ').map((n: string) => n[0]).join('')}
                       </AvatarFallback>
                     </Avatar>
                     <div>

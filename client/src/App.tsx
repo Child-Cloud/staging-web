@@ -14,6 +14,8 @@ import Export from "@/pages/export";
 import Profile from "@/pages/profile";
 import Emails from "@/pages/emails";
 import Login from "@/pages/login";
+import ParentLogin from "@/pages/parent-login";
+import ParentDashboard from "@/pages/parent-dashboard";
 import NotFound from "@/pages/not-found";
 import { useState } from "react";
 
@@ -21,6 +23,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/parent-login" component={ParentLogin} />
+      <Route path="/parent-dashboard" component={ParentDashboard} />
       <Route path="/" component={Dashboard} />
       <Route path="/schools" component={Schools} />
       <Route path="/staff" component={Staff} />

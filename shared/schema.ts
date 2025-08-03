@@ -217,6 +217,54 @@ export const emailTemplates = pgTable("email_templates", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Xero integration tables
+export const xeroSettings = pgTable("xero_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull().unique(),
+  tenantId: text("tenant_id").notNull(), // Xero organization ID
+  tenantName: text("tenant_name").notNull(),
+  accessToken: text("access_token"), // Encrypted
+  refreshToken: text("refresh_token"), // Encrypted
+  tokenExpiresAt: timestamp("token_expires_at"),
+  isActive: boolean("is_active").default(true),
+  lastSyncAt: timestamp("last_sync_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Invoice tracking
+export const invoices = pgTable("invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  parentId: varchar("parent_id").references(() => parents.id).notNull(),
+  xeroInvoiceId: text("xero_invoice_id"), // Xero invoice ID
+  xeroContactId: text("xero_contact_id"), // Xero contact ID
+  invoiceNumber: text("invoice_number"),
+  description: text("description").notNull(),
+  totalAmount: integer("total_amount").notNull(), // Amount in cents
+  currency: text("currency").default('USD'),
+  status: text("status").notNull(), // DRAFT, AUTHORISED, PAID, VOIDED
+  dueDate: date("due_date"),
+  paidDate: date("paid_date"),
+  reference: text("reference"), // Internal reference
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Invoice line items
+export const invoiceLineItems = pgTable("invoice_line_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  invoiceId: varchar("invoice_id").references(() => invoices.id).notNull(),
+  description: text("description").notNull(),
+  quantity: integer("quantity").notNull().default(1),
+  unitAmount: integer("unit_amount").notNull(), // Amount in cents
+  totalAmount: integer("total_amount").notNull(), // Amount in cents
+  accountCode: text("account_code").default('200'), // Xero account code
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas for email system
 export const insertEmailSchema = createInsertSchema(emails).omit({
   id: true,
@@ -233,14 +281,38 @@ export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit
   createdAt: true,
 });
 
-// Types for email system
+// Xero schema insert schemas
+export const insertXeroSettingsSchema = createInsertSchema(xeroSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInvoiceLineItemSchema = createInsertSchema(invoiceLineItems).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types for email system and Xero integration
 export type Email = typeof emails.$inferSelect;
 export type EmailRecipient = typeof emailRecipients.$inferSelect;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
+export type XeroSettings = typeof xeroSettings.$inferSelect;
+export type Invoice = typeof invoices.$inferSelect;
+export type InvoiceLineItem = typeof invoiceLineItems.$inferSelect;
 
 export type InsertEmail = z.infer<typeof insertEmailSchema>;
 export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
 export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
+export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
 
 // Email relations
 export const emailsRelations = relations(emails, ({ one, many }) => ({

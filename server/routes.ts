@@ -5,9 +5,13 @@ import {
   insertSchoolSchema,
   insertStaffSchema,
   insertStudentSchema,
-  insertParentSchema
+  insertParentSchema,
+  insertEmailSchema,
+  insertEmailTemplateSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
+import { EmailService } from "./email-service";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -247,6 +251,185 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete parent" });
+    }
+  });
+
+  // Email routes
+  app.get("/api/emails", async (req, res) => {
+    try {
+      const schoolId = req.query.schoolId as string;
+      const senderId = req.query.senderId as string;
+      
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+      
+      const emails = await storage.getEmails(schoolId, senderId);
+      res.json(emails);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch emails" });
+    }
+  });
+
+  app.post("/api/emails", async (req, res) => {
+    try {
+      const validatedData = insertEmailSchema.parse(req.body);
+      const email = await storage.createEmail(validatedData);
+      res.status(201).json(email);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create email" });
+    }
+  });
+
+  app.get("/api/emails/:id", async (req, res) => {
+    try {
+      const email = await storage.getEmail(req.params.id);
+      if (!email) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      res.json(email);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch email" });
+    }
+  });
+
+  app.put("/api/emails/:id", async (req, res) => {
+    try {
+      const updateData = insertEmailSchema.partial().parse(req.body);
+      const email = await storage.updateEmail(req.params.id, updateData);
+      if (!email) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      res.json(email);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update email" });
+    }
+  });
+
+  app.delete("/api/emails/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteEmail(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete email" });
+    }
+  });
+
+  // AI Assistant endpoint
+  app.post("/api/emails/ai-assistant", async (req, res) => {
+    try {
+      const { context, tone, recipientType, purpose } = req.body;
+      
+      if (!context || !tone || !recipientType) {
+        return res.status(400).json({ 
+          message: "Context, tone, and recipientType are required" 
+        });
+      }
+
+      const content = await EmailService.generateEmailContent({
+        context,
+        tone,
+        recipientType,
+        purpose
+      });
+      
+      res.json(content);
+    } catch (error) {
+      console.error('AI assistant error:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to generate email content"
+      });
+    }
+  });
+
+  // Send email endpoint
+  app.post("/api/emails/:id/send", async (req, res) => {
+    try {
+      await EmailService.sendEmail(req.params.id);
+      res.json({ message: "Email sent successfully" });
+    } catch (error) {
+      console.error('Send email error:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to send email"
+      });
+    }
+  });
+
+  // Email templates routes
+  app.get("/api/email-templates", async (req, res) => {
+    try {
+      const schoolId = req.query.schoolId as string;
+      
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+      
+      const templates = await storage.getEmailTemplates(schoolId);
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch email templates" });
+    }
+  });
+
+  app.post("/api/email-templates", async (req, res) => {
+    try {
+      const validatedData = insertEmailTemplateSchema.parse(req.body);
+      const template = await storage.createEmailTemplate(validatedData);
+      res.status(201).json(template);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create email template" });
+    }
+  });
+
+  // Object storage endpoints for email attachments
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Upload URL error:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Recipients endpoint for email composer
+  app.get("/api/recipients", async (req, res) => {
+    try {
+      const { schoolId, type, ids } = req.query;
+      
+      if (!schoolId || !type) {
+        return res.status(400).json({ message: "School ID and type are required" });
+      }
+
+      const recipientIds = ids ? (ids as string).split(',') : undefined;
+      const recipients = await EmailService.getRecipients(
+        schoolId as string, 
+        type as string,
+        recipientIds
+      );
+      
+      res.json(recipients);
+    } catch (error) {
+      console.error('Recipients error:', error);
+      res.status(500).json({ message: "Failed to fetch recipients" });
     }
   });
 

@@ -9,7 +9,8 @@ import {
   Settings,
   Cloud,
   Menu,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ const navigation = [
   { name: "Staff", href: "/staff", icon: UserCheck },
   { name: "Students", href: "/students", icon: GraduationCap },
   { name: "Parents", href: "/parents", icon: Users },
+  { name: "Email", href: "/emails", icon: Mail },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "Export Data", href: "/export", icon: Download },
 ];

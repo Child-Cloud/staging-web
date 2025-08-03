@@ -3,16 +3,22 @@ import {
   type Staff, 
   type Student, 
   type Parent,
+  type Email,
+  type EmailTemplate,
   type InsertSchool,
   type InsertStaff,
   type InsertStudent,
   type InsertParent,
+  type InsertEmail,
+  type InsertEmailTemplate,
   schools,
   staff,
   students,
-  parents
+  parents,
+  emails,
+  emailTemplates
 } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -46,6 +52,20 @@ export interface IStorage {
   createParent(parent: InsertParent): Promise<Parent>;
   updateParent(id: string, parent: Partial<InsertParent>): Promise<Parent | undefined>;
   deleteParent(id: string): Promise<boolean>;
+
+  // Email system
+  getEmails(schoolId: string, senderId?: string): Promise<Email[]>;
+  getEmail(id: string): Promise<Email | undefined>;
+  createEmail(email: InsertEmail): Promise<Email>;
+  updateEmail(id: string, email: Partial<InsertEmail>): Promise<Email | undefined>;
+  deleteEmail(id: string): Promise<boolean>;
+
+  // Email templates
+  getEmailTemplates(schoolId: string): Promise<EmailTemplate[]>;
+  getEmailTemplate(id: string): Promise<EmailTemplate | undefined>;
+  createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
+  updateEmailTemplate(id: string, template: Partial<InsertEmailTemplate>): Promise<EmailTemplate | undefined>;
+  deleteEmailTemplate(id: string): Promise<boolean>;
 
   // Legacy user methods (keeping for compatibility)
   getUser(id: string): Promise<any>;
@@ -195,6 +215,73 @@ export class DatabaseStorage implements IStorage {
 
   async deleteParent(id: string): Promise<boolean> {
     const result = await db.delete(parents).where(eq(parents.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Email system
+  async getEmails(schoolId: string, senderId?: string): Promise<Email[]> {
+    if (senderId) {
+      return await db.select().from(emails).where(and(eq(emails.schoolId, schoolId), eq(emails.senderId, senderId)));
+    }
+    return await db.select().from(emails).where(eq(emails.schoolId, schoolId));
+  }
+
+  async getEmail(id: string): Promise<Email | undefined> {
+    const [email] = await db.select().from(emails).where(eq(emails.id, id));
+    return email || undefined;
+  }
+
+  async createEmail(insertEmail: InsertEmail): Promise<Email> {
+    const [email] = await db
+      .insert(emails)
+      .values(insertEmail)
+      .returning();
+    return email;
+  }
+
+  async updateEmail(id: string, updateData: Partial<InsertEmail>): Promise<Email | undefined> {
+    const [email] = await db
+      .update(emails)
+      .set(updateData)
+      .where(eq(emails.id, id))
+      .returning();
+    return email || undefined;
+  }
+
+  async deleteEmail(id: string): Promise<boolean> {
+    const result = await db.delete(emails).where(eq(emails.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Email templates
+  async getEmailTemplates(schoolId: string): Promise<EmailTemplate[]> {
+    return await db.select().from(emailTemplates).where(eq(emailTemplates.schoolId, schoolId));
+  }
+
+  async getEmailTemplate(id: string): Promise<EmailTemplate | undefined> {
+    const [template] = await db.select().from(emailTemplates).where(eq(emailTemplates.id, id));
+    return template || undefined;
+  }
+
+  async createEmailTemplate(insertTemplate: InsertEmailTemplate): Promise<EmailTemplate> {
+    const [template] = await db
+      .insert(emailTemplates)
+      .values(insertTemplate)
+      .returning();
+    return template;
+  }
+
+  async updateEmailTemplate(id: string, updateData: Partial<InsertEmailTemplate>): Promise<EmailTemplate | undefined> {
+    const [template] = await db
+      .update(emailTemplates)
+      .set(updateData)
+      .where(eq(emailTemplates.id, id))
+      .returning();
+    return template || undefined;
+  }
+
+  async deleteEmailTemplate(id: string): Promise<boolean> {
+    const result = await db.delete(emailTemplates).where(eq(emailTemplates.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 

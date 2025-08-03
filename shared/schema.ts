@@ -165,3 +165,105 @@ export const userAuditLogRelations = relations(userAuditLog, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+// Email system tables
+export const emails = pgTable("emails", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  senderId: varchar("sender_id").references(() => users.id).notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  bodyPlain: text("body_plain").notNull(),
+  recipients: text("recipients").array().notNull(), // Array of email addresses
+  recipientType: text("recipient_type").notNull(), // 'parents', 'students', 'staff', 'mixed'
+  status: text("status").notNull().default("draft"), // 'draft', 'sending', 'sent', 'failed'
+  scheduledAt: timestamp("scheduled_at"),
+  sentAt: timestamp("sent_at"),
+  attachments: text("attachments").array().default([]), // Array of file paths
+  aiTone: text("ai_tone"), // 'formal', 'friendly', 'supportive', 'urgent'
+  aiGenerated: boolean("ai_generated").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const emailRecipients = pgTable("email_recipients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  emailId: varchar("email_id").references(() => emails.id).notNull(),
+  recipientEmail: text("recipient_email").notNull(),
+  recipientName: text("recipient_name"),
+  recipientType: text("recipient_type").notNull(), // 'parent', 'student', 'staff'
+  recipientId: varchar("recipient_id"), // ID from parents, students, or users table
+  status: text("status").notNull().default("pending"), // 'pending', 'sent', 'failed', 'bounced'
+  sentAt: timestamp("sent_at"),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const emailTemplates = pgTable("email_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  category: text("category").notNull(), // 'announcement', 'reminder', 'event', 'emergency', etc.
+  isPublic: boolean("is_public").default(false), // Available to all staff in school
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for email system
+export const insertEmailSchema = createInsertSchema(emails).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEmailRecipientSchema = createInsertSchema(emailRecipients).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types for email system
+export type Email = typeof emails.$inferSelect;
+export type EmailRecipient = typeof emailRecipients.$inferSelect;
+export type EmailTemplate = typeof emailTemplates.$inferSelect;
+
+export type InsertEmail = z.infer<typeof insertEmailSchema>;
+export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
+export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
+
+// Email relations
+export const emailsRelations = relations(emails, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [emails.schoolId],
+    references: [schools.id],
+  }),
+  sender: one(users, {
+    fields: [emails.senderId],
+    references: [users.id],
+  }),
+  recipients: many(emailRecipients),
+}));
+
+export const emailRecipientsRelations = relations(emailRecipients, ({ one }) => ({
+  email: one(emails, {
+    fields: [emailRecipients.emailId],
+    references: [emails.id],
+  }),
+}));
+
+export const emailTemplatesRelations = relations(emailTemplates, ({ one }) => ({
+  school: one(schools, {
+    fields: [emailTemplates.schoolId],
+    references: [schools.id],
+  }),
+  creator: one(users, {
+    fields: [emailTemplates.createdBy],
+    references: [users.id],
+  }),
+}));

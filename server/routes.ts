@@ -31,7 +31,7 @@ async function sendEmailNow(email: any): Promise<void> {
       try {
         await mailService.send({
           to: recipientEmail,
-          from: 'noreply@childcloud.com',
+          from: 'noreply@child-cloud.com',
           subject: email.subject,
           html: email.body,
           text: email.bodyPlain || email.body.replace(/<[^>]*>/g, '')

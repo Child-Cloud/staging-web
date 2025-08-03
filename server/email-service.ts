@@ -250,7 +250,7 @@ IMPORTANT:
           await mailService.send({
             to: recipient.email,
             from: {
-              email: school?.email || 'noreply@childcloud.com',
+              email: school?.email || 'noreply@child-cloud.com',
               name: `${sender.name} - ${school?.name || 'ChildCloud'}`
             },
             subject: email.subject,

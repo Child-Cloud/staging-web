@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Sidebar from "@/components/layout/sidebar";
 import Navbar from "@/components/layout/navbar";
+import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import Schools from "@/pages/schools";
 import Staff from "@/pages/staff";
@@ -18,14 +19,26 @@ import ParentLogin from "@/pages/parent-login";
 import ParentDashboard from "@/pages/parent-dashboard";
 import NotFound from "@/pages/not-found";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 
-function Router() {
+function PublicRouter() {
   return (
     <Switch>
+      <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
       <Route path="/parent-login" component={ParentLogin} />
       <Route path="/parent-dashboard" component={ParentDashboard} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function AuthenticatedRouter() {
+  return (
+    <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route path="/schools" component={Schools} />
       <Route path="/staff" component={Staff} />
       <Route path="/students" component={Students} />
@@ -38,12 +51,37 @@ function Router() {
   );
 }
 
-function App() {
+function AppContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [location] = useLocation();
+  
+  // Check if user is authenticated
+  const { data: user, isLoading } = useQuery({
+    queryKey: ["/api/auth/me"],
+    retry: false,
+  });
+
+  const isAuthenticated = !!user && !isLoading;
+  const isPublicRoute = ['/', '/login', '/parent-login', '/parent-dashboard'].includes(location);
+
+  // Show loading while checking auth
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">Loading...</div>
+      </div>
+    );
+  }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
+    <TooltipProvider>
+      {isPublicRoute || !isAuthenticated ? (
+        // Public layout (no sidebar/navbar)
+        <div className="min-h-screen">
+          <PublicRouter />
+        </div>
+      ) : (
+        // Authenticated layout (with sidebar/navbar)
         <div className="flex">
           <Sidebar 
             collapsed={sidebarCollapsed} 
@@ -51,11 +89,19 @@ function App() {
           />
           <div className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
             <Navbar />
-            <Router />
+            <AuthenticatedRouter />
           </div>
         </div>
-        <Toaster />
-      </TooltipProvider>
+      )}
+      <Toaster />
+    </TooltipProvider>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppContent />
     </QueryClientProvider>
   );
 }

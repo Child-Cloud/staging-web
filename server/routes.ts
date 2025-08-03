@@ -13,6 +13,38 @@ import authRoutes from "./auth-routes";
 import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
+// Simple email sending function using SendGrid
+async function sendEmailNow(email: any): Promise<void> {
+  if (!process.env.SENDGRID_API_KEY) {
+    throw new Error('SendGrid API key not configured');
+  }
+
+  const sgMail = await import('@sendgrid/mail');
+  const mailService = sgMail.default;
+  mailService.setApiKey(process.env.SENDGRID_API_KEY);
+
+  // Send to each recipient
+  const recipients = Array.isArray(email.recipients) ? email.recipients : [];
+  
+  for (const recipientEmail of recipients) {
+    if (recipientEmail && recipientEmail.includes('@')) {
+      try {
+        await mailService.send({
+          to: recipientEmail,
+          from: 'noreply@childcloud.com',
+          subject: email.subject,
+          html: email.body,
+          text: email.bodyPlain || email.body.replace(/<[^>]*>/g, '')
+        });
+        console.log(`Email sent successfully to ${recipientEmail}`);
+      } catch (error) {
+        console.error(`Failed to send email to ${recipientEmail}:`, error);
+        throw error;
+      }
+    }
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.use("/api", authRoutes);
@@ -244,7 +276,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
         
         const email = await storage.createEmail(welcomeEmailData);
-        console.log(`Welcome email created for parent ${parent.name}: ${email.id}`);
+        
+        // Actually send the email
+        try {
+          await sendEmailNow(email);
+          await storage.updateEmail(email.id, { status: 'sent' });
+          console.log(`Welcome email sent to new parent ${parent.name}: ${parent.email}`);
+        } catch (emailError) {
+          console.error('Failed to send welcome email to new parent:', emailError);
+          await storage.updateEmail(email.id, { status: 'failed' });
+        }
       } catch (emailError) {
         console.error('Failed to send welcome email:', emailError);
         // Don't fail parent creation if email fails
@@ -307,6 +348,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       const email = await storage.createEmail(welcomeEmailData);
+      
+      // Actually send the email
+      try {
+        await sendEmailNow(email);
+        await storage.updateEmail(email.id, { status: 'sent' });
+        console.log(`Welcome email sent to ${parent.email}`);
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+        await storage.updateEmail(email.id, { status: 'failed' });
+      }
+      
       res.json({ message: "Welcome email sent successfully", emailId: email.id });
     } catch (error) {
       console.error('Failed to send welcome email:', error);
@@ -347,6 +399,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const validatedData = insertEmailSchema.parse(emailData);
       const email = await storage.createEmail(validatedData);
+      
+      // If status is 'sending', attempt to actually send the email
+      if (email.status === 'sending') {
+        try {
+          await sendEmailNow(email);
+          await storage.updateEmail(email.id, { status: 'sent' });
+          console.log(`Email sent successfully: ${email.id}`);
+        } catch (emailError) {
+          console.error('Failed to send email:', emailError);
+          await storage.updateEmail(email.id, { status: 'failed' });
+        }
+      }
+      
       res.status(201).json(email);
     } catch (error) {
       console.error('Email creation error:', error);

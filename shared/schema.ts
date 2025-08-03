@@ -172,6 +172,8 @@ export const signupSchema = z.object({
   contactEmail: z.string().email("Please enter a valid email address"),
   contactPhone: z.string().min(10, "Please enter a valid phone number"),
   position: z.string().min(1, "Please select your position"),
+  password: z.string().min(8, "Password must be at least 8 characters long"),
+  confirmPassword: z.string().min(8, "Please confirm your password"),
   
   // Additional Details
   studentCount: z.string().min(1, "Please select approximate student count"),
@@ -180,6 +182,9 @@ export const signupSchema = z.object({
   // Terms and Privacy
   agreeTerms: z.boolean().refine(val => val === true, "You must agree to the terms and conditions"),
   agreePrivacy: z.boolean().refine(val => val === true, "You must agree to the privacy policy"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 export type SignupData = z.infer<typeof signupSchema>;

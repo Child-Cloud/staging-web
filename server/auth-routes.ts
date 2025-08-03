@@ -275,9 +275,8 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       campusCode: 'MAIN',
     }).returning();
 
-    // Generate a temporary password for the admin user
-    const tempPassword = Math.random().toString(36).slice(-8);
-    const hashedPassword = await bcrypt.hash(tempPassword, 10);
+    // Hash the user-provided password
+    const hashedPassword = await bcrypt.hash(signupData.password, 10);
 
     // Create the admin user
     const [newUser] = await db.insert(users).values({
@@ -289,13 +288,12 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       isActive: true,
     }).returning();
 
-    // TODO: Send welcome email with login credentials
+    // Log successful registration
     console.log('Signup successful for:', signupData.contactEmail);
-    console.log('Temporary password:', tempPassword);
     console.log('School created:', newSchool.name);
 
     res.status(201).json({
-      message: 'Registration successful! Check your email for login instructions.',
+      message: 'Registration successful! You can now log in with your credentials.',
       school: {
         id: newSchool.id,
         name: newSchool.name,

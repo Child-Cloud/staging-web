@@ -28,6 +28,8 @@ const signupSchema = z.object({
   contactEmail: z.string().email("Please enter a valid email address"),
   contactPhone: z.string().min(10, "Please enter a valid phone number"),
   position: z.string().min(1, "Please select your position"),
+  password: z.string().min(8, "Password must be at least 8 characters long"),
+  confirmPassword: z.string().min(8, "Please confirm your password"),
   
   // Additional Details
   studentCount: z.string().min(1, "Please select approximate student count"),
@@ -36,6 +38,9 @@ const signupSchema = z.object({
   // Terms and Privacy
   agreeTerms: z.boolean().refine(val => val === true, "You must agree to the terms and conditions"),
   agreePrivacy: z.boolean().refine(val => val === true, "You must agree to the privacy policy"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
 });
 
 type SignupForm = z.infer<typeof signupSchema>;
@@ -107,6 +112,8 @@ export default function SignUp() {
       contactEmail: "",
       contactPhone: "",
       position: "",
+      password: "",
+      confirmPassword: "",
       studentCount: "",
       hearAboutUs: "",
       agreeTerms: false,
@@ -132,7 +139,7 @@ export default function SignUp() {
     onSuccess: (data) => {
       toast({
         title: "Registration Successful!",
-        description: "Welcome to ChildCloud! Check your email for setup instructions.",
+        description: "Welcome to ChildCloud! You can now log in with your credentials.",
       });
       setLocation('/login');
     },
@@ -358,6 +365,36 @@ export default function SignUp() {
                     </Select>
                     {form.formState.errors.position && (
                       <p className="text-sm text-red-600">{form.formState.errors.position.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password *</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      data-testid="input-password"
+                      {...form.register("password")}
+                      placeholder="Enter a secure password"
+                    />
+                    {form.formState.errors.password && (
+                      <p className="text-sm text-red-600">{form.formState.errors.password.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">Confirm Password *</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      data-testid="input-confirm-password"
+                      {...form.register("confirmPassword")}
+                      placeholder="Confirm your password"
+                    />
+                    {form.formState.errors.confirmPassword && (
+                      <p className="text-sm text-red-600">{form.formState.errors.confirmPassword.message}</p>
                     )}
                   </div>
                 </div>

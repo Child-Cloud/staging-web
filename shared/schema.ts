@@ -157,6 +157,33 @@ export type InsertParent = z.infer<typeof insertParentSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 
+// Signup schema for registration
+export const signupSchema = z.object({
+  // School Information
+  schoolName: z.string().min(2, "School name must be at least 2 characters"),
+  schoolEmail: z.string().email("Please enter a valid school email address"),
+  schoolPhone: z.string().min(10, "Please enter a valid phone number"),
+  schoolAddress: z.string().min(10, "Please enter the complete school address"),
+  country: z.string().min(1, "Please select a country"),
+  timezone: z.string().min(1, "Please select a timezone"),
+  
+  // Contact Person Information  
+  contactName: z.string().min(2, "Contact name must be at least 2 characters"),
+  contactEmail: z.string().email("Please enter a valid email address"),
+  contactPhone: z.string().min(10, "Please enter a valid phone number"),
+  position: z.string().min(1, "Please select your position"),
+  
+  // Additional Details
+  studentCount: z.string().min(1, "Please select approximate student count"),
+  hearAboutUs: z.string().optional(),
+  
+  // Terms and Privacy
+  agreeTerms: z.boolean().refine(val => val === true, "You must agree to the terms and conditions"),
+  agreePrivacy: z.boolean().refine(val => val === true, "You must agree to the privacy policy"),
+});
+
+export type SignupData = z.infer<typeof signupSchema>;
+
 
 
 export const staffRelations = relations(staff, ({ one }) => ({

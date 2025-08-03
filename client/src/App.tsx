@@ -16,6 +16,7 @@ import Profile from "@/pages/profile";
 import Emails from "@/pages/emails";
 import XeroInvoicing from "@/pages/xero-invoicing";
 import Login from "@/pages/login";
+import SignUp from "@/pages/signup";
 import ParentLogin from "@/pages/parent-login";
 import ParentDashboard from "@/pages/parent-dashboard";
 import NotFound from "@/pages/not-found";
@@ -28,6 +29,7 @@ function PublicRouter() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
+      <Route path="/signup" component={SignUp} />
       <Route path="/parent-login" component={ParentLogin} />
       <Route path="/parent-dashboard" component={ParentDashboard} />
       <Route component={NotFound} />
@@ -66,7 +68,7 @@ function AppContent() {
 
   const isAuthenticated = !!user && !isLoading;
   const isParent = (user as any)?.role === 'parent';
-  const isPublicRoute = ['/', '/login', '/parent-login'].includes(location);
+  const isPublicRoute = ['/', '/login', '/signup', '/parent-login'].includes(location);
   
   // Show loading while checking auth
   if (isLoading) {

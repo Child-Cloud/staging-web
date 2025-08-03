@@ -47,7 +47,7 @@ export default function Landing() {
             Streamline communication, manage data, and enhance education with ChildCloud.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/login">
+            <Link href="/signup">
               <Button size="lg" className="text-lg px-8 py-6">
                 Get Started Today
                 <ArrowRight className="ml-2 w-5 h-5" />
@@ -203,7 +203,7 @@ export default function Landing() {
             Join thousands of educators already using ChildCloud to enhance their school management.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/login">
+            <Link href="/signup">
               <Button size="lg" className="text-lg px-8 py-6">
                 Start Free Trial
                 <ArrowRight className="ml-2 w-5 h-5" />

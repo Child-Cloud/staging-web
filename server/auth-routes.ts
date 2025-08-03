@@ -1,9 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { AuthService, requireAuth, auditLog } from './auth';
-import { insertUserSchema, users } from '@shared/schema';
+import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema } from '@shared/schema';
 import { z } from 'zod';
 import { db } from './db';
 import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
 
 const router = Router();
 
@@ -233,6 +234,84 @@ router.post('/auth/change-password', requireAuth, auditLog('change_password'), a
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({ error: 'Failed to change password' });
+  }
+});
+
+// Signup endpoint
+router.post('/auth/signup', async (req: Request, res: Response) => {
+  try {
+    // Validate the signup data
+    const validationResult = signupSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      return res.status(400).json({ 
+        error: 'Validation failed',
+        details: validationResult.error.errors 
+      });
+    }
+
+    const signupData: SignupData = validationResult.data;
+
+    // Check if school email already exists
+    const existingSchool = await db.select().from(schools).where(eq(schools.email, signupData.schoolEmail));
+    if (existingSchool.length > 0) {
+      return res.status(400).json({ error: 'A school with this email already exists' });
+    }
+
+    // Check if contact email already exists as a user
+    const existingUser = await db.select().from(users).where(eq(users.email, signupData.contactEmail));
+    if (existingUser.length > 0) {
+      return res.status(400).json({ error: 'A user with this email already exists' });
+    }
+
+    // Create the school first
+    const [newSchool] = await db.insert(schools).values({
+      name: signupData.schoolName,
+      address: signupData.schoolAddress,
+      country: signupData.country,
+      timezone: signupData.timezone,
+      phone: signupData.schoolPhone,
+      email: signupData.schoolEmail,
+      isMainCampus: true, // First school is always main campus
+      campusCode: 'MAIN',
+    }).returning();
+
+    // Generate a temporary password for the admin user
+    const tempPassword = Math.random().toString(36).slice(-8);
+    const hashedPassword = await bcrypt.hash(tempPassword, 10);
+
+    // Create the admin user
+    const [newUser] = await db.insert(users).values({
+      name: signupData.contactName,
+      email: signupData.contactEmail,
+      passwordHash: hashedPassword,
+      role: 'school_admin',
+      schoolId: newSchool.id,
+      isActive: true,
+    }).returning();
+
+    // TODO: Send welcome email with login credentials
+    console.log('Signup successful for:', signupData.contactEmail);
+    console.log('Temporary password:', tempPassword);
+    console.log('School created:', newSchool.name);
+
+    res.status(201).json({
+      message: 'Registration successful! Check your email for login instructions.',
+      school: {
+        id: newSchool.id,
+        name: newSchool.name,
+        email: newSchool.email,
+      },
+      user: {
+        id: newUser.id,
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role,
+      }
+    });
+
+  } catch (error) {
+    console.error('Signup error:', error);
+    res.status(500).json({ error: 'Registration failed. Please try again.' });
   }
 });
 

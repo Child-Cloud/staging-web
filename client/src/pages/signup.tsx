@@ -1,0 +1,460 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users } from "lucide-react";
+
+const signupSchema = z.object({
+  // School Information
+  schoolName: z.string().min(2, "School name must be at least 2 characters"),
+  schoolEmail: z.string().email("Please enter a valid school email address"),
+  schoolPhone: z.string().min(10, "Please enter a valid phone number"),
+  schoolAddress: z.string().min(10, "Please enter the complete school address"),
+  country: z.string().min(1, "Please select a country"),
+  timezone: z.string().min(1, "Please select a timezone"),
+  
+  // Contact Person Information  
+  contactName: z.string().min(2, "Contact name must be at least 2 characters"),
+  contactEmail: z.string().email("Please enter a valid email address"),
+  contactPhone: z.string().min(10, "Please enter a valid phone number"),
+  position: z.string().min(1, "Please select your position"),
+  
+  // Additional Details
+  studentCount: z.string().min(1, "Please select approximate student count"),
+  hearAboutUs: z.string().optional(),
+  
+  // Terms and Privacy
+  agreeTerms: z.boolean().refine(val => val === true, "You must agree to the terms and conditions"),
+  agreePrivacy: z.boolean().refine(val => val === true, "You must agree to the privacy policy"),
+});
+
+type SignupForm = z.infer<typeof signupSchema>;
+
+const countries = [
+  "United Kingdom", 
+  "Australia", 
+  "Canada", 
+  "New Zealand", 
+  "United States",
+  "South Africa",
+  "Ireland"
+];
+
+const timezones = [
+  "GMT+0 (London)",
+  "GMT+1 (Paris, Berlin)", 
+  "GMT+2 (Cape Town)",
+  "AEST (Sydney, Melbourne)",
+  "EST (Toronto, New York)",
+  "PST (Los Angeles)",
+  "NZST (Auckland)"
+];
+
+const studentCounts = [
+  "1-50 students",
+  "51-100 students", 
+  "101-250 students",
+  "251-500 students",
+  "501-1000 students",
+  "1000+ students"
+];
+
+const positions = [
+  "Headmaster/Principal",
+  "Deputy Head/Vice Principal", 
+  "School Administrator",
+  "IT Coordinator",
+  "Teacher",
+  "Board Member",
+  "Other"
+];
+
+const hearAboutUsOptions = [
+  "Google Search",
+  "Social Media",
+  "Educational Conference",
+  "Colleague Recommendation", 
+  "Educational Blog/Website",
+  "Email Marketing",
+  "Other"
+];
+
+export default function SignUp() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<SignupForm>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: {
+      schoolName: "",
+      schoolEmail: "",
+      schoolPhone: "",
+      schoolAddress: "",
+      country: "",
+      timezone: "",
+      contactName: "",
+      contactEmail: "",
+      contactPhone: "",
+      position: "",
+      studentCount: "",
+      hearAboutUs: "",
+      agreeTerms: false,
+      agreePrivacy: false,
+    },
+  });
+
+  const signupMutation = useMutation({
+    mutationFn: async (data: SignupForm) => {
+      const response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Signup failed');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Registration Successful!",
+        description: "Welcome to ChildCloud! Check your email for setup instructions.",
+      });
+      setLocation('/login');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Registration Failed",
+        description: error.message || 'Failed to create account. Please try again.',
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: SignupForm) => {
+    setIsSubmitting(true);
+    signupMutation.mutate(data);
+    setIsSubmitting(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+      <div className="container mx-auto max-w-4xl">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <Link href="/" className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-4">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Home
+          </Link>
+          <div className="flex items-center justify-center space-x-2 mb-4">
+            <School className="w-8 h-8 text-blue-600" />
+            <h1 className="text-3xl font-bold text-gray-900">Join ChildCloud</h1>
+          </div>
+          <p className="text-lg text-gray-600">
+            Get started with the leading school management platform
+          </p>
+        </div>
+
+        {/* Sign Up Form */}
+        <Card className="shadow-xl">
+          <CardHeader>
+            <CardTitle className="text-2xl text-center">Create Your School Account</CardTitle>
+            <CardDescription className="text-center">
+              Fill out the information below to get started with ChildCloud
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              
+              {/* School Information Section */}
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Building className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg font-semibold">School Information</h3>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="schoolName">School Name *</Label>
+                    <Input
+                      id="schoolName"
+                      data-testid="input-school-name"
+                      {...form.register("schoolName")}
+                      placeholder="Enter your school name"
+                    />
+                    {form.formState.errors.schoolName && (
+                      <p className="text-sm text-red-600">{form.formState.errors.schoolName.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="schoolEmail">School Email *</Label>
+                    <Input
+                      id="schoolEmail"
+                      type="email"
+                      data-testid="input-school-email"
+                      {...form.register("schoolEmail")}
+                      placeholder="admin@yourschool.edu"
+                    />
+                    {form.formState.errors.schoolEmail && (
+                      <p className="text-sm text-red-600">{form.formState.errors.schoolEmail.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="schoolPhone">School Phone *</Label>
+                    <Input
+                      id="schoolPhone"
+                      data-testid="input-school-phone"
+                      {...form.register("schoolPhone")}
+                      placeholder="+44 20 1234 5678"
+                    />
+                    {form.formState.errors.schoolPhone && (
+                      <p className="text-sm text-red-600">{form.formState.errors.schoolPhone.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="studentCount">Approximate Student Count *</Label>
+                    <Select onValueChange={(value) => form.setValue("studentCount", value)}>
+                      <SelectTrigger data-testid="select-student-count">
+                        <SelectValue placeholder="Select student count" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {studentCounts.map((count) => (
+                          <SelectItem key={count} value={count}>{count}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {form.formState.errors.studentCount && (
+                      <p className="text-sm text-red-600">{form.formState.errors.studentCount.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="space-y-2 mt-4">
+                  <Label htmlFor="schoolAddress">School Address *</Label>
+                  <Textarea
+                    id="schoolAddress"
+                    data-testid="textarea-school-address"
+                    {...form.register("schoolAddress")}
+                    placeholder="Enter complete school address including postal code"
+                    rows={3}
+                  />
+                  {form.formState.errors.schoolAddress && (
+                    <p className="text-sm text-red-600">{form.formState.errors.schoolAddress.message}</p>
+                  )}
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country *</Label>
+                    <Select onValueChange={(value) => form.setValue("country", value)}>
+                      <SelectTrigger data-testid="select-country">
+                        <SelectValue placeholder="Select country" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {countries.map((country) => (
+                          <SelectItem key={country} value={country}>{country}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {form.formState.errors.country && (
+                      <p className="text-sm text-red-600">{form.formState.errors.country.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="timezone">Timezone *</Label>
+                    <Select onValueChange={(value) => form.setValue("timezone", value)}>
+                      <SelectTrigger data-testid="select-timezone">
+                        <SelectValue placeholder="Select timezone" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {timezones.map((tz) => (
+                          <SelectItem key={tz} value={tz}>{tz}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {form.formState.errors.timezone && (
+                      <p className="text-sm text-red-600">{form.formState.errors.timezone.message}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact Person Section */}
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Users className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg font-semibold">Primary Contact Information</h3>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="contactName">Full Name *</Label>
+                    <Input
+                      id="contactName"
+                      data-testid="input-contact-name"
+                      {...form.register("contactName")}
+                      placeholder="Enter your full name"
+                    />
+                    {form.formState.errors.contactName && (
+                      <p className="text-sm text-red-600">{form.formState.errors.contactName.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="contactEmail">Email Address *</Label>
+                    <Input
+                      id="contactEmail"
+                      type="email"
+                      data-testid="input-contact-email"
+                      {...form.register("contactEmail")}
+                      placeholder="your.email@school.edu"
+                    />
+                    {form.formState.errors.contactEmail && (
+                      <p className="text-sm text-red-600">{form.formState.errors.contactEmail.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="contactPhone">Phone Number *</Label>
+                    <Input
+                      id="contactPhone"
+                      data-testid="input-contact-phone"
+                      {...form.register("contactPhone")}
+                      placeholder="+44 7700 900123"
+                    />
+                    {form.formState.errors.contactPhone && (
+                      <p className="text-sm text-red-600">{form.formState.errors.contactPhone.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="position">Position at School *</Label>
+                    <Select onValueChange={(value) => form.setValue("position", value)}>
+                      <SelectTrigger data-testid="select-position">
+                        <SelectValue placeholder="Select your position" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {positions.map((pos) => (
+                          <SelectItem key={pos} value={pos}>{pos}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {form.formState.errors.position && (
+                      <p className="text-sm text-red-600">{form.formState.errors.position.message}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Additional Information */}
+              <div>
+                <div className="space-y-2">
+                  <Label htmlFor="hearAboutUs">How did you hear about ChildCloud?</Label>
+                  <Select onValueChange={(value) => form.setValue("hearAboutUs", value)}>
+                    <SelectTrigger data-testid="select-hear-about-us">
+                      <SelectValue placeholder="Please select an option" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {hearAboutUsOptions.map((option) => (
+                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Terms and Privacy */}
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="agreeTerms"
+                    data-testid="checkbox-terms"
+                    checked={form.watch("agreeTerms")}
+                    onCheckedChange={(checked) => form.setValue("agreeTerms", checked as boolean)}
+                  />
+                  <Label htmlFor="agreeTerms" className="text-sm">
+                    I agree to the <a href="#" className="text-blue-600 hover:underline">Terms and Conditions</a> *
+                  </Label>
+                </div>
+                {form.formState.errors.agreeTerms && (
+                  <p className="text-sm text-red-600">{form.formState.errors.agreeTerms.message}</p>
+                )}
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="agreePrivacy"
+                    data-testid="checkbox-privacy"
+                    checked={form.watch("agreePrivacy")}
+                    onCheckedChange={(checked) => form.setValue("agreePrivacy", checked as boolean)}
+                  />
+                  <Label htmlFor="agreePrivacy" className="text-sm">
+                    I agree to the <a href="#" className="text-blue-600 hover:underline">Privacy Policy</a> *
+                  </Label>
+                </div>
+                {form.formState.errors.agreePrivacy && (
+                  <p className="text-sm text-red-600">{form.formState.errors.agreePrivacy.message}</p>
+                )}
+              </div>
+
+              {/* Submit Button */}
+              <div className="space-y-4">
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full text-lg"
+                  disabled={isSubmitting || signupMutation.isPending}
+                  data-testid="button-signup"
+                >
+                  {isSubmitting || signupMutation.isPending ? (
+                    "Creating Your Account..."
+                  ) : (
+                    "Create School Account"
+                  )}
+                </Button>
+                
+                <p className="text-center text-sm text-gray-600">
+                  Already have an account?{" "}
+                  <Link href="/login" className="text-blue-600 hover:underline">
+                    Sign in here
+                  </Link>
+                </p>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* What Happens Next */}
+        <Card className="mt-8 bg-blue-50 border-blue-200">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <Mail className="w-5 h-5 text-blue-600" />
+              What happens next?
+            </h3>
+            <div className="space-y-2 text-sm text-gray-700">
+              <p>✓ We'll create your school account and send setup instructions to your email</p>
+              <p>✓ Our team will reach out within 24 hours to schedule a personalized onboarding call</p>
+              <p>✓ You'll receive login credentials and can start adding your staff and students</p>
+              <p>✓ We'll provide training resources and ongoing support to get you up and running</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

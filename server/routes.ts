@@ -1051,15 +1051,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/xero/invoices/:invoiceId/email", xeroRoutes.emailInvoice);
   app.get("/api/xero/templates", xeroRoutes.getInvoiceTemplates);
 
-  // Note: SPA routing is handled by vite.ts serveStatic in production
-  // Let's create a middleware that runs BEFORE serveStatic to handle API 404s properly
-  if (process.env.NODE_ENV === 'production') {
-    // This middleware will run before the catch-all in serveStatic
-    app.use('/api/*', (req, res, next) => {
-      // If we get here, the API route wasn't found
-      res.status(404).json({ error: 'API endpoint not found' });
-    });
-  }
+  // Note: SPA routing is handled automatically by vite.ts in production
 
   const httpServer = createServer(app);
   return httpServer;

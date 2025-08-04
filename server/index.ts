@@ -77,16 +77,23 @@ app.use((req, res, next) => {
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {
-    // Add custom SPA fallback that respects API routes
-    const distPath = path.resolve(import.meta.dirname, "server", "public");
-    app.use(express.static(distPath));
+    // Serve static files from server/public in production
+    const staticPath = path.resolve(import.meta.dirname, "server", "public");
+    app.use(express.static(staticPath));
     
-    // SPA fallback - only for non-API routes
+    // SPA fallback - serve index.html for non-API routes
     app.get("*", (req, res, next) => {
       if (req.path.startsWith('/api/')) {
         return next(); // Let API routes fall through to 404
       }
-      res.sendFile(path.resolve(distPath, "index.html"));
+      
+      const indexPath = path.join(staticPath, "index.html");
+      res.sendFile(indexPath, (err) => {
+        if (err) {
+          console.error('Error serving index.html:', err);
+          res.status(500).send('Internal Server Error');
+        }
+      });
     });
   }
 

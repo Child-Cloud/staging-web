@@ -81,8 +81,12 @@ router.post('/auth/logout', requireAuth, auditLog('logout'), async (req: Request
 });
 
 // Get current user
-router.get('/auth/me', requireAuth, (req: Request, res: Response) => {
-  const user = req.session.user!;
+router.get('/auth/me', (req: Request, res: Response) => {
+  if (!req.session.userId || !req.session.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  
+  const user = req.session.user;
   res.json({
     id: user.id,
     name: user.name,

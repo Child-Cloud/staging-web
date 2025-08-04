@@ -62,12 +62,14 @@ export default function LoginPage() {
           title: 'Login Successful',
           description: `Welcome back, ${data.user.name}!`,
         });
-        // Optimized redirect - use replace to avoid history entry
-        if (data.user.role === 'parent') {
-          window.location.replace('/parent-dashboard');
-        } else {
-          window.location.replace('/dashboard');
-        }
+        // Small delay to ensure session is established, then redirect client-side
+        setTimeout(() => {
+          if (data.user.role === 'parent') {
+            window.location.replace('/parent-dashboard');
+          } else {
+            window.location.replace('/dashboard');
+          }
+        }, 100);
       }
     },
     onError: (error: any) => {

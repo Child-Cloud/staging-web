@@ -33,7 +33,6 @@ function PublicRouter() {
       <Route path="/login" component={Login} />
       <Route path="/signup" component={SignUp} />
       <Route path="/parent-login" component={ParentLogin} />
-      <Route path="/parent-dashboard" component={ParentDashboard} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
       <Route component={NotFound} />
@@ -63,9 +62,8 @@ function AuthenticatedRouter() {
 function AppContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [location] = useLocation();
-  
-  // Check if user is authenticated
-  const { data: user, isLoading, error } = useQuery({
+
+  const { data: user, isLoading } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
   });
@@ -73,26 +71,22 @@ function AppContent() {
   const isAuthenticated = !!user;
   const isParent = (user as any)?.role === 'parent';
   const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
-  
-  // Show loading while checking auth
-  if (isLoading) {
+
+  // ✅ Wait for auth check before rendering anything
+  if (isLoading || typeof user === 'undefined') {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-lg">Loading...</div>
+        <div className="text-lg">Checking session...</div>
       </div>
     );
   }
 
-  // Handle authenticated parent routes
+  // ✅ Handle authenticated parent view
   if (isAuthenticated && isParent) {
     return (
       <TooltipProvider>
         <div className="min-h-screen">
-          {location === '/parent-dashboard' ? (
-            <ParentDashboard />
-          ) : (
-            <ParentDashboard />
-          )}
+          <ParentDashboard />
         </div>
         <Toaster />
       </TooltipProvider>
@@ -102,16 +96,14 @@ function AppContent() {
   return (
     <TooltipProvider>
       {!isAuthenticated ? (
-        // Public layout (no sidebar/navbar)
         <div className="min-h-screen">
           <PublicRouter />
         </div>
       ) : (
-        // Authenticated staff layout (with sidebar/navbar)
         <div className="flex">
-          <Sidebar 
-            collapsed={sidebarCollapsed} 
-            onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
           />
           <div className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
             <Navbar />

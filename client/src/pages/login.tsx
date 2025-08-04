@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Shield } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -23,6 +23,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [requireTwoFA, setRequireTwoFA] = useState(false);
   const [loginError, setLoginError] = useState<string>('');
@@ -62,14 +63,11 @@ export default function LoginPage() {
           title: 'Login Successful',
           description: `Welcome back, ${data.user.name}!`,
         });
-        // Small delay to ensure session is established, then redirect client-side
-        setTimeout(() => {
-          if (data.user.role === 'parent') {
-            window.location.replace('/parent-dashboard');
-          } else {
-            window.location.replace('/dashboard');
-          }
-        }, 100);
+        if (data.user.role === 'parent') {
+          navigate('/parent-dashboard', { replace: true });
+        } else {
+          navigate('/dashboard', { replace: true });
+        }
       }
     },
     onError: (error: any) => {

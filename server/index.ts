@@ -77,8 +77,8 @@ app.use((req, res, next) => {
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {
-    // Serve static files from server/public in production
-    const staticPath = path.resolve(import.meta.dirname, "server", "public");
+    // Serve static files from public folder (compiled server is in dist/, so public is adjacent)
+    const staticPath = path.resolve(import.meta.dirname, "public");
     app.use(express.static(staticPath));
     
     // SPA fallback - serve index.html for non-API routes

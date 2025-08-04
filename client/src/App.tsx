@@ -25,6 +25,7 @@ import NotFound from "@/pages/not-found";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { getQueryFn } from "@/lib/queryClient";
 
 function PublicRouter() {
   return (
@@ -63,20 +64,10 @@ function AppContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [location] = useLocation();
 
+  // ✅ This now actually fetches the session user from the backend
   const { data: user, isLoading } = useQuery({
     queryKey: ["/api/auth/me"],
-    queryFn: async () => {
-      const res = await fetch("/api/auth/me", {
-        credentials: "include",
-      });
-      if (res.status === 401) {
-        return null; // Not authenticated
-      }
-      if (!res.ok) {
-        throw new Error(`${res.status}: ${res.statusText}`);
-      }
-      return res.json();
-    },
+    queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
   });
 
@@ -84,7 +75,7 @@ function AppContent() {
   const isParent = (user as any)?.role === 'parent';
   const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
 
-  // ✅ Wait for auth check before rendering anything
+  // ✅ Wait for auth check to complete before routing
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -93,7 +84,7 @@ function AppContent() {
     );
   }
 
-  // ✅ Handle authenticated parent view
+  // ✅ Parent dashboard layout
   if (isAuthenticated && isParent) {
     return (
       <TooltipProvider>
@@ -105,6 +96,7 @@ function AppContent() {
     );
   }
 
+  // ✅ Staff / Admin dashboard layout
   return (
     <TooltipProvider>
       {!isAuthenticated ? (

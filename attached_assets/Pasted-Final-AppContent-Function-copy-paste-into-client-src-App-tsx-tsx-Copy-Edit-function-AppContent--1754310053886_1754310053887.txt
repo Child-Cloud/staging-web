@@ -1,0 +1,91 @@
+Final AppContent() Function (copy-paste into client/src/App.tsx)
+tsx
+Copy
+Edit
+function AppContent() {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [location] = useLocation();
+
+  // ✅ This now actually fetches the session user from the backend
+  const { data: user, isLoading } = useQuery({
+    queryKey: ["/api/auth/me"],
+    queryFn: async () => {
+      const res = await fetch("/api/auth/me", {
+        credentials: "include", // ✅ ensures cookies are sent
+      });
+      if (!res.ok) throw new Error("Not authenticated");
+      return res.json();
+    },
+    retry: false,
+  });
+
+  const isAuthenticated = !!user;
+  const isParent = (user as any)?.role === 'parent';
+  const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
+
+  // ✅ Wait for auth check to complete before routing
+  if (isLoading || typeof user === 'undefined') {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">Checking session...</div>
+      </div>
+    );
+  }
+
+  // ✅ Parent dashboard layout
+  if (isAuthenticated && isParent) {
+    return (
+      <TooltipProvider>
+        <div className="min-h-screen">
+          <ParentDashboard />
+        </div>
+        <Toaster />
+      </TooltipProvider>
+    );
+  }
+
+  // ✅ Staff / Admin dashboard layout
+  return (
+    <TooltipProvider>
+      {!isAuthenticated ? (
+        <div className="min-h-screen">
+          <PublicRouter />
+        </div>
+      ) : (
+        <div className="flex">
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          />
+          <div className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
+            <Navbar />
+            <AuthenticatedRouter />
+          </div>
+        </div>
+      )}
+      <Toaster />
+    </TooltipProvider>
+  );
+}
+🟢 Replit Terminal Prompt
+After pasting the updated AppContent() function:
+
+bash
+Copy
+Edit
+# Rebuild your frontend
+npm run build
+
+# Restart your Replit project
+# (Or manually hit Stop → Run in the Replit GUI)
+Once deployed, you should be able to:
+
+Land on /
+
+Log in
+
+Be routed to /dashboard (or /parent-dashboard)
+
+No more 404s
+
+No more “Checking session...” hang

@@ -65,12 +65,12 @@ function AppContent() {
   const [location] = useLocation();
   
   // Check if user is authenticated
-  const { data: user, isLoading } = useQuery({
+  const { data: user, isLoading, error } = useQuery({
     queryKey: ["/api/auth/me"],
     retry: false,
   });
 
-  const isAuthenticated = !!user && !isLoading;
+  const isAuthenticated = !!user;
   const isParent = (user as any)?.role === 'parent';
   const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
   
@@ -101,7 +101,7 @@ function AppContent() {
 
   return (
     <TooltipProvider>
-      {isPublicRoute || !isAuthenticated ? (
+      {!isAuthenticated ? (
         // Public layout (no sidebar/navbar)
         <div className="min-h-screen">
           <PublicRouter />

@@ -65,6 +65,18 @@ function AppContent() {
 
   const { data: user, isLoading } = useQuery({
     queryKey: ["/api/auth/me"],
+    queryFn: async () => {
+      const res = await fetch("/api/auth/me", {
+        credentials: "include",
+      });
+      if (res.status === 401) {
+        return null; // Not authenticated
+      }
+      if (!res.ok) {
+        throw new Error(`${res.status}: ${res.statusText}`);
+      }
+      return res.json();
+    },
     retry: false,
   });
 
@@ -73,7 +85,7 @@ function AppContent() {
   const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
 
   // ✅ Wait for auth check before rendering anything
-  if (isLoading || typeof user === 'undefined') {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-lg">Checking session...</div>

@@ -1,0 +1,97 @@
+App.tsx – Updated AppContent() block
+Replace your entire AppContent() function with this:
+
+tsx
+Copy
+Edit
+function AppContent() {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [location] = useLocation();
+
+  const { data: user, isLoading } = useQuery({
+    queryKey: ["/api/auth/me"],
+    retry: false,
+  });
+
+  const isAuthenticated = !!user;
+  const isParent = (user as any)?.role === 'parent';
+  const isPublicRoute = ['/', '/login', '/signup', '/parent-login', '/forgot-password', '/reset-password'].includes(location);
+
+  // ✅ Wait for auth check before rendering anything
+  if (isLoading || typeof user === 'undefined') {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">Checking session...</div>
+      </div>
+    );
+  }
+
+  // ✅ Handle authenticated parent view
+  if (isAuthenticated && isParent) {
+    return (
+      <TooltipProvider>
+        <div className="min-h-screen">
+          <ParentDashboard />
+        </div>
+        <Toaster />
+      </TooltipProvider>
+    );
+  }
+
+  return (
+    <TooltipProvider>
+      {!isAuthenticated ? (
+        <div className="min-h-screen">
+          <PublicRouter />
+        </div>
+      ) : (
+        <div className="flex">
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          />
+          <div className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
+            <Navbar />
+            <AuthenticatedRouter />
+          </div>
+        </div>
+      )}
+      <Toaster />
+    </TooltipProvider>
+  );
+}
+✅ login.tsx – Use navigate() instead of window.location.replace()
+At the top of the file (inside imports):
+
+ts
+Copy
+Edit
+import { useLocation } from 'wouter';
+Then inside the LoginPage() component, near the top:
+
+ts
+Copy
+Edit
+const [, navigate] = useLocation();
+Now update this part in onSuccess:
+
+ts
+Copy
+Edit
+if (data.user.role === 'parent') {
+  navigate('/parent-dashboard', { replace: true });
+} else {
+  navigate('/dashboard', { replace: true });
+}
+✅ Replit prompt (run this in the Shell):
+bash
+Copy
+Edit
+# Optional: Ensure you're in the root of the Replit workspace
+cd ~/workspace
+
+# Rebuild frontend after making the changes
+npm run build
+
+# Restart the Replit server (or click the Stop + Run buttons manually)
+Once that’s done, login should route users correctly to /dashboard or /parent-dashboard without hitting the 404.

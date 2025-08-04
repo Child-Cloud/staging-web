@@ -1053,23 +1053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/xero/invoices/:invoiceId/email", xeroRoutes.emailInvoice);
   app.get("/api/xero/templates", xeroRoutes.getInvoiceTemplates);
 
-  // SPA fallback for production - serve index.html for non-API routes
-  if (process.env.NODE_ENV === 'production') {
-    app.get('*', (req, res, next) => {
-      // Skip API routes - let them fall through to 404
-      if (req.path.startsWith('/api/')) {
-        return next();
-      }
-      
-      // Serve React app for all other routes (dashboard, parent-dashboard, etc.)
-      const indexPath = path.resolve(import.meta.dirname, 'public', 'index.html');
-      if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
-      } else {
-        res.status(404).send('SPA index.html not found');
-      }
-    });
-  }
+  // Note: SPA fallback is handled by serveStatic in vite.ts for production
 
   const httpServer = createServer(app);
   return httpServer;

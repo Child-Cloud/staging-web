@@ -14,7 +14,7 @@ import { ObjectUploader } from "@/components/ObjectUploader";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Send, Users, Bot, Paperclip, Calendar, Clock } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import type { Email, EmailTemplate } from "@shared/schema";
+import type { Email, EmailTemplate, User, School } from "@shared/schema";
 import type { UploadResult } from "@uppy/core";
 
 const TONES = [
@@ -39,6 +39,7 @@ function EmailComposer({ onClose }: EmailComposerProps) {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [recipientType, setRecipientType] = useState<string>("");
+  const [selectedSchool, setSelectedSchool] = useState<string>("");
   const [attachments, setAttachments] = useState<string[]>([]);
   const [isAIMode, setIsAIMode] = useState(false);
   const [aiContext, setAIContext] = useState("");
@@ -47,6 +48,16 @@ function EmailComposer({ onClose }: EmailComposerProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Fetch schools for platform admins
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ['/api/schools']
+  });
+
+  // Fetch current user to determine permissions
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ['/api/auth/me']
+  });
 
   const createEmailMutation = useMutation({
     mutationFn: (emailData: any) => apiRequest('/api/emails', 'POST', emailData),
@@ -116,13 +127,20 @@ function EmailComposer({ onClose }: EmailComposerProps) {
       return;
     }
 
-    // Use real school and sender IDs from the database
-    const mockSchoolId = "e593d217-aec9-4f7a-b2a6-842d2f415faa"; // Greenfield Primary School
-    const mockSenderId = "8fcc0b1f-21fa-4d9e-b1e5-9b7304c6bb14"; // Current logged in user
+    // Platform admins must select a school, others use their assigned school
+    let schoolId = selectedSchool;
+    if (currentUser?.role !== 'platform_admin') {
+      schoolId = currentUser?.schoolId || "";
+    }
+
+    if (!schoolId) {
+      toast({ title: "Please select a school", variant: "destructive" });
+      return;
+    }
 
     createEmailMutation.mutate({
-      schoolId: mockSchoolId,
-      senderId: mockSenderId,
+      schoolId: schoolId,
+      senderId: currentUser?.id,
       subject: subject.trim(),
       body: body.trim(),
       bodyPlain: body.replace(/<[^>]*>/g, '').trim(),
@@ -214,6 +232,25 @@ function EmailComposer({ onClose }: EmailComposerProps) {
             </Button>
           </CardContent>
         </Card>
+      )}
+
+      {/* School selection for platform admins */}
+      {currentUser?.role === 'platform_admin' && (
+        <div>
+          <Label htmlFor="school-select">School</Label>
+          <Select value={selectedSchool} onValueChange={setSelectedSchool}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select school..." />
+            </SelectTrigger>
+            <SelectContent>
+              {schools.map((school) => (
+                <SelectItem key={school.id} value={school.id}>
+                  {school.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -318,9 +355,27 @@ function EmailComposer({ onClose }: EmailComposerProps) {
 }
 
 function EmailList() {
+  const [selectedSchoolFilter, setSelectedSchoolFilter] = useState<string>("");
+  
+  // Fetch current user to determine permissions
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ['/api/auth/me']
+  });
+
+  // Fetch schools for platform admins
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ['/api/schools']
+  });
+
+  // Determine which school to show emails for
+  const schoolId = currentUser?.role === 'platform_admin' 
+    ? selectedSchoolFilter || (schools[0]?.id || "")
+    : currentUser?.schoolId || "";
+
   const { data: emails = [], isLoading } = useQuery({
-    queryKey: ['/api/emails'],
-    queryFn: () => apiRequest('/api/emails?schoolId=e593d217-aec9-4f7a-b2a6-842d2f415faa')
+    queryKey: ['/api/emails', schoolId],
+    queryFn: () => schoolId ? apiRequest(`/api/emails?schoolId=${schoolId}`) : Promise.resolve([]),
+    enabled: !!schoolId
   });
 
   const queryClient = useQueryClient();
@@ -354,6 +409,26 @@ function EmailList() {
 
   return (
     <div className="space-y-4">
+      {/* School filter for platform admins */}
+      {currentUser?.role === 'platform_admin' && schools.length > 0 && (
+        <div className="max-w-xs">
+          <Label htmlFor="school-filter">Filter by School</Label>
+          <Select value={selectedSchoolFilter} onValueChange={setSelectedSchoolFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All schools..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All schools</SelectItem>
+              {schools.map((school) => (
+                <SelectItem key={school.id} value={school.id}>
+                  {school.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       {emails.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-8">

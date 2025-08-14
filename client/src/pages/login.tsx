@@ -42,6 +42,7 @@ export default function LoginPage() {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // Important for session cookies
         body: JSON.stringify(data),
       });
       if (!response.ok) {
@@ -63,11 +64,9 @@ export default function LoginPage() {
           title: 'Login Successful',
           description: `Welcome back, ${data.user.name}!`,
         });
-        if (data.user.role === 'parent') {
-          navigate('/parent-dashboard', { replace: true });
-        } else {
-          navigate('/dashboard', { replace: true });
-        }
+        
+        // Simple redirect to root - let App.tsx handle role-based routing
+        window.location.href = '/';
       }
     },
     onError: (error: any) => {

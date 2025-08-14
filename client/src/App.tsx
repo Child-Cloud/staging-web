@@ -30,12 +30,12 @@ import { getQueryFn } from "@/lib/queryClient";
 function PublicRouter() {
   return (
     <Switch>
-      <Route path="/" component={Landing} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={SignUp} />
       <Route path="/parent-login" component={ParentLogin} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
+      <Route path="/" component={Landing} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -44,8 +44,6 @@ function PublicRouter() {
 function AuthenticatedRouter() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/dashboard" component={Dashboard} />
       <Route path="/schools" component={Schools} />
       <Route path="/staff" component={Staff} />
       <Route path="/students" component={Students} />
@@ -55,6 +53,8 @@ function AuthenticatedRouter() {
       <Route path="/export" component={Export} />
       <Route path="/profile" component={Profile} />
       <Route path="/settings" component={Profile} />
+      <Route path="/" component={Dashboard} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
   );

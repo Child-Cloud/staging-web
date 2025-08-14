@@ -53,6 +53,15 @@ router.post('/auth/login', auditLog('login'), async (req: Request, res: Response
     req.session.userId = user.id;
     req.session.user = user;
 
+    // Debug logging for session
+    console.log('Login session created:', {
+      sessionID: req.sessionID,
+      userId: user.id,
+      role: user.role,
+      secure: req.session.cookie.secure,
+      sameSite: req.session.cookie.sameSite
+    });
+
     res.json({
       user: {
         id: user.id,
@@ -82,6 +91,15 @@ router.post('/auth/logout', requireAuth, auditLog('logout'), async (req: Request
 
 // Get current user
 router.get('/auth/me', (req: Request, res: Response) => {
+  // Debug logging for session check
+  console.log('Auth check:', {
+    sessionID: req.sessionID,
+    hasUserId: !!req.session.userId,
+    hasUser: !!req.session.user,
+    sessionExists: !!req.session,
+    cookies: req.headers.cookie?.substring(0, 50) + '...'
+  });
+
   if (!req.session.userId || !req.session.user) {
     return res.status(401).json({ error: 'Authentication required' });
   }

@@ -50,6 +50,7 @@ const navigation: NavigationItem[] = [
   },
   { name: "Email", href: "/emails", icon: Mail },
   { name: "Events", href: "/events", icon: Calendar },
+  { name: "Attendance", href: "/attendance", icon: UserCheck },
   { name: "Invoicing", href: "/invoicing", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "Export Data", href: "/export", icon: Download },

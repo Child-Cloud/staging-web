@@ -548,3 +548,73 @@ export const passwordResetTokensRelations = relations(passwordResetTokens, ({ on
 export const insertPasswordResetTokenSchema = createInsertSchema(passwordResetTokens);
 export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+
+// Attendance tracking tables
+export const attendanceRecords = pgTable("attendance_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  date: date("date").notNull(),
+  status: text("status").notNull(), // present, absent, late, excused
+  checkInTime: text("check_in_time"), // HH:MM format
+  checkOutTime: text("check_out_time"), // HH:MM format
+  notes: text("notes"),
+  recordedById: varchar("recorded_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const attendanceSettings = pgTable("attendance_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  schoolStartTime: text("school_start_time").notNull().default("08:00"), // HH:MM format
+  schoolEndTime: text("school_end_time").notNull().default("15:00"), // HH:MM format
+  lateThresholdMinutes: integer("late_threshold_minutes").notNull().default(15),
+  enableAutoMarkAbsent: boolean("enable_auto_mark_absent").default(false),
+  autoMarkAbsentTime: text("auto_mark_absent_time").default("09:00"), // HH:MM format
+  requireCheckOut: boolean("require_check_out").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Attendance-related insert schemas
+export const insertAttendanceRecordSchema = createInsertSchema(attendanceRecords).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAttendanceSettingsSchema = createInsertSchema(attendanceSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Attendance insert types
+export type InsertAttendanceRecord = z.infer<typeof insertAttendanceRecordSchema>;
+export type InsertAttendanceSettings = z.infer<typeof insertAttendanceSettingsSchema>;
+export type AttendanceRecord = typeof attendanceRecords.$inferSelect;
+export type AttendanceSettings = typeof attendanceSettings.$inferSelect;
+
+// Attendance relations
+export const attendanceRecordsRelations = relations(attendanceRecords, ({ one }) => ({
+  student: one(students, {
+    fields: [attendanceRecords.studentId],
+    references: [students.id],
+  }),
+  school: one(schools, {
+    fields: [attendanceRecords.schoolId],
+    references: [schools.id],
+  }),
+  recordedBy: one(users, {
+    fields: [attendanceRecords.recordedById],
+    references: [users.id],
+  }),
+}));
+
+export const attendanceSettingsRelations = relations(attendanceSettings, ({ one }) => ({
+  school: one(schools, {
+    fields: [attendanceSettings.schoolId],
+    references: [schools.id],
+  }),
+}));

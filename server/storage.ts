@@ -11,6 +11,8 @@ import {
   type EventParticipant,
   type EventInstance,
   type Classroom,
+  type AttendanceRecord,
+  type AttendanceSettings,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
@@ -22,6 +24,8 @@ import {
   type InsertEventParticipant,
   type InsertEventInstance,
   type InsertClassroom,
+  type InsertAttendanceRecord,
+  type InsertAttendanceSettings,
   schoolGroups,
   schools,
   staff,
@@ -33,7 +37,9 @@ import {
   events,
   eventParticipants,
   eventInstances,
-  classrooms
+  classrooms,
+  attendanceRecords,
+  attendanceSettings
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "./db";
@@ -117,6 +123,21 @@ export interface IStorage {
   createClassroom(classroom: InsertClassroom): Promise<Classroom>;
   updateClassroom(id: string, classroom: Partial<InsertClassroom>): Promise<Classroom | undefined>;
   deleteClassroom(id: string): Promise<boolean>;
+
+  // Attendance
+  getAttendanceRecords(): Promise<AttendanceRecord[]>;
+  getAttendanceRecordsBySchool(schoolId: string): Promise<AttendanceRecord[]>;
+  getAttendanceRecordsByStudent(studentId: string): Promise<AttendanceRecord[]>;
+  getAttendanceRecordsByDate(schoolId: string, date: string): Promise<AttendanceRecord[]>;
+  getAttendanceRecord(studentId: string, date: string): Promise<AttendanceRecord | undefined>;
+  createAttendanceRecord(record: InsertAttendanceRecord): Promise<AttendanceRecord>;
+  updateAttendanceRecord(id: string, record: Partial<InsertAttendanceRecord>): Promise<AttendanceRecord | undefined>;
+  deleteAttendanceRecord(id: string): Promise<boolean>;
+  
+  // Attendance Settings
+  getAttendanceSettings(schoolId: string): Promise<AttendanceSettings | undefined>;
+  createAttendanceSettings(settings: InsertAttendanceSettings): Promise<AttendanceSettings>;
+  updateAttendanceSettings(schoolId: string, settings: Partial<InsertAttendanceSettings>): Promise<AttendanceSettings | undefined>;
 
   // User methods for authentication
   getUserById(id: string): Promise<any>;
@@ -588,6 +609,75 @@ export class DatabaseStorage implements IStorage {
   async deleteClassroom(id: string): Promise<boolean> {
     const result = await db.delete(classrooms).where(eq(classrooms.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Attendance Records
+  async getAttendanceRecords(): Promise<AttendanceRecord[]> {
+    return await db.select().from(attendanceRecords);
+  }
+
+  async getAttendanceRecordsBySchool(schoolId: string): Promise<AttendanceRecord[]> {
+    return await db.select().from(attendanceRecords).where(eq(attendanceRecords.schoolId, schoolId));
+  }
+
+  async getAttendanceRecordsByStudent(studentId: string): Promise<AttendanceRecord[]> {
+    return await db.select().from(attendanceRecords).where(eq(attendanceRecords.studentId, studentId));
+  }
+
+  async getAttendanceRecordsByDate(schoolId: string, date: string): Promise<AttendanceRecord[]> {
+    return await db.select().from(attendanceRecords)
+      .where(and(eq(attendanceRecords.schoolId, schoolId), eq(attendanceRecords.date, date)));
+  }
+
+  async getAttendanceRecord(studentId: string, date: string): Promise<AttendanceRecord | undefined> {
+    const [record] = await db.select().from(attendanceRecords)
+      .where(and(eq(attendanceRecords.studentId, studentId), eq(attendanceRecords.date, date)));
+    return record || undefined;
+  }
+
+  async createAttendanceRecord(insertRecord: InsertAttendanceRecord): Promise<AttendanceRecord> {
+    const [record] = await db
+      .insert(attendanceRecords)
+      .values(insertRecord)
+      .returning();
+    return record;
+  }
+
+  async updateAttendanceRecord(id: string, updateData: Partial<InsertAttendanceRecord>): Promise<AttendanceRecord | undefined> {
+    const [record] = await db
+      .update(attendanceRecords)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(attendanceRecords.id, id))
+      .returning();
+    return record || undefined;
+  }
+
+  async deleteAttendanceRecord(id: string): Promise<boolean> {
+    const result = await db.delete(attendanceRecords).where(eq(attendanceRecords.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Attendance Settings
+  async getAttendanceSettings(schoolId: string): Promise<AttendanceSettings | undefined> {
+    const [settings] = await db.select().from(attendanceSettings).where(eq(attendanceSettings.schoolId, schoolId));
+    return settings || undefined;
+  }
+
+  async createAttendanceSettings(insertSettings: InsertAttendanceSettings): Promise<AttendanceSettings> {
+    const [settings] = await db
+      .insert(attendanceSettings)
+      .values(insertSettings)
+      .returning();
+    return settings;
+  }
+
+  async updateAttendanceSettings(schoolId: string, updateData: Partial<InsertAttendanceSettings>): Promise<AttendanceSettings | undefined> {
+    const [settings] = await db
+      .update(attendanceSettings)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(attendanceSettings.schoolId, schoolId))
+      .returning();
+    return settings || undefined;
   }
 }
 

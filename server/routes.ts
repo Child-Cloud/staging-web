@@ -1830,6 +1830,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Note: SPA fallback is handled by serveStatic in vite.ts for production
 
+  // Register Attendance routes
+  const { registerAttendanceRoutes } = await import("./attendance");
+  registerAttendanceRoutes(app);
+
   const httpServer = createServer(app);
   return httpServer;
 }

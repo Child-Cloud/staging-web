@@ -1,0 +1,374 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { CalendarDays, Users, CheckCircle, XCircle, Clock, FileText, Settings, UserCheck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import type { Student, AttendanceRecord, AttendanceSettings } from "@shared/schema";
+
+export function AttendancePage() {
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+
+  const [showSettings, setShowSettings] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Get current user for school context
+  const { data: user } = useQuery<{ id: string; schoolId?: string; role?: string }>({
+    queryKey: ['/api/auth/me'],
+    retry: false,
+  });
+
+  const currentSchoolId = user?.schoolId;
+
+  // Fetch students for the school
+  const { data: students = [] } = useQuery<Student[]>({
+    queryKey: ['/api/students'],
+    enabled: !!currentSchoolId,
+  });
+
+  // Fetch attendance records for selected date
+  const { data: attendanceRecords = [] } = useQuery<AttendanceRecord[]>({
+    queryKey: ['/api/attendance', currentSchoolId, selectedDate],
+    enabled: !!currentSchoolId && !!selectedDate,
+  });
+
+  // Fetch attendance settings
+  const { data: attendanceSettings } = useQuery<AttendanceSettings>({
+    queryKey: ['/api/attendance-settings', currentSchoolId],
+    enabled: !!currentSchoolId,
+  });
+
+  // Filter students by school
+  const schoolStudents = students.filter(s => s.schoolId === currentSchoolId);
+
+  // Create attendance mutation
+  const createAttendanceMutation = useMutation({
+    mutationFn: async (data: {
+      studentId: string;
+      schoolId: string;
+      date: string;
+      status: string;
+      checkInTime?: string;
+      notes?: string;
+    }) => {
+      const response = await fetch(`/api/attendance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to save attendance');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/attendance'] });
+      toast({
+        title: "Success",
+        description: "Attendance record saved successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save attendance record",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update attendance settings mutation
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (data: Partial<AttendanceSettings>) => {
+      const response = await fetch(`/api/attendance-settings/${currentSchoolId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to update settings');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/attendance-settings'] });
+      toast({
+        title: "Success",
+        description: "Attendance settings updated successfully",
+      });
+      setShowSettings(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update attendance settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleMarkAttendance = (studentId: string, status: string) => {
+    const currentTime = new Date().toLocaleTimeString('en-US', { 
+      hour12: false, 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    });
+
+    createAttendanceMutation.mutate({
+      studentId,
+      schoolId: currentSchoolId!,
+      date: selectedDate,
+      status,
+      checkInTime: status === 'present' || status === 'late' ? currentTime : undefined,
+    });
+  };
+
+  const getAttendanceStatus = (studentId: string) => {
+    return attendanceRecords.find(record => record.studentId === studentId);
+  };
+
+  const getStatusBadge = (status: string) => {
+    const badges = {
+      present: <Badge className="bg-green-100 text-green-800">Present</Badge>,
+      absent: <Badge className="bg-red-100 text-red-800">Absent</Badge>,
+      late: <Badge className="bg-yellow-100 text-yellow-800">Late</Badge>,
+      excused: <Badge className="bg-blue-100 text-blue-800">Excused</Badge>,
+    };
+    return badges[status as keyof typeof badges] || <Badge variant="outline">Not Marked</Badge>;
+  };
+
+  const getAttendanceStats = () => {
+    const total = schoolStudents.length;
+    const present = attendanceRecords.filter(r => r.status === 'present').length;
+    const absent = attendanceRecords.filter(r => r.status === 'absent').length;
+    const late = attendanceRecords.filter(r => r.status === 'late').length;
+    const excused = attendanceRecords.filter(r => r.status === 'excused').length;
+
+    return { total, present, absent, late, excused };
+  };
+
+  const stats = getAttendanceStats();
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Student Attendance</h1>
+          <p className="text-gray-600 mt-2">Track and manage daily student attendance</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            onClick={() => setShowSettings(!showSettings)}
+            data-testid="button-attendance-settings"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            Settings
+          </Button>
+        </div>
+      </div>
+
+      {/* Date Selection and Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarDays className="w-5 h-5" />
+              Date Selection
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="attendance-date">Select Date</Label>
+                <Input
+                  id="attendance-date"
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  data-testid="input-attendance-date"
+                />
+              </div>
+              <div className="text-sm text-gray-600">
+                Viewing attendance for {new Date(selectedDate).toLocaleDateString()}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Today's Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-600" />
+                <span className="text-sm">Present: {stats.present}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <XCircle className="w-4 h-4 text-red-600" />
+                <span className="text-sm">Absent: {stats.absent}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-yellow-600" />
+                <span className="text-sm">Late: {stats.late}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-600" />
+                <span className="text-sm">Excused: {stats.excused}</span>
+              </div>
+            </div>
+            <div className="mt-4 pt-4 border-t">
+              <div className="text-sm font-medium">
+                Attendance Rate: {stats.total > 0 ? Math.round(((stats.present + stats.late) / stats.total) * 100) : 0}%
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Attendance Settings */}
+      {showSettings && attendanceSettings && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Attendance Settings</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="school-start-time">School Start Time</Label>
+                <Input
+                  id="school-start-time"
+                  type="time"
+                  defaultValue={attendanceSettings.schoolStartTime}
+                  onChange={(e) => {
+                    updateSettingsMutation.mutate({ schoolStartTime: e.target.value });
+                  }}
+                />
+              </div>
+              <div>
+                <Label htmlFor="school-end-time">School End Time</Label>
+                <Input
+                  id="school-end-time"
+                  type="time"
+                  defaultValue={attendanceSettings.schoolEndTime}
+                  onChange={(e) => {
+                    updateSettingsMutation.mutate({ schoolEndTime: e.target.value });
+                  }}
+                />
+              </div>
+              <div>
+                <Label htmlFor="late-threshold">Late Threshold (minutes)</Label>
+                <Input
+                  id="late-threshold"
+                  type="number"
+                  defaultValue={attendanceSettings.lateThresholdMinutes}
+                  onChange={(e) => {
+                    updateSettingsMutation.mutate({ lateThresholdMinutes: parseInt(e.target.value) });
+                  }}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Student Attendance List */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Student Attendance - {new Date(selectedDate).toLocaleDateString()}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {schoolStudents.map((student) => {
+              const attendanceRecord = getAttendanceStatus(student.id);
+              return (
+                <div key={student.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div className="flex items-center gap-4">
+                    <img 
+                      src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=random&size=48`}
+                      alt={`${student.name} - Student`}
+                      className="rounded-full w-12 h-12 object-cover"
+                    />
+                    <div>
+                      <div className="font-medium">{student.name}</div>
+                      <div className="text-sm text-gray-500">
+                        Class: {student.className} • ID: {student.id.slice(-6)}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-4">
+                    {attendanceRecord ? (
+                      <div className="flex items-center gap-2">
+                        {getStatusBadge(attendanceRecord.status)}
+                        {attendanceRecord.checkInTime && (
+                          <span className="text-sm text-gray-500">
+                            {attendanceRecord.checkInTime}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-green-600 hover:bg-green-50"
+                          onClick={() => handleMarkAttendance(student.id, 'present')}
+                          data-testid={`button-mark-present-${student.id}`}
+                        >
+                          Present
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-yellow-600 hover:bg-yellow-50"
+                          onClick={() => handleMarkAttendance(student.id, 'late')}
+                          data-testid={`button-mark-late-${student.id}`}
+                        >
+                          Late
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-red-600 hover:bg-red-50"
+                          onClick={() => handleMarkAttendance(student.id, 'absent')}
+                          data-testid={`button-mark-absent-${student.id}`}
+                        >
+                          Absent
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-blue-600 hover:bg-blue-50"
+                          onClick={() => handleMarkAttendance(student.id, 'excused')}
+                          data-testid={`button-mark-excused-${student.id}`}
+                        >
+                          Excused
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            
+            {schoolStudents.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                No students found for this school.
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default AttendancePage;

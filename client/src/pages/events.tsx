@@ -255,7 +255,7 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
             <SelectTrigger data-testid="select-event-classroom">
               <SelectValue placeholder="Select classroom or enter custom location" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[9999] bg-white border shadow-lg">
               {classroomsLoading ? (
                 <SelectItem value="loading" disabled>Loading classrooms...</SelectItem>
               ) : classrooms.length === 0 ? (
@@ -312,7 +312,7 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
                 <SelectTrigger>
                   <SelectValue placeholder="Select pattern..." />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="z-[9999] bg-white border shadow-lg">
                   {RECURRENCE_OPTIONS.filter(option => option.value).map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       <div>

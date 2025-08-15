@@ -202,20 +202,22 @@
   }
 }
 
-/* Ensure Select dropdowns appear above everything in modals */
-[data-radix-select-content] {
-  z-index: 70 !important;
+/* Force Select dropdowns to appear above everything with !important */
+[data-radix-select-content],
+[data-radix-popper-content] {
+  z-index: 9999 !important;
+  position: fixed !important;
 }
 
-/* Select content within dialogs needs higher z-index */
-[data-radix-dialog-content] [data-radix-select-content] {
-  z-index: 75 !important;
+/* Specifically target Select content within any container */
+* [data-radix-select-content] {
+  z-index: 9999 !important;
 }
 
-/* Ensure all Select dropdowns in forms work properly */
-.space-y-4 [data-radix-select-content],
-.grid [data-radix-select-content] {
-  z-index: 76 !important;
+/* Override any conflicting z-index rules */
+[role="listbox"],
+[role="combobox"] + [role="listbox"] {
+  z-index: 9999 !important;
 }
 
 @layer utilities {

@@ -19,6 +19,9 @@ ChildCloud Global Management System is a comprehensive school management platfor
 - **User Role Management**: Platform admin, school admin, teacher, and parent roles with proper permissions
 - **Production Authentication Fixed**: Resolved session configuration issues for deployed environment
 - **SendGrid Integration Complete**: Email system fully functional with proper API key configuration
+- **Event Management Dropdowns Fixed**: Resolved z-index conflicts preventing classroom and recurrence pattern dropdowns from appearing in Create Event modal
+- **Staff Management CRUD Complete**: Added fully functional edit and view modals for staff management with proper form validation
+- **Export Functionality Enhanced**: Working download buttons for recent reports with user feedback notifications
 
 ## User Preferences
 

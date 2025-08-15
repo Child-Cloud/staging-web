@@ -76,29 +76,7 @@ export class AuthService {
           twoFAEnabled: false,
           twoFASecret: null,
           createdAt: staffMember.createdAt,
-          updatedAt: staffMember.updatedAt
-        } as User;
-      }
-    }
-
-    // Finally try the parents table
-    const [parent] = await db.select().from(parents).where(eq(parents.email, email.toLowerCase().trim()));
-    if (parent && parent.isActive && parent.password) {
-      const isValid = await this.verifyPassword(password, parent.password);
-      if (isValid) {
-        // Convert parent to User format for session compatibility
-        return {
-          id: parent.id,
-          name: parent.name,
-          email: parent.email,
-          role: 'parent',
-          schoolId: null, // Parents don't have direct school association
-          passwordHash: parent.password,
-          isActive: parent.isActive === 1,
-          twoFAEnabled: false,
-          twoFASecret: null,
-          createdAt: parent.createdAt,
-          updatedAt: parent.updatedAt
+          lastLoginAt: null
         } as User;
       }
     }

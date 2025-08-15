@@ -42,11 +42,37 @@ export default function Parents() {
     queryKey: ["/api/students"],
   });
 
-  const filteredParents = parents.filter(parent => {
-    const student = students.find(s => s.id === parent.studentId);
+  // Group parents by email to avoid showing duplicates
+  const groupedParents = parents.reduce((acc, parent) => {
+    if (!acc[parent.email]) {
+      acc[parent.email] = {
+        ...parent,
+        allChildren: [parent],
+        allRelationships: [parent.relationship]
+      };
+    } else {
+      // Add this child to the existing parent group
+      acc[parent.email].allChildren.push(parent);
+      if (!acc[parent.email].allRelationships.includes(parent.relationship)) {
+        acc[parent.email].allRelationships.push(parent.relationship);
+      }
+      // Use the most recent creation date
+      if (new Date(parent.createdAt || 0) > new Date(acc[parent.email].createdAt || 0)) {
+        acc[parent.email].createdAt = parent.createdAt;
+      }
+    }
+    return acc;
+  }, {} as Record<string, any>);
+
+  const uniqueParents = Object.values(groupedParents);
+
+  const filteredParents = uniqueParents.filter((parent: any) => {
     const matchesSearch = parent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           parent.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          (student && student.name.toLowerCase().includes(searchTerm.toLowerCase()));
+                          parent.allChildren.some((child: any) => {
+                            const student = students.find(s => s.id === child.studentId);
+                            return student && student.name.toLowerCase().includes(searchTerm.toLowerCase());
+                          });
     
     return matchesSearch;
   });
@@ -180,27 +206,18 @@ export default function Parents() {
     createSiblingMutation.mutate(siblingData);
   };
 
-  // Find all siblings for a parent (same parent name/email with different students)
-  const getParentSiblings = (parent: Parent) => {
-    return parents.filter(p => 
-      p.email === parent.email && 
-      p.name === parent.name && 
-      p.id !== parent.id
-    );
-  };
-
-  // Find true duplicate parents (same email AND same student)
-  const getTrueDuplicateParents = (parent: Parent) => {
-    return parents.filter(p => 
-      p.email === parent.email && 
-      p.studentId === parent.studentId &&
-      p.id !== parent.id
-    );
-  };
-
-  // Check if parent has any true duplicates (not just siblings)
-  const hasTrueDuplicates = (parent: Parent) => {
-    return getTrueDuplicateParents(parent).length > 0;
+  // Check if grouped parent has any true duplicates (same parent-student combinations)
+  const hasTrueDuplicates = (groupedParent: any) => {
+    if (!groupedParent.allChildren) return false;
+    
+    // Check if any student appears multiple times for this parent
+    const studentCounts = new Map();
+    groupedParent.allChildren.forEach((child: any) => {
+      const count = studentCounts.get(child.studentId) || 0;
+      studentCounts.set(child.studentId, count + 1);
+    });
+    
+    return Array.from(studentCounts.values()).some(count => count > 1);
   };
 
   // Mutation for consolidating duplicate parent records
@@ -253,9 +270,9 @@ export default function Parents() {
     }
   };
 
-  const totalParents = parents.length;
-  const activeParents = parents.filter(p => p.isActive === 1).length;
-  const pendingInvites = parents.filter(p => p.isActive === 0).length;
+  const totalParents = uniqueParents.length;
+  const activeParents = uniqueParents.filter((p: any) => p.isActive === 1).length;
+  const pendingInvites = uniqueParents.filter((p: any) => p.isActive === 0).length;
   const inactiveParents = totalParents - activeParents - pendingInvites;
 
   if (parentsLoading) {
@@ -379,21 +396,26 @@ export default function Parents() {
                       </TableCell>
                       <TableCell>
                         <div className="space-y-1">
-                          <Badge variant="secondary" className="bg-gray-100 text-gray-800">
-                            {getStudentName(parent.studentId)}
-                          </Badge>
-                          {getParentSiblings(parent).length > 0 && (
-                            <div className="space-y-1 mt-1">
-                              {getParentSiblings(parent).map((sibling, index) => (
-                                <Badge key={sibling.id} variant="outline" className="text-xs">
-                                  {getStudentName(sibling.studentId)}
-                                </Badge>
-                              ))}
-                            </div>
+                          {parent.allChildren ? (
+                            parent.allChildren.map((child: any, index: number) => (
+                              <Badge 
+                                key={child.id} 
+                                variant={index === 0 ? "secondary" : "outline"} 
+                                className={index === 0 ? "bg-gray-100 text-gray-800" : "text-xs"}
+                              >
+                                {getStudentName(child.studentId)}
+                              </Badge>
+                            ))
+                          ) : (
+                            <Badge variant="secondary" className="bg-gray-100 text-gray-800">
+                              {getStudentName(parent.studentId)}
+                            </Badge>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>{parent.relationship}</TableCell>
+                      <TableCell>
+                        {parent.allRelationships ? parent.allRelationships.join(", ") : parent.relationship}
+                      </TableCell>
                       <TableCell>
                         <div className="text-sm">
                           <div>{parent.email}</div>
@@ -406,7 +428,7 @@ export default function Parents() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => handleEditParent(parent)}
+                            onClick={() => handleEditParent(parent.allChildren ? parent.allChildren[0] : parent)}
                             title="Edit parent details"
                           >
                             <Edit className="w-4 h-4" />
@@ -414,7 +436,7 @@ export default function Parents() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => handleSendWelcomeEmail(parent.id)}
+                            onClick={() => handleSendWelcomeEmail(parent.allChildren ? parent.allChildren[0].id : parent.id)}
                             disabled={sendWelcomeEmailMutation.isPending}
                             title="Send welcome email"
                           >
@@ -423,7 +445,7 @@ export default function Parents() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => handleAddSibling(parent)}
+                            onClick={() => handleAddSibling(parent.allChildren ? parent.allChildren[0] : parent)}
                             title="Add sibling"
                           >
                             <UserPlus className="w-4 h-4" />
@@ -443,7 +465,7 @@ export default function Parents() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => handleViewProgress(parent)}
+                            onClick={() => handleViewProgress(parent.allChildren ? parent.allChildren[0] : parent)}
                             title="View progress"
                           >
                             <TrendingUp className="w-4 h-4" />
@@ -613,7 +635,11 @@ export default function Parents() {
                     .filter(student => {
                       // Exclude students already linked to this parent
                       if (!siblingParent) return true;
-                      const existingSiblings = getParentSiblings(siblingParent);
+                      const existingSiblings = parents.filter(p => 
+                        p.email === siblingParent.email && 
+                        p.name === siblingParent.name && 
+                        p.id !== siblingParent.id
+                      );
                       const linkedStudentIds = [siblingParent.studentId, ...existingSiblings.map(p => p.studentId)];
                       return !linkedStudentIds.includes(student.id);
                     })

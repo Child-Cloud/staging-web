@@ -46,6 +46,25 @@ export default function Export() {
     });
   };
 
+  const handleDownloadRecent = (exportItem: { name: string; time: string; downloadUrl: string }) => {
+    // In a real application, this would download the actual file
+    // For now, we'll simulate the download
+    toast({
+      title: "Download Started",
+      description: `Downloading ${exportItem.name}...`,
+    });
+
+    // Simulate file download - in production this would be a real file URL
+    const link = document.createElement('a');
+    link.href = exportItem.downloadUrl;
+    link.download = exportItem.name.toLowerCase().replace(/\s+/g, '_') + '_export';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    console.log("Downloading recent export:", exportItem);
+  };
+
   const recentExports = [
     {
       name: "All Students - CSV",
@@ -228,7 +247,12 @@ export default function Export() {
                         <div className="font-semibold text-sm">{exportItem.name}</div>
                         <small className="text-gray-500">{exportItem.time}</small>
                       </div>
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleDownloadRecent(exportItem)}
+                        data-testid={`button-download-${index}`}
+                      >
                         <Download className="w-4 h-4" />
                       </Button>
                     </div>

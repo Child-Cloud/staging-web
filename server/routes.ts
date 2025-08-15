@@ -1013,10 +1013,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Fetch all parent data in parallel
-      const [parents, students, allEmails] = await Promise.all([
+      const [parents, students, allEmails, schools] = await Promise.all([
         storage.getParents(),
         storage.getStudents(),
-        storage.getEmails()
+        storage.getEmails(),
+        storage.getSchools()
       ]);
       
       const parent = parents.find(p => p.userId === req.session.userId);
@@ -1025,6 +1026,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const childInfo = students.find(s => s.id === parent.studentId);
+      const schoolInfo = childInfo ? schools.find(school => school.id === childInfo.schoolId) : null;
+      
       const parentEmails = allEmails
         .filter(email => email.status === 'sent' && 
                 email.recipients.includes(parent.email))
@@ -1038,6 +1041,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         parent,
         child: childInfo,
+        school: schoolInfo,
         recentEmails: parentEmails
       });
     } catch (error) {

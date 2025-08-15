@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import type { Parent, Student, User } from "@shared/schema";
+import type { Parent, Student, User, School } from "@shared/schema";
 
 export default function ParentDashboard() {
   const [, setLocation] = useLocation();
@@ -29,6 +29,7 @@ export default function ParentDashboard() {
   const { data: dashboardData } = useQuery<{
     parent: Parent;
     child: Student;
+    school: School;
     recentEmails: any[];
   }>({
     queryKey: ["/api/parent/dashboard-data"],
@@ -37,6 +38,7 @@ export default function ParentDashboard() {
 
   const parentProfile = dashboardData?.parent;
   const childInfo = dashboardData?.child;
+  const schoolInfo = dashboardData?.school;
   const recentEmails = dashboardData?.recentEmails || [];
 
   const handleLogout = async () => {
@@ -94,6 +96,7 @@ export default function ParentDashboard() {
           {childInfo && (
             <p className="text-gray-600">
               Parent of {childInfo.name} • Class {childInfo.className}
+              {schoolInfo && ` • ${schoolInfo.name}`}
             </p>
           )}
         </div>

@@ -37,11 +37,11 @@ interface NavigationItem {
 
 const navigation: NavigationItem[] = [
   { name: "Dashboard", href: "/", icon: Home },
-  { name: "Schools", href: "/schools", icon: School },
   { 
     name: "Centre Management", 
     icon: Building2,
     children: [
+      { name: "Schools", href: "/schools", icon: School },
       { name: "Staff", href: "/staff", icon: UserCheck },
       { name: "Students", href: "/students", icon: GraduationCap },
       { name: "Parents", href: "/parents", icon: Users },

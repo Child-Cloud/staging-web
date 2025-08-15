@@ -212,6 +212,12 @@
   z-index: 75 !important;
 }
 
+/* Ensure all Select dropdowns in forms work properly */
+.space-y-4 [data-radix-select-content],
+.grid [data-radix-select-content] {
+  z-index: 76 !important;
+}
+
 @layer utilities {
   .hover-lift {
     transition: all 0.2s ease;

@@ -404,7 +404,13 @@ export function WhatsAppPage() {
                     selectedRecipientType === 'all' || 
                     (selectedRecipientType === 'parents' && r.type === 'parent') ||
                     (selectedRecipientType === 'staff' && r.type === 'staff')
-                  ).length} recipients
+                  ).length} recipients with valid phone numbers
+                  {recipients.length > 0 && (
+                    <div className="text-xs text-gray-500 mt-1">
+                      Sample: {recipients.slice(0, 2).map(r => r.phone).join(', ')}
+                      {recipients.length > 2 && ` +${recipients.length - 2} more`}
+                    </div>
+                  )}
                 </div>
                 <Button 
                   onClick={handleSendCustomMessage}

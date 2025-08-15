@@ -164,11 +164,28 @@ export class WhatsAppService {
     // Remove all non-numeric characters except +
     const cleaned = phone.replace(/[^\d+]/g, '');
     
-    // If it doesn't start with +, assume it's a US number and add +1
+    // If it doesn't start with +, determine country code
     if (!cleaned.startsWith('+')) {
-      // Remove leading 1 if present, then add +1
-      const withoutLeading1 = cleaned.startsWith('1') ? cleaned.substring(1) : cleaned;
-      return `+1${withoutLeading1}`;
+      // Check if it starts with common country codes without +
+      if (cleaned.startsWith('27')) {
+        // South African number already has country code
+        return `+${cleaned}`;
+      } else if (cleaned.startsWith('0') && cleaned.length === 10) {
+        // South African number with leading 0 (e.g., 0769153445)
+        return `+27${cleaned.substring(1)}`;
+      } else if (cleaned.length === 9) {
+        // South African number without leading 0 (e.g., 769153445)
+        return `+27${cleaned}`;
+      } else if (cleaned.startsWith('1') && cleaned.length === 11) {
+        // US number with country code
+        return `+${cleaned}`;
+      } else if (cleaned.length === 10) {
+        // Assume US number without country code
+        return `+1${cleaned}`;
+      } else {
+        // Default to adding +27 for other cases (South African format)
+        return `+27${cleaned}`;
+      }
     }
     
     return cleaned;

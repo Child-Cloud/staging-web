@@ -72,17 +72,22 @@ export default function EditSchoolModal({ school, isOpen, onClose }: EditSchoolM
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Only send fields that are in the schema
-    const schoolData = {
+    const schoolData: any = {
       name: formData.name,
       address: formData.address,
-      phone: formData.phone,
-      email: formData.email,
+      phone: formData.phone || null,
+      email: formData.email || null,
       country: formData.country,
       timezone: formData.timezone,
-      campusCode: formData.campusCode,
-      isMainCampus: formData.isMainCampus,
-      groupId: formData.groupId
+      campusCode: formData.campusCode || null,
+      isMainCampus: formData.isMainCampus
     };
+    
+    // Only include groupId if it's not empty to avoid foreign key constraint issues
+    if (formData.groupId && formData.groupId.trim() !== '') {
+      schoolData.groupId = formData.groupId;
+    }
+    
     updateSchoolMutation.mutate(schoolData);
   };
 

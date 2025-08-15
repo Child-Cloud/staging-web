@@ -212,6 +212,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filteredData = Object.keys(req.body)
         .filter(key => allowedFields.includes(key))
         .reduce((obj: any, key) => {
+          // Handle empty strings for foreign key fields
+          if (key === 'groupId' && (!req.body[key] || req.body[key].trim() === '')) {
+            // Don't include groupId if it's empty to avoid foreign key constraint issues
+            return obj;
+          }
           obj[key] = req.body[key];
           return obj;
         }, {});

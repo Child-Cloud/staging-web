@@ -43,10 +43,16 @@ export default function ParentDashboard() {
 
   const handleLogout = async () => {
     try {
-      await apiRequest("/api/auth/logout", "POST");
-      setLocation("/parent-login");
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include", // Important for session cookies
+      });
+      // Force a complete page reload to clear all state
+      window.location.href = "/parent-login";
     } catch (error) {
       console.error("Logout error:", error);
+      // Even if logout fails, redirect to login page
+      window.location.href = "/parent-login";
     }
   };
 
@@ -79,6 +85,8 @@ export default function ParentDashboard() {
                 size="sm"
                 onClick={handleLogout}
                 className="text-gray-500 hover:text-gray-700"
+                data-testid="button-logout"
+                title="Logout"
               >
                 <LogOut className="h-4 w-4" />
               </Button>

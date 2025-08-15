@@ -189,12 +189,18 @@ export default function Parents() {
     );
   };
 
-  // Find duplicate parents (same email, potentially same student)
-  const getDuplicateParents = (parent: Parent) => {
+  // Find true duplicate parents (same email AND same student)
+  const getTrueDuplicateParents = (parent: Parent) => {
     return parents.filter(p => 
       p.email === parent.email && 
+      p.studentId === parent.studentId &&
       p.id !== parent.id
     );
+  };
+
+  // Check if parent has any true duplicates (not just siblings)
+  const hasTrueDuplicates = (parent: Parent) => {
+    return getTrueDuplicateParents(parent).length > 0;
   };
 
   // Mutation for consolidating duplicate parent records
@@ -221,14 +227,28 @@ export default function Parents() {
   });
 
   const handleConsolidateDuplicates = (email: string) => {
-    const duplicateCount = parents.filter(p => p.email === email).length;
-    if (duplicateCount <= 1) {
-      toast({ title: "No duplicates found", variant: "destructive" });
+    const allParentsWithEmail = parents.filter(p => p.email === email);
+    
+    // Count true duplicates (same parent-student combinations)
+    const studentCounts = new Map();
+    allParentsWithEmail.forEach(parent => {
+      const count = studentCounts.get(parent.studentId) || 0;
+      studentCounts.set(parent.studentId, count + 1);
+    });
+    
+    const trueDuplicateCount = Array.from(studentCounts.values()).reduce((sum, count) => sum + Math.max(0, count - 1), 0);
+    
+    if (trueDuplicateCount === 0) {
+      toast({ 
+        title: "No true duplicates found", 
+        description: "Each parent record is for a different child (siblings are normal).",
+        variant: "destructive" 
+      });
       return;
     }
     
     // Confirm before consolidating
-    if (window.confirm(`This will consolidate ${duplicateCount} duplicate parent records for ${email}. The oldest record will be kept and the newer duplicates will be removed. Continue?`)) {
+    if (window.confirm(`This will consolidate ${trueDuplicateCount} true duplicate parent records for ${email}. Only duplicates for the same child will be removed, preserving sibling relationships. Continue?`)) {
       consolidateDuplicatesMutation.mutate(email);
     }
   };
@@ -347,7 +367,7 @@ export default function Parents() {
                           <div>
                             <div className="flex items-center space-x-2">
                               <div className="font-semibold">{parent.name}</div>
-                              {getDuplicateParents(parent).length > 0 && (
+                              {hasTrueDuplicates(parent) && (
                                 <Badge variant="destructive" className="text-xs">
                                   DUPLICATE
                                 </Badge>
@@ -404,7 +424,7 @@ export default function Parents() {
                           >
                             <UserPlus className="w-4 h-4" />
                           </Button>
-                          {getDuplicateParents(parent).length > 0 && (
+                          {hasTrueDuplicates(parent) && (
                             <Button 
                               variant="outline" 
                               size="sm"

@@ -472,28 +472,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No duplicates found for this email" });
       }
 
-      // Keep the oldest parent record (first created) and collect all student IDs
-      const primaryParent = duplicateParents.sort((a, b) => 
-        new Date(a.createdAt || '').getTime() - new Date(b.createdAt || '').getTime()
-      )[0];
+      // Instead of deleting duplicates, we need a different approach
+      // The issue is that each parent record represents a parent-child relationship
+      // We shouldn't consolidate these as they represent legitimate separate relationships
       
-      const duplicatesToRemove = duplicateParents.filter(p => p.id !== primaryParent.id);
+      // Check if the duplicates are actually for different students
+      const studentIds = Array.from(new Set(duplicateParents.map((p: any) => p.studentId)));
       
-      // Log the consolidation for tracking
-      console.log(`Consolidating duplicates for ${email}:`);
-      console.log(`Primary parent ID: ${primaryParent.id}`);
-      console.log(`Removing duplicate IDs: ${duplicatesToRemove.map(p => p.id).join(', ')}`);
+      if (studentIds.length === duplicateParents.length) {
+        // Each duplicate is for a different student - these are legitimate siblings, not duplicates
+        return res.status(400).json({ 
+          message: "These are not duplicates - each record represents a different parent-child relationship for siblings" 
+        });
+      }
       
-      // Delete duplicate parent records
-      for (const duplicate of duplicatesToRemove) {
-        await storage.deleteParent(duplicate.id);
+      // Only consolidate if there are true duplicates (same parent, same student)
+      const actualDuplicates = duplicateParents.filter((parent: any, index: number) => {
+        return duplicateParents.findIndex((p: any) => p.studentId === parent.studentId) !== index;
+      });
+      
+      if (actualDuplicates.length === 0) {
+        return res.status(400).json({ 
+          message: "No true duplicates found - each record is for a different student" 
+        });
+      }
+      
+      // Group by studentId to handle true duplicates
+      const duplicateGroups = new Map<string, any[]>();
+      duplicateParents.forEach((parent: any) => {
+        const key = parent.studentId;
+        if (!duplicateGroups.has(key)) {
+          duplicateGroups.set(key, []);
+        }
+        duplicateGroups.get(key)!.push(parent);
+      });
+      
+      let totalRemoved = 0;
+      const removedIds: string[] = [];
+      
+      // For each student, keep only the oldest parent record
+      for (const [studentId, parentGroup] of Array.from(duplicateGroups.entries())) {
+        if (parentGroup.length > 1) {
+          const primaryParent = parentGroup.sort((a: any, b: any) => 
+            new Date(a.createdAt || '').getTime() - new Date(b.createdAt || '').getTime()
+          )[0];
+          
+          const duplicatesToRemove = parentGroup.filter((p: any) => p.id !== primaryParent.id);
+          
+          console.log(`Consolidating duplicates for ${email} and student ${studentId}:`);
+          console.log(`Primary parent ID: ${primaryParent.id}`);
+          console.log(`Removing duplicate IDs: ${duplicatesToRemove.map((p: any) => p.id).join(', ')}`);
+          
+          // Delete duplicate parent records for this specific student
+          for (const duplicate of duplicatesToRemove) {
+            await storage.deleteParent(duplicate.id);
+            removedIds.push(duplicate.id);
+            totalRemoved++;
+          }
+        }
       }
 
-      res.json({ 
-        message: `Consolidated ${duplicatesToRemove.length} duplicate parent records`,
-        primaryParentId: primaryParent.id,
-        removedIds: duplicatesToRemove.map(p => p.id)
-      });
+      if (totalRemoved === 0) {
+        res.json({ 
+          message: "No true duplicates found to consolidate",
+          removedIds: []
+        });
+      } else {
+        res.json({ 
+          message: `Consolidated ${totalRemoved} duplicate parent records while preserving sibling relationships`,
+          removedIds: removedIds
+        });
+      }
     } catch (error) {
       console.error('Consolidate duplicates error:', error);
       res.status(500).json({ message: "Failed to consolidate duplicate records" });

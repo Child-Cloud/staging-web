@@ -9,6 +9,8 @@ import { Plus, Search, Edit, Eye, Trash2, Download } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddStaffModal from "@/components/modals/add-staff-modal";
+import EditStaffModal from "@/components/modals/edit-staff-modal";
+import ViewStaffModal from "@/components/modals/view-staff-modal";
 import type { Staff, School } from "@shared/schema";
 
 export default function StaffPage() {
@@ -16,6 +18,9 @@ export default function StaffPage() {
   const [schoolFilter, setSchoolFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
   const { toast } = useToast();
 
   const { data: staff = [], isLoading: staffLoading } = useQuery<Staff[]>({
@@ -63,6 +68,16 @@ export default function StaffPage() {
     if (confirm('Are you sure you want to delete this staff member?')) {
       deleteStaffMutation.mutate(id);
     }
+  };
+
+  const handleEdit = (member: Staff) => {
+    setSelectedStaff(member);
+    setShowEditModal(true);
+  };
+
+  const handleView = (member: Staff) => {
+    setSelectedStaff(member);
+    setShowViewModal(true);
   };
 
   const getSchoolName = (schoolId: string) => {
@@ -177,7 +192,7 @@ export default function StaffPage() {
                 />
                 <h5 className="font-semibold text-lg mb-1">{member.name}</h5>
                 <p className="text-gray-600 mb-2">{member.role}</p>
-                {getStatusBadge(member.isActive)}
+                {getStatusBadge(member.isActive || 0)}
                 
                 <div className="text-left mt-4 space-y-2">
                   <div className="flex items-center text-sm text-gray-600">
@@ -195,10 +210,22 @@ export default function StaffPage() {
                 </div>
                 
                 <div className="flex justify-center space-x-2 mt-4">
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleEdit(member)}
+                    className="text-blue-600 hover:text-blue-800"
+                    data-testid={`button-edit-${member.id}`}
+                  >
                     <Edit className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleView(member)}
+                    className="text-green-600 hover:text-green-800"
+                    data-testid={`button-view-${member.id}`}
+                  >
                     <Eye className="w-4 h-4" />
                   </Button>
                   <Button 
@@ -206,6 +233,7 @@ export default function StaffPage() {
                     size="sm"
                     onClick={() => handleDelete(member.id)}
                     className="text-red-600 hover:text-red-800"
+                    data-testid={`button-delete-${member.id}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -230,6 +258,22 @@ export default function StaffPage() {
         open={showAddModal}
         onOpenChange={setShowAddModal}
       />
+      
+      {selectedStaff && (
+        <>
+          <EditStaffModal
+            open={showEditModal}
+            onOpenChange={setShowEditModal}
+            staff={selectedStaff}
+          />
+          
+          <ViewStaffModal
+            open={showViewModal}
+            onOpenChange={setShowViewModal}
+            staff={selectedStaff}
+          />
+        </>
+      )}
     </section>
   );
 }

@@ -1,0 +1,202 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
+
+interface EditStaffModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  staff: Staff;
+}
+
+export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffModalProps) {
+  const { toast } = useToast();
+  
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ["/api/schools"],
+  });
+
+  const form = useForm<InsertStaff>({
+    resolver: zodResolver(insertStaffSchema),
+    defaultValues: {
+      schoolId: staff.schoolId,
+      name: staff.name,
+      email: staff.email,
+      phone: staff.phone,
+      role: staff.role,
+      password: "", // Keep empty for edits
+      photoUrl: staff.photoUrl || "",
+      isActive: staff.isActive || 1,
+    },
+  });
+
+  const editStaffMutation = useMutation({
+    mutationFn: async (data: InsertStaff) => {
+      const response = await fetch(`/api/staff/${staff.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to update staff member');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({
+        title: "Success",
+        description: "Staff member updated successfully",
+      });
+      onOpenChange(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update staff member",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: InsertStaff) => {
+    // Remove password if it's empty (don't update password)
+    if (!data.password) {
+      const { password, ...dataWithoutPassword } = data;
+      editStaffMutation.mutate(dataWithoutPassword as any);
+    } else {
+      editStaffMutation.mutate(data);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Edit Staff Member</DialogTitle>
+        </DialogHeader>
+        
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="name">Full Name</Label>
+              <Input
+                {...form.register("name")}
+                placeholder="Enter full name"
+                className="mt-1"
+              />
+              {form.formState.errors.name && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.name.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="email">Email</Label>
+              <Input
+                {...form.register("email")}
+                type="email"
+                placeholder="Enter email address"
+                className="mt-1"
+              />
+              {form.formState.errors.email && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.email.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="phone">Phone</Label>
+              <Input
+                {...form.register("phone")}
+                placeholder="Enter phone number"
+                className="mt-1"
+              />
+              {form.formState.errors.phone && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.phone.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="school">School</Label>
+              <Select onValueChange={(value) => form.setValue("schoolId", value)} defaultValue={form.getValues("schoolId")}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select school" />
+                </SelectTrigger>
+                <SelectContent>
+                  {schools.map((school) => (
+                    <SelectItem key={school.id} value={school.id}>
+                      {school.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {form.formState.errors.schoolId && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.schoolId.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="role">Role</Label>
+              <Select onValueChange={(value) => form.setValue("role", value)} defaultValue={form.getValues("role")}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="school_admin">School Administrator</SelectItem>
+                  <SelectItem value="teacher">Teacher</SelectItem>
+                  <SelectItem value="assistant">Teaching Assistant</SelectItem>
+                </SelectContent>
+              </Select>
+              {form.formState.errors.role && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.role.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="status">Status</Label>
+              <Select onValueChange={(value) => form.setValue("isActive", parseInt(value))} defaultValue={form.getValues("isActive")?.toString()}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Active</SelectItem>
+                  <SelectItem value="0">On Leave</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="md:col-span-2">
+              <Label htmlFor="password">New Password (leave blank to keep current)</Label>
+              <Input
+                {...form.register("password")}
+                type="password"
+                placeholder="Enter new password or leave blank"
+                className="mt-1"
+              />
+              {form.formState.errors.password && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.password.message}</p>
+              )}
+            </div>
+            <div className="md:col-span-2">
+              <Label htmlFor="photoUrl">Photo URL (optional)</Label>
+              <Input
+                {...form.register("photoUrl")}
+                placeholder="Enter photo URL"
+                className="mt-1"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={editStaffMutation.isPending}>
+              {editStaffMutation.isPending ? "Updating..." : "Update Staff Member"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

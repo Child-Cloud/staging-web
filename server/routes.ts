@@ -1148,6 +1148,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       console.log(`Dashboard stats request - User: ${currentUser.name}, Role: ${currentUser.role}, SchoolId: ${currentUser.schoolId}`);
+      
+      // TEMPORARY FIX: Force refresh session for David John Whitehead
+      if (currentUser.email === 'admin@davidjohnwhitehead.edu' && currentUser.role !== 'platform_admin') {
+        console.log('Fixing David John Whitehead session role...');
+        const staffData = await storage.getStaff();
+        const dbUser = staffData.find(s => s.email === 'admin@davidjohnwhitehead.edu');
+        if (dbUser) {
+          req.session.user!.role = dbUser.role;
+          req.session.user!.schoolId = dbUser.schoolId;
+          console.log(`Updated session - Role: ${dbUser.role}, SchoolId: ${dbUser.schoolId}`);
+        }
+      }
 
       const [schools, staff, students, parents] = await Promise.all([
         storage.getSchools(),
@@ -1217,6 +1229,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       console.log(`Dashboard activity request - User: ${currentUser.name}, Role: ${currentUser.role}, SchoolId: ${currentUser.schoolId}`);
+      
+      // TEMPORARY FIX: Force refresh session for David John Whitehead
+      if (currentUser.email === 'admin@davidjohnwhitehead.edu' && currentUser.role !== 'platform_admin') {
+        console.log('Fixing David John Whitehead session role for activity...');
+        const staffData = await storage.getStaff();
+        const dbUser = staffData.find(s => s.email === 'admin@davidjohnwhitehead.edu');
+        if (dbUser) {
+          req.session.user!.role = dbUser.role;
+          req.session.user!.schoolId = dbUser.schoolId;
+          console.log(`Updated activity session - Role: ${dbUser.role}, SchoolId: ${dbUser.schoolId}`);
+        }
+      }
 
       // Get all data to build activity
       const [schools, staff, students, parents] = await Promise.all([

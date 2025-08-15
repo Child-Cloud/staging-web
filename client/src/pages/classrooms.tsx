@@ -131,8 +131,12 @@ export default function Classrooms() {
       const response = await fetch(`/api/classrooms/${id}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error("Failed to delete classroom");
-      return response.json();
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(errorData || "Failed to delete classroom");
+      }
+      // 204 No Content responses don't have a body
+      return null;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });

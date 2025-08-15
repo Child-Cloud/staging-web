@@ -242,7 +242,7 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
         </div>
 
         <div className="md:col-span-2">
-          <Label htmlFor="classroomName">Classroom/Location</Label>
+          <Label htmlFor="classroomName">Classroom</Label>
           <Select 
             value={formData.classroomName} 
             onValueChange={(value) => setFormData(prev => ({ ...prev, classroomName: value }))}

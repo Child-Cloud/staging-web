@@ -35,7 +35,7 @@ import {
   eventInstances,
   classrooms
 } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -552,25 +552,19 @@ export class DatabaseStorage implements IStorage {
 
   // Classrooms
   async getClassrooms(schoolId?: string): Promise<(Classroom & { currentStudents: number })[]> {
-    let query = db.select({
-      id: classrooms.id,
-      schoolId: classrooms.schoolId,
-      name: classrooms.name,
-      capacity: classrooms.capacity,
-      location: classrooms.location,
-      description: classrooms.description,
-      ageGroup: classrooms.ageGroup,
-      isActive: classrooms.isActive,
-      createdAt: classrooms.createdAt,
-      updatedAt: classrooms.updatedAt,
-      currentStudents: sql<number>`0`, // TODO: Calculate from students table when implemented
-    }).from(classrooms);
+    let query = db.select().from(classrooms);
     
     if (schoolId) {
       query = query.where(eq(classrooms.schoolId, schoolId)) as any;
     }
     
-    return await query.orderBy(classrooms.name);
+    const results = await query.orderBy(classrooms.name);
+    
+    // Add currentStudents field - TODO: Calculate from students table when implemented
+    return results.map(classroom => ({
+      ...classroom,
+      currentStudents: 0
+    }));
   }
 
   async getClassroom(id: string): Promise<Classroom | undefined> {

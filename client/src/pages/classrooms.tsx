@@ -26,7 +26,7 @@ const classroomSchema = z.object({
 
 type ClassroomFormData = z.infer<typeof classroomSchema>;
 
-interface Classroom {
+interface ClassroomWithStats {
   id: string;
   name: string;
   capacity: number;
@@ -35,16 +35,18 @@ interface Classroom {
   ageGroup?: string;
   schoolId: string;
   currentStudents: number;
+  isActive: boolean;
   createdAt: string;
+  updatedAt: string;
 }
 
 export default function Classrooms() {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(null);
+  const [editingClassroom, setEditingClassroom] = useState<ClassroomWithStats | null>(null);
 
   // Fetch classrooms
-  const { data: classrooms = [], isLoading } = useQuery<Classroom[]>({
+  const { data: classrooms = [], isLoading } = useQuery<ClassroomWithStats[]>({
     queryKey: ["/api/classrooms"],
   });
 
@@ -67,11 +69,15 @@ export default function Classrooms() {
 
   // Create classroom mutation
   const createMutation = useMutation({
-    mutationFn: (data: ClassroomFormData) => apiRequest("/api/classrooms", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }),
+    mutationFn: async (data: ClassroomFormData) => {
+      const response = await fetch("/api/classrooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to create classroom");
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
       setIsCreateDialogOpen(false);
@@ -92,11 +98,15 @@ export default function Classrooms() {
 
   // Update classroom mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: ClassroomFormData }) => apiRequest(`/api/classrooms/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }),
+    mutationFn: async ({ id, data }: { id: string; data: ClassroomFormData }) => {
+      const response = await fetch(`/api/classrooms/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Failed to update classroom");
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
       setEditingClassroom(null);
@@ -117,9 +127,13 @@ export default function Classrooms() {
 
   // Delete classroom mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/classrooms/${id}`, {
-      method: "DELETE",
-    }),
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/classrooms/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("Failed to delete classroom");
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
       toast({
@@ -140,7 +154,7 @@ export default function Classrooms() {
     createMutation.mutate(data);
   };
 
-  const handleEdit = (classroom: Classroom) => {
+  const handleEdit = (classroom: ClassroomWithStats) => {
     setEditingClassroom(classroom);
     editForm.reset({
       name: classroom.name,

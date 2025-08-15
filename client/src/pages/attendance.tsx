@@ -367,12 +367,62 @@ export function AttendancePage() {
                   <div className="flex items-center gap-4 w-full sm:w-auto flex-shrink-0">
                     {attendanceRecord ? (
                       <div className="flex items-center gap-2">
-                        {getStatusBadge(attendanceRecord.status)}
-                        {attendanceRecord.checkInTime && (
-                          <span className="text-sm text-gray-500">
-                            {attendanceRecord.checkInTime}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(attendanceRecord.status)}
+                          {attendanceRecord.checkInTime && (
+                            <span className="text-sm text-gray-500">
+                              {attendanceRecord.checkInTime}
+                            </span>
+                          )}
+                        </div>
+                        
+                        {/* Edit buttons for existing attendance */}
+                        <div className="grid grid-cols-2 sm:flex gap-1 ml-2">
+                          <Button
+                            size="sm"
+                            variant={attendanceRecord.status === 'present' ? 'default' : 'outline'}
+                            className={`text-green-600 hover:bg-green-50 border-green-300 flex-1 sm:flex-none min-w-0 text-xs px-2 py-1 h-7 ${
+                              attendanceRecord.status === 'present' ? 'bg-green-100' : ''
+                            }`}
+                            onClick={() => handleMarkAttendance(student.id, 'present')}
+                            data-testid={`button-edit-present-${student.id}`}
+                          >
+                            <CheckCircle className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={attendanceRecord.status === 'late' ? 'default' : 'outline'}
+                            className={`text-yellow-600 hover:bg-yellow-50 border-yellow-300 flex-1 sm:flex-none min-w-0 text-xs px-2 py-1 h-7 ${
+                              attendanceRecord.status === 'late' ? 'bg-yellow-100' : ''
+                            }`}
+                            onClick={() => handleMarkAttendance(student.id, 'late')}
+                            data-testid={`button-edit-late-${student.id}`}
+                          >
+                            <Clock className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={attendanceRecord.status === 'absent' ? 'default' : 'outline'}
+                            className={`text-red-600 hover:bg-red-50 border-red-300 flex-1 sm:flex-none min-w-0 text-xs px-2 py-1 h-7 ${
+                              attendanceRecord.status === 'absent' ? 'bg-red-100' : ''
+                            }`}
+                            onClick={() => handleMarkAttendance(student.id, 'absent')}
+                            data-testid={`button-edit-absent-${student.id}`}
+                          >
+                            <XCircle className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={attendanceRecord.status === 'excused' ? 'default' : 'outline'}
+                            className={`text-blue-600 hover:bg-blue-50 border-blue-300 flex-1 sm:flex-none min-w-0 text-xs px-2 py-1 h-7 ${
+                              attendanceRecord.status === 'excused' ? 'bg-blue-100' : ''
+                            }`}
+                            onClick={() => handleMarkAttendance(student.id, 'excused')}
+                            data-testid={`button-edit-excused-${student.id}`}
+                          >
+                            <FileText className="w-3 h-3" />
+                          </Button>
+                        </div>
                       </div>
                     ) : (
                       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">

@@ -71,7 +71,19 @@ export default function EditSchoolModal({ school, isOpen, onClose }: EditSchoolM
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSchoolMutation.mutate(formData);
+    // Only send fields that are in the schema
+    const schoolData = {
+      name: formData.name,
+      address: formData.address,
+      phone: formData.phone,
+      email: formData.email,
+      country: formData.country,
+      timezone: formData.timezone,
+      campusCode: formData.campusCode,
+      isMainCampus: formData.isMainCampus,
+      groupId: formData.groupId
+    };
+    updateSchoolMutation.mutate(schoolData);
   };
 
   const handleInputChange = (field: string, value: any) => {

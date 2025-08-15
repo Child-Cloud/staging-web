@@ -3,7 +3,7 @@ import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
 import { Request, Response, NextFunction } from 'express';
 import { db } from './db';
-import { users, userAuditLog, type User, type InsertUser, type InsertAuditLog } from '@shared/schema';
+import { users, userAuditLog, staff, parents, type User, type InsertUser, type InsertAuditLog, type Staff, type Parent } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 
 // Session types are defined in @types/express-session.d.ts
@@ -46,19 +46,64 @@ export class AuthService {
     return user || undefined;
   }
 
-  // Verify login credentials
+  // Verify login credentials - check both users and staff tables
   static async verifyLogin(email: string, password: string): Promise<User | null> {
+    // First try the users table
     const user = await this.getUserByEmail(email);
-    if (!user || !user.isActive) {
-      return null;
+    if (user && user.isActive) {
+      const isValid = await this.verifyPassword(password, user.passwordHash);
+      if (isValid) {
+        return user;
+      }
     }
 
-    const isValid = await this.verifyPassword(password, user.passwordHash);
-    if (!isValid) {
-      return null;
+    // Then try the staff table
+    const [staffMember] = await db.select().from(staff).where(eq(staff.email, email.toLowerCase().trim()));
+    if (staffMember && staffMember.isActive && staffMember.password) {
+      const isValid = await this.verifyPassword(password, staffMember.password);
+      if (isValid) {
+        // Convert staff to User format for session compatibility
+        return {
+          id: staffMember.id,
+          name: staffMember.name,
+          email: staffMember.email,
+          role: staffMember.role === 'Administrator' ? 'school_admin' : 
+                staffMember.role === 'Teacher' ? 'teacher' : 
+                staffMember.role === 'platform_admin' ? 'platform_admin' : 'teacher',
+          schoolId: staffMember.schoolId,
+          passwordHash: staffMember.password,
+          isActive: staffMember.isActive === 1,
+          twoFAEnabled: false,
+          twoFASecret: null,
+          createdAt: staffMember.createdAt,
+          updatedAt: staffMember.updatedAt
+        } as User;
+      }
     }
 
-    return user;
+    // Finally try the parents table
+    const [parent] = await db.select().from(parents).where(eq(parents.email, email.toLowerCase().trim()));
+    if (parent && parent.isActive && parent.password) {
+      const isValid = await this.verifyPassword(password, parent.password);
+      if (isValid) {
+        // Convert parent to User format for session compatibility
+        return {
+          id: parent.id,
+          name: parent.name,
+          email: parent.email,
+          role: 'parent',
+          schoolId: null, // Parents don't have direct school association
+          passwordHash: parent.password,
+          isActive: parent.isActive === 1,
+          twoFAEnabled: false,
+          twoFASecret: null,
+          createdAt: parent.createdAt,
+          updatedAt: parent.updatedAt
+        } as User;
+      }
+    }
+
+    return null;
   }
 
   // Generate 2FA secret

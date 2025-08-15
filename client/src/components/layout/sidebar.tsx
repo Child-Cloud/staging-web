@@ -12,22 +12,40 @@ import {
   ArrowLeftRight,
   Mail,
   Calendar,
-  CreditCard
+  CreditCard,
+  Building2,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
 }
 
-const navigation = [
+interface NavigationItem {
+  name: string;
+  href?: string;
+  icon: any;
+  children?: NavigationItem[];
+}
+
+const navigation: NavigationItem[] = [
   { name: "Dashboard", href: "/", icon: Home },
   { name: "Schools", href: "/schools", icon: School },
-  { name: "Staff", href: "/staff", icon: UserCheck },
-  { name: "Students", href: "/students", icon: GraduationCap },
-  { name: "Parents", href: "/parents", icon: Users },
+  { 
+    name: "Centre Management", 
+    icon: Building2,
+    children: [
+      { name: "Staff", href: "/staff", icon: UserCheck },
+      { name: "Students", href: "/students", icon: GraduationCap },
+      { name: "Parents", href: "/parents", icon: Users },
+      { name: "Classrooms", href: "/classrooms", icon: Building2 },
+    ]
+  },
   { name: "Email", href: "/emails", icon: Mail },
   { name: "Events", href: "/events", icon: Calendar },
   { name: "Invoicing", href: "/invoicing", icon: CreditCard },
@@ -37,6 +55,73 @@ const navigation = [
 
 export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const [location] = useLocation();
+  const [expandedItems, setExpandedItems] = useState<string[]>(['Centre Management']);
+
+  const toggleExpanded = (itemName: string) => {
+    setExpandedItems(prev => 
+      prev.includes(itemName) 
+        ? prev.filter(name => name !== itemName)
+        : [...prev, itemName]
+    );
+  };
+
+  const renderNavigationItem = (item: NavigationItem, level = 0) => {
+    const Icon = item.icon;
+    const isExpanded = expandedItems.includes(item.name);
+    const hasChildren = item.children && item.children.length > 0;
+    const isActive = item.href ? location === item.href : false;
+    const isChildActive = hasChildren && item.children?.some(child => child.href === location);
+
+    if (hasChildren) {
+      return (
+        <div key={item.name}>
+          <button
+            onClick={() => toggleExpanded(item.name)}
+            className={cn(
+              "nav-link w-full flex items-center justify-between",
+              (isChildActive || isActive) && "active"
+            )}
+            style={{ paddingLeft: `${level * 12 + 12}px` }}
+          >
+            <div className="flex items-center">
+              <Icon className="w-5 h-5 mr-2 flex-shrink-0" />
+              {!collapsed && <span className="sidebar-text">{item.name}</span>}
+            </div>
+            {!collapsed && (
+              <div className="ml-auto">
+                {isExpanded ? (
+                  <ChevronDown className="w-4 h-4" />
+                ) : (
+                  <ChevronRight className="w-4 h-4" />
+                )}
+              </div>
+            )}
+          </button>
+          
+          {isExpanded && !collapsed && (
+            <div className="ml-6 space-y-1">
+              {item.children?.map((child) => renderNavigationItem(child, level + 1))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <Link
+        key={item.name}
+        href={item.href!}
+        className={cn(
+          "nav-link",
+          isActive && "active"
+        )}
+        style={{ paddingLeft: `${level * 12 + 12}px` }}
+      >
+        <Icon className="w-5 h-5 mr-2 flex-shrink-0" />
+        {!collapsed && <span className="sidebar-text">{item.name}</span>}
+      </Link>
+    );
+  };
 
   return (
     <nav className={cn("sidebar", collapsed && "sidebar-collapsed")}>
@@ -54,24 +139,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         </div>
         
         <div className="space-y-1">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const isActive = location === item.href;
-            
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={cn(
-                  "nav-link",
-                  isActive && "active"
-                )}
-              >
-                <Icon className="w-5 h-5 mr-2 flex-shrink-0" />
-                {!collapsed && <span className="sidebar-text">{item.name}</span>}
-              </Link>
-            );
-          })}
+          {navigation.map((item) => renderNavigationItem(item))}
         </div>
       </div>
       

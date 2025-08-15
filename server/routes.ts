@@ -11,7 +11,8 @@ import {
   insertParentSchema,
   insertEmailSchema,
   insertEmailTemplateSchema,
-  insertEventSchema
+  insertEventSchema,
+  insertClassroomSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -1286,6 +1287,164 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Event file upload error:', error);
       res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  // Classrooms routes
+  app.get("/api/classrooms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      let classrooms;
+      
+      if (currentUser?.role === 'platform_admin') {
+        // Platform admin can see all classrooms
+        classrooms = await storage.getClassrooms();
+      } else if (currentUser?.schoolId) {
+        // School staff can only see their school's classrooms
+        classrooms = await storage.getClassrooms(currentUser.schoolId);
+      } else {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      res.json(classrooms);
+    } catch (error) {
+      console.error('Get classrooms error:', error);
+      res.status(500).json({ message: "Failed to fetch classrooms" });
+    }
+  });
+
+  app.get("/api/classrooms/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const classroom = await storage.getClassroom(req.params.id);
+      if (!classroom) {
+        return res.status(404).json({ message: "Classroom not found" });
+      }
+
+      const currentUser = req.session.user;
+      // Check permissions
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== classroom.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      res.json(classroom);
+    } catch (error) {
+      console.error('Get classroom error:', error);
+      res.status(500).json({ message: "Failed to fetch classroom" });
+    }
+  });
+
+  app.post("/api/classrooms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only staff can create classrooms
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - only staff can create classrooms" });
+      }
+
+      // Set school from session
+      const classroomData = {
+        ...req.body,
+        schoolId: currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId,
+      };
+
+      if (!classroomData.schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const validatedData = insertClassroomSchema.parse(classroomData);
+      const newClassroom = await storage.createClassroom(validatedData);
+
+      res.status(201).json(newClassroom);
+    } catch (error) {
+      console.error('Create classroom error:', error);
+      res.status(500).json({ message: "Failed to create classroom" });
+    }
+  });
+
+  app.put("/api/classrooms/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only staff can update classrooms
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - only staff can update classrooms" });
+      }
+
+      // Check classroom exists and permissions
+      const existingClassroom = await storage.getClassroom(req.params.id);
+      if (!existingClassroom) {
+        return res.status(404).json({ message: "Classroom not found" });
+      }
+
+      if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== existingClassroom.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const validatedData = insertClassroomSchema.partial().parse(req.body);
+      const updatedClassroom = await storage.updateClassroom(req.params.id, validatedData);
+
+      if (!updatedClassroom) {
+        return res.status(404).json({ message: "Classroom not found" });
+      }
+
+      res.json(updatedClassroom);
+    } catch (error) {
+      console.error('Update classroom error:', error);
+      res.status(500).json({ message: "Failed to update classroom" });
+    }
+  });
+
+  app.delete("/api/classrooms/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only admins can delete classrooms
+      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can delete classrooms" });
+      }
+
+      // Check classroom exists and permissions
+      const existingClassroom = await storage.getClassroom(req.params.id);
+      if (!existingClassroom) {
+        return res.status(404).json({ message: "Classroom not found" });
+      }
+
+      if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== existingClassroom.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const deleted = await storage.deleteClassroom(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Classroom not found" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      console.error('Delete classroom error:', error);
+      res.status(500).json({ message: "Failed to delete classroom" });
     }
   });
 

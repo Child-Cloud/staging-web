@@ -10,6 +10,7 @@ import {
   type Event,
   type EventParticipant,
   type EventInstance,
+  type Classroom,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
@@ -20,6 +21,7 @@ import {
   type InsertEvent,
   type InsertEventParticipant,
   type InsertEventInstance,
+  type InsertClassroom,
   schoolGroups,
   schools,
   staff,
@@ -30,7 +32,8 @@ import {
   emailTemplates,
   events,
   eventParticipants,
-  eventInstances
+  eventInstances,
+  classrooms
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { db } from "./db";
@@ -107,6 +110,13 @@ export interface IStorage {
   createEventInstance(instance: InsertEventInstance): Promise<EventInstance>;
   updateEventInstance(id: string, instance: Partial<InsertEventInstance>): Promise<EventInstance | undefined>;
   deleteEventInstance(id: string): Promise<boolean>;
+
+  // Classrooms
+  getClassrooms(schoolId?: string): Promise<(Classroom & { currentStudents: number })[]>;
+  getClassroom(id: string): Promise<Classroom | undefined>;
+  createClassroom(classroom: InsertClassroom): Promise<Classroom>;
+  updateClassroom(id: string, classroom: Partial<InsertClassroom>): Promise<Classroom | undefined>;
+  deleteClassroom(id: string): Promise<boolean>;
 
   // User methods for authentication
   getUserById(id: string): Promise<any>;
@@ -537,6 +547,52 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEventInstance(id: string): Promise<boolean> {
     const result = await db.delete(eventInstances).where(eq(eventInstances.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Classrooms
+  async getClassrooms(schoolId?: string): Promise<(Classroom & { currentStudents: number })[]> {
+    let query = db.select({
+      id: classrooms.id,
+      schoolId: classrooms.schoolId,
+      name: classrooms.name,
+      capacity: classrooms.capacity,
+      location: classrooms.location,
+      description: classrooms.description,
+      ageGroup: classrooms.ageGroup,
+      isActive: classrooms.isActive,
+      createdAt: classrooms.createdAt,
+      updatedAt: classrooms.updatedAt,
+      currentStudents: sql<number>`0`, // TODO: Calculate from students table when implemented
+    }).from(classrooms);
+    
+    if (schoolId) {
+      query = query.where(eq(classrooms.schoolId, schoolId)) as any;
+    }
+    
+    return await query.orderBy(classrooms.name);
+  }
+
+  async getClassroom(id: string): Promise<Classroom | undefined> {
+    const [classroom] = await db.select().from(classrooms).where(eq(classrooms.id, id));
+    return classroom;
+  }
+
+  async createClassroom(classroom: InsertClassroom): Promise<Classroom> {
+    const [newClassroom] = await db.insert(classrooms).values(classroom).returning();
+    return newClassroom;
+  }
+
+  async updateClassroom(id: string, classroom: Partial<InsertClassroom>): Promise<Classroom | undefined> {
+    const [updatedClassroom] = await db.update(classrooms)
+      .set({ ...classroom, updatedAt: new Date() })
+      .where(eq(classrooms.id, id))
+      .returning();
+    return updatedClassroom;
+  }
+
+  async deleteClassroom(id: string): Promise<boolean> {
+    const result = await db.delete(classrooms).where(eq(classrooms.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 }

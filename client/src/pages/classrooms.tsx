@@ -1,0 +1,507 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Users, MapPin, Edit, Trash2, Plus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+
+// Schema for classroom creation/editing
+const classroomSchema = z.object({
+  name: z.string().min(1, "Classroom name is required"),
+  capacity: z.number().min(1, "Capacity must be at least 1"),
+  location: z.string().optional(),
+  description: z.string().optional(),
+  ageGroup: z.string().optional(),
+});
+
+type ClassroomFormData = z.infer<typeof classroomSchema>;
+
+interface Classroom {
+  id: string;
+  name: string;
+  capacity: number;
+  location?: string;
+  description?: string;
+  ageGroup?: string;
+  schoolId: string;
+  currentStudents: number;
+  createdAt: string;
+}
+
+export default function Classrooms() {
+  const { toast } = useToast();
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(null);
+
+  // Fetch classrooms
+  const { data: classrooms = [], isLoading } = useQuery<Classroom[]>({
+    queryKey: ["/api/classrooms"],
+  });
+
+  // Create classroom form
+  const createForm = useForm<ClassroomFormData>({
+    resolver: zodResolver(classroomSchema),
+    defaultValues: {
+      name: "",
+      capacity: 20,
+      location: "",
+      description: "",
+      ageGroup: "",
+    },
+  });
+
+  // Edit classroom form
+  const editForm = useForm<ClassroomFormData>({
+    resolver: zodResolver(classroomSchema),
+  });
+
+  // Create classroom mutation
+  const createMutation = useMutation({
+    mutationFn: (data: ClassroomFormData) => apiRequest("/api/classrooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
+      setIsCreateDialogOpen(false);
+      createForm.reset();
+      toast({
+        title: "Success",
+        description: "Classroom created successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create classroom",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update classroom mutation
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: ClassroomFormData }) => apiRequest(`/api/classrooms/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
+      setEditingClassroom(null);
+      editForm.reset();
+      toast({
+        title: "Success",
+        description: "Classroom updated successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update classroom",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete classroom mutation
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/classrooms/${id}`, {
+      method: "DELETE",
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
+      toast({
+        title: "Success",
+        description: "Classroom deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete classroom",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreate = (data: ClassroomFormData) => {
+    createMutation.mutate(data);
+  };
+
+  const handleEdit = (classroom: Classroom) => {
+    setEditingClassroom(classroom);
+    editForm.reset({
+      name: classroom.name,
+      capacity: classroom.capacity,
+      location: classroom.location || "",
+      description: classroom.description || "",
+      ageGroup: classroom.ageGroup || "",
+    });
+  };
+
+  const handleUpdate = (data: ClassroomFormData) => {
+    if (editingClassroom) {
+      updateMutation.mutate({ id: editingClassroom.id, data });
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this classroom?")) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-48 bg-gray-200 rounded"></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Classrooms</h1>
+          <p className="text-gray-600 mt-2">Manage school classrooms and learning spaces</p>
+        </div>
+        
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-create-classroom">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Classroom
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Classroom</DialogTitle>
+            </DialogHeader>
+            <Form {...createForm}>
+              <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4">
+                <FormField
+                  control={createForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Classroom Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-classroom-name" placeholder="e.g., Room 101, Art Studio" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={createForm.control}
+                  name="capacity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Capacity</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          type="number" 
+                          data-testid="input-classroom-capacity"
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="location"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Location</FormLabel>
+                      <FormControl>
+                        <Input {...field} data-testid="input-classroom-location" placeholder="e.g., Building A, Floor 2" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="ageGroup"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Age Group</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-age-group">
+                            <SelectValue placeholder="Select age group" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="infants">Infants (0-12 months)</SelectItem>
+                          <SelectItem value="toddlers">Toddlers (1-2 years)</SelectItem>
+                          <SelectItem value="preschool">Preschool (3-4 years)</SelectItem>
+                          <SelectItem value="kindergarten">Kindergarten (5-6 years)</SelectItem>
+                          <SelectItem value="primary">Primary (6-11 years)</SelectItem>
+                          <SelectItem value="secondary">Secondary (12-18 years)</SelectItem>
+                          <SelectItem value="mixed">Mixed Ages</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea {...field} data-testid="input-classroom-description" placeholder="Optional description of the classroom" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end gap-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => setIsCreateDialogOpen(false)}
+                    data-testid="button-cancel-create"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createMutation.isPending}
+                    data-testid="button-submit-create"
+                  >
+                    {createMutation.isPending ? "Creating..." : "Create Classroom"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {classrooms.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Users className="w-12 h-12 text-gray-400 mb-4" />
+            <h3 className="text-lg font-semibold text-gray-600 mb-2">No Classrooms Found</h3>
+            <p className="text-gray-500 mb-4">Get started by creating your first classroom</p>
+            <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-create-first-classroom">
+              <Plus className="w-4 h-4 mr-2" />
+              Add First Classroom
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {classrooms.map((classroom) => (
+            <Card key={classroom.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-lg" data-testid={`text-classroom-name-${classroom.id}`}>
+                      {classroom.name}
+                    </CardTitle>
+                    {classroom.location && (
+                      <div className="flex items-center text-gray-500 text-sm mt-1">
+                        <MapPin className="w-3 h-3 mr-1" />
+                        {classroom.location}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-1">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => handleEdit(classroom)}
+                      data-testid={`button-edit-${classroom.id}`}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => handleDelete(classroom.id)}
+                      data-testid={`button-delete-${classroom.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Capacity:</span>
+                    <span data-testid={`text-capacity-${classroom.id}`}>
+                      {classroom.currentStudents || 0} / {classroom.capacity}
+                    </span>
+                  </div>
+                  {classroom.ageGroup && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Age Group:</span>
+                      <span data-testid={`text-age-group-${classroom.id}`}>{classroom.ageGroup}</span>
+                    </div>
+                  )}
+                  {classroom.description && (
+                    <p className="text-sm text-gray-600 mt-2" data-testid={`text-description-${classroom.id}`}>
+                      {classroom.description}
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingClassroom} onOpenChange={() => setEditingClassroom(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Classroom</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(handleUpdate)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Classroom Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-edit-classroom-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editForm.control}
+                name="capacity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Capacity</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field} 
+                        type="number" 
+                        data-testid="input-edit-classroom-capacity"
+                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-edit-classroom-location" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="ageGroup"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Age Group</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-edit-age-group">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="infants">Infants (0-12 months)</SelectItem>
+                        <SelectItem value="toddlers">Toddlers (1-2 years)</SelectItem>
+                        <SelectItem value="preschool">Preschool (3-4 years)</SelectItem>
+                        <SelectItem value="kindergarten">Kindergarten (5-6 years)</SelectItem>
+                        <SelectItem value="primary">Primary (6-11 years)</SelectItem>
+                        <SelectItem value="secondary">Secondary (12-18 years)</SelectItem>
+                        <SelectItem value="mixed">Mixed Ages</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} data-testid="input-edit-classroom-description" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end gap-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setEditingClassroom(null)}
+                  data-testid="button-cancel-edit"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateMutation.isPending}
+                  data-testid="button-submit-edit"
+                >
+                  {updateMutation.isPending ? "Updating..." : "Update Classroom"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

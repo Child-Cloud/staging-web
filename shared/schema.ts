@@ -384,6 +384,20 @@ export const invoiceLineItems = pgTable("invoice_line_items", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Classrooms
+export const classrooms = pgTable("classrooms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(),
+  capacity: integer("capacity").notNull(),
+  location: text("location"),
+  description: text("description"),
+  ageGroup: text("age_group"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas for email system
 export const insertEmailSchema = createInsertSchema(emails).omit({
   id: true,
@@ -435,6 +449,12 @@ export const insertInvoiceLineItemSchema = createInsertSchema(invoiceLineItems).
   createdAt: true,
 });
 
+export const insertClassroomSchema = createInsertSchema(classrooms).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types for email system, events system, and Xero integration
 export type Email = typeof emails.$inferSelect;
 export type EmailRecipient = typeof emailRecipients.$inferSelect;
@@ -445,6 +465,7 @@ export type EventInstance = typeof eventInstances.$inferSelect;
 export type XeroSettings = typeof xeroSettings.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceLineItem = typeof invoiceLineItems.$inferSelect;
+export type Classroom = typeof classrooms.$inferSelect;
 
 export type InsertEmail = z.infer<typeof insertEmailSchema>;
 export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
@@ -455,6 +476,7 @@ export type InsertEventInstance = z.infer<typeof insertEventInstanceSchema>;
 export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
+export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
 
 // Email relations
 export const emailsRelations = relations(emails, ({ one, many }) => ({

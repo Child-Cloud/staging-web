@@ -50,8 +50,11 @@ export function AttendancePage() {
     enabled: !!currentSchoolId,
   });
 
-  // Filter students by school and classroom
+  // Filter students and classrooms by school
   const schoolStudents = students.filter(s => s.schoolId === currentSchoolId);
+  const schoolClassrooms = classrooms.filter(c => c.schoolId === currentSchoolId);
+  
+  // Filter students by classroom selection
   const filteredStudents = selectedClassroom === "all" 
     ? schoolStudents 
     : schoolStudents.filter(s => {
@@ -59,9 +62,6 @@ export function AttendancePage() {
         const selectedClassroomName = schoolClassrooms.find(c => c.id === selectedClassroom)?.name;
         return s.className === selectedClassroomName;
       });
-
-  // Filter classrooms by school
-  const schoolClassrooms = classrooms.filter(c => c.schoolId === currentSchoolId);
 
   // Create attendance mutation
   const createAttendanceMutation = useMutation({

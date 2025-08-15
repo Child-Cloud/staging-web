@@ -31,8 +31,15 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
   });
 
   // Fetch notifications
-  const { data: notifications = [] } = useQuery({
+  const { data: notifications = [] } = useQuery<any[]>({
     queryKey: ['/api/notifications'],
+    retry: false,
+  });
+
+  // Fetch current user's school
+  const { data: userSchool } = useQuery<{ id: string; name: string; address?: string; country?: string }>({
+    queryKey: ['/api/schools', user?.schoolId],
+    enabled: !!user?.schoolId,
     retry: false,
   });
 
@@ -103,6 +110,23 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
         >
           <Menu className="w-5 h-5" />
         </Button>
+
+        {/* School Name */}
+        <div className="flex items-center">
+          {userSchool?.name && (
+            <div className="flex items-center gap-2 mr-8">
+              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                <span className="text-blue-600 font-semibold text-sm">
+                  {userSchool.name.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="hidden sm:block">
+                <h3 className="font-semibold text-gray-900 text-sm">{userSchool.name}</h3>
+                <p className="text-xs text-gray-500">School Portal</p>
+              </div>
+            </div>
+          )}
+        </div>
         
         <div className="flex items-center ml-auto space-x-4">
           {/* Search Bar */}

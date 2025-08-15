@@ -13,6 +13,15 @@ import { useToast } from "@/hooks/use-toast";
 import { insertStudentSchema, type Student, type School } from "@shared/schema";
 import { z } from "zod";
 
+interface Classroom {
+  id: string;
+  name: string;
+  capacity: number;
+  location?: string;
+  ageGroup?: string;
+  currentStudents: number;
+}
+
 const editStudentSchema = insertStudentSchema.extend({
   id: z.string(),
 });
@@ -30,6 +39,10 @@ export default function EditStudentModal({ student, isOpen, onClose }: EditStude
 
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
+  });
+
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ["/api/classrooms"],
   });
 
   const form = useForm<EditStudentFormData>({
@@ -162,10 +175,23 @@ export default function EditStudentModal({ student, isOpen, onClose }: EditStude
                 name="className"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Class</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Grade 5A" {...field} />
-                    </FormControl>
+                    <FormLabel>Classroom</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-classroom">
+                          <SelectValue placeholder="Select classroom" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {classrooms.map((classroom) => (
+                          <SelectItem key={classroom.id} value={classroom.name}>
+                            {classroom.name}
+                            {classroom.location && ` (${classroom.location})`}
+                            {classroom.ageGroup && ` - ${classroom.ageGroup}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

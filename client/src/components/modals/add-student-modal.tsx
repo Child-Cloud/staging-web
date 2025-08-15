@@ -11,6 +11,15 @@ import { insertStudentSchema, type InsertStudent, type School } from "@shared/sc
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
+interface Classroom {
+  id: string;
+  name: string;
+  capacity: number;
+  location?: string;
+  ageGroup?: string;
+  currentStudents: number;
+}
+
 interface AddStudentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -21,6 +30,10 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
   
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
+  });
+
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ["/api/classrooms"],
   });
 
   const form = useForm<InsertStudent>({
@@ -120,18 +133,19 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
             </div>
             
             <div>
-              <Label htmlFor="className">Class</Label>
+              <Label htmlFor="className">Classroom</Label>
               <Select onValueChange={(value) => form.setValue("className", value)}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select Class" />
+                <SelectTrigger className="mt-1" data-testid="select-add-classroom">
+                  <SelectValue placeholder="Select Classroom" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Year 1">Year 1</SelectItem>
-                  <SelectItem value="Year 2">Year 2</SelectItem>
-                  <SelectItem value="Year 3">Year 3</SelectItem>
-                  <SelectItem value="Year 4">Year 4</SelectItem>
-                  <SelectItem value="Year 5">Year 5</SelectItem>
-                  <SelectItem value="Year 6">Year 6</SelectItem>
+                  {classrooms.map((classroom) => (
+                    <SelectItem key={classroom.id} value={classroom.name}>
+                      {classroom.name}
+                      {classroom.location && ` (${classroom.location})`}
+                      {classroom.ageGroup && ` - ${classroom.ageGroup}`}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {form.formState.errors.className && (

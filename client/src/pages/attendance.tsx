@@ -289,22 +289,22 @@ export function AttendancePage() {
             {schoolStudents.map((student) => {
               const attendanceRecord = getAttendanceStatus(student.id);
               return (
-                <div key={student.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="flex items-center gap-4">
+                <div key={student.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 border rounded-lg">
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
                     <img 
                       src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=random&size=48`}
                       alt={`${student.name} - Student`}
-                      className="rounded-full w-12 h-12 object-cover"
+                      className="rounded-full w-12 h-12 object-cover flex-shrink-0"
                     />
-                    <div>
-                      <div className="font-medium">{student.name}</div>
-                      <div className="text-sm text-gray-500">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium truncate">{student.name}</div>
+                      <div className="text-sm text-gray-500 truncate">
                         Class: {student.className} • ID: {student.id.slice(-6)}
                       </div>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-4 w-full sm:w-auto flex-shrink-0">
                     {attendanceRecord ? (
                       <div className="flex items-center gap-2">
                         {getStatusBadge(attendanceRecord.status)}
@@ -315,43 +315,53 @@ export function AttendancePage() {
                         )}
                       </div>
                     ) : (
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-green-600 hover:bg-green-50"
-                          onClick={() => handleMarkAttendance(student.id, 'present')}
-                          data-testid={`button-mark-present-${student.id}`}
-                        >
-                          Present
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-yellow-600 hover:bg-yellow-50"
-                          onClick={() => handleMarkAttendance(student.id, 'late')}
-                          data-testid={`button-mark-late-${student.id}`}
-                        >
-                          Late
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-red-600 hover:bg-red-50"
-                          onClick={() => handleMarkAttendance(student.id, 'absent')}
-                          data-testid={`button-mark-absent-${student.id}`}
-                        >
-                          Absent
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-blue-600 hover:bg-blue-50"
-                          onClick={() => handleMarkAttendance(student.id, 'excused')}
-                          data-testid={`button-mark-excused-${student.id}`}
-                        >
-                          Excused
-                        </Button>
+                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-green-600 hover:bg-green-50 border-green-300 flex-1 sm:flex-none min-w-0 text-xs sm:text-sm px-2 sm:px-3 py-2 h-8 sm:h-9"
+                            onClick={() => handleMarkAttendance(student.id, 'present')}
+                            data-testid={`button-mark-present-${student.id}`}
+                          >
+                            <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                            <span className="hidden sm:inline">Present</span>
+                            <span className="sm:hidden">✓</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-yellow-600 hover:bg-yellow-50 border-yellow-300 flex-1 sm:flex-none min-w-0 text-xs sm:text-sm px-2 sm:px-3 py-2 h-8 sm:h-9"
+                            onClick={() => handleMarkAttendance(student.id, 'late')}
+                            data-testid={`button-mark-late-${student.id}`}
+                          >
+                            <Clock className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                            <span className="hidden sm:inline">Late</span>
+                            <span className="sm:hidden">⏰</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-red-600 hover:bg-red-50 border-red-300 flex-1 sm:flex-none min-w-0 text-xs sm:text-sm px-2 sm:px-3 py-2 h-8 sm:h-9"
+                            onClick={() => handleMarkAttendance(student.id, 'absent')}
+                            data-testid={`button-mark-absent-${student.id}`}
+                          >
+                            <XCircle className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                            <span className="hidden sm:inline">Absent</span>
+                            <span className="sm:hidden">✗</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-blue-600 hover:bg-blue-50 border-blue-300 flex-1 sm:flex-none min-w-0 text-xs sm:text-sm px-2 sm:px-3 py-2 h-8 sm:h-9"
+                            onClick={() => handleMarkAttendance(student.id, 'excused')}
+                            data-testid={`button-mark-excused-${student.id}`}
+                          >
+                            <FileText className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                            <span className="hidden sm:inline">Excused</span>
+                            <span className="sm:hidden">📝</span>
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>

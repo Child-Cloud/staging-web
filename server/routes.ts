@@ -1137,6 +1137,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "School ID is required" });
       }
 
+      // Set default end date and time if not provided
+      if (!eventData.endDate) {
+        eventData.endDate = eventData.startDate;
+      }
+      if (!eventData.endTime) {
+        eventData.endTime = eventData.startTime;
+      }
+
+      // Handle recurring fields - set to null if not recurring or empty
+      if (!eventData.isRecurring) {
+        eventData.recurrencePattern = null;
+        eventData.recurrenceEndDate = null;
+      } else if (eventData.recurrenceEndDate === "") {
+        eventData.recurrenceEndDate = null;
+      }
+
       const validatedData = insertEventSchema.parse(eventData);
       const newEvent = await storage.createEvent(validatedData);
 

@@ -92,6 +92,10 @@ export class WhatsAppService {
     specificRecipientIds?: string[]
   ): Promise<WhatsAppRecipient[]> {
     const recipients: WhatsAppRecipient[] = [];
+    console.log(`=== Getting WhatsApp recipients ===`);
+    console.log(`School ID: ${schoolId}`);
+    console.log(`Recipient Type: ${recipientType}`);
+    console.log(`Specific IDs: ${specificRecipientIds?.join(', ') || 'none'}`);
 
     if (recipientType === 'parents' || recipientType === 'all') {
       // Get parents with phone numbers
@@ -110,18 +114,24 @@ export class WhatsAppService {
         );
 
       const parentsData = await parentsQuery;
+      console.log(`Found ${parentsData.length} parents for school ${schoolId}`);
       
       parentsData.forEach(parent => {
+        console.log(`Processing parent: ${parent.name}, phone: "${parent.phone}", trimmed: "${parent.phone?.trim()}"`);
         if (parent.phone && parent.phone.trim()) {
           // Only include if no specific recipients specified, or if this parent is in the list
           if (!specificRecipientIds || specificRecipientIds.includes(parent.id)) {
+            const formattedPhone = this.formatPhoneNumber(parent.phone);
+            console.log(`Adding parent ${parent.name} with formatted phone: ${formattedPhone}`);
             recipients.push({
               id: parent.id,
               name: parent.name,
-              phone: this.formatPhoneNumber(parent.phone),
+              phone: formattedPhone,
               type: 'parent'
             });
           }
+        } else {
+          console.log(`Skipping parent ${parent.name} - no valid phone number`);
         }
       });
     }
@@ -156,6 +166,7 @@ export class WhatsAppService {
       });
     }
 
+    console.log(`WhatsApp service returning ${recipients.length} recipients total`);
     return recipients;
   }
 

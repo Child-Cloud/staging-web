@@ -56,12 +56,17 @@ export function registerWhatsAppRoutes(app: Express) {
       }
 
       const recipientIds = ids ? (ids as string).split(',') : undefined;
+      console.log(`WhatsApp recipients request - School: ${schoolId}, Type: ${type}, User: ${currentUser.name}`);
+      
       const recipients = await WhatsAppService.getRecipients(
         schoolId,
         type as string,
         recipientIds
       );
 
+      console.log(`WhatsApp recipients found: ${recipients.length}`);
+      recipients.forEach(r => console.log(`- ${r.name}: ${r.phone} (${r.type})`));
+      
       res.json(recipients);
     } catch (error) {
       console.error('WhatsApp recipients error:', error);

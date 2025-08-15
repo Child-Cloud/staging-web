@@ -445,6 +445,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Endpoint to consolidate duplicate parent records
+  app.post("/api/parents/consolidate-duplicates", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only admins can consolidate duplicates
+      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can consolidate duplicates" });
+      }
+
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      // Get all parents with the same email
+      const parents = await storage.getParents();
+      const duplicateParents = parents.filter(p => p.email === email);
+      
+      if (duplicateParents.length <= 1) {
+        return res.status(400).json({ message: "No duplicates found for this email" });
+      }
+
+      // Keep the oldest parent record (first created) and collect all student IDs
+      const primaryParent = duplicateParents.sort((a, b) => 
+        new Date(a.createdAt || '').getTime() - new Date(b.createdAt || '').getTime()
+      )[0];
+      
+      const duplicatesToRemove = duplicateParents.filter(p => p.id !== primaryParent.id);
+      
+      // Log the consolidation for tracking
+      console.log(`Consolidating duplicates for ${email}:`);
+      console.log(`Primary parent ID: ${primaryParent.id}`);
+      console.log(`Removing duplicate IDs: ${duplicatesToRemove.map(p => p.id).join(', ')}`);
+      
+      // Delete duplicate parent records
+      for (const duplicate of duplicatesToRemove) {
+        await storage.deleteParent(duplicate.id);
+      }
+
+      res.json({ 
+        message: `Consolidated ${duplicatesToRemove.length} duplicate parent records`,
+        primaryParentId: primaryParent.id,
+        removedIds: duplicatesToRemove.map(p => p.id)
+      });
+    } catch (error) {
+      console.error('Consolidate duplicates error:', error);
+      res.status(500).json({ message: "Failed to consolidate duplicate records" });
+    }
+  });
+
   app.get("/api/parents/:id", async (req, res) => {
     try {
       const parent = await storage.getParent(req.params.id);

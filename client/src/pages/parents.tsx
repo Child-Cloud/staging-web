@@ -152,6 +152,21 @@ export default function Parents() {
   const handleSaveSibling = () => {
     if (!siblingParent || !siblingForm.studentId) return;
     
+    // Check if a parent with this email and student already exists
+    const existingParent = parents.find(p => 
+      p.email === siblingParent.email && 
+      p.studentId === siblingForm.studentId
+    );
+    
+    if (existingParent) {
+      toast({ 
+        title: "Parent already exists", 
+        description: "This parent is already linked to the selected student.",
+        variant: "destructive" 
+      });
+      return;
+    }
+    
     // Create new parent record with same details but different student
     const siblingData = {
       name: siblingParent.name,
@@ -172,6 +187,50 @@ export default function Parents() {
       p.name === parent.name && 
       p.id !== parent.id
     );
+  };
+
+  // Find duplicate parents (same email, potentially same student)
+  const getDuplicateParents = (parent: Parent) => {
+    return parents.filter(p => 
+      p.email === parent.email && 
+      p.id !== parent.id
+    );
+  };
+
+  // Mutation for consolidating duplicate parent records
+  const consolidateDuplicatesMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const response = await fetch('/api/parents/consolidate-duplicates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (!response.ok) throw new Error('Failed to consolidate duplicates');
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      toast({ 
+        title: "Duplicates consolidated successfully", 
+        description: `Removed ${data.removedIds.length} duplicate parent records.` 
+      });
+    },
+    onError: () => {
+      toast({ title: "Failed to consolidate duplicates", variant: "destructive" });
+    }
+  });
+
+  const handleConsolidateDuplicates = (email: string) => {
+    const duplicateCount = parents.filter(p => p.email === email).length;
+    if (duplicateCount <= 1) {
+      toast({ title: "No duplicates found", variant: "destructive" });
+      return;
+    }
+    
+    // Confirm before consolidating
+    if (window.confirm(`This will consolidate ${duplicateCount} duplicate parent records for ${email}. The oldest record will be kept and the newer duplicates will be removed. Continue?`)) {
+      consolidateDuplicatesMutation.mutate(email);
+    }
   };
 
   const totalParents = parents.length;
@@ -286,7 +345,14 @@ export default function Parents() {
                             className="rounded-full w-10 h-10"
                           />
                           <div>
-                            <div className="font-semibold">{parent.name}</div>
+                            <div className="flex items-center space-x-2">
+                              <div className="font-semibold">{parent.name}</div>
+                              {getDuplicateParents(parent).length > 0 && (
+                                <Badge variant="destructive" className="text-xs">
+                                  DUPLICATE
+                                </Badge>
+                              )}
+                            </div>
                             <small className="text-gray-500">ID: {parent.id}</small>
                           </div>
                         </div>
@@ -338,6 +404,18 @@ export default function Parents() {
                           >
                             <UserPlus className="w-4 h-4" />
                           </Button>
+                          {getDuplicateParents(parent).length > 0 && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleConsolidateDuplicates(parent.email)}
+                              disabled={consolidateDuplicatesMutation.isPending}
+                              title="Fix duplicate records"
+                              className="border-red-200 text-red-600 hover:bg-red-50"
+                            >
+                              <Users className="w-4 h-4" />
+                            </Button>
+                          )}
                           <Button 
                             variant="outline" 
                             size="sm"

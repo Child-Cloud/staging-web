@@ -9,11 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarDays, Users, CheckCircle, XCircle, Clock, FileText, Settings, UserCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Student, AttendanceRecord, AttendanceSettings } from "@shared/schema";
+import type { Student, AttendanceRecord, AttendanceSettings, Classroom } from "@shared/schema";
 
 export function AttendancePage() {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-
+  const [selectedClassroom, setSelectedClassroom] = useState<string>("all");
   const [showSettings, setShowSettings] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -32,6 +32,12 @@ export function AttendancePage() {
     enabled: !!currentSchoolId,
   });
 
+  // Fetch classrooms for the school
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ['/api/classrooms'],
+    enabled: !!currentSchoolId,
+  });
+
   // Fetch attendance records for selected date
   const { data: attendanceRecords = [] } = useQuery<AttendanceRecord[]>({
     queryKey: ['/api/attendance', currentSchoolId, selectedDate],
@@ -44,8 +50,18 @@ export function AttendancePage() {
     enabled: !!currentSchoolId,
   });
 
-  // Filter students by school
+  // Filter students by school and classroom
   const schoolStudents = students.filter(s => s.schoolId === currentSchoolId);
+  const filteredStudents = selectedClassroom === "all" 
+    ? schoolStudents 
+    : schoolStudents.filter(s => {
+        // Match by classroom name if selecting a specific classroom
+        const selectedClassroomName = schoolClassrooms.find(c => c.id === selectedClassroom)?.name;
+        return s.className === selectedClassroomName;
+      });
+
+  // Filter classrooms by school
+  const schoolClassrooms = classrooms.filter(c => c.schoolId === currentSchoolId);
 
   // Create attendance mutation
   const createAttendanceMutation = useMutation({
@@ -140,11 +156,12 @@ export function AttendancePage() {
   };
 
   const getAttendanceStats = () => {
-    const total = schoolStudents.length;
-    const present = attendanceRecords.filter(r => r.status === 'present').length;
-    const absent = attendanceRecords.filter(r => r.status === 'absent').length;
-    const late = attendanceRecords.filter(r => r.status === 'late').length;
-    const excused = attendanceRecords.filter(r => r.status === 'excused').length;
+    const total = filteredStudents.length;
+    const filteredStudentIds = new Set(filteredStudents.map(s => s.id));
+    const present = attendanceRecords.filter(r => r.status === 'present' && filteredStudentIds.has(r.studentId)).length;
+    const absent = attendanceRecords.filter(r => r.status === 'absent' && filteredStudentIds.has(r.studentId)).length;
+    const late = attendanceRecords.filter(r => r.status === 'late' && filteredStudentIds.has(r.studentId)).length;
+    const excused = attendanceRecords.filter(r => r.status === 'excused' && filteredStudentIds.has(r.studentId)).length;
 
     return { total, present, absent, late, excused };
   };
@@ -170,8 +187,8 @@ export function AttendancePage() {
         </div>
       </div>
 
-      {/* Date Selection and Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Date Selection, Room Selection and Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -202,7 +219,50 @@ export function AttendancePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="w-5 h-5" />
-              Today's Summary
+              Room Selection
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="classroom-select">Select Classroom</Label>
+                <Select 
+                  value={selectedClassroom} 
+                  onValueChange={setSelectedClassroom}
+                >
+                  <SelectTrigger id="classroom-select" data-testid="select-classroom">
+                    <SelectValue placeholder="Select a classroom" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Classrooms</SelectItem>
+                    {schoolClassrooms.map((classroom) => (
+                      <SelectItem key={classroom.id} value={classroom.id}>
+                        {classroom.name}
+                        {classroom.capacity && (
+                          <span className="text-gray-500 ml-1">
+                            (capacity: {classroom.capacity})
+                          </span>
+                        )}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="text-sm text-gray-600">
+                {selectedClassroom === "all" 
+                  ? `Showing all ${filteredStudents.length} students`
+                  : `Showing ${filteredStudents.length} students in ${schoolClassrooms.find(c => c.id === selectedClassroom)?.name || 'selected classroom'}`
+                }
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <UserCheck className="w-5 h-5" />
+              Attendance Summary
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -286,7 +346,7 @@ export function AttendancePage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {schoolStudents.map((student) => {
+            {filteredStudents.map((student) => {
               const attendanceRecord = getAttendanceStatus(student.id);
               return (
                 <div key={student.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 border rounded-lg">
@@ -299,7 +359,7 @@ export function AttendancePage() {
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{student.name}</div>
                       <div className="text-sm text-gray-500 truncate">
-                        Class: {student.className} • ID: {student.id.slice(-6)}
+                        {student.className ? `Class: ${student.className}` : 'No class assigned'} • ID: {student.id.slice(-6)}
                       </div>
                     </div>
                   </div>
@@ -369,9 +429,12 @@ export function AttendancePage() {
               );
             })}
             
-            {schoolStudents.length === 0 && (
+            {filteredStudents.length === 0 && (
               <div className="text-center py-8 text-gray-500">
-                No students found for this school.
+                {selectedClassroom === "all" 
+                  ? "No students found for this school."
+                  : "No students found in the selected classroom."
+                }
               </div>
             )}
           </div>

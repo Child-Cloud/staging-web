@@ -1146,6 +1146,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!currentUser) {
         return res.status(401).json({ message: "User session not found" });
       }
+      
+      console.log(`Dashboard stats request - User: ${currentUser.name}, Role: ${currentUser.role}, SchoolId: ${currentUser.schoolId}`);
 
       const [schools, staff, students, parents] = await Promise.all([
         storage.getSchools(),
@@ -1213,6 +1215,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!currentUser) {
         return res.status(401).json({ message: "User session not found" });
       }
+      
+      console.log(`Dashboard activity request - User: ${currentUser.name}, Role: ${currentUser.role}, SchoolId: ${currentUser.schoolId}`);
 
       // Get all data to build activity
       const [schools, staff, students, parents] = await Promise.all([

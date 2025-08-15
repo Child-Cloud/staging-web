@@ -135,7 +135,7 @@
       top: 0;
       left: 0;
       height: 100vh;
-      z-index: 40;
+      z-index: 35;
       transform: translateX(-100%);
       transition: transform 0.3s ease-in-out;
       background: linear-gradient(135deg, var(--childcloud-primary), hsl(217, 91%, 50%)) !important;
@@ -177,6 +177,29 @@
 
 [data-radix-dialog-content] {
   z-index: 51 !important;
+}
+
+/* Additional modal z-index fixes for mobile */
+@media (max-width: 1024px) {
+  [role="dialog"], 
+  .fixed[role="dialog"],
+  [data-state="open"][role="dialog"] {
+    z-index: 60 !important;
+  }
+  
+  /* Radix Dialog Portal */
+  [data-radix-portal] {
+    z-index: 55 !important;
+  }
+  
+  /* Dialog overlay for mobile */
+  [data-radix-dialog-overlay] {
+    z-index: 55 !important;
+  }
+
+  [data-radix-dialog-content] {
+    z-index: 60 !important;
+  }
 }
 
 @layer utilities {

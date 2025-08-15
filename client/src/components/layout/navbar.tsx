@@ -93,7 +93,7 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
     }
   };
   return (
-    <nav className="bg-white shadow-sm px-4 py-3 border-b">
+    <nav className="sticky top-0 z-50 bg-white shadow-sm px-4 py-3 border-b">
       <div className="flex items-center justify-between">
         <Button 
           variant="ghost" 

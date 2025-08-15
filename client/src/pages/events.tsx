@@ -77,10 +77,10 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
     queryKey: ['/api/classrooms']
   });
 
-  // Debug classroom data
-  console.log('Classrooms data:', classrooms);
-  console.log('Classrooms loading:', classroomsLoading);
-  console.log('Classrooms error:', classroomsError);
+  // Debug classroom data - remove in production
+  // console.log('Classrooms data:', classrooms);
+  // console.log('Classrooms loading:', classroomsLoading);
+  // console.log('Classrooms error:', classroomsError);
 
   const createEventMutation = useMutation({
     mutationFn: (eventData: any) => apiRequest('/api/events', 'POST', eventData),

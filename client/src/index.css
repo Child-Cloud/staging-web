@@ -202,6 +202,16 @@
   }
 }
 
+/* Ensure Select dropdowns appear above everything in modals */
+[data-radix-select-content] {
+  z-index: 70 !important;
+}
+
+/* Select content within dialogs needs higher z-index */
+[data-radix-dialog-content] [data-radix-select-content] {
+  z-index: 75 !important;
+}
+
 @layer utilities {
   .hover-lift {
     transition: all 0.2s ease;

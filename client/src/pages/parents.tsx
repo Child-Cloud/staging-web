@@ -383,8 +383,12 @@ export default function Parents() {
                             {getStudentName(parent.studentId)}
                           </Badge>
                           {getParentSiblings(parent).length > 0 && (
-                            <div className="text-xs text-gray-500">
-                              +{getParentSiblings(parent).length} more child{getParentSiblings(parent).length > 1 ? 'ren' : ''}
+                            <div className="space-y-1 mt-1">
+                              {getParentSiblings(parent).map((sibling, index) => (
+                                <Badge key={sibling.id} variant="outline" className="text-xs">
+                                  {getStudentName(sibling.studentId)}
+                                </Badge>
+                              ))}
                             </div>
                           )}
                         </div>

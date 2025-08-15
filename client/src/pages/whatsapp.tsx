@@ -78,9 +78,16 @@ export function WhatsAppPage() {
     enabled: !!currentSchoolId && whatsappStatus?.configured,
   });
 
-  // Get recipients
-  const { data: recipients = [] } = useQuery<WhatsAppRecipient[]>({
-    queryKey: ['/api/whatsapp/recipients', selectedRecipientType],
+  // Get recipients - use a more specific query key to ensure proper invalidation
+  const { data: recipients = [], refetch: refetchRecipients } = useQuery<WhatsAppRecipient[]>({
+    queryKey: ['/api/whatsapp/recipients', { type: selectedRecipientType }],
+    queryFn: async () => {
+      const response = await fetch(`/api/whatsapp/recipients?type=${selectedRecipientType}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch recipients');
+      }
+      return response.json();
+    },
     enabled: !!currentSchoolId && whatsappStatus?.configured,
   });
 
@@ -110,6 +117,7 @@ export function WhatsAppPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/whatsapp/messages'] });
+      refetchRecipients(); // Refresh recipients list
       setCustomMessage("");
       toast({
         title: "Success",
@@ -258,6 +266,13 @@ export function WhatsAppPage() {
     }
   }, [selectedTemplate, templates]);
 
+  // Refetch recipients when recipient type changes
+  useEffect(() => {
+    if (whatsappStatus?.configured) {
+      refetchRecipients();
+    }
+  }, [selectedRecipientType, refetchRecipients, whatsappStatus?.configured]);
+
   const getStatusBadge = (status: string) => {
     const badges = {
       draft: <Badge variant="outline">Draft</Badge>,
@@ -333,13 +348,13 @@ export function WhatsAppPage() {
               <div className="text-2xl font-bold text-blue-600">
                 {recipients.filter(r => r.type === 'parent').length}
               </div>
-              <div className="text-sm text-gray-600">Parents</div>
+              <div className="text-sm text-gray-600">Parents with WhatsApp</div>
             </div>
             <div className="text-center">
               <div className="text-2xl font-bold text-green-600">
                 {recipients.filter(r => r.type === 'staff').length}
               </div>
-              <div className="text-sm text-gray-600">Staff</div>
+              <div className="text-sm text-gray-600">Staff with WhatsApp</div>
             </div>
             <div className="text-center">
               <div className="text-2xl font-bold text-purple-600">

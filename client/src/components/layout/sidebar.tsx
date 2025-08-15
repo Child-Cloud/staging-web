@@ -57,7 +57,7 @@ const navigation: NavigationItem[] = [
 
 export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileToggle }: SidebarProps) {
   const [location] = useLocation();
-  const [expandedItems, setExpandedItems] = useState<string[]>(['Centre Management']);
+  const [expandedItems, setExpandedItems] = useState<string[]>([]);
   
   // On mobile, never show as collapsed
   const isCollapsed = collapsed && !mobileMenuOpen;

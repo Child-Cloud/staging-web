@@ -58,6 +58,9 @@ const navigation: NavigationItem[] = [
 export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileToggle }: SidebarProps) {
   const [location] = useLocation();
   const [expandedItems, setExpandedItems] = useState<string[]>(['Centre Management']);
+  
+  // On mobile, never show as collapsed
+  const isCollapsed = collapsed && !mobileMenuOpen;
 
   const toggleExpanded = (itemName: string) => {
     setExpandedItems(prev => 
@@ -87,9 +90,9 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
           >
             <div className="flex items-center">
               <Icon className="w-5 h-5 mr-2 flex-shrink-0" />
-              {!collapsed && <span className="sidebar-text">{item.name}</span>}
+              {!isCollapsed && <span className="sidebar-text">{item.name}</span>}
             </div>
-            {!collapsed && (
+            {!isCollapsed && (
               <div className="ml-auto">
                 {isExpanded ? (
                   <ChevronDown className="w-4 h-4" />
@@ -100,7 +103,7 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
             )}
           </button>
           
-          {isExpanded && !collapsed && (
+          {isExpanded && !isCollapsed && (
             <div className="ml-6 space-y-1">
               {item.children?.map((child) => renderNavigationItem(child, level + 1))}
             </div>
@@ -126,7 +129,7 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
         }}
       >
         <Icon className="w-5 h-5 mr-2 flex-shrink-0" />
-        {!collapsed && <span className="sidebar-text">{item.name}</span>}
+        {!isCollapsed && <span className="sidebar-text">{item.name}</span>}
       </Link>
     );
   };
@@ -143,7 +146,7 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
       
       <nav className={cn(
         "sidebar", 
-        collapsed && "sidebar-collapsed",
+        isCollapsed && "sidebar-collapsed",
         mobileMenuOpen && "show"
       )}>
         <div className="p-4">
@@ -151,7 +154,7 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
           <div className="bg-white rounded-full p-2 me-3 flex items-center justify-center w-10 h-10">
             <Cloud className="text-blue-600 w-5 h-5" />
           </div>
-          {!collapsed && (
+          {!isCollapsed && (
             <div className="sidebar-text">
               <h5 className="text-white mb-0 font-semibold">ChildCloud</h5>
               <small className="text-white/50">Global Platform</small>
@@ -169,10 +172,10 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
           variant="outline"
           size="sm"
           onClick={onToggle}
-          className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white"
+          className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white lg:flex hidden"
         >
           <ArrowLeftRight className="w-4 h-4" />
-          {!collapsed && <span className="ml-2">Toggle</span>}
+          {!isCollapsed && <span className="ml-2">Toggle</span>}
         </Button>
       </div>
     </nav>

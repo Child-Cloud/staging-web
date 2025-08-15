@@ -18,6 +18,15 @@ import { apiRequest } from "@/lib/queryClient";
 import type { Event, User, School } from "@shared/schema";
 import type { UploadResult } from "@uppy/core";
 
+interface Classroom {
+  id: string;
+  name: string;
+  capacity: number;
+  location?: string;
+  ageGroup?: string;
+  currentStudents: number;
+}
+
 const RECURRENCE_OPTIONS = [
   { value: '', label: 'No recurrence', description: 'One-time event' },
   { value: 'weekly', label: 'Weekly', description: 'Repeat every week' },
@@ -61,6 +70,11 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ['/api/schools'],
     enabled: currentUser?.role === 'platform_admin'
+  });
+
+  // Fetch classrooms for dropdown
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ['/api/classrooms']
   });
 
   const createEventMutation = useMutation({
@@ -229,12 +243,31 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
 
         <div className="md:col-span-2">
           <Label htmlFor="classroomName">Classroom/Location</Label>
-          <Input
-            id="classroomName"
-            value={formData.classroomName}
-            onChange={(e) => setFormData(prev => ({ ...prev, classroomName: e.target.value }))}
-            placeholder="Enter classroom or location"
-          />
+          <Select 
+            value={formData.classroomName} 
+            onValueChange={(value) => setFormData(prev => ({ ...prev, classroomName: value }))}
+          >
+            <SelectTrigger data-testid="select-event-classroom">
+              <SelectValue placeholder="Select classroom or enter custom location" />
+            </SelectTrigger>
+            <SelectContent>
+              {classrooms.map((classroom) => (
+                <SelectItem key={classroom.id} value={classroom.name}>
+                  {classroom.name}
+                  {classroom.location && ` (${classroom.location})`}
+                  {classroom.ageGroup && ` - ${classroom.ageGroup}`}
+                </SelectItem>
+              ))}
+              <SelectItem value="custom">Custom Location...</SelectItem>
+            </SelectContent>
+          </Select>
+          {formData.classroomName === "custom" && (
+            <Input
+              className="mt-2"
+              placeholder="Enter custom location"
+              onChange={(e) => setFormData(prev => ({ ...prev, classroomName: e.target.value }))}
+            />
+          )}
         </div>
       </div>
 

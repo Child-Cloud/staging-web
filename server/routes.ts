@@ -1834,6 +1834,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { registerAttendanceRoutes } = await import("./attendance");
   registerAttendanceRoutes(app);
 
+  // Register WhatsApp routes
+  try {
+    const { registerWhatsAppRoutes } = await import("./whatsapp-routes");
+    registerWhatsAppRoutes(app);
+  } catch (error) {
+    console.log('WhatsApp routes not available:', error);
+  }
+
   const httpServer = createServer(app);
   return httpServer;
 }

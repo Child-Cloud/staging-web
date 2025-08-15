@@ -11,6 +11,7 @@ import {
   Menu,
   ArrowLeftRight,
   Mail,
+  MessageSquare,
   Calendar,
   CreditCard,
   Building2,
@@ -49,6 +50,7 @@ const navigation: NavigationItem[] = [
     ]
   },
   { name: "Email", href: "/emails", icon: Mail },
+  { name: "WhatsApp", href: "/whatsapp", icon: MessageSquare },
   { name: "Events", href: "/events", icon: Calendar },
   { name: "Attendance", href: "/attendance", icon: UserCheck },
   { name: "Invoicing", href: "/invoicing", icon: CreditCard },

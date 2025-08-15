@@ -14,6 +14,7 @@ import Parents from "@/pages/parents";
 import Export from "@/pages/export";
 import Profile from "@/pages/profile";
 import Emails from "@/pages/emails";
+import WhatsApp from "@/pages/whatsapp";
 import Events from "@/pages/events";
 import Classrooms from "@/pages/classrooms";
 import Search from "@/pages/search";
@@ -54,6 +55,7 @@ function AuthenticatedRouter() {
       <Route path="/parents" component={Parents} />
       <Route path="/classrooms" component={Classrooms} />
       <Route path="/emails" component={Emails} />
+      <Route path="/whatsapp" component={WhatsApp} />
       <Route path="/events" component={Events} />
       <Route path="/attendance" component={Attendance} />
       <Route path="/search" component={Search} />

@@ -590,6 +590,51 @@ export const insertAttendanceSettingsSchema = createInsertSchema(attendanceSetti
   updatedAt: true,
 });
 
+// WhatsApp messages table
+export const whatsappMessages = pgTable("whatsapp_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  senderId: varchar("sender_id").references(() => users.id).notNull(),
+  recipientType: text("recipient_type").notNull(), // 'parents', 'staff', 'specific'
+  recipients: text("recipients").array().notNull(), // Array of phone numbers
+  message: text("message").notNull(),
+  status: text("status").notNull().default("draft"), // 'draft', 'sending', 'sent', 'failed'
+  messageType: text("message_type").default("text"), // 'text', 'template'
+  templateName: text("template_name"),
+  templateParams: text("template_params"), // JSON string
+  successCount: integer("success_count").default(0),
+  failureCount: integer("failure_count").default(0),
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// WhatsApp message recipients table for tracking individual sends
+export const whatsappRecipients = pgTable("whatsapp_recipients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").references(() => whatsappMessages.id).notNull(),
+  recipientPhone: text("recipient_phone").notNull(),
+  recipientName: text("recipient_name").notNull(),
+  recipientType: text("recipient_type").notNull(), // 'parent', 'staff'
+  recipientId: varchar("recipient_id"), // Reference to parent or staff ID
+  status: text("status").notNull().default("pending"), // 'pending', 'sent', 'failed', 'delivered', 'read'
+  twilioMessageSid: text("twilio_message_sid"), // Twilio's message identifier
+  errorMessage: text("error_message"),
+  sentAt: timestamp("sent_at"),
+  deliveredAt: timestamp("delivered_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// WhatsApp insert schemas
+export const insertWhatsAppMessageSchema = createInsertSchema(whatsappMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWhatsAppRecipientSchema = createInsertSchema(whatsappRecipients).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Attendance insert types
 export type InsertAttendanceRecord = z.infer<typeof insertAttendanceRecordSchema>;
 export type InsertAttendanceSettings = z.infer<typeof insertAttendanceSettingsSchema>;

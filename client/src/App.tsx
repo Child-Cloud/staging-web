@@ -66,6 +66,7 @@ function AuthenticatedRouter() {
 
 function AppContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [location] = useLocation();
 
   // ✅ This now actually fetches the session user from the backend
@@ -111,10 +112,12 @@ function AppContent() {
         <div className="flex">
           <Sidebar
             collapsed={sidebarCollapsed}
+            mobileMenuOpen={mobileMenuOpen}
             onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+            onMobileToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
           />
           <div className={`main-content ${sidebarCollapsed ? 'expanded' : ''}`}>
-            <Navbar />
+            <Navbar onMobileMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)} />
             <AuthenticatedRouter />
           </div>
         </div>

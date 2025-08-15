@@ -14,7 +14,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import type { User as UserType } from "@shared/schema";
 
-export default function Navbar() {
+interface NavbarProps {
+  onMobileMenuToggle?: () => void;
+}
+
+export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
   const { toast } = useToast();
   
   // Fetch current user
@@ -68,7 +72,12 @@ export default function Navbar() {
   return (
     <nav className="bg-white shadow-sm px-4 py-3 border-b">
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" className="lg:hidden">
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="lg:hidden"
+          onClick={onMobileMenuToggle}
+        >
           <Menu className="w-5 h-5" />
         </Button>
         

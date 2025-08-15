@@ -23,7 +23,9 @@ import { useState } from "react";
 
 interface SidebarProps {
   collapsed: boolean;
+  mobileMenuOpen?: boolean;
   onToggle: () => void;
+  onMobileToggle?: () => void;
 }
 
 interface NavigationItem {
@@ -53,7 +55,7 @@ const navigation: NavigationItem[] = [
   { name: "Export Data", href: "/export", icon: Download },
 ];
 
-export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
+export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileToggle }: SidebarProps) {
   const [location] = useLocation();
   const [expandedItems, setExpandedItems] = useState<string[]>(['Centre Management']);
 
@@ -116,6 +118,12 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
           isActive && "active"
         )}
         style={{ paddingLeft: `${level * 12 + 12}px` }}
+        onClick={() => {
+          // Close mobile menu when clicking a navigation link
+          if (onMobileToggle && mobileMenuOpen) {
+            onMobileToggle();
+          }
+        }}
       >
         <Icon className="w-5 h-5 mr-2 flex-shrink-0" />
         {!collapsed && <span className="sidebar-text">{item.name}</span>}
@@ -124,8 +132,21 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   };
 
   return (
-    <nav className={cn("sidebar", collapsed && "sidebar-collapsed")}>
-      <div className="p-4">
+    <>
+      {/* Mobile overlay */}
+      {mobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={onMobileToggle}
+        />
+      )}
+      
+      <nav className={cn(
+        "sidebar", 
+        collapsed && "sidebar-collapsed",
+        mobileMenuOpen && "show"
+      )}>
+        <div className="p-4">
         <div className="d-flex align-items-center mb-4">
           <div className="bg-white rounded-full p-2 me-3 flex items-center justify-center w-10 h-10">
             <Cloud className="text-blue-600 w-5 h-5" />
@@ -155,5 +176,6 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         </Button>
       </div>
     </nav>
+    </>
   );
 }

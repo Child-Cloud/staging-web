@@ -64,6 +64,7 @@ export function ObjectUploader({
       restrictions: {
         maxNumberOfFiles,
         maxFileSize,
+        allowedFileTypes: ['image/*'], // Only allow images for profile photos
       },
       autoProceed: false,
     })
@@ -72,13 +73,19 @@ export function ObjectUploader({
         getUploadParameters: onGetUploadParameters,
       })
       .on("complete", (result) => {
+        setShowModal(false);
         onComplete?.(result);
       })
   );
 
   return (
     <div>
-      <Button onClick={() => setShowModal(true)} className={buttonClassName}>
+      <Button 
+        type="button"
+        onClick={() => setShowModal(true)} 
+        className={buttonClassName}
+        data-testid="photo-upload-button"
+      >
         {children}
       </Button>
 

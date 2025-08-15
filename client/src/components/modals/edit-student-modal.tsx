@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertStudentSchema, type Student, type School } from "@shared/schema";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import { z } from "zod";
 
 interface Classroom {
@@ -228,9 +229,63 @@ export default function EditStudentModal({ student, isOpen, onClose }: EditStude
               name="photoUrl"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Photo URL (Optional)</FormLabel>
+                  <FormLabel>Profile Photo (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter photo URL" {...field} value={field.value || ""} />
+                    <div className="space-y-2">
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={5242880} // 5MB
+                        onGetUploadParameters={async () => {
+                          const response = await fetch('/api/objects/upload', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                          });
+                          const data = await response.json();
+                          return {
+                            method: 'PUT' as const,
+                            url: data.uploadURL,
+                          };
+                        }}
+                        onComplete={async (result: any) => {
+                          if (result.successful.length > 0) {
+                            const uploadURL = result.successful[0].uploadURL;
+                            
+                            // Set ACL policy for the uploaded photo
+                            const aclResponse = await fetch('/api/student-photos', {
+                              method: 'PUT',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ photoURL: uploadURL }),
+                            });
+                            
+                            if (aclResponse.ok) {
+                              const aclData = await aclResponse.json();
+                              field.onChange(aclData.objectPath);
+                              toast({
+                                title: "Success",
+                                description: "Photo uploaded successfully",
+                              });
+                            }
+                          }
+                        }}
+                        buttonClassName="w-full"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span>📁</span>
+                          <span>Upload Photo</span>
+                        </div>
+                      </ObjectUploader>
+                      
+                      {field.value && (
+                        <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+                          <span className="text-green-600">✓</span>
+                          <span className="text-sm text-green-800">Photo uploaded successfully</span>
+                        </div>
+                      )}
+                      
+                      <p className="text-xs text-gray-500">
+                        Upload a profile photo for the student (max 5MB, images only)
+                      </p>
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

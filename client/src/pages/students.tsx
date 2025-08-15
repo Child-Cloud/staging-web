@@ -92,7 +92,8 @@ export default function Students() {
     return parents.filter(p => p.studentId === studentId);
   };
 
-  const calculateAge = (dateOfBirth: Date) => {
+  const calculateAge = (dateOfBirth: string) => {
+    if (!dateOfBirth) return 0;
     const today = new Date();
     const birthDate = new Date(dateOfBirth);
     let age = today.getFullYear() - birthDate.getFullYear();

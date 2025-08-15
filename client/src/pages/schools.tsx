@@ -11,6 +11,8 @@ import { Plus, Search, Filter, Edit, Eye, Trash2, GraduationCap, Building2, Link
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddSchoolModal from "@/components/modals/add-school-modal";
+import EditSchoolModal from "@/components/modals/edit-school-modal";
+import ViewSchoolModal from "@/components/modals/view-school-modal";
 import type { School, SchoolGroup } from "@shared/schema";
 
 export default function Schools() {
@@ -19,6 +21,8 @@ export default function Schools() {
   const [timezoneFilter, setTimezoneFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [activeTab, setActiveTab] = useState("schools");
+  const [editingSchool, setEditingSchool] = useState<School | null>(null);
+  const [viewingSchool, setViewingSchool] = useState<School | null>(null);
   const { toast } = useToast();
 
   const { data: schools = [], isLoading: schoolsLoading } = useQuery<School[]>({
@@ -72,6 +76,14 @@ export default function Schools() {
     if (confirm('Are you sure you want to delete this school?')) {
       deleteSchoolMutation.mutate(id);
     }
+  };
+
+  const handleEdit = (school: School) => {
+    setEditingSchool(school);
+  };
+
+  const handleView = (school: School) => {
+    setViewingSchool(school);
   };
 
   const getCountryFlag = (country: string) => {
@@ -275,10 +287,22 @@ export default function Schools() {
                                   <Link className="w-4 h-4" />
                                 </Button>
                               )}
-                              <Button variant="outline" size="sm">
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => handleEdit(school)}
+                                title="Edit School"
+                                data-testid={`button-edit-school-${school.id}`}
+                              >
                                 <Edit className="w-4 h-4" />
                               </Button>
-                              <Button variant="outline" size="sm">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleView(school)}
+                                title="View School Details"
+                                data-testid={`button-view-school-${school.id}`}
+                              >
                                 <Eye className="w-4 h-4" />
                               </Button>
                               <Button 
@@ -370,6 +394,22 @@ export default function Schools() {
           open={showAddModal}
           onOpenChange={setShowAddModal}
         />
+
+        {editingSchool && (
+          <EditSchoolModal
+            school={editingSchool}
+            isOpen={!!editingSchool}
+            onClose={() => setEditingSchool(null)}
+          />
+        )}
+
+        {viewingSchool && (
+          <ViewSchoolModal
+            school={viewingSchool}
+            isOpen={!!viewingSchool}
+            onClose={() => setViewingSchool(null)}
+          />
+        )}
       </div>
     </section>
   );

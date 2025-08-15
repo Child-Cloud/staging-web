@@ -14,9 +14,21 @@ interface DashboardStats {
   schoolId?: string;
 }
 
+interface ActivityItem {
+  id: string;
+  type: string;
+  message: string;
+  timestamp: string;
+  schoolName?: string;
+}
+
 export default function Dashboard() {
   const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
+  });
+
+  const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityItem[]>({
+    queryKey: ["/api/dashboard/activity"],
   });
 
   if (isLoading) {
@@ -55,20 +67,21 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card className="stats-card text-white">
-            <CardContent className="p-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-3xl font-bold">{stats?.totalSchools || 0}</h3>
-                  <p className="opacity-75">
-                    {stats?.userRole === 'platform_admin' ? 'Total Schools' : 'Your School'}
-                  </p>
+        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+          {/* Only show Global Schools card to platform admin */}
+          {stats?.userRole === 'platform_admin' && (
+            <Card className="stats-card text-white">
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="text-3xl font-bold">{stats?.totalSchools || 0}</h3>
+                    <p className="opacity-75">Global Schools</p>
+                  </div>
+                  <School className="w-8 h-8 opacity-50" />
                 </div>
-                <School className="w-8 h-8 opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="hover-lift">
             <CardContent className="p-6">
@@ -108,88 +121,119 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Activity and Global Schools */}
-        <div className="grid grid-cols-1 lg:grid-cols-8 gap-6">
-          <div className="lg:col-span-5">
+        <div className={`grid grid-cols-1 gap-6 ${stats?.userRole === 'platform_admin' ? 'lg:grid-cols-8' : ''}`}>
+          <div className={stats?.userRole === 'platform_admin' ? 'lg:col-span-5' : ''}>
             <Card>
               <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
+                <CardTitle>
+                  Recent Activity
+                  {stats?.userRole !== 'platform_admin' && (
+                    <span className="text-sm font-normal text-gray-500 ml-2">
+                      (Your school only)
+                    </span>
+                  )}
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-start space-x-3">
-                    <div className="bg-green-500 rounded-full p-2">
-                      <TrendingUp className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">New student enrolled at Greenfield Primary</p>
-                      <p className="text-xs text-gray-500">2 hours ago</p>
-                    </div>
+                {activitiesLoading ? (
+                  <div className="space-y-4">
+                    {[...Array(4)].map((_, i) => (
+                      <div key={i} className="flex items-start space-x-3">
+                        <div className="w-8 h-8 bg-gray-300 rounded-full animate-pulse"></div>
+                        <div className="flex-1 space-y-2">
+                          <div className="h-4 bg-gray-300 rounded animate-pulse"></div>
+                          <div className="h-3 bg-gray-200 rounded animate-pulse w-24"></div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  
-                  <div className="flex items-start space-x-3">
-                    <div className="bg-blue-500 rounded-full p-2">
-                      <School className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">Sunshine Academy updated their profile</p>
-                      <p className="text-xs text-gray-500">5 hours ago</p>
-                    </div>
+                ) : activities.length > 0 ? (
+                  <div className="space-y-4">
+                    {activities.map((activity) => (
+                      <div key={activity.id} className="flex items-start space-x-3">
+                        <div className={`rounded-full p-2 ${
+                          activity.type === 'student' ? 'bg-green-500' :
+                          activity.type === 'school' ? 'bg-blue-500' :
+                          activity.type === 'staff' ? 'bg-yellow-500' :
+                          activity.type === 'parent' ? 'bg-purple-500' :
+                          'bg-gray-500'
+                        }`}>
+                          {activity.type === 'student' && <GraduationCap className="w-4 h-4 text-white" />}
+                          {activity.type === 'school' && <School className="w-4 h-4 text-white" />}
+                          {activity.type === 'staff' && <UserCheck className="w-4 h-4 text-white" />}
+                          {activity.type === 'parent' && <Users className="w-4 h-4 text-white" />}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">
+                            {activity.message}
+                            {stats?.userRole === 'platform_admin' && activity.schoolName && (
+                              <span className="text-gray-500"> at {activity.schoolName}</span>
+                            )}
+                          </p>
+                          <p className="text-xs text-gray-500">{activity.timestamp}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  
-                  <div className="flex items-start space-x-3">
-                    <div className="bg-yellow-500 rounded-full p-2">
-                      <UserCheck className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">3 new teachers joined River Valley School</p>
-                      <p className="text-xs text-gray-500">1 day ago</p>
-                    </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <TrendingUp className="w-12 h-12 mx-auto mb-2 opacity-20" />
+                    <p>No recent activity</p>
+                    <p className="text-xs">
+                      {stats?.userRole === 'platform_admin' 
+                        ? 'Activity from all schools will appear here'
+                        : 'Activity from your school will appear here'
+                      }
+                    </p>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
           </div>
           
-          <div className="lg:col-span-3">
-            <Card>
-              <CardHeader>
-                <CardTitle>Global Schools</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm">United Kingdom</span>
-                      <Badge variant="secondary">12</Badge>
+          {/* Only show Global Schools to platform admin */}
+          {stats?.userRole === 'platform_admin' && (
+            <div className="lg:col-span-3">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Global Schools</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm">United Kingdom</span>
+                        <Badge variant="secondary">12</Badge>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-1">
+                        <div className="bg-blue-600 h-1 rounded-full" style={{ width: '50%' }}></div>
+                      </div>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-1">
-                      <div className="bg-blue-600 h-1 rounded-full" style={{ width: '50%' }}></div>
+                    
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm">Australia</span>
+                        <Badge variant="secondary" className="bg-green-100 text-green-800">8</Badge>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-1">
+                        <div className="bg-green-600 h-1 rounded-full" style={{ width: '33%' }}></div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm">Canada</span>
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">4</Badge>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-1">
+                        <div className="bg-blue-400 h-1 rounded-full" style={{ width: '17%' }}></div>
+                      </div>
                     </div>
                   </div>
-                  
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm">Australia</span>
-                      <Badge variant="secondary" className="bg-green-100 text-green-800">8</Badge>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-1">
-                      <div className="bg-green-600 h-1 rounded-full" style={{ width: '33%' }}></div>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm">Canada</span>
-                      <Badge variant="secondary" className="bg-blue-100 text-blue-800">4</Badge>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-1">
-                      <div className="bg-blue-400 h-1 rounded-full" style={{ width: '17%' }}></div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
       </div>
     </section>

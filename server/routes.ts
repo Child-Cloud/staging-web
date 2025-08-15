@@ -1109,6 +1109,176 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard activity endpoint - role-based activity filtering
+  app.get("/api/dashboard/activity", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      // Get all data to build activity
+      const [schools, staff, students, parents] = await Promise.all([
+        storage.getSchools(),
+        storage.getStaff(),
+        storage.getStudents(),
+        storage.getParents()
+      ]);
+
+      let activities: any[] = [];
+
+      // Helper function to format timestamp
+      const formatTimestamp = (createdAt: string | Date | null): string => {
+        if (!createdAt) return 'just now';
+        
+        const now = new Date();
+        const created = new Date(createdAt);
+        const diffMs = now.getTime() - created.getTime();
+        const diffMins = Math.floor(diffMs / (1000 * 60));
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+        if (diffMins < 1) return 'just now';
+        if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+        if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+        if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+        return created.toLocaleDateString();
+      };
+
+      if (currentUser.role === 'platform_admin') {
+        // Platform admin sees activity from all schools
+        
+        // Recent students (all schools)
+        const recentStudents = students
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+          .slice(0, 2);
+        
+        recentStudents.forEach(student => {
+          const school = schools.find(s => s.id === student.schoolId);
+          activities.push({
+            id: `student-${student.id}`,
+            type: 'student',
+            message: `New student enrolled: ${student.name}`,
+            timestamp: formatTimestamp(student.createdAt),
+            schoolName: school?.name
+          });
+        });
+
+        // Recent staff (all schools)
+        const recentStaff = staff
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+          .slice(0, 2);
+        
+        recentStaff.forEach(staffMember => {
+          const school = schools.find(s => s.id === staffMember.schoolId);
+          activities.push({
+            id: `staff-${staffMember.id}`,
+            type: 'staff',
+            message: `New staff member joined: ${staffMember.name}`,
+            timestamp: formatTimestamp(staffMember.createdAt),
+            schoolName: school?.name
+          });
+        });
+
+        // Recent parents (all schools)
+        const recentParents = parents
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+          .slice(0, 1);
+        
+        recentParents.forEach(parent => {
+          const student = students.find(s => s.id === parent.studentId);
+          const school = student ? schools.find(s => s.id === student.schoolId) : null;
+          activities.push({
+            id: `parent-${parent.id}`,
+            type: 'parent',
+            message: `Parent registered: ${parent.name}`,
+            timestamp: formatTimestamp(parent.createdAt),
+            schoolName: school?.name
+          });
+        });
+
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        // School staff only see their school's activity
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+
+        const schoolStaff = staff.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolStudents = students.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolParents = parents.filter(p => {
+          const student = students.find(s => s.id === p.studentId);
+          return student && student.schoolId === currentUser.schoolId;
+        });
+
+        // Recent students (school only)
+        const recentStudents = schoolStudents
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+          .slice(0, 3);
+        
+        recentStudents.forEach(student => {
+          activities.push({
+            id: `student-${student.id}`,
+            type: 'student',
+            message: `New student enrolled: ${student.name}`,
+            timestamp: formatTimestamp(student.createdAt)
+          });
+        });
+
+        // Recent staff (school only)
+        const recentStaff = schoolStaff
+          .filter(s => s.id !== currentUser.id) // Exclude current user
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+          .slice(0, 2);
+        
+        recentStaff.forEach(staffMember => {
+          activities.push({
+            id: `staff-${staffMember.id}`,
+            type: 'staff',
+            message: `New staff member joined: ${staffMember.name}`,
+            timestamp: formatTimestamp(staffMember.createdAt)
+          });
+        });
+
+        // Recent parents (school only)
+        const recentParents = schoolParents
+          .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+          .slice(0, 2);
+        
+        recentParents.forEach(parent => {
+          activities.push({
+            id: `parent-${parent.id}`,
+            type: 'parent',
+            message: `Parent registered: ${parent.name}`,
+            timestamp: formatTimestamp(parent.createdAt)
+          });
+        });
+      } else {
+        return res.status(403).json({ message: "Access denied - insufficient permissions" });
+      }
+
+      // Sort all activities by creation time and limit to 6 most recent
+      activities.sort((a, b) => {
+        // Extract timestamp for sorting (most recent first)
+        const getTimeValue = (timestamp: string) => {
+          if (timestamp.includes('minute')) return parseInt(timestamp) || 1;
+          if (timestamp.includes('hour')) return (parseInt(timestamp) || 1) * 60;
+          if (timestamp.includes('day')) return (parseInt(timestamp) || 1) * 1440;
+          return 999999; // For "just now" or other formats
+        };
+        return getTimeValue(a.timestamp) - getTimeValue(b.timestamp);
+      });
+
+      res.json(activities.slice(0, 6));
+    } catch (error) {
+      console.error('Dashboard activity error:', error);
+      res.status(500).json({ message: "Failed to fetch dashboard activity" });
+    }
+  });
+
   // Optimized parent dashboard data endpoint
   app.get("/api/parent/dashboard-data", async (req, res) => {
     try {

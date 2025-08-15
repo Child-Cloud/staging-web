@@ -168,52 +168,72 @@ export default function Schools() {
             {/* Filters and Search */}
             <Card className="mb-6">
               <CardContent className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                    <Input
-                      type="text"
-                      placeholder="Search schools..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                    />
+{isPlatformAdmin ? (
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Input
+                        type="text"
+                        placeholder="Search schools..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    
+                    <Select value={countryFilter} onValueChange={setCountryFilter}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All Countries" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Countries</SelectItem>
+                        <SelectItem value="United Kingdom">United Kingdom</SelectItem>
+                        <SelectItem value="Australia">Australia</SelectItem>
+                        <SelectItem value="Canada">Canada</SelectItem>
+                        <SelectItem value="New Zealand">New Zealand</SelectItem>
+                      </SelectContent>
+                    </Select>
+
+                    <Select value={timezoneFilter} onValueChange={setTimezoneFilter}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All Timezones" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Timezones</SelectItem>
+                        <SelectItem value="GMT+0">GMT</SelectItem>
+                        <SelectItem value="AEST">AEST</SelectItem>
+                        <SelectItem value="EST">EST</SelectItem>
+                      </SelectContent>
+                    </Select>
+
+                    <Button variant="outline" className="w-full">
+                      <Filter className="w-4 h-4 mr-2" />
+                      Filter
+                    </Button>
+
+                    <Button variant="outline" className="w-full">
+                      Export
+                    </Button>
                   </div>
-                  
-                  <Select value={countryFilter} onValueChange={setCountryFilter}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="All Countries" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Countries</SelectItem>
-                      <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                      <SelectItem value="Australia">Australia</SelectItem>
-                      <SelectItem value="Canada">Canada</SelectItem>
-                      <SelectItem value="New Zealand">New Zealand</SelectItem>
-                    </SelectContent>
-                  </Select>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Input
+                        type="text"
+                        placeholder="Search schools..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
 
-                  <Select value={timezoneFilter} onValueChange={setTimezoneFilter}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="All Timezones" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Timezones</SelectItem>
-                      <SelectItem value="GMT+0">GMT</SelectItem>
-                      <SelectItem value="AEST">AEST</SelectItem>
-                      <SelectItem value="EST">EST</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Button variant="outline" className="w-full">
-                    <Filter className="w-4 h-4 mr-2" />
-                    Filter
-                  </Button>
-
-                  <Button variant="outline" className="w-full">
-                    Export
-                  </Button>
-                </div>
+                    <Button variant="outline" className="w-full">
+                      <Filter className="w-4 h-4 mr-2" />
+                      Filter
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

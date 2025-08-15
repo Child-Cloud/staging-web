@@ -11,7 +11,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useState } from "react";
 import type { User as UserType } from "@shared/schema";
 
 interface NavbarProps {
@@ -20,10 +21,18 @@ interface NavbarProps {
 
 export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const [searchQuery, setSearchQuery] = useState("");
   
   // Fetch current user
   const { data: user } = useQuery<UserType>({
     queryKey: ['/api/auth/me'],
+    retry: false,
+  });
+
+  // Fetch notifications
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['/api/notifications'],
     retry: false,
   });
 
@@ -60,6 +69,20 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
     logoutMutation.mutate();
   };
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      // Navigate to search results or filter current page
+      setLocation(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
+  const handleSearchKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch(e);
+    }
+  };
+
   const getRoleDisplayName = (role: string) => {
     switch (role) {
       case 'platform_admin': return 'Platform Admin';
@@ -84,45 +107,64 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
         <div className="flex items-center ml-auto space-x-4">
           {/* Search Bar */}
           <div className="search-bar hidden sm:flex">
-            <div className="relative">
+            <form onSubmit={handleSearch} className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <Input 
                 type="text" 
-                placeholder="Search..." 
-                className="pl-10 border-0 bg-transparent focus:ring-0 w-64"
+                placeholder="Search students, staff, parents..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={handleSearchKeyPress}
+                className="pl-10 border bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500 w-64"
+                data-testid="navbar-search-input"
               />
-            </div>
+            </form>
           </div>
           
           {/* Notifications */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="relative">
+              <Button variant="ghost" size="sm" className="relative" data-testid="navbar-notifications-button">
                 <Bell className="w-5 h-5 text-gray-600" />
-                <Badge 
-                  variant="destructive" 
-                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full p-0 flex items-center justify-center text-xs"
-                >
-                  3
-                </Badge>
+                {notifications.length > 0 && (
+                  <Badge 
+                    variant="destructive" 
+                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full p-0 flex items-center justify-center text-xs"
+                  >
+                    {notifications.length > 9 ? '9+' : notifications.length}
+                  </Badge>
+                )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80">
+            <DropdownMenuContent align="end" className="w-80 z-[9999]">
               <div className="p-3 text-sm text-gray-500 border-b">
-                New notifications
+                {notifications.length > 0 ? `${notifications.length} notification${notifications.length > 1 ? 's' : ''}` : 'No new notifications'}
               </div>
-              <DropdownMenuItem>
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm">New student enrolled at Greenfield Primary</p>
-                  <p className="text-xs text-gray-500">2 hours ago</p>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm">Sunshine Academy updated their profile</p>
-                  <p className="text-xs text-gray-500">5 hours ago</p>
-                </div>
-              </DropdownMenuItem>
+              {notifications.length > 0 ? (
+                notifications.slice(0, 5).map((notification: any, index: number) => (
+                  <DropdownMenuItem key={index}>
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm">{notification.message || notification.title || 'New notification'}</p>
+                      <p className="text-xs text-gray-500">
+                        {notification.createdAt ? new Date(notification.createdAt).toLocaleDateString() : 'Recently'}
+                      </p>
+                    </div>
+                  </DropdownMenuItem>
+                ))
+              ) : (
+                <DropdownMenuItem disabled>
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm text-gray-500">No notifications at this time</p>
+                  </div>
+                </DropdownMenuItem>
+              )}
+              {notifications.length > 5 && (
+                <DropdownMenuItem asChild>
+                  <Link href="/notifications" className="text-center text-blue-600 hover:text-blue-800">
+                    View all notifications
+                  </Link>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           

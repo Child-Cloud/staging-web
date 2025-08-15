@@ -53,6 +53,23 @@ async function sendEmailNow(email: any): Promise<void> {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Notifications routes
+  app.get("/api/notifications", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // For now, return empty array since we don't have a notifications system yet
+      // In the future, this would fetch real notifications from the database
+      const notifications: any[] = [];
+      
+      res.json(notifications);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
   // Authentication routes
   app.use("/api", authRoutes);
 

@@ -288,6 +288,54 @@ export const emailTemplates = pgTable("email_templates", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// School calendar events
+export const events = pgTable("events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  eventName: text("event_name").notNull(),
+  description: text("description"),
+  startDate: date("start_date").notNull(),
+  startTime: text("start_time").notNull(), // Format: HH:MM
+  endDate: date("end_date").notNull(),
+  endTime: text("end_time").notNull(), // Format: HH:MM
+  classroomId: varchar("classroom_id"), // Optional classroom reference
+  classroomName: text("classroom_name"), // Fallback if no classroom entity
+  isStaffOnly: boolean("is_staff_only").default(false),
+  notifyParents: boolean("notify_parents").default(true),
+  isRecurring: boolean("is_recurring").default(false),
+  recurrencePattern: text("recurrence_pattern"), // 'weekly', 'monthly', 'yearly'
+  recurrenceEndDate: date("recurrence_end_date"), // When recurring pattern ends
+  attachments: text("attachments").array().default([]), // Array of file URLs
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Event attendees/participants
+export const eventParticipants = pgTable("event_participants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventId: varchar("event_id").references(() => events.id).notNull(),
+  participantType: text("participant_type").notNull(), // 'staff', 'parent', 'student'
+  participantId: varchar("participant_id"), // ID of staff, parent, or student
+  participantEmail: text("participant_email").notNull(),
+  participantName: text("participant_name").notNull(),
+  status: text("status").default('invited'), // 'invited', 'accepted', 'declined', 'tentative'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Recurring event instances
+export const eventInstances = pgTable("event_instances", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  parentEventId: varchar("parent_event_id").references(() => events.id).notNull(),
+  instanceDate: date("instance_date").notNull(),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  isModified: boolean("is_modified").default(false), // True if this instance was modified from parent
+  isCancelled: boolean("is_cancelled").default(false),
+  modificationReason: text("modification_reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Xero integration tables
 export const xeroSettings = pgTable("xero_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -352,6 +400,23 @@ export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit
   createdAt: true,
 });
 
+// Insert schemas for events system
+export const insertEventSchema = createInsertSchema(events).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertEventParticipantSchema = createInsertSchema(eventParticipants).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEventInstanceSchema = createInsertSchema(eventInstances).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Xero schema insert schemas
 export const insertXeroSettingsSchema = createInsertSchema(xeroSettings).omit({
   id: true,
@@ -370,10 +435,13 @@ export const insertInvoiceLineItemSchema = createInsertSchema(invoiceLineItems).
   createdAt: true,
 });
 
-// Types for email system and Xero integration
+// Types for email system, events system, and Xero integration
 export type Email = typeof emails.$inferSelect;
 export type EmailRecipient = typeof emailRecipients.$inferSelect;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
+export type Event = typeof events.$inferSelect;
+export type EventParticipant = typeof eventParticipants.$inferSelect;
+export type EventInstance = typeof eventInstances.$inferSelect;
 export type XeroSettings = typeof xeroSettings.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceLineItem = typeof invoiceLineItems.$inferSelect;
@@ -381,6 +449,9 @@ export type InvoiceLineItem = typeof invoiceLineItems.$inferSelect;
 export type InsertEmail = z.infer<typeof insertEmailSchema>;
 export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
 export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
+export type InsertEvent = z.infer<typeof insertEventSchema>;
+export type InsertEventParticipant = z.infer<typeof insertEventParticipantSchema>;
+export type InsertEventInstance = z.infer<typeof insertEventInstanceSchema>;
 export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
@@ -413,6 +484,34 @@ export const emailTemplatesRelations = relations(emailTemplates, ({ one }) => ({
   creator: one(users, {
     fields: [emailTemplates.createdBy],
     references: [users.id],
+  }),
+}));
+
+// Event relations
+export const eventsRelations = relations(events, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [events.schoolId],
+    references: [schools.id],
+  }),
+  creator: one(users, {
+    fields: [events.createdBy],
+    references: [users.id],
+  }),
+  participants: many(eventParticipants),
+  instances: many(eventInstances),
+}));
+
+export const eventParticipantsRelations = relations(eventParticipants, ({ one }) => ({
+  event: one(events, {
+    fields: [eventParticipants.eventId],
+    references: [events.id],
+  }),
+}));
+
+export const eventInstancesRelations = relations(eventInstances, ({ one }) => ({
+  parentEvent: one(events, {
+    fields: [eventInstances.parentEventId],
+    references: [events.id],
   }),
 }));
 

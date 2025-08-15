@@ -11,6 +11,7 @@ import {
   Menu,
   ArrowLeftRight,
   Mail,
+  Calendar,
   CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ const navigation = [
   { name: "Students", href: "/students", icon: GraduationCap },
   { name: "Parents", href: "/parents", icon: Users },
   { name: "Email", href: "/emails", icon: Mail },
+  { name: "Events", href: "/events", icon: Calendar },
   { name: "Invoicing", href: "/invoicing", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "Export Data", href: "/export", icon: Download },

@@ -10,7 +10,8 @@ import {
   insertStudentSchema,
   insertParentSchema,
   insertEmailSchema,
-  insertEmailTemplateSchema
+  insertEmailTemplateSchema,
+  insertEventSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -1041,6 +1042,234 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Parent dashboard data error:', error);
       res.status(500).json({ message: "Failed to fetch parent dashboard data" });
+    }
+  });
+
+  // Events API routes
+  app.get("/api/events", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const schoolId = req.query.schoolId as string;
+      const startDate = req.query.startDate as string;
+      const endDate = req.query.endDate as string;
+
+      // Platform admin can specify school, staff only see their school
+      let targetSchoolId = schoolId;
+      if (currentUser?.role !== 'platform_admin') {
+        targetSchoolId = currentUser?.schoolId || "";
+      }
+
+      if (!targetSchoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const events = await storage.getEvents(targetSchoolId, startDate, endDate);
+      
+      // Filter staff-only events for parents
+      let filteredEvents = events;
+      if (currentUser?.role === 'parent') {
+        filteredEvents = events.filter(event => !event.isStaffOnly);
+      }
+
+      res.json(filteredEvents);
+    } catch (error) {
+      console.error('Get events error:', error);
+      res.status(500).json({ message: "Failed to fetch events" });
+    }
+  });
+
+  app.get("/api/events/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const event = await storage.getEvent(req.params.id);
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Check permissions
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== event.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Filter staff-only events for parents
+      if (currentUser?.role === 'parent' && event.isStaffOnly) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      res.json(event);
+    } catch (error) {
+      console.error('Get event error:', error);
+      res.status(500).json({ message: "Failed to fetch event" });
+    }
+  });
+
+  app.post("/api/events", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only staff can create events
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - only staff can create events" });
+      }
+
+      // Set school and creator from session
+      const eventData = {
+        ...req.body,
+        schoolId: currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId,
+        createdBy: currentUser.id
+      };
+
+      if (!eventData.schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const validatedData = insertEventSchema.parse(eventData);
+      const newEvent = await storage.createEvent(validatedData);
+
+      // If notify parents is enabled and not staff-only, send notifications
+      if (newEvent.notifyParents && !newEvent.isStaffOnly) {
+        try {
+          // Create an email notification for parents
+          const emailSubject = `📅 New Event: ${newEvent.eventName}`;
+          const emailBody = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #2563eb;">📅 New School Event</h2>
+              <h3>${newEvent.eventName}</h3>
+              <p><strong>Date:</strong> ${newEvent.startDate} at ${newEvent.startTime}</p>
+              ${newEvent.endDate !== newEvent.startDate ? `<p><strong>End Date:</strong> ${newEvent.endDate} at ${newEvent.endTime}</p>` : `<p><strong>End Time:</strong> ${newEvent.endTime}</p>`}
+              ${newEvent.classroomName ? `<p><strong>Location:</strong> ${newEvent.classroomName}</p>` : ''}
+              ${newEvent.description ? `<p><strong>Details:</strong><br>${newEvent.description.replace(/\n/g, '<br>')}</p>` : ''}
+              <p>This event has been added to your school calendar.</p>
+              <p>Best regards,<br>The School Team</p>
+            </div>
+          `;
+
+          const emailData = {
+            schoolId: newEvent.schoolId,
+            senderId: newEvent.createdBy,
+            subject: emailSubject,
+            body: emailBody,
+            bodyPlain: emailBody.replace(/<[^>]*>/g, ''),
+            recipients: [],
+            recipientType: 'parents',
+            status: 'sending',
+            attachments: [],
+            aiGenerated: false
+          };
+
+          const email = await storage.createEmail(emailData);
+          // Send the email asynchronously
+          EmailService.sendEmail(email.id).catch(error => 
+            console.error('Failed to send event notification:', error)
+          );
+        } catch (emailError) {
+          console.error('Failed to create event notification email:', emailError);
+        }
+      }
+
+      res.status(201).json(newEvent);
+    } catch (error) {
+      console.error('Create event error:', error);
+      res.status(500).json({ 
+        message: "Failed to create event",
+        error: error instanceof Error ? error.message : error
+      });
+    }
+  });
+
+  app.put("/api/events/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const existingEvent = await storage.getEvent(req.params.id);
+      
+      if (!existingEvent) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      // Check permissions
+      if (currentUser?.role !== 'platform_admin' && 
+          (currentUser?.schoolId !== existingEvent.schoolId || 
+           (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher'))) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const validatedData = insertEventSchema.partial().parse(req.body);
+      const updatedEvent = await storage.updateEvent(req.params.id, validatedData);
+      
+      if (!updatedEvent) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      res.json(updatedEvent);
+    } catch (error) {
+      console.error('Update event error:', error);
+      res.status(500).json({ message: "Failed to update event" });
+    }
+  });
+
+  app.delete("/api/events/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const existingEvent = await storage.getEvent(req.params.id);
+      
+      if (!existingEvent) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      // Check permissions
+      if (currentUser?.role !== 'platform_admin' && 
+          (currentUser?.schoolId !== existingEvent.schoolId || 
+           (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher'))) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const deleted = await storage.deleteEvent(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      console.error('Delete event error:', error);
+      res.status(500).json({ message: "Failed to delete event" });
+    }
+  });
+
+  // File upload endpoint for event attachments
+  app.post("/api/events/upload", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Event file upload error:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
     }
   });
 

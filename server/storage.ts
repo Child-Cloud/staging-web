@@ -7,6 +7,9 @@ import {
   type User,
   type Email,
   type EmailTemplate,
+  type Event,
+  type EventParticipant,
+  type EventInstance,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
@@ -14,6 +17,9 @@ import {
   type InsertParent,
   type InsertEmail,
   type InsertEmailTemplate,
+  type InsertEvent,
+  type InsertEventParticipant,
+  type InsertEventInstance,
   schoolGroups,
   schools,
   staff,
@@ -21,7 +27,10 @@ import {
   parents,
   users,
   emails,
-  emailTemplates
+  emailTemplates,
+  events,
+  eventParticipants,
+  eventInstances
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { db } from "./db";
@@ -79,6 +88,25 @@ export interface IStorage {
   createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
   updateEmailTemplate(id: string, template: Partial<InsertEmailTemplate>): Promise<EmailTemplate | undefined>;
   deleteEmailTemplate(id: string): Promise<boolean>;
+
+  // Events
+  getEvents(schoolId?: string, startDate?: string, endDate?: string): Promise<Event[]>;
+  getEvent(id: string): Promise<Event | undefined>;
+  createEvent(event: InsertEvent): Promise<Event>;
+  updateEvent(id: string, event: Partial<InsertEvent>): Promise<Event | undefined>;
+  deleteEvent(id: string): Promise<boolean>;
+
+  // Event participants
+  getEventParticipants(eventId: string): Promise<EventParticipant[]>;
+  addEventParticipant(participant: InsertEventParticipant): Promise<EventParticipant>;
+  updateEventParticipant(id: string, participant: Partial<InsertEventParticipant>): Promise<EventParticipant | undefined>;
+  removeEventParticipant(id: string): Promise<boolean>;
+
+  // Event instances (for recurring events)
+  getEventInstances(parentEventId: string): Promise<EventInstance[]>;
+  createEventInstance(instance: InsertEventInstance): Promise<EventInstance>;
+  updateEventInstance(id: string, instance: Partial<InsertEventInstance>): Promise<EventInstance | undefined>;
+  deleteEventInstance(id: string): Promise<boolean>;
 
   // User methods for authentication
   getUserById(id: string): Promise<any>;
@@ -422,6 +450,94 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return newUser;
+  }
+
+  // Events
+  async getEvents(schoolId?: string, startDate?: string, endDate?: string): Promise<Event[]> {
+    let query = db.select().from(events);
+    
+    if (schoolId) {
+      query = query.where(eq(events.schoolId, schoolId)) as any;
+    }
+    
+    // TODO: Add date filtering when needed
+    // if (startDate) {
+    //   query = query.where(gte(events.startDate, startDate));
+    // }
+    // if (endDate) {
+    //   query = query.where(lte(events.endDate, endDate));
+    // }
+    
+    return await query.orderBy(events.startDate);
+  }
+
+  async getEvent(id: string): Promise<Event | undefined> {
+    const [event] = await db.select().from(events).where(eq(events.id, id));
+    return event;
+  }
+
+  async createEvent(event: InsertEvent): Promise<Event> {
+    const [newEvent] = await db.insert(events).values(event).returning();
+    return newEvent;
+  }
+
+  async updateEvent(id: string, event: Partial<InsertEvent>): Promise<Event | undefined> {
+    const [updatedEvent] = await db.update(events)
+      .set({ ...event, updatedAt: new Date() })
+      .where(eq(events.id, id))
+      .returning();
+    return updatedEvent;
+  }
+
+  async deleteEvent(id: string): Promise<boolean> {
+    const result = await db.delete(events).where(eq(events.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Event participants
+  async getEventParticipants(eventId: string): Promise<EventParticipant[]> {
+    return await db.select().from(eventParticipants).where(eq(eventParticipants.eventId, eventId));
+  }
+
+  async addEventParticipant(participant: InsertEventParticipant): Promise<EventParticipant> {
+    const [newParticipant] = await db.insert(eventParticipants).values(participant).returning();
+    return newParticipant;
+  }
+
+  async updateEventParticipant(id: string, participant: Partial<InsertEventParticipant>): Promise<EventParticipant | undefined> {
+    const [updatedParticipant] = await db.update(eventParticipants)
+      .set(participant)
+      .where(eq(eventParticipants.id, id))
+      .returning();
+    return updatedParticipant;
+  }
+
+  async removeEventParticipant(id: string): Promise<boolean> {
+    const result = await db.delete(eventParticipants).where(eq(eventParticipants.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Event instances (for recurring events)
+  async getEventInstances(parentEventId: string): Promise<EventInstance[]> {
+    return await db.select().from(eventInstances).where(eq(eventInstances.parentEventId, parentEventId));
+  }
+
+  async createEventInstance(instance: InsertEventInstance): Promise<EventInstance> {
+    const [newInstance] = await db.insert(eventInstances).values(instance).returning();
+    return newInstance;
+  }
+
+  async updateEventInstance(id: string, instance: Partial<InsertEventInstance>): Promise<EventInstance | undefined> {
+    const [updatedInstance] = await db.update(eventInstances)
+      .set(instance)
+      .where(eq(eventInstances.id, id))
+      .returning();
+    return updatedInstance;
+  }
+
+  async deleteEventInstance(id: string): Promise<boolean> {
+    const result = await db.delete(eventInstances).where(eq(eventInstances.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 

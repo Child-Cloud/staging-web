@@ -14,6 +14,7 @@ import Parents from "@/pages/parents";
 import Export from "@/pages/export";
 import Profile from "@/pages/profile";
 import Emails from "@/pages/emails";
+import Events from "@/pages/events";
 import XeroInvoicing from "@/pages/xero-invoicing";
 import Login from "@/pages/login";
 import SignUp from "@/pages/signup";
@@ -49,6 +50,7 @@ function AuthenticatedRouter() {
       <Route path="/students" component={Students} />
       <Route path="/parents" component={Parents} />
       <Route path="/emails" component={Emails} />
+      <Route path="/events" component={Events} />
       <Route path="/invoicing" component={XeroInvoicing} />
       <Route path="/export" component={Export} />
       <Route path="/profile" component={Profile} />

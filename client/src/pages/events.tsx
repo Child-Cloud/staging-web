@@ -73,9 +73,14 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
   });
 
   // Fetch classrooms for dropdown
-  const { data: classrooms = [] } = useQuery<Classroom[]>({
+  const { data: classrooms = [], isLoading: classroomsLoading, error: classroomsError } = useQuery<Classroom[]>({
     queryKey: ['/api/classrooms']
   });
+
+  // Debug classroom data
+  console.log('Classrooms data:', classrooms);
+  console.log('Classrooms loading:', classroomsLoading);
+  console.log('Classrooms error:', classroomsError);
 
   const createEventMutation = useMutation({
     mutationFn: (eventData: any) => apiRequest('/api/events', 'POST', eventData),
@@ -251,13 +256,19 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
               <SelectValue placeholder="Select classroom or enter custom location" />
             </SelectTrigger>
             <SelectContent>
-              {classrooms.map((classroom) => (
-                <SelectItem key={classroom.id} value={classroom.name}>
-                  {classroom.name}
-                  {classroom.location && ` (${classroom.location})`}
-                  {classroom.ageGroup && ` - ${classroom.ageGroup}`}
-                </SelectItem>
-              ))}
+              {classroomsLoading ? (
+                <SelectItem value="loading" disabled>Loading classrooms...</SelectItem>
+              ) : classrooms.length === 0 ? (
+                <SelectItem value="none" disabled>No classrooms available</SelectItem>
+              ) : (
+                classrooms.map((classroom) => (
+                  <SelectItem key={classroom.id} value={classroom.name}>
+                    {classroom.name}
+                    {classroom.location && ` (${classroom.location})`}
+                    {classroom.ageGroup && ` - ${classroom.ageGroup}`}
+                  </SelectItem>
+                ))
+              )}
               <SelectItem value="custom">Custom Location...</SelectItem>
             </SelectContent>
           </Select>

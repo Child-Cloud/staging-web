@@ -31,7 +31,7 @@ export default function SuperAdminNavbar({ user, onMenuClick }: SuperAdminNavbar
   const queryClient = useQueryClient();
 
   const logoutMutation = useMutation({
-    mutationFn: () => apiRequest('/api/auth/logout', { method: 'POST' }),
+    mutationFn: () => apiRequest('/api/auth/logout', 'POST'),
     onSuccess: () => {
       queryClient.clear();
       setLocation('/login');

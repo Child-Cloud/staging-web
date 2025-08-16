@@ -31,8 +31,8 @@ function SchoolStaffNavbar({ user, onMenuClick }: { user: User; onMenuClick: () 
   return (
     <div className="sticky top-0 z-[60] bg-white shadow-sm px-4 py-3 border-b">
       <div className="flex items-center justify-between">
-        {/* Left Section: Menu + School Name */}
-        <div className="flex items-center gap-4">
+        {/* Left Section: Menu Button Only */}
+        <div className="flex items-center">
           <button 
             className="lg:hidden p-2 hover:bg-gray-100 rounded-md flex-shrink-0"
             onClick={onMenuClick}
@@ -41,31 +41,6 @@ function SchoolStaffNavbar({ user, onMenuClick }: { user: User; onMenuClick: () 
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-
-          {/* School Name Display - Always visible */}
-          {userSchool?.name ? (
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <span className="text-blue-600 font-semibold text-lg">
-                  {userSchool.name.charAt(0).toUpperCase()}
-                </span>
-              </div>
-              <div className="min-w-0">
-                <h2 className="font-semibold text-gray-900 text-lg truncate">{userSchool.name}</h2>
-                <p className="text-sm text-gray-500">School Portal</p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <span className="text-gray-600 font-semibold text-lg">S</span>
-              </div>
-              <div className="min-w-0">
-                <h2 className="font-semibold text-gray-900 text-lg">School Portal</h2>
-                <p className="text-sm text-gray-500">Loading...</p>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Center Section: Search Bar */}

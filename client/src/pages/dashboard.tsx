@@ -31,6 +31,13 @@ export default function Dashboard() {
     queryKey: ["/api/dashboard/activity"],
   });
 
+  // Fetch school information for non-platform admin users
+  const { data: userSchool } = useQuery<{ id: string; name: string; address?: string; country?: string }>({
+    queryKey: ['/api/schools', stats?.schoolId],
+    enabled: !!stats?.schoolId && stats?.userRole !== 'platform_admin',
+    retry: false,
+  });
+
   if (isLoading) {
     return (
       <div className="p-6">
@@ -51,7 +58,9 @@ export default function Dashboard() {
       <div className="container-fluid">
         <div className="mb-6">
           <h2 className="text-3xl font-bold text-gray-900">
-            {stats?.userRole === 'platform_admin' ? 'Master Dashboard' : 'School Dashboard'}
+            {stats?.userRole === 'platform_admin' 
+              ? 'Master Dashboard' 
+              : `${userSchool?.name || 'School'} Dashboard`}
           </h2>
           <p className="text-gray-600 mt-2">
             {stats?.userRole === 'platform_admin' 

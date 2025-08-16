@@ -75,7 +75,55 @@ export default function ContentCreateModal({
   });
 
   const createContentMutation = useMutation({
-    mutationFn: (data: CreateContentData) => apiRequest('/api/content', 'POST', data),
+    mutationFn: async (data: CreateContentData) => {
+      // Upload files first if there are any
+      if (selectedFiles.length > 0) {
+        const uploadedPaths: string[] = [];
+        
+        for (const file of selectedFiles) {
+          try {
+            // Get upload URL from server
+            const uploadResponse = await apiRequest('/api/objects/upload', 'POST', {});
+            const { uploadURL } = uploadResponse;
+            
+            // Upload file directly to object storage
+            const uploadFileResponse = await fetch(uploadURL, {
+              method: 'PUT',
+              body: file,
+              headers: {
+                'Content-Type': file.type,
+              },
+            });
+            
+            if (uploadFileResponse.ok) {
+              // Extract object path from upload URL and normalize it
+              const url = new URL(uploadURL);
+              const bucketPath = url.pathname; // e.g., "/repl-default-bucket-xyz/.private/uploads/abc123"
+              
+              // Convert to normalized object path
+              if (bucketPath.includes('/.private/uploads/')) {
+                const uploadId = bucketPath.split('/.private/uploads/')[1];
+                const normalizedPath = `/objects/uploads/${uploadId}`;
+                uploadedPaths.push(normalizedPath);
+                console.log(`File uploaded successfully: ${file.name} -> ${normalizedPath}`);
+              } else {
+                throw new Error(`Unexpected upload path format: ${bucketPath}`);
+              }
+            } else {
+              throw new Error(`Failed to upload ${file.name}`);
+            }
+          } catch (error: any) {
+            console.error('File upload error:', error);
+            throw new Error(`Failed to upload ${file.name}: ${error.message}`);
+          }
+        }
+        
+        // Add uploaded file paths to content data
+        data.attachments = uploadedPaths;
+      }
+      
+      return apiRequest('/api/content', 'POST', data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/content'] });
       queryClient.invalidateQueries({ queryKey: ['/api/activity-feed'] });
@@ -439,10 +487,12 @@ export default function ContentCreateModal({
                 </Button>
                 <Button
                   type="submit"
-                  disabled={createContentMutation.isPending}
+                  disabled={createContentMutation.isPending || isCompressing}
                   className="min-w-[100px]"
                 >
-                  {createContentMutation.isPending ? 'Publishing...' : 'Publish'}
+                  {createContentMutation.isPending ? (
+                    selectedFiles.length > 0 ? 'Uploading & Publishing...' : 'Publishing...'
+                  ) : 'Publish'}
                 </Button>
               </div>
             </div>

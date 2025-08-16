@@ -1588,6 +1588,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get children for logged-in parent
   app.get("/api/parents/my-children", async (req, res) => {
     try {
+      console.log('=== MY CHILDREN API CALLED ===');
+      console.log('Session:', req.session);
+      console.log('Session userId:', req.session.userId);
+      
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
       }
@@ -1599,21 +1603,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getSchools()
       ]);
       
+      console.log('Total parents in DB:', parents.length);
+      console.log('First few parents:', parents.slice(0, 3).map(p => ({ id: p.id, name: p.name, email: p.email, user_id: p.user_id })));
+      
       // Find all parent records for this user (a parent might have multiple children)
       const userParents = parents.filter(p => p.user_id === req.session.userId);
       
-      console.log('Session userId:', req.session.userId);
-      console.log('All parents count:', parents.length);
       console.log('User parents found:', userParents.length);
+      console.log('User parents:', userParents.map(p => ({ id: p.id, name: p.name, email: p.email, studentId: p.studentId })));
       
       if (userParents.length === 0) {
+        console.log('No parent records found for user:', req.session.userId);
         return res.status(404).json({ message: "No children found for this parent" });
       }
       
       // Get detailed children information
       const children = userParents.map(parent => {
-        const student = students.find(s => s.id === parent.studentId);
-        const school = student ? schools.find(sch => sch.id === student.schoolId) : null;
+        const student = students.find(s => s.id === parent.student_id);
+        const school = student ? schools.find(sch => sch.id === student.school_id) : null;
+        
+        console.log(`Parent ${parent.name}: Student found:`, !!student, student?.name);
+        console.log(`Student school:`, school?.name);
         
         return {
           parentRecord: parent,
@@ -1622,6 +1632,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       }).filter(child => child.student); // Only include records where student was found
       
+      console.log('Final children count:', children.length);
       res.json({ children });
     } catch (error) {
       console.error('Get children error:', error);

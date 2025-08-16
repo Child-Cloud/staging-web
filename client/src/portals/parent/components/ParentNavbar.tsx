@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, User } from "lucide-react";
+import { Menu, LogOut, User, Settings } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -8,8 +9,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import ThemeSettings from "@/components/ThemeSettings";
 
 interface User {
   id: string;
@@ -27,9 +30,10 @@ export default function ParentNavbar({ user, onMenuClick }: ParentNavbarProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showThemeSettings, setShowThemeSettings] = useState(false);
 
   const logoutMutation = useMutation({
-    mutationFn: () => apiRequest('/api/auth/logout', { method: 'POST' }),
+    mutationFn: () => apiRequest('/api/auth/logout', 'POST'),
     onSuccess: () => {
       queryClient.clear();
       setLocation('/parent-login');
@@ -67,6 +71,11 @@ export default function ParentNavbar({ user, onMenuClick }: ParentNavbarProps) {
               <User className="w-4 h-4 mr-2" />
               Profile
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowThemeSettings(true)}>
+              <Settings className="w-4 h-4 mr-2" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => logoutMutation.mutate()}>
               <LogOut className="w-4 h-4 mr-2" />
               Logout
@@ -74,6 +83,11 @@ export default function ParentNavbar({ user, onMenuClick }: ParentNavbarProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      
+      <ThemeSettings 
+        isOpen={showThemeSettings} 
+        onClose={() => setShowThemeSettings(false)} 
+      />
     </header>
   );
 }

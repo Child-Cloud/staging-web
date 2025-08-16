@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Menu, LogOut, User, Bell, Search, Crown, Settings } from "lucide-react";
+import { Menu, LogOut, User, Bell, Search, Crown, Settings, Palette } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -12,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import ThemeSettings from "@/components/ThemeSettings";
 
 interface User {
   id: string;
@@ -29,6 +31,7 @@ export default function SuperAdminNavbar({ user, onMenuClick }: SuperAdminNavbar
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showThemeSettings, setShowThemeSettings] = useState(false);
 
   const logoutMutation = useMutation({
     mutationFn: () => apiRequest('/api/auth/logout', 'POST'),
@@ -125,6 +128,10 @@ export default function SuperAdminNavbar({ user, onMenuClick }: SuperAdminNavbar
               <Settings className="w-4 h-4 mr-2" />
               Platform Settings
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowThemeSettings(true)}>
+              <Palette className="w-4 h-4 mr-2" />
+              Theme Settings
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem 
               onClick={() => logoutMutation.mutate()}
@@ -136,6 +143,11 @@ export default function SuperAdminNavbar({ user, onMenuClick }: SuperAdminNavbar
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      
+      <ThemeSettings 
+        isOpen={showThemeSettings} 
+        onClose={() => setShowThemeSettings(false)} 
+      />
     </header>
   );
 }

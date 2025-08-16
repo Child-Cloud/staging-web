@@ -27,6 +27,8 @@ ChildCloud Global Management System is a comprehensive school management platfor
 - **Event Management Dropdowns Fixed**: Resolved z-index conflicts preventing classroom and recurrence pattern dropdowns from appearing in Create Event modal
 - **Staff Management CRUD Complete**: Added fully functional edit and view modals for staff management with proper form validation
 - **Export Functionality Enhanced**: Working download buttons for recent reports with user feedback notifications
+- **Unified Parent Activity Feed**: Comprehensive activity stream consolidating News, Reminders, Gallery, Events with RBAC filtering, type-based tabs, and deep linking support
+- **Custom Theme System**: All four portals support customizable color themes and accent colors via Settings dropdown in user menu - users can personalize their portal appearance
 
 ## User Preferences
 

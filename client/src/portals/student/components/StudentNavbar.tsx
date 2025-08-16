@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, User } from "lucide-react";
+import { Menu, LogOut, User, Settings, GraduationCap } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -8,8 +9,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import ThemeSettings from "@/components/ThemeSettings";
 
 interface User {
   id: string;
@@ -27,9 +30,10 @@ export default function StudentNavbar({ user, onMenuClick }: StudentNavbarProps)
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [showThemeSettings, setShowThemeSettings] = useState(false);
 
   const logoutMutation = useMutation({
-    mutationFn: () => apiRequest('/api/auth/logout', { method: 'POST' }),
+    mutationFn: () => apiRequest('/api/auth/logout', 'POST'),
     onSuccess: () => {
       queryClient.clear();
       setLocation('/student-login');
@@ -51,7 +55,10 @@ export default function StudentNavbar({ user, onMenuClick }: StudentNavbarProps)
         >
           <Menu className="w-5 h-5" />
         </Button>
-        <h1 className="text-xl font-semibold text-gray-900">Student Portal</h1>
+        <div className="flex items-center gap-2">
+          <GraduationCap className="w-5 h-5 text-green-600" />
+          <h1 className="text-xl font-semibold text-gray-900">Student Portal</h1>
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
@@ -63,10 +70,19 @@ export default function StudentNavbar({ user, onMenuClick }: StudentNavbarProps)
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <div className="px-3 py-2 border-b">
+              <p className="text-sm font-medium">{user.name}</p>
+              <p className="text-xs text-gray-500">Student</p>
+            </div>
             <DropdownMenuItem onClick={() => setLocation('/profile')}>
               <User className="w-4 h-4 mr-2" />
               Profile
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowThemeSettings(true)}>
+              <Settings className="w-4 h-4 mr-2" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => logoutMutation.mutate()}>
               <LogOut className="w-4 h-4 mr-2" />
               Logout
@@ -74,6 +90,11 @@ export default function StudentNavbar({ user, onMenuClick }: StudentNavbarProps)
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      
+      <ThemeSettings 
+        isOpen={showThemeSettings} 
+        onClose={() => setShowThemeSettings(false)} 
+      />
     </header>
   );
 }

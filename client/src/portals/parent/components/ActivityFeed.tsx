@@ -312,14 +312,25 @@ export default function ActivityFeed() {
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:grid-cols-6">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="news">News</TabsTrigger>
-          <TabsTrigger value="reminder">Reminders</TabsTrigger>
-          <TabsTrigger value="gallery">Gallery</TabsTrigger>
-          <TabsTrigger value="event">Events</TabsTrigger>
-          <TabsTrigger value="payment">Payments</TabsTrigger>
-        </TabsList>
+        <div className="w-full overflow-x-auto">
+          <TabsList className="flex w-max min-w-full lg:w-auto lg:grid lg:grid-cols-6 gap-1">
+            <TabsTrigger value="all" className="flex-shrink-0 px-3 lg:px-4">All</TabsTrigger>
+            <TabsTrigger value="news" className="flex-shrink-0 px-3 lg:px-4">News</TabsTrigger>
+            <TabsTrigger value="reminder" className="flex-shrink-0 px-3 lg:px-4">
+              <span className="hidden sm:inline">Reminders</span>
+              <span className="sm:hidden">Alerts</span>
+            </TabsTrigger>
+            <TabsTrigger value="gallery" className="flex-shrink-0 px-3 lg:px-4">
+              <span className="hidden sm:inline">Gallery</span>
+              <span className="sm:hidden">Photos</span>
+            </TabsTrigger>
+            <TabsTrigger value="event" className="flex-shrink-0 px-3 lg:px-4">Events</TabsTrigger>
+            <TabsTrigger value="payment" className="flex-shrink-0 px-3 lg:px-4">
+              <span className="hidden sm:inline">Payments</span>
+              <span className="sm:hidden">Pay</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value={activeTab} className="mt-6">
           {isLoading && page === 1 ? (

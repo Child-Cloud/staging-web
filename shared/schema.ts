@@ -336,6 +336,71 @@ export const eventInstances = pgTable("event_instances", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Unified Activity Feed for Parent Portal
+export const activityFeed = pgTable("activity_feed", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  type: text("type").notNull(), // 'news', 'reminder', 'gallery', 'event', 'payment', 'homework', 'timetable'
+  title: text("title").notNull(),
+  content: text("content"),
+  summary: text("summary"), // Brief summary for feed cards
+  
+  // Audience targeting
+  audience: text("audience").notNull(), // 'all', 'class', 'group', 'individual'
+  classId: varchar("class_id"), // For class-specific items
+  groupId: varchar("group_id"), // For group-specific items
+  studentIds: text("student_ids").array().default([]), // For individual targeting
+  
+  // Content payload (type-specific data)
+  payload: text("payload"), // JSON string with type-specific data
+  
+  // Media and attachments
+  imageUrl: text("image_url"),
+  thumbnailUrl: text("thumbnail_url"),
+  attachments: text("attachments").array().default([]),
+  
+  // Publishing and priority
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  publishedAt: timestamp("published_at").defaultNow(),
+  priority: text("priority").default('normal'), // 'low', 'normal', 'high', 'urgent'
+  isActive: boolean("is_active").default(true),
+  
+  // Deep linking
+  deepLinkUrl: text("deep_link_url"), // URL to open specific item
+  externalId: varchar("external_id"), // Reference to original item (event_id, etc.)
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Activity Feed Views/Reads tracking
+export const activityFeedViews = pgTable("activity_feed_views", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  activityId: varchar("activity_id").references(() => activityFeed.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  viewedAt: timestamp("viewed_at").defaultNow(),
+});
+
+// Parent notification preferences
+export const parentNotificationPreferences = pgTable("parent_notification_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  
+  // Notification type preferences
+  newsEmail: boolean("news_email").default(true),
+  newsWhatsapp: boolean("news_whatsapp").default(false),
+  remindersEmail: boolean("reminders_email").default(true),
+  remindersWhatsapp: boolean("reminders_whatsapp").default(true),
+  eventsEmail: boolean("events_email").default(true),
+  eventsWhatsapp: boolean("events_whatsapp").default(false),
+  galleryEmail: boolean("gallery_email").default(false),
+  galleryWhatsapp: boolean("gallery_whatsapp").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Xero integration tables
 export const xeroSettings = pgTable("xero_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -412,6 +477,24 @@ export const insertEmailRecipientSchema = createInsertSchema(emailRecipients).om
 export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit({
   id: true,
   createdAt: true,
+});
+
+// Insert schemas for activity feed system
+export const insertActivityFeedSchema = createInsertSchema(activityFeed).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertActivityFeedViewSchema = createInsertSchema(activityFeedViews).omit({
+  id: true,
+  viewedAt: true,
+});
+
+export const insertParentNotificationPreferencesSchema = createInsertSchema(parentNotificationPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 // Insert schemas for events system

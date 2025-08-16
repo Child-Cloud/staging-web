@@ -11,7 +11,7 @@ interface ParentSidebarProps {
 }
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: Home },
+  { name: 'Activity Feed', href: '/', icon: Home },
   { name: 'My Children', href: '/children', icon: Users },
   { name: 'Attendance', href: '/attendance', icon: BarChart3 },
   { name: 'Grades', href: '/grades', icon: GraduationCap },

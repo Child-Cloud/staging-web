@@ -16,6 +16,7 @@ import {
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
+import { activityService } from "./activity-service";
 import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
@@ -1442,6 +1443,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Parent dashboard data error:', error);
       res.status(500).json({ message: "Failed to fetch parent dashboard data" });
+    }
+  });
+
+  // Activity Feed API routes for Parent Portal
+  app.get("/api/activity-feed", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const type = req.query.type as string;
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = (page - 1) * limit;
+
+      const activities = await activityService.getParentActivityFeed(
+        req.session.userId,
+        type,
+        limit,
+        offset
+      );
+
+      res.json(activities);
+    } catch (error) {
+      console.error('Activity feed error:', error);
+      res.status(500).json({ message: "Failed to fetch activity feed" });
+    }
+  });
+
+  app.post("/api/activity-feed/:activityId/view", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      await activityService.markAsViewed(req.params.activityId, req.session.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Mark as viewed error:', error);
+      res.status(500).json({ message: "Failed to mark as viewed" });
+    }
+  });
+
+  app.get("/api/activity-feed/:activityId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const activity = await activityService.getActivityById(
+        req.params.activityId,
+        req.session.userId
+      );
+
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+
+      res.json(activity);
+    } catch (error) {
+      console.error('Get activity error:', error);
+      res.status(500).json({ message: "Failed to fetch activity" });
+    }
+  });
+
+  app.get("/api/parent/notification-preferences", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const schoolId = req.query.schoolId as string;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const preferences = await activityService.getNotificationPreferences(
+        req.session.userId,
+        schoolId
+      );
+
+      res.json(preferences);
+    } catch (error) {
+      console.error('Get preferences error:', error);
+      res.status(500).json({ message: "Failed to fetch notification preferences" });
+    }
+  });
+
+  app.put("/api/parent/notification-preferences", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { schoolId, ...preferences } = req.body;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      await activityService.updateNotificationPreferences(
+        req.session.userId,
+        schoolId,
+        preferences
+      );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Update preferences error:', error);
+      res.status(500).json({ message: "Failed to update notification preferences" });
     }
   });
 

@@ -155,17 +155,6 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
         mobileMenuOpen && "show"
       )}>
         <div className="p-4">
-        <div className="d-flex align-items-center mb-4">
-          <div className="bg-white rounded-full p-2 me-3 flex items-center justify-center w-10 h-10">
-            <Cloud className="text-blue-600 w-5 h-5" />
-          </div>
-          {!isCollapsed && (
-            <div className="sidebar-text">
-              <h5 className="text-white mb-0 font-semibold">ChildCloud</h5>
-              <small className="text-white/50">Global Platform</small>
-            </div>
-          )}
-        </div>
         
         <div className="space-y-1">
           {navigation.map((item) => renderNavigationItem(item))}

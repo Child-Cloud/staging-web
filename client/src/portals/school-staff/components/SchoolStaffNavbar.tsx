@@ -26,9 +26,10 @@ interface User {
 interface SchoolStaffNavbarProps {
   user: User;
   onMenuClick: () => void;
+  onModalOpen?: () => void;
 }
 
-export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavbarProps) {
+export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: SchoolStaffNavbarProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -78,7 +79,8 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
             <DropdownMenuItem 
               onClick={() => { 
                 setCreateModalType('news'); 
-                setShowCreateModal(true); 
+                setShowCreateModal(true);
+                onModalOpen?.();
               }}
             >
               <FileText className="w-4 h-4 mr-2" />
@@ -87,7 +89,8 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
             <DropdownMenuItem 
               onClick={() => { 
                 setCreateModalType('reminder'); 
-                setShowCreateModal(true); 
+                setShowCreateModal(true);
+                onModalOpen?.();
               }}
             >
               <Bell className="w-4 h-4 mr-2" />
@@ -96,7 +99,8 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
             <DropdownMenuItem 
               onClick={() => { 
                 setCreateModalType('gallery'); 
-                setShowCreateModal(true); 
+                setShowCreateModal(true);
+                onModalOpen?.();
               }}
             >
               <ImageIcon className="w-4 h-4 mr-2" />
@@ -105,7 +109,8 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
             <DropdownMenuItem 
               onClick={() => { 
                 setCreateModalType('event'); 
-                setShowCreateModal(true); 
+                setShowCreateModal(true);
+                onModalOpen?.();
               }}
             >
               <Calendar className="w-4 h-4 mr-2" />

@@ -317,7 +317,7 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
                                 {item.status}
                               </Badge>
                               <span className="text-xs text-gray-500">
-                                {format(new Date(item.publishedAt || item.createdAt), 'MMM d, yyyy')}
+                                {format(new Date(item.publishedAt || item.createdAt || ''), 'MMM d, yyyy')}
                               </span>
                               {item.type === 'gallery' && item.attachments && item.attachments.length > 0 && (
                                 <span className="text-xs text-gray-500">

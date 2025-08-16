@@ -41,9 +41,10 @@ export default function SuperAdminSidebar({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed top-16 left-0 z-50 h-[calc(100vh-4rem)] bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white transition-all duration-300 lg:relative lg:top-0 lg:h-full lg:z-auto shadow-2xl flex flex-col",
+          "h-screen sticky top-0 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white shadow-2xl flex flex-col",
           collapsed ? "w-16" : "w-72",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "lg:translate-x-0",
+          mobileOpen ? "fixed inset-y-0 left-0 z-50 translate-x-0" : "fixed inset-y-0 left-0 z-50 -translate-x-full lg:relative lg:translate-x-0"
         )}
       >
         {/* Header */}

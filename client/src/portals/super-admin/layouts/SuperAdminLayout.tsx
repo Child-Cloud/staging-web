@@ -28,27 +28,39 @@ export default function SuperAdminLayout({
   setMobileMenuOpen,
 }: SuperAdminLayoutProps) {
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <SuperAdminNavbar 
-        user={user}
-        onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-      />
-      
-      <div className="flex flex-1 relative">
+    <div className={`grid min-h-screen bg-gray-50 ${
+      sidebarCollapsed ? 'grid-cols-[4rem_1fr] lg:grid-cols-[4rem_1fr]' : 'grid-cols-1 lg:grid-cols-[18rem_1fr]'
+    } transition-all duration-300`}>
+      {/* Sidebar */}
+      <div className="hidden lg:block">
         <SuperAdminSidebar
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
           mobileOpen={mobileMenuOpen}
           setMobileOpen={setMobileMenuOpen}
         />
+      </div>
+      
+      {/* Main Content Area */}
+      <div className="flex flex-col min-h-screen">
+        <SuperAdminNavbar 
+          user={user}
+          onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        />
         
-        <main className={`flex-1 transition-all duration-300 ${
-          sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-72'
-        } min-h-0`}>
-          <div className="p-4 lg:p-6 h-full">
-            {children}
-          </div>
+        <main className="flex-1 w-full max-w-none px-6 py-4">
+          {children}
         </main>
+      </div>
+
+      {/* Mobile Sidebar */}
+      <div className="lg:hidden">
+        <SuperAdminSidebar
+          collapsed={false}
+          setCollapsed={setSidebarCollapsed}
+          mobileOpen={mobileMenuOpen}
+          setMobileOpen={setMobileMenuOpen}
+        />
       </div>
     </div>
   );

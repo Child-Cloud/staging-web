@@ -53,8 +53,8 @@ export default function SuperAdminDashboard() {
   ];
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      <div className="space-y-8">
+    <div className="min-h-full bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 w-full max-w-none">
+      <div className="space-y-8 w-full max-w-none">
         {/* Header Section */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 p-8 text-white">
           <div className="absolute inset-0 bg-black/10"></div>

@@ -144,6 +144,7 @@ export interface IStorage {
   getUser(id: string): Promise<any>;
   getUserByUsername(username: string): Promise<any>;
   createUser(user: any): Promise<any>;
+  updateUserEmail(userId: string, newEmail: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -481,6 +482,15 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return newUser;
+  }
+
+  async updateUserEmail(userId: string, newEmail: string): Promise<any> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ email: newEmail.toLowerCase().trim() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser || undefined;
   }
 
   // Events

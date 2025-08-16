@@ -897,12 +897,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/parents/:id", async (req, res) => {
     try {
       const validatedData = insertParentSchema.partial().parse(req.body);
+      
+      // Get current parent data to check for email changes
+      const currentParent = await storage.getParent(req.params.id);
+      if (!currentParent) {
+        return res.status(404).json({ message: "Parent not found" });
+      }
+
+      // Update parent record
       const parent = await storage.updateParent(req.params.id, validatedData);
       if (!parent) {
         return res.status(404).json({ message: "Parent not found" });
       }
+
+      // If email was changed, update the corresponding user account
+      if (validatedData.email && validatedData.email !== currentParent.email && parent.userId) {
+        try {
+          console.log(`Updating user email from ${currentParent.email} to ${validatedData.email} for parent ${parent.name}`);
+          await storage.updateUserEmail(parent.userId, validatedData.email);
+        } catch (userUpdateError) {
+          console.error('Failed to update user email:', userUpdateError);
+          // Don't fail the parent update, but log the error
+        }
+      }
+
       res.json(parent);
     } catch (error) {
+      console.error('Parent update error:', error);
       res.status(400).json({ message: "Invalid parent data", error });
     }
   });

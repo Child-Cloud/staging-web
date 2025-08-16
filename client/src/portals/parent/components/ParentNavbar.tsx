@@ -45,7 +45,7 @@ export default function ParentNavbar({ user, onMenuClick }: ParentNavbarProps) {
   });
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6">
+    <header className="h-16 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-4 lg:px-6">
       <div className="flex items-center gap-4">
         <Button
           variant="ghost"
@@ -55,7 +55,7 @@ export default function ParentNavbar({ user, onMenuClick }: ParentNavbarProps) {
         >
           <Menu className="w-5 h-5" />
         </Button>
-        <h1 className="text-xl font-semibold text-gray-900">Parent Portal</h1>
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Parent Portal</h1>
       </div>
 
       <div className="flex items-center gap-4">

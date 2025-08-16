@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import ParentSidebar from "../components/ParentSidebar";
 import ParentNavbar from "../components/ParentNavbar";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface User {
   id: string;
@@ -27,8 +28,10 @@ export default function ParentLayout({
   mobileMenuOpen,
   setMobileMenuOpen,
 }: ParentLayoutProps) {
+  const { settings } = useTheme();
+  
   return (
-    <div className={`grid min-h-screen bg-gray-50 ${
+    <div className={`grid min-h-screen bg-gray-50 dark:bg-gray-900 ${
       sidebarCollapsed ? 'grid-cols-[4rem_1fr] lg:grid-cols-[4rem_1fr]' : 'grid-cols-1 lg:grid-cols-[16rem_1fr]'
     } transition-all duration-300`}>
       {/* Sidebar */}

@@ -106,9 +106,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Load saved theme from localStorage
     const savedTheme = localStorage.getItem('childcloud-theme');
+    console.log('Loading saved theme:', savedTheme);
     if (savedTheme) {
       try {
         const parsed = JSON.parse(savedTheme);
+        console.log('Parsed theme settings:', parsed);
         setSettings({ ...defaultTheme, ...parsed });
       } catch (error) {
         console.error('Error loading theme settings:', error);
@@ -117,6 +119,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    console.log('Theme settings changed:', settings);
+    
     // Apply dark mode class to document
     if (settings.darkMode) {
       document.documentElement.classList.add('dark');
@@ -131,17 +135,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     // Save to localStorage
     localStorage.setItem('childcloud-theme', JSON.stringify(settings));
+    console.log('Saved theme to localStorage:', JSON.stringify(settings));
   }, [settings]);
 
   const updateTheme = (theme: ColorTheme) => {
+    console.log('Updating theme to:', theme);
     setSettings(prev => ({ ...prev, colorTheme: theme }));
   };
 
   const updateAccent = (accent: AccentColor) => {
+    console.log('Updating accent to:', accent);
     setSettings(prev => ({ ...prev, accentColor: accent }));
   };
 
   const toggleDarkMode = () => {
+    console.log('Toggling dark mode');
     setSettings(prev => ({ ...prev, darkMode: !prev.darkMode }));
   };
 

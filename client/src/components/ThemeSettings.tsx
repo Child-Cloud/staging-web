@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -47,6 +47,9 @@ export default function ThemeSettings({ isOpen, onClose }: ThemeSettingsProps) {
             <Palette className="w-5 h-5" />
             Theme Settings
           </DialogTitle>
+          <DialogDescription>
+            Customize your portal appearance with different color themes and dark mode.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">

@@ -7,7 +7,12 @@ ChildCloud Global Management System is a comprehensive school management platfor
 ## Recent Changes (August 2025)
 
 - **CRITICAL GDPR/POPIA Compliance Fixed**: Implemented proper data isolation by user role
-- **Three-Portal Architecture**: Master dashboard (platform admin), Staff portal (school-specific), Parent portal (child-specific)
+- **Four-Portal Architecture**: Complete separation of frontend portals with shared backend
+  - **Super Admin Portal**: Platform owner visibility across all schools
+  - **School Staff Portal**: Staff-only access to their school's data  
+  - **Parent Portal**: Parents see only their children's information
+  - **Student Portal**: Students see only their own records
+- **Frontend Isolation**: Each portal has completely separate routes, layouts, and UI components
 - **Role-Based Data Access**: School staff now only see their school's data, preventing data breaches
 - **Optimized Login Performance**: Reduced bcrypt rounds and eliminated slow database calls for 4x faster login
 - **Enhanced Parent Portal**: Single API call dashboard with optimized data fetching and school name display
@@ -30,14 +35,23 @@ Preferred communication style: Simple, everyday language.
 ## System Architecture
 
 ### Frontend Architecture
-The frontend is built with React and TypeScript, utilizing a modern component-based architecture:
+The frontend uses a four-portal architecture with complete frontend isolation:
 
+**Portal Structure:**
+- **Super Admin Portal** (`client/src/portals/super-admin/`): Platform owner interface with cross-school visibility
+- **School Staff Portal** (`client/src/portals/school-staff/`): School-specific staff management interface  
+- **Parent Portal** (`client/src/portals/parent/`): Parent-focused child information interface
+- **Student Portal** (`client/src/portals/student/`): Student-only personal record interface
+
+**Shared Technologies:**
 - **UI Framework**: React with TypeScript for type safety and developer experience
 - **Styling**: Tailwind CSS with Radix UI components for consistent design system
 - **State Management**: TanStack Query (React Query) for server state management and caching
-- **Routing**: Wouter for lightweight client-side routing
+- **Routing**: Wouter for lightweight client-side routing within each portal
 - **Form Handling**: React Hook Form with Zod validation for robust form management
 - **Component Library**: Extensive use of shadcn/ui components built on Radix UI primitives
+
+**Backend Integration**: All portals share the same REST API endpoints with role-based access control
 
 ### Backend Architecture
 The backend follows a RESTful API design pattern:

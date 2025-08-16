@@ -1,0 +1,67 @@
+import { Switch, Route } from "wouter";
+import { useState } from "react";
+
+// Layouts
+import SchoolStaffLayout from "./layouts/SchoolStaffLayout";
+
+// Pages - move existing pages here
+import Dashboard from "@/pages/dashboard";
+import Staff from "@/pages/staff";
+import Students from "@/pages/students";
+import Parents from "@/pages/parents";
+import Classrooms from "@/pages/classrooms";
+import Emails from "@/pages/emails";
+import WhatsApp from "@/pages/whatsapp";
+import Events from "@/pages/events";
+import Attendance from "@/pages/attendance";
+import Search from "@/pages/search";
+import XeroInvoicing from "@/pages/xero-invoicing";
+import Export from "@/pages/export";
+import Profile from "@/pages/profile";
+import NotFound from "@/pages/not-found";
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  schoolId?: string;
+}
+
+interface SchoolStaffPortalProps {
+  user: User;
+}
+
+export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <SchoolStaffLayout
+      user={user}
+      sidebarCollapsed={sidebarCollapsed}
+      setSidebarCollapsed={setSidebarCollapsed}
+      mobileMenuOpen={mobileMenuOpen}
+      setMobileMenuOpen={setMobileMenuOpen}
+    >
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/dashboard" component={Dashboard} />
+        <Route path="/staff" component={Staff} />
+        <Route path="/students" component={Students} />
+        <Route path="/parents" component={Parents} />
+        <Route path="/classrooms" component={Classrooms} />
+        <Route path="/emails" component={Emails} />
+        <Route path="/whatsapp" component={WhatsApp} />
+        <Route path="/events" component={Events} />
+        <Route path="/attendance" component={Attendance} />
+        <Route path="/search" component={Search} />
+        <Route path="/invoicing" component={XeroInvoicing} />
+        <Route path="/export" component={Export} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/settings" component={Profile} />
+        <Route component={NotFound} />
+      </Switch>
+    </SchoolStaffLayout>
+  );
+}

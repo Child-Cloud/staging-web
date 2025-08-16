@@ -1,0 +1,54 @@
+import { Switch, Route } from "wouter";
+import { useState } from "react";
+
+// Layouts
+import ParentLayout from "./layouts/ParentLayout";
+
+// Pages
+import ParentDashboard from "./pages/ParentDashboard";
+import ChildrenProfiles from "./pages/ChildrenProfiles";
+import ChildAttendance from "./pages/ChildAttendance";
+import ChildGrades from "./pages/ChildGrades";
+import SchoolCommunication from "./pages/SchoolCommunication";
+import SchoolEvents from "./pages/SchoolEvents";
+import ParentProfile from "./pages/ParentProfile";
+import NotFound from "@/pages/not-found";
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  schoolId?: string;
+}
+
+interface ParentPortalProps {
+  user: User;
+}
+
+export default function ParentPortal({ user }: ParentPortalProps) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <ParentLayout
+      user={user}
+      sidebarCollapsed={sidebarCollapsed}
+      setSidebarCollapsed={setSidebarCollapsed}
+      mobileMenuOpen={mobileMenuOpen}
+      setMobileMenuOpen={setMobileMenuOpen}
+    >
+      <Switch>
+        <Route path="/" component={ParentDashboard} />
+        <Route path="/dashboard" component={ParentDashboard} />
+        <Route path="/children" component={ChildrenProfiles} />
+        <Route path="/attendance" component={ChildAttendance} />
+        <Route path="/grades" component={ChildGrades} />
+        <Route path="/messages" component={SchoolCommunication} />
+        <Route path="/events" component={SchoolEvents} />
+        <Route path="/profile" component={ParentProfile} />
+        <Route component={NotFound} />
+      </Switch>
+    </ParentLayout>
+  );
+}

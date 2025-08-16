@@ -1,0 +1,61 @@
+Task: Fix the modal/overlay overlap on the Create New Event dialog and tidy the UI.
+Scope: Front-end layout/styles only. No data or routing changes.
+
+Bugs to fix
+
+The modal is hidden under the left sidebar.
+
+The overlay doesn’t cover the sidebar.
+
+Page can scroll behind the modal.
+
+What to implement
+
+Make the event dialog a true modal anchored to the viewport:
+
+Use a single modal root at the end of <body> (portal) and render the dialog there.
+
+Modal container: position: fixed; inset: 0; with a full-viewport scrim (overlay) and a centered panel.
+
+Ensure z-index > sidebar (overlay and panel should be above everything).
+
+While open: lock body scroll, trap focus inside, focus first input, Esc/overlay click closes.
+
+Overlay:
+
+Full screen (covers sidebar), semi-transparent, blocks pointer events to background.
+
+No horizontal shift; must start at viewport left 0, not the content column.
+
+Responsive modal panel:
+
+Mobile (<768px): full-width sheet with safe padding; vertical scroll inside the panel only.
+
+Tablet/Desktop: centered panel, max-width ~720–900px, comfortable padding, rounded corners, subtle shadow.
+
+Form layout polish:
+
+Use a 2-column grid on md+ for date/time rows (Start Date | Start Time, End Date | End Time); stack on mobile.
+
+Consistent input heights, labels, and spacing (16–20px).
+
+Clean borders (thin, neutral), larger field focus ring.
+
+Group toggles (Recurring, Staff Only, Notify Parents) into a “Options” section with clear labels.
+
+Sticky footer actions inside the modal: left = “Cancel”, right = primary “Create Event”.
+
+Acceptance criteria
+
+Opening the modal dims the entire app (sidebar included).
+
+The dialog is never overlapped by the sidebar and is fully visible at all breakpoints.
+
+Background content cannot scroll or be clicked.
+
+Form is usable on small screens without horizontal scroll.
+
+Keyboard: focus is trapped; Esc closes; Enter submits when valid.
+
+Test breakpoints: 360px, 768px, 1024px, 1280px.
+Deliverable: Update the modal component(s) and stylesheet so the above criteria are met; summarize files changed and the z-index/positioning strategy used.

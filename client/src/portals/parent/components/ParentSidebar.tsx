@@ -40,9 +40,10 @@ export default function ParentSidebar({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-white border-r border-gray-200 transition-all duration-300 lg:relative lg:z-auto",
+          "h-screen sticky top-0 bg-white border-r border-gray-200 shadow-lg flex flex-col",
           collapsed ? "w-16" : "w-64",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "lg:translate-x-0",
+          mobileOpen ? "fixed inset-y-0 left-0 z-50 translate-x-0" : "fixed inset-y-0 left-0 z-50 -translate-x-full lg:relative lg:translate-x-0"
         )}
       >
         <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
@@ -67,7 +68,7 @@ export default function ParentSidebar({
           </Button>
         </div>
 
-        <nav className="p-4 space-y-2">
+        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {navigation.map((item) => {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             return (

@@ -28,27 +28,39 @@ export default function ParentLayout({
   setMobileMenuOpen,
 }: ParentLayoutProps) {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <ParentNavbar 
-        user={user}
-        onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-      />
-      
-      <div className="flex">
+    <div className={`grid min-h-screen bg-gray-50 ${
+      sidebarCollapsed ? 'grid-cols-[4rem_1fr] lg:grid-cols-[4rem_1fr]' : 'grid-cols-1 lg:grid-cols-[16rem_1fr]'
+    } transition-all duration-300`}>
+      {/* Sidebar */}
+      <div className="hidden lg:block">
         <ParentSidebar
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
           mobileOpen={mobileMenuOpen}
           setMobileOpen={setMobileMenuOpen}
         />
+      </div>
+      
+      {/* Main Content Area */}
+      <div className="flex flex-col min-h-screen">
+        <ParentNavbar 
+          user={user}
+          onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        />
         
-        <main className={`flex-1 transition-all duration-300 ${
-          sidebarCollapsed ? 'ml-0 lg:ml-16' : 'ml-0 lg:ml-64'
-        }`}>
-          <div className="p-4 lg:p-6">
-            {children}
-          </div>
+        <main className="flex-1 w-full max-w-none px-6 py-4">
+          {children}
         </main>
+      </div>
+
+      {/* Mobile Sidebar */}
+      <div className="lg:hidden">
+        <ParentSidebar
+          collapsed={false}
+          setCollapsed={setSidebarCollapsed}
+          mobileOpen={mobileMenuOpen}
+          setMobileOpen={setMobileMenuOpen}
+        />
       </div>
     </div>
   );

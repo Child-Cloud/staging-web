@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
-import { Building2, Users, Settings, BarChart3, Eye, X, Menu } from "lucide-react";
+import { Building2, Users, Settings, BarChart3, Eye, X, Menu, Crown, Shield, Cloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 interface SuperAdminSidebarProps {
@@ -11,12 +12,12 @@ interface SuperAdminSidebarProps {
 }
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: BarChart3 },
-  { name: 'Schools', href: '/schools', icon: Building2 },
-  { name: 'Users', href: '/users', icon: Users },
-  { name: 'Impersonate', href: '/impersonate', icon: Eye },
-  { name: 'Reports', href: '/reports', icon: BarChart3 },
-  { name: 'Settings', href: '/settings', icon: Settings },
+  { name: 'Dashboard', href: '/', icon: BarChart3, badge: null },
+  { name: 'Schools', href: '/schools', icon: Building2, badge: 'New' },
+  { name: 'System Users', href: '/users', icon: Users, badge: null },
+  { name: 'Impersonate', href: '/impersonate', icon: Eye, badge: null },
+  { name: 'Platform Reports', href: '/reports', icon: BarChart3, badge: null },
+  { name: 'Platform Settings', href: '/settings', icon: Settings, badge: null },
 ];
 
 export default function SuperAdminSidebar({
@@ -40,20 +41,34 @@ export default function SuperAdminSidebar({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-white border-r border-gray-200 transition-all duration-300 lg:relative lg:z-auto",
-          collapsed ? "w-16" : "w-64",
+          "fixed top-0 left-0 z-50 h-full bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white transition-all duration-300 lg:relative lg:z-auto shadow-2xl",
+          collapsed ? "w-16" : "w-72",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
-        <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
+        {/* Header */}
+        <div className="flex items-center justify-between h-16 px-4 border-b border-slate-700">
           {!collapsed && (
-            <h2 className="text-lg font-semibold text-gray-900">Super Admin</h2>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center">
+                <Crown className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-white">Super Admin</h2>
+                <p className="text-xs text-slate-400">Platform Control</p>
+              </div>
+            </div>
+          )}
+          {collapsed && (
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center mx-auto">
+              <Crown className="w-5 h-5 text-white" />
+            </div>
           )}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => collapsed ? setCollapsed(false) : setCollapsed(true)}
-            className="hidden lg:flex"
+            className="hidden lg:flex text-slate-400 hover:text-white hover:bg-slate-700"
           >
             <Menu className="w-4 h-4" />
           </Button>
@@ -61,33 +76,68 @@ export default function SuperAdminSidebar({
             variant="ghost"
             size="sm"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden"
+            className="lg:hidden text-slate-400 hover:text-white hover:bg-slate-700"
           >
             <X className="w-4 h-4" />
           </Button>
         </div>
 
-        <nav className="p-4 space-y-2">
+        {/* Navigation */}
+        <nav className="p-4 space-y-1">
           {navigation.map((item) => {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             return (
               <Link key={item.name} href={item.href}>
                 <div
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer",
+                    "group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer relative",
                     isActive
-                      ? "bg-blue-100 text-blue-700"
-                      : "text-gray-700 hover:bg-gray-100"
+                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-600/25"
+                      : "text-slate-300 hover:bg-slate-700/50 hover:text-white"
                   )}
                   onClick={() => setMobileOpen(false)}
                 >
-                  <item.icon className="w-5 h-5 flex-shrink-0" />
-                  {!collapsed && <span>{item.name}</span>}
+                  <item.icon className={cn(
+                    "w-5 h-5 flex-shrink-0 transition-colors",
+                    isActive ? "text-white" : "text-slate-400 group-hover:text-white"
+                  )} />
+                  {!collapsed && (
+                    <>
+                      <span className="flex-1">{item.name}</span>
+                      {item.badge && (
+                        <Badge variant="secondary" className="text-xs bg-blue-500/20 text-blue-300 border-blue-400/30">
+                          {item.badge}
+                        </Badge>
+                      )}
+                    </>
+                  )}
+                  {isActive && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-700/20 rounded-xl animate-pulse"></div>
+                  )}
                 </div>
               </Link>
             );
           })}
         </nav>
+
+        {/* Bottom Section */}
+        {!collapsed && (
+          <div className="absolute bottom-4 left-4 right-4">
+            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <Shield className="w-5 h-5 text-green-400" />
+                <div>
+                  <p className="text-sm font-medium text-white">System Status</p>
+                  <p className="text-xs text-slate-400">All systems operational</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <Cloud className="w-4 h-4" />
+                <span>ChildCloud Platform v2.1</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

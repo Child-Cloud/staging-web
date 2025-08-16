@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, User, Settings, School } from "lucide-react";
+import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ThemeSettings from "@/components/ThemeSettings";
+import ContentCreateModal from "./ContentCreateModal";
 
 interface User {
   id: string;
@@ -32,6 +33,8 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showThemeSettings, setShowThemeSettings] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createModalType, setCreateModalType] = useState<'news' | 'reminder' | 'gallery' | 'event'>('news');
 
   const logoutMutation = useMutation({
     mutationFn: () => apiRequest('/api/auth/logout', 'POST'),
@@ -63,6 +66,54 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
       </div>
 
       <div className="flex items-center gap-4">
+        {/* Create Content Button */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="flex items-center gap-2">
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Create</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem 
+              onClick={() => { 
+                setCreateModalType('news'); 
+                setShowCreateModal(true); 
+              }}
+            >
+              <FileText className="w-4 h-4 mr-2" />
+              News Article
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => { 
+                setCreateModalType('reminder'); 
+                setShowCreateModal(true); 
+              }}
+            >
+              <Bell className="w-4 h-4 mr-2" />
+              Reminder
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => { 
+                setCreateModalType('gallery'); 
+                setShowCreateModal(true); 
+              }}
+            >
+              <ImageIcon className="w-4 h-4 mr-2" />
+              Photo Gallery
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => { 
+                setCreateModalType('event'); 
+                setShowCreateModal(true); 
+              }}
+            >
+              <Calendar className="w-4 h-4 mr-2" />
+              Event
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center gap-2">
@@ -95,6 +146,12 @@ export default function SchoolStaffNavbar({ user, onMenuClick }: SchoolStaffNavb
       <ThemeSettings 
         isOpen={showThemeSettings} 
         onClose={() => setShowThemeSettings(false)} 
+      />
+      
+      <ContentCreateModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        initialType={createModalType}
       />
     </header>
   );

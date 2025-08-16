@@ -19,6 +19,7 @@ import XeroInvoicing from "@/pages/xero-invoicing";
 import Export from "@/pages/export";
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
+import ContentManagement from "./pages/ContentManagement";
 
 interface User {
   id: string;
@@ -58,6 +59,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/search" component={Search} />
         <Route path="/invoicing" component={XeroInvoicing} />
         <Route path="/export" component={Export} />
+        <Route path="/content" component={ContentManagement} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Profile} />
         <Route component={NotFound} />

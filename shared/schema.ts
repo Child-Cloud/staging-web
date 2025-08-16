@@ -363,6 +363,7 @@ export const activityFeed = pgTable("activity_feed", {
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   publishedAt: timestamp("published_at").defaultNow(),
   priority: text("priority").default('normal'), // 'low', 'normal', 'high', 'urgent'
+  status: text("status").notNull().default("published"), // 'draft', 'published', 'archived'
   isActive: boolean("is_active").default(true),
   
   // Deep linking
@@ -509,6 +510,24 @@ export const insertEventParticipantSchema = createInsertSchema(eventParticipants
   createdAt: true,
 });
 
+// Content creation schema for staff
+export const createContentSchema = z.object({
+  type: z.enum(['news', 'reminder', 'gallery', 'event']),
+  title: z.string().min(1, "Title is required").max(200, "Title too long"),
+  content: z.string().optional(),
+  summary: z.string().max(500, "Summary too long").optional(),
+  audience: z.enum(['all', 'class', 'group', 'individual']),
+  classId: z.string().optional(),
+  groupId: z.string().optional(), 
+  studentIds: z.array(z.string()).optional(),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'),
+  imageUrl: z.string().optional(),
+  attachments: z.array(z.string()).optional(),
+  publishedAt: z.string().optional(), // ISO date string
+  status: z.enum(['draft', 'published']).default('published'),
+  payload: z.record(z.any()).optional(), // For type-specific data
+});
+
 export const insertEventInstanceSchema = createInsertSchema(eventInstances).omit({
   id: true,
   createdAt: true,
@@ -560,6 +579,10 @@ export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
 export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
+
+export type ActivityFeed = typeof activityFeed.$inferSelect;
+export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;
+export type CreateContentData = z.infer<typeof createContentSchema>;
 
 // Email relations
 export const emailsRelations = relations(emails, ({ one, many }) => ({

@@ -12,7 +12,8 @@ import {
   insertEmailSchema,
   insertEmailTemplateSchema,
   insertEventSchema,
-  insertClassroomSchema
+  insertClassroomSchema,
+  createContentSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -68,6 +69,123 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(notifications);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  // Content Management API
+  const contentService = new (await import('./content-service')).ContentService();
+
+  // Create new content
+  app.post("/api/content", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Validate request body
+      const validatedData = createContentSchema.parse(req.body);
+      const content = await contentService.createContent(validatedData, user.id, user.schoolId);
+      res.json(content);
+    } catch (error: any) {
+      console.error('Content creation error:', error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid content data", errors: error.errors });
+      }
+      res.status(500).json({ message: error.message || "Failed to create content" });
+    }
+  });
+
+  // Get school content
+  app.get("/api/content", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const { type, search, status, page, limit } = req.query;
+      const content = await contentService.getSchoolContent(user.schoolId, {
+        type: type as string,
+        search: search as string,
+        status: status as string,
+        page: page ? parseInt(page as string) : undefined,
+        limit: limit ? parseInt(limit as string) : undefined,
+      });
+
+      res.json(content);
+    } catch (error: any) {
+      console.error('Content fetch error:', error);
+      res.status(500).json({ message: error.message || "Failed to fetch content" });
+    }
+  });
+
+  // Update content status
+  app.patch("/api/content/:id/status", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const { status } = req.body;
+      const updated = await contentService.updateContentStatus(req.params.id, status, user.schoolId);
+      res.json(updated);
+    } catch (error: any) {
+      console.error('Content status update error:', error);
+      res.status(500).json({ message: error.message || "Failed to update content status" });
+    }
+  });
+
+  // Delete content
+  app.delete("/api/content/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      await contentService.deleteContent(req.params.id, user.schoolId);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Content deletion error:', error);
+      res.status(500).json({ message: error.message || "Failed to delete content" });
+    }
+  });
+
+  // Get content stats
+  app.get("/api/content/stats", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const stats = await contentService.getContentStats(user.schoolId);
+      res.json(stats);
+    } catch (error: any) {
+      console.error('Content stats error:', error);
+      res.status(500).json({ message: error.message || "Failed to fetch content stats" });
     }
   });
 

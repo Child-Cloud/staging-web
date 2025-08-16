@@ -16,7 +16,8 @@ import {
   CreditCard,
   Building2,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  FileText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ const navigation: NavigationItem[] = [
       { name: "Classrooms", href: "/classrooms", icon: Building2 },
     ]
   },
+  { name: "Content", href: "/content", icon: FileText },
   { name: "Email", href: "/emails", icon: Mail },
   { name: "WhatsApp", href: "/whatsapp", icon: MessageSquare },
   { name: "Events", href: "/events", icon: Calendar },

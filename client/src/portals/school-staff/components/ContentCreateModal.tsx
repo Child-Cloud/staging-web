@@ -1,0 +1,346 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { createContentSchema, type CreateContentData } from "@shared/schema";
+import { X, FileText, Bell, ImageIcon, Calendar, Upload, AlertCircle } from "lucide-react";
+
+interface ContentCreateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialType?: 'news' | 'reminder' | 'gallery' | 'event';
+}
+
+const contentTypeConfigs = {
+  news: {
+    icon: FileText,
+    title: 'Create News Article',
+    description: 'Share important school news and announcements',
+    color: 'bg-blue-100 text-blue-700 border-blue-200',
+    placeholder: 'Share exciting school updates, achievements, or announcements...'
+  },
+  reminder: {
+    icon: Bell,
+    title: 'Create Reminder',
+    description: 'Send important reminders to parents',
+    color: 'bg-orange-100 text-orange-700 border-orange-200',
+    placeholder: 'Remind parents about upcoming deadlines, events, or requirements...'
+  },
+  gallery: {
+    icon: ImageIcon,
+    title: 'Upload Photos',
+    description: 'Share school photos and memories',
+    color: 'bg-green-100 text-green-700 border-green-200',
+    placeholder: 'Caption your photos and share special moments from school activities...'
+  },
+  event: {
+    icon: Calendar,
+    title: 'Create Event',
+    description: 'Announce school events and activities',
+    color: 'bg-purple-100 text-purple-700 border-purple-200',
+    placeholder: 'Provide event details, date, time, and what parents need to know...'
+  }
+};
+
+export default function ContentCreateModal({ 
+  isOpen, 
+  onClose, 
+  initialType = 'news' 
+}: ContentCreateModalProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+
+  const form = useForm<CreateContentData>({
+    resolver: zodResolver(createContentSchema),
+    defaultValues: {
+      type: initialType,
+      audience: 'all',
+      priority: 'normal',
+      status: 'published',
+      attachments: [],
+    },
+  });
+
+  const createContentMutation = useMutation({
+    mutationFn: (data: CreateContentData) => apiRequest('/api/content', 'POST', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/content'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/activity-feed'] });
+      toast({
+        title: "Content created successfully",
+        description: "Your content has been published to the parent activity feed.",
+      });
+      form.reset();
+      setSelectedFiles([]);
+      onClose();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to create content",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    setSelectedFiles(prev => [...prev, ...files]);
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const onSubmit = (data: CreateContentData) => {
+    // Add file handling logic here if needed
+    createContentMutation.mutate(data);
+  };
+
+  const currentType = form.watch('type');
+  const config = contentTypeConfigs[currentType];
+  const IconComponent = config.icon;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${config.color}`}>
+              <IconComponent className="w-5 h-5" />
+            </div>
+            {config.title}
+          </DialogTitle>
+          <DialogDescription>
+            {config.description}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Content Type Selection */}
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Content Type</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="news">📰 News Article</SelectItem>
+                        <SelectItem value="reminder">🔔 Reminder</SelectItem>
+                        <SelectItem value="gallery">📸 Photo Gallery</SelectItem>
+                        <SelectItem value="event">📅 Event</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Title */}
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title *</FormLabel>
+                  <FormControl>
+                    <Input 
+                      {...field} 
+                      placeholder={`Enter ${currentType} title...`}
+                      className="text-lg"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Summary */}
+            <FormField
+              control={form.control}
+              name="summary"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Brief Summary</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      {...field}
+                      placeholder="A brief summary that will appear in the activity feed preview..."
+                      rows={2}
+                      className="resize-none"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Content */}
+            <FormField
+              control={form.control}
+              name="content"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Content</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      {...field}
+                      placeholder={config.placeholder}
+                      rows={6}
+                      className="resize-none"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* File Upload */}
+            {(currentType === 'gallery' || currentType === 'event') && (
+              <div className="space-y-3">
+                <FormLabel>
+                  {currentType === 'gallery' ? 'Photos' : 'Attachments'}
+                </FormLabel>
+                
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                  <Upload className="mx-auto w-8 h-8 text-gray-400 mb-2" />
+                  <p className="text-sm text-gray-600 mb-2">
+                    Drop files here or click to browse
+                  </p>
+                  <input
+                    type="file"
+                    multiple
+                    accept={currentType === 'gallery' ? 'image/*' : '*'}
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    id="file-upload"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => document.getElementById('file-upload')?.click()}
+                  >
+                    Choose Files
+                  </Button>
+                </div>
+
+                {selectedFiles.length > 0 && (
+                  <div className="space-y-2">
+                    {selectedFiles.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                        <span className="text-sm truncate">{file.name}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeFile(index)}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Audience & Priority Row */}
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="audience"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Audience</FormLabel>
+                    <FormControl>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Parents</SelectItem>
+                          <SelectItem value="class">Specific Class</SelectItem>
+                          <SelectItem value="group">Specific Group</SelectItem>
+                          <SelectItem value="individual">Individual Parents</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priority</FormLabel>
+                    <FormControl>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="normal">Normal</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                          <SelectItem value="urgent">Urgent</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-between pt-6 border-t">
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <AlertCircle className="w-4 h-4" />
+                Content will be visible to parents immediately after publishing
+              </div>
+              
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onClose}
+                  disabled={createContentMutation.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createContentMutation.isPending}
+                  className="min-w-[100px]"
+                >
+                  {createContentMutation.isPending ? 'Publishing...' : 'Publish'}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

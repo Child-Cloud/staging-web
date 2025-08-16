@@ -41,7 +41,7 @@ export default function SuperAdminSidebar({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white transition-all duration-300 lg:relative lg:z-auto shadow-2xl",
+          "fixed top-16 left-0 z-50 h-[calc(100vh-4rem)] bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white transition-all duration-300 lg:relative lg:top-0 lg:h-full lg:z-auto shadow-2xl flex flex-col",
           collapsed ? "w-16" : "w-72",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
@@ -83,7 +83,7 @@ export default function SuperAdminSidebar({
         </div>
 
         {/* Navigation */}
-        <nav className="p-4 space-y-1">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {navigation.map((item) => {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             return (
@@ -122,7 +122,7 @@ export default function SuperAdminSidebar({
 
         {/* Bottom Section */}
         {!collapsed && (
-          <div className="absolute bottom-4 left-4 right-4">
+          <div className="mt-auto p-4">
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-4">
               <div className="flex items-center gap-3 mb-3">
                 <Shield className="w-5 h-5 text-green-400" />

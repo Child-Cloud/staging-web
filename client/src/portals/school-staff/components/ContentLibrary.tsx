@@ -28,6 +28,7 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { ImageGalleryModal } from "@/components/ui/image-gallery-modal";
 import type { ActivityFeed } from "@shared/schema";
 
 interface ContentLibraryProps {
@@ -66,6 +67,17 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [galleryModal, setGalleryModal] = useState<{
+    isOpen: boolean;
+    images: string[];
+    currentIndex: number;
+    title: string;
+  }>({
+    isOpen: false,
+    images: [],
+    currentIndex: 0,
+    title: ''
+  });
 
   const { data: content = [], isLoading, refetch } = useQuery({
     queryKey: ['/api/content', activeTab, searchQuery],
@@ -124,6 +136,19 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
   const handleToggleStatus = (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'published' ? 'archived' : 'published';
     toggleStatusMutation.mutate({ id, status: newStatus });
+  };
+
+  const openGallery = (images: string[], startIndex: number, title: string) => {
+    setGalleryModal({
+      isOpen: true,
+      images,
+      currentIndex: startIndex,
+      title
+    });
+  };
+
+  const closeGallery = () => {
+    setGalleryModal(prev => ({ ...prev, isOpen: false }));
   };
 
   const getStats = () => {
@@ -284,24 +309,31 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
                               <p className="text-sm text-gray-600 line-clamp-2">{item.summary}</p>
                             )}
                             
-                            {/* Gallery preview for staff */}
+                            {/* Gallery preview for staff - clickable */}
                             {item.type === 'gallery' && item.attachments && item.attachments.length > 0 && (
                               <div className="flex gap-2 mt-2 mb-3">
                                 {item.attachments.slice(0, 4).map((attachment, index) => (
-                                  <div key={index} className="relative">
+                                  <button
+                                    key={index}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openGallery(item.attachments!, index, item.title);
+                                    }}
+                                    className="relative group"
+                                  >
                                     <img 
                                       src={attachment} 
                                       alt={`${item.title} ${index + 1}`}
-                                      className="w-12 h-12 object-cover rounded border-2 border-gray-200"
+                                      className="w-12 h-12 object-cover rounded border-2 border-gray-200 group-hover:border-blue-400 group-hover:opacity-90 transition-all cursor-pointer"
                                     />
                                     {index === 3 && item.attachments && item.attachments.length > 4 && (
-                                      <div className="absolute inset-0 bg-black bg-opacity-50 rounded flex items-center justify-center">
+                                      <div className="absolute inset-0 bg-black bg-opacity-50 rounded flex items-center justify-center group-hover:bg-opacity-40 transition-all">
                                         <span className="text-white text-xs font-bold">
                                           +{item.attachments.length - 4}
                                         </span>
                                       </div>
                                     )}
-                                  </div>
+                                  </button>
                                 ))}
                               </div>
                             )}
@@ -363,6 +395,15 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
           )}
         </TabsContent>
       </Tabs>
+      
+      {/* Image Gallery Modal */}
+      <ImageGalleryModal
+        images={galleryModal.images}
+        initialIndex={galleryModal.currentIndex}
+        isOpen={galleryModal.isOpen}
+        onClose={closeGallery}
+        title={galleryModal.title}
+      />
     </div>
   );
 }

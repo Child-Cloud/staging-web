@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { formatDistanceToNow, format } from "date-fns";
+import { ImageGalleryModal } from "@/components/ui/image-gallery-modal";
 
 interface ActivityFeedItem {
   id: string;
@@ -66,6 +67,17 @@ export default function ActivityFeed() {
   const [activeTab, setActiveTab] = useState('all');
   const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
+  const [galleryModal, setGalleryModal] = useState<{
+    isOpen: boolean;
+    images: string[];
+    currentIndex: number;
+    title: string;
+  }>({
+    isOpen: false,
+    images: [],
+    currentIndex: 0,
+    title: ''
+  });
 
   const { data: activities = [], isLoading, refetch } = useQuery({
     queryKey: ['/api/activity-feed', activeTab, page],
@@ -95,6 +107,19 @@ export default function ActivityFeed() {
       // Navigate to specific item
       window.open(activity.deepLinkUrl, '_blank');
     }
+  };
+
+  const openGallery = (images: string[], startIndex: number, title: string) => {
+    setGalleryModal({
+      isOpen: true,
+      images,
+      currentIndex: startIndex,
+      title
+    });
+  };
+
+  const closeGallery = () => {
+    setGalleryModal(prev => ({ ...prev, isOpen: false }));
   };
 
   const loadMore = () => {
@@ -169,43 +194,66 @@ export default function ActivityFeed() {
             {activity.type === 'gallery' && activity.attachments && activity.attachments.length > 0 && (
               <div className="mb-3">
                 {activity.attachments.length === 1 ? (
-                  // Single image - full width
-                  <img 
-                    src={activity.attachments[0]} 
-                    alt={activity.title}
-                    className="w-full h-48 object-cover rounded-lg"
-                  />
+                  // Single image - full width - clickable
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openGallery(activity.attachments!, 0, activity.title);
+                    }}
+                    className="w-full group block"
+                  >
+                    <img 
+                      src={activity.attachments[0]} 
+                      alt={activity.title}
+                      className="w-full h-48 object-cover rounded-lg group-hover:opacity-90 transition-opacity cursor-pointer"
+                    />
+                  </button>
                 ) : activity.attachments.length === 2 ? (
-                  // Two images - side by side
+                  // Two images - side by side - clickable
                   <div className="grid grid-cols-2 gap-2">
                     {activity.attachments.slice(0, 2).map((attachment, index) => (
-                      <img 
+                      <button
                         key={index}
-                        src={attachment} 
-                        alt={`${activity.title} ${index + 1}`}
-                        className="w-full h-24 object-cover rounded-lg"
-                      />
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openGallery(activity.attachments!, index, activity.title);
+                        }}
+                        className="group block w-full"
+                      >
+                        <img 
+                          src={attachment} 
+                          alt={`${activity.title} ${index + 1}`}
+                          className="w-full h-24 object-cover rounded-lg group-hover:opacity-90 transition-opacity cursor-pointer"
+                        />
+                      </button>
                     ))}
                   </div>
                 ) : (
-                  // Multiple images - grid layout with preview
+                  // Multiple images - grid layout with preview - clickable
                   <div className="space-y-2">
                     <div className="grid grid-cols-3 gap-2">
                       {activity.attachments.slice(0, 3).map((attachment, index) => (
-                        <div key={index} className="relative">
+                        <button
+                          key={index}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openGallery(activity.attachments!, index, activity.title);
+                          }}
+                          className="relative group block w-full"
+                        >
                           <img 
                             src={attachment} 
                             alt={`${activity.title} ${index + 1}`}
-                            className="w-full h-20 object-cover rounded-lg"
+                            className="w-full h-20 object-cover rounded-lg group-hover:opacity-90 transition-opacity cursor-pointer"
                           />
                           {index === 2 && activity.attachments && activity.attachments.length > 3 && (
-                            <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center">
+                            <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center group-hover:bg-opacity-40 transition-all">
                               <span className="text-white text-sm font-semibold">
                                 +{(activity.attachments?.length || 0) - 3} more
                               </span>
                             </div>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -324,6 +372,15 @@ export default function ActivityFeed() {
           )}
         </TabsContent>
       </Tabs>
+      
+      {/* Image Gallery Modal */}
+      <ImageGalleryModal
+        images={galleryModal.images}
+        initialIndex={galleryModal.currentIndex}
+        isOpen={galleryModal.isOpen}
+        onClose={closeGallery}
+        title={galleryModal.title}
+      />
     </div>
   );
 }

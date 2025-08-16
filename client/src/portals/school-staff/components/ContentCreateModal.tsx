@@ -13,7 +13,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { createContentSchema, type CreateContentData } from "@shared/schema";
-import { X, FileText, Bell, ImageIcon, Calendar, Upload, AlertCircle } from "lucide-react";
+import { X, FileText, Bell, ImageIcon, Calendar, Upload, AlertCircle, Loader2 } from "lucide-react";
+import imageCompression from 'browser-image-compression';
 
 interface ContentCreateModalProps {
   isOpen: boolean;
@@ -60,6 +61,7 @@ export default function ContentCreateModal({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isCompressing, setIsCompressing] = useState(false);
 
   const form = useForm<CreateContentData>({
     resolver: zodResolver(createContentSchema),
@@ -94,9 +96,77 @@ export default function ContentCreateModal({
     },
   });
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
-    setSelectedFiles(prev => [...prev, ...files]);
+    
+    if (currentType === 'gallery') {
+      // Compress images for gallery uploads
+      setIsCompressing(true);
+      try {
+        const compressedFiles = await Promise.all(
+          files.map(async (file) => {
+            if (file.type.startsWith('image/')) {
+              const options = {
+                maxSizeMB: 1, // Compress to max 1MB
+                maxWidthOrHeight: 1920, // Max dimension 1920px
+                useWebWorker: true,
+                fileType: file.type.includes('png') ? 'image/png' : 'image/jpeg'
+              };
+              
+              try {
+                const compressedFile = await imageCompression(file, options);
+                
+                // Show compression stats
+                const originalSizeMB = (file.size / 1024 / 1024).toFixed(2);
+                const compressedSizeMB = (compressedFile.size / 1024 / 1024).toFixed(2);
+                const compressionRatio = ((1 - compressedFile.size / file.size) * 100).toFixed(0);
+                
+                console.log(`Compressed ${file.name}: ${originalSizeMB}MB → ${compressedSizeMB}MB (${compressionRatio}% reduction)`);
+                
+                return new File([compressedFile], file.name, {
+                  type: compressedFile.type,
+                  lastModified: Date.now(),
+                });
+              } catch (error) {
+                console.error('Compression failed for', file.name, error);
+                toast({
+                  title: "Image compression failed",
+                  description: `Could not compress ${file.name}. Using original file.`,
+                  variant: "destructive",
+                });
+                return file; // Fallback to original
+              }
+            }
+            return file; // Non-image files pass through unchanged
+          })
+        );
+        
+        setSelectedFiles(prev => [...prev, ...compressedFiles]);
+        
+        if (files.some(f => f.type.startsWith('image/'))) {
+          toast({
+            title: "Images compressed successfully",
+            description: `Optimized ${files.filter(f => f.type.startsWith('image/')).length} image(s) for faster upload.`,
+          });
+        }
+      } catch (error) {
+        console.error('Compression error:', error);
+        toast({
+          title: "Compression failed",
+          description: "Using original files instead.",
+          variant: "destructive",
+        });
+        setSelectedFiles(prev => [...prev, ...files]);
+      } finally {
+        setIsCompressing(false);
+      }
+    } else {
+      // For non-gallery content, add files without compression
+      setSelectedFiles(prev => [...prev, ...files]);
+    }
+    
+    // Reset the input
+    event.target.value = '';
   };
 
   const removeFile = (index: number) => {
@@ -221,10 +291,26 @@ export default function ContentCreateModal({
                 </FormLabel>
                 
                 <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                  <Upload className="mx-auto w-8 h-8 text-gray-400 mb-2" />
-                  <p className="text-sm text-gray-600 mb-2">
-                    Drop files here or click to browse
-                  </p>
+                  {isCompressing ? (
+                    <div className="flex flex-col items-center">
+                      <Loader2 className="mx-auto w-8 h-8 text-blue-500 mb-2 animate-spin" />
+                      <p className="text-sm text-blue-600 mb-2">
+                        Compressing images for optimal upload...
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="mx-auto w-8 h-8 text-gray-400 mb-2" />
+                      <p className="text-sm text-gray-600 mb-2">
+                        Drop files here or click to browse
+                      </p>
+                      {currentType === 'gallery' && (
+                        <p className="text-xs text-gray-500 mb-2">
+                          Images will be compressed to optimize file size and upload speed
+                        </p>
+                      )}
+                    </>
+                  )}
                   <input
                     type="file"
                     multiple
@@ -232,31 +318,53 @@ export default function ContentCreateModal({
                     onChange={handleFileSelect}
                     className="hidden"
                     id="file-upload"
+                    disabled={isCompressing}
                   />
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => document.getElementById('file-upload')?.click()}
+                    disabled={isCompressing}
                   >
-                    Choose Files
+                    {isCompressing ? 'Compressing...' : 'Choose Files'}
                   </Button>
                 </div>
 
                 {selectedFiles.length > 0 && (
                   <div className="space-y-2">
-                    {selectedFiles.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                        <span className="text-sm truncate">{file.name}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeFile(index)}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    ))}
+                    {selectedFiles.map((file, index) => {
+                      const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+                      const isImage = file.type.startsWith('image/');
+                      
+                      return (
+                        <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm truncate">{file.name}</span>
+                              {isImage && currentType === 'gallery' && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {fileSizeMB}MB
+                                </Badge>
+                              )}
+                            </div>
+                            {isImage && currentType === 'gallery' && (
+                              <p className="text-xs text-gray-500">
+                                Optimized for web delivery
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeFile(index)}
+                            disabled={isCompressing}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

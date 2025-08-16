@@ -283,6 +283,29 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
                             {item.summary && (
                               <p className="text-sm text-gray-600 line-clamp-2">{item.summary}</p>
                             )}
+                            
+                            {/* Gallery preview for staff */}
+                            {item.type === 'gallery' && item.attachments && item.attachments.length > 0 && (
+                              <div className="flex gap-2 mt-2 mb-3">
+                                {item.attachments.slice(0, 4).map((attachment, index) => (
+                                  <div key={index} className="relative">
+                                    <img 
+                                      src={attachment} 
+                                      alt={`${item.title} ${index + 1}`}
+                                      className="w-12 h-12 object-cover rounded border-2 border-gray-200"
+                                    />
+                                    {index === 3 && item.attachments && item.attachments.length > 4 && (
+                                      <div className="absolute inset-0 bg-black bg-opacity-50 rounded flex items-center justify-center">
+                                        <span className="text-white text-xs font-bold">
+                                          +{item.attachments.length - 4}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            
                             <div className="flex items-center gap-3 mt-2">
                               <Badge variant="outline" className="text-xs">
                                 {contentTypeLabels[item.type as keyof typeof contentTypeLabels]}
@@ -296,6 +319,11 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
                               <span className="text-xs text-gray-500">
                                 {format(new Date(item.publishedAt || item.createdAt), 'MMM d, yyyy')}
                               </span>
+                              {item.type === 'gallery' && item.attachments && item.attachments.length > 0 && (
+                                <span className="text-xs text-gray-500">
+                                  📸 {item.attachments.length} photo{item.attachments.length > 1 ? 's' : ''}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

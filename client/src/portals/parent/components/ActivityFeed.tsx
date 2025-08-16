@@ -153,7 +153,7 @@ export default function ActivityFeed() {
           </div>
         </CardHeader>
         
-        {(activity.summary || activity.imageUrl) && (
+        {(activity.summary || activity.imageUrl || (activity.attachments && activity.attachments.length > 0)) && (
           <CardContent className="pt-0">
             {activity.imageUrl && (
               <div className="mb-3">
@@ -164,6 +164,55 @@ export default function ActivityFeed() {
                 />
               </div>
             )}
+            
+            {/* Gallery attachments display */}
+            {activity.type === 'gallery' && activity.attachments && activity.attachments.length > 0 && (
+              <div className="mb-3">
+                {activity.attachments.length === 1 ? (
+                  // Single image - full width
+                  <img 
+                    src={activity.attachments[0]} 
+                    alt={activity.title}
+                    className="w-full h-48 object-cover rounded-lg"
+                  />
+                ) : activity.attachments.length === 2 ? (
+                  // Two images - side by side
+                  <div className="grid grid-cols-2 gap-2">
+                    {activity.attachments.slice(0, 2).map((attachment, index) => (
+                      <img 
+                        key={index}
+                        src={attachment} 
+                        alt={`${activity.title} ${index + 1}`}
+                        className="w-full h-24 object-cover rounded-lg"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  // Multiple images - grid layout with preview
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-3 gap-2">
+                      {activity.attachments.slice(0, 3).map((attachment, index) => (
+                        <div key={index} className="relative">
+                          <img 
+                            src={attachment} 
+                            alt={`${activity.title} ${index + 1}`}
+                            className="w-full h-20 object-cover rounded-lg"
+                          />
+                          {index === 2 && activity.attachments && activity.attachments.length > 3 && (
+                            <div className="absolute inset-0 bg-black bg-opacity-50 rounded-lg flex items-center justify-center">
+                              <span className="text-white text-sm font-semibold">
+                                +{(activity.attachments?.length || 0) - 3} more
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            
             {activity.summary && (
               <p className="text-gray-600 text-sm line-clamp-2">
                 {activity.summary}
@@ -183,7 +232,9 @@ export default function ActivityFeed() {
                 )}
               </div>
             )}
-            {activity.attachments && activity.attachments.length > 0 && (
+            
+            {/* Non-gallery attachments */}
+            {activity.type !== 'gallery' && activity.attachments && activity.attachments.length > 0 && (
               <div className="flex items-center gap-1 mt-2 text-xs text-gray-500">
                 <FileText className="w-3 h-3" />
                 <span>{activity.attachments.length} attachment(s)</span>

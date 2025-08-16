@@ -1585,6 +1585,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get children for logged-in parent
+  app.get("/api/parents/my-children", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get all data in parallel for performance
+      const [parents, students, schools] = await Promise.all([
+        storage.getParents(),
+        storage.getStudents(),
+        storage.getSchools()
+      ]);
+      
+      // Find all parent records for this user (a parent might have multiple children)
+      const userParents = parents.filter(p => p.userId === req.session.userId);
+      
+      if (userParents.length === 0) {
+        return res.status(404).json({ message: "No children found for this parent" });
+      }
+      
+      // Get detailed children information
+      const children = userParents.map(parent => {
+        const student = students.find(s => s.id === parent.studentId);
+        const school = student ? schools.find(sch => sch.id === student.schoolId) : null;
+        
+        return {
+          parentRecord: parent,
+          student: student,
+          school: school
+        };
+      }).filter(child => child.student); // Only include records where student was found
+      
+      res.json({ children });
+    } catch (error) {
+      console.error('Get children error:', error);
+      res.status(500).json({ message: "Failed to fetch children data" });
+    }
+  });
+
   // Activity Feed API routes for Parent Portal
   app.get("/api/activity-feed", async (req, res) => {
     try {

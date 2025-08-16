@@ -1600,7 +1600,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ]);
       
       // Find all parent records for this user (a parent might have multiple children)
-      const userParents = parents.filter(p => p.userId === req.session.userId);
+      const userParents = parents.filter(p => p.user_id === req.session.userId);
+      
+      console.log('Session userId:', req.session.userId);
+      console.log('All parents count:', parents.length);
+      console.log('User parents found:', userParents.length);
       
       if (userParents.length === 0) {
         return res.status(404).json({ message: "No children found for this parent" });

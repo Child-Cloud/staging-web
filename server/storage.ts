@@ -16,6 +16,7 @@ import {
   type ApplicationPublicLink,
   type Application,
   type ApplicationDraft,
+  type SchoolTerm,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
@@ -32,6 +33,7 @@ import {
   type InsertApplicationPublicLink,
   type InsertApplication,
   type InsertApplicationDraft,
+  type InsertSchoolTerm,
   schoolGroups,
   schools,
   staff,
@@ -48,9 +50,10 @@ import {
   attendanceSettings,
   applicationPublicLinks,
   applications,
-  applicationDrafts
+  applicationDrafts,
+  schoolTerms
 } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, desc } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -649,6 +652,60 @@ export class DatabaseStorage implements IStorage {
   async deleteClassroom(id: string): Promise<boolean> {
     const result = await db.delete(classrooms).where(eq(classrooms.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // School Terms operations
+  async getSchoolTerms(schoolId: string): Promise<SchoolTerm[]> {
+    const terms = await db.select().from(schoolTerms)
+      .where(and(eq(schoolTerms.schoolId, schoolId), eq(schoolTerms.isActive, true)))
+      .orderBy(schoolTerms.academicYear, schoolTerms.termNumber);
+    return terms;
+  }
+
+  async getSchoolTermsByYear(schoolId: string, academicYear: string): Promise<SchoolTerm[]> {
+    const terms = await db.select().from(schoolTerms)
+      .where(and(
+        eq(schoolTerms.schoolId, schoolId), 
+        eq(schoolTerms.academicYear, academicYear),
+        eq(schoolTerms.isActive, true)
+      ))
+      .orderBy(schoolTerms.termNumber);
+    return terms;
+  }
+
+  async getSchoolTerm(id: string): Promise<SchoolTerm | undefined> {
+    const [term] = await db.select().from(schoolTerms)
+      .where(eq(schoolTerms.id, id));
+    return term;
+  }
+
+  async createSchoolTerm(data: InsertSchoolTerm): Promise<SchoolTerm> {
+    const [term] = await db.insert(schoolTerms)
+      .values(data)
+      .returning();
+    return term;
+  }
+
+  async updateSchoolTerm(id: string, data: Partial<InsertSchoolTerm>): Promise<SchoolTerm> {
+    const [term] = await db.update(schoolTerms)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schoolTerms.id, id))
+      .returning();
+    return term;
+  }
+
+  async deleteSchoolTerm(id: string): Promise<void> {
+    await db.update(schoolTerms)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(schoolTerms.id, id));
+  }
+
+  async getAcademicYears(schoolId: string): Promise<string[]> {
+    const years = await db.selectDistinct({ academicYear: schoolTerms.academicYear })
+      .from(schoolTerms)
+      .where(and(eq(schoolTerms.schoolId, schoolId), eq(schoolTerms.isActive, true)))
+      .orderBy(desc(schoolTerms.academicYear));
+    return years.map(y => y.academicYear);
   }
 
   // Attendance Records

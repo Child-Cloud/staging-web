@@ -503,6 +503,33 @@ export const applications = pgTable("applications", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// School Terms table - supports 1-4 terms per academic year
+export const schoolTerms = pgTable("school_terms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  
+  // Academic year and term identification
+  academicYear: text("academic_year").notNull(), // e.g. "2024-2025"
+  termNumber: integer("term_number").notNull(), // 1, 2, 3, or 4
+  termName: text("term_name").notNull(), // e.g. "Spring Term", "Semester 1", "Quarter 3"
+  
+  // Term dates
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  
+  // Optional mid-term break
+  holidayStartDate: date("holiday_start_date"), // Optional mid-term break start
+  holidayEndDate: date("holiday_end_date"), // Optional mid-term break end
+  
+  // Additional information
+  notes: text("notes"), // Additional information about the term
+  isActive: boolean("is_active").default(true),
+  
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const applicationDrafts = pgTable("application_drafts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   draftToken: text("draft_token").notNull().unique(), // High-entropy token for resuming drafts
@@ -619,6 +646,12 @@ export const insertApplicationSchema = createInsertSchema(applications).omit({
   updatedAt: true,
 });
 
+export const insertSchoolTermSchema = createInsertSchema(schoolTerms).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertApplicationDraftSchema = createInsertSchema(applicationDrafts).omit({
   id: true,
   expiresAt: true,
@@ -652,10 +685,12 @@ export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
 export type ApplicationPublicLink = typeof applicationPublicLinks.$inferSelect;
 export type Application = typeof applications.$inferSelect;
 export type ApplicationDraft = typeof applicationDrafts.$inferSelect;
+export type SchoolTerm = typeof schoolTerms.$inferSelect;
 
 export type InsertApplicationPublicLink = z.infer<typeof insertApplicationPublicLinkSchema>;
 export type InsertApplication = z.infer<typeof insertApplicationSchema>;
 export type InsertApplicationDraft = z.infer<typeof insertApplicationDraftSchema>;
+export type InsertSchoolTerm = z.infer<typeof insertSchoolTermSchema>;
 
 export type ActivityFeed = typeof activityFeed.$inferSelect;
 export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;
@@ -865,6 +900,13 @@ export const applicationsRelations = relations(applications, ({ one }) => ({
 export const applicationDraftsRelations = relations(applicationDrafts, ({ one }) => ({
   school: one(schools, {
     fields: [applicationDrafts.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+export const schoolTermsRelations = relations(schoolTerms, ({ one }) => ({
+  school: one(schools, {
+    fields: [schoolTerms.schoolId],
     references: [schools.id],
   }),
 }));

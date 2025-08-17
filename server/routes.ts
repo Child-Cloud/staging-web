@@ -749,6 +749,156 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // School Terms Management Routes
+  app.get("/api/school-terms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const academicYear = req.query.academicYear as string;
+      
+      let terms;
+      if (academicYear) {
+        terms = await storage.getSchoolTermsByYear(schoolId, academicYear);
+      } else {
+        terms = await storage.getSchoolTerms(schoolId);
+      }
+      
+      res.json(terms);
+    } catch (error) {
+      console.error('Get school terms error:', error);
+      res.status(500).json({ message: "Failed to get school terms" });
+    }
+  });
+
+  app.get("/api/school-terms/academic-years", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const years = await storage.getAcademicYears(schoolId);
+      res.json(years);
+    } catch (error) {
+      console.error('Get academic years error:', error);
+      res.status(500).json({ message: "Failed to get academic years" });
+    }
+  });
+
+  app.post("/api/school-terms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const termData = {
+        ...req.body,
+        schoolId: schoolId
+      };
+      
+      const newTerm = await storage.createSchoolTerm(termData);
+      res.status(201).json(newTerm);
+    } catch (error) {
+      console.error('Create school term error:', error);
+      res.status(500).json({ message: "Failed to create school term" });
+    }
+  });
+
+  app.put("/api/school-terms/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin only" });
+      }
+      
+      const term = await storage.getSchoolTerm(req.params.id);
+      if (!term) {
+        return res.status(404).json({ message: "Term not found" });
+      }
+      
+      // Check if user has access to this term's school
+      if (currentUser.role !== 'platform_admin' && 
+          currentUser.schoolId !== term.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const updatedTerm = await storage.updateSchoolTerm(req.params.id, req.body);
+      res.json(updatedTerm);
+    } catch (error) {
+      console.error('Update school term error:', error);
+      res.status(500).json({ message: "Failed to update school term" });
+    }
+  });
+
+  app.delete("/api/school-terms/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin only" });
+      }
+      
+      const term = await storage.getSchoolTerm(req.params.id);
+      if (!term) {
+        return res.status(404).json({ message: "Term not found" });
+      }
+      
+      // Check if user has access to this term's school
+      if (currentUser.role !== 'platform_admin' && 
+          currentUser.schoolId !== term.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      await storage.deleteSchoolTerm(req.params.id);
+      res.json({ message: "Term deleted successfully" });
+    } catch (error) {
+      console.error('Delete school term error:', error);
+      res.status(500).json({ message: "Failed to delete school term" });
+    }
+  });
+
   // Create student from application
   app.post("/api/applications/:id/create-student", async (req, res) => {
     try {

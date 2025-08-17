@@ -139,10 +139,15 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
                   className="w-6 h-6 rounded-full object-cover border border-gray-200"
                   onError={(e) => {
                     console.error('Failed to load profile image:', user.photoUrl);
+                    // Hide broken image and show fallback
+                    (e.target as HTMLImageElement).style.display = 'none';
                   }}
                 />
-              ) : (
-                <User className="w-4 h-4" />
+              ) : null}
+              {!user?.photoUrl && (
+                <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-semibold">
+                  {user?.name?.charAt(0).toUpperCase() || 'U'}
+                </div>
               )}
               <span className="hidden sm:inline">{user.name}</span>
             </Button>

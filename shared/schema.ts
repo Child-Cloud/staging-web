@@ -35,6 +35,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
   schoolId: varchar("school_id").references(() => schools.id),
+  photoUrl: text("photo_url"), // Profile photo URL
   twoFAEnabled: boolean("two_fa_enabled").default(false),
   twoFASecret: text("two_fa_secret"),
   isActive: boolean("is_active").default(true),

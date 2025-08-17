@@ -76,7 +76,8 @@ export class AuthService {
           twoFAEnabled: false,
           twoFASecret: null,
           createdAt: staffMember.createdAt,
-          lastLoginAt: null
+          lastLoginAt: null,
+          photoUrl: staffMember.photoUrl || null
         } as User;
       }
     }

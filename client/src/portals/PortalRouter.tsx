@@ -27,7 +27,7 @@ export default function PortalRouter() {
     retry: false,
   });
 
-  // Redirect to appropriate login if not authenticated
+  // Redirect to appropriate login if not authenticated or handle role-specific redirects
   useEffect(() => {
     if (error && !isLoading) {
       // Redirect to appropriate login based on current path
@@ -40,6 +40,48 @@ export default function PortalRouter() {
       }
     }
   }, [error, isLoading, location, setLocation]);
+
+  // Handle role-specific redirects when switching roles
+  useEffect(() => {
+    if (user && !isLoading && !error) {
+      // Map of invalid routes for each role and their appropriate redirects
+      const roleRouteMapping = {
+        'platform_admin': {
+          invalidPaths: ['/parent', '/student', '/activity-feed'],
+          defaultPath: '/dashboard'
+        },
+        'school_admin': {
+          invalidPaths: ['/parent', '/student', '/activity-feed'],
+          defaultPath: '/dashboard'
+        },
+        'teacher': {
+          invalidPaths: ['/parent', '/student', '/activity-feed'],
+          defaultPath: '/dashboard'
+        },
+        'parent': {
+          invalidPaths: ['/dashboard', '/staff', '/students', '/classrooms', '/content'],
+          defaultPath: '/parent'
+        },
+        'student': {
+          invalidPaths: ['/dashboard', '/staff', '/students', '/classrooms', '/content', '/parent', '/activity-feed'],
+          defaultPath: '/student'
+        }
+      };
+
+      const mapping = roleRouteMapping[user.role as keyof typeof roleRouteMapping];
+      if (mapping) {
+        // Check if current location is invalid for this role
+        const isInvalidPath = mapping.invalidPaths.some(path => 
+          location === path || location.startsWith(path + '/')
+        );
+        
+        if (isInvalidPath) {
+          console.log(`Redirecting from invalid path ${location} to ${mapping.defaultPath} for role ${user.role}`);
+          setLocation(mapping.defaultPath);
+        }
+      }
+    }
+  }, [user, location, setLocation, isLoading, error]);
 
   if (isLoading) {
     return <LoadingSpinner />;

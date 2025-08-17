@@ -46,43 +46,97 @@ export class AuthService {
     return user || undefined;
   }
 
-  // Verify login credentials - check both users and staff tables
-  static async verifyLogin(email: string, password: string): Promise<User | null> {
-    // First try the users table
-    const user = await this.getUserByEmail(email);
+  // Get all available roles for a user by email
+  static async getAvailableRolesByEmail(email: string): Promise<User[]> {
+    const roles: User[] = [];
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Check users table
+    const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail));
     if (user && user.isActive) {
-      const isValid = await this.verifyPassword(password, user.passwordHash);
-      if (isValid) {
-        return user;
-      }
+      roles.push(user);
     }
 
-    // Then try the staff table
-    const [staffMember] = await db.select().from(staff).where(eq(staff.email, email.toLowerCase().trim()));
+    // Check staff table
+    const [staffMember] = await db.select().from(staff).where(eq(staff.email, normalizedEmail));
     if (staffMember && staffMember.isActive && staffMember.password) {
-      const isValid = await this.verifyPassword(password, staffMember.password);
-      if (isValid) {
-        // Convert staff to User format for session compatibility
-        return {
-          id: staffMember.id,
-          name: staffMember.name,
-          email: staffMember.email,
-          role: staffMember.role === 'Administrator' ? 'school_admin' : 
-                staffMember.role === 'Teacher' ? 'teacher' : 
-                staffMember.role === 'platform_admin' ? 'platform_admin' : 'teacher',
-          schoolId: staffMember.schoolId,
-          passwordHash: staffMember.password,
-          isActive: staffMember.isActive === 1,
+      // Convert staff to User format for session compatibility
+      const staffAsUser = {
+        id: staffMember.id,
+        name: staffMember.name,
+        email: staffMember.email,
+        role: staffMember.role === 'Administrator' ? 'school_admin' : 
+              staffMember.role === 'Teacher' ? 'teacher' : 
+              staffMember.role === 'platform_admin' ? 'platform_admin' : 'teacher',
+        schoolId: staffMember.schoolId,
+        passwordHash: staffMember.password,
+        isActive: staffMember.isActive === 1,
+        twoFAEnabled: false,
+        twoFASecret: null,
+        createdAt: staffMember.createdAt,
+        lastLoginAt: null,
+        photoUrl: staffMember.photoUrl || null
+      } as User;
+      roles.push(staffAsUser);
+    }
+
+    // Check if user has parent records (for parent role access)
+    const [parentRecord] = await db.select().from(parents).where(eq(parents.email, normalizedEmail));
+    if (parentRecord && parentRecord.isActive === 1) {
+      // Check if there's already a parent role user account or if staff/admin password works for parent access
+      const hasParentRole = roles.some(r => r.role === 'parent');
+      if (!hasParentRole && roles.length > 0) {
+        // Create a virtual parent user based on the parent record and existing authentication
+        const baseUser = roles[0]; // Use first authenticated user as base
+        const parentAsUser = {
+          id: parentRecord.id,
+          name: parentRecord.name,
+          email: parentRecord.email,
+          role: 'parent' as const,
+          schoolId: baseUser.schoolId,
+          passwordHash: baseUser.passwordHash,
+          isActive: true,
           twoFAEnabled: false,
           twoFASecret: null,
-          createdAt: staffMember.createdAt,
+          createdAt: parentRecord.createdAt,
           lastLoginAt: null,
-          photoUrl: staffMember.photoUrl || null
+          photoUrl: null
         } as User;
+        roles.push(parentAsUser);
       }
     }
 
-    return null;
+    return roles;
+  }
+
+  // Get all available roles for a user by email and password
+  static async getAvailableRoles(email: string, password: string): Promise<User[]> {
+    const allRoles = await this.getAvailableRolesByEmail(email);
+    const authenticatedRoles: User[] = [];
+
+    for (const role of allRoles) {
+      const isValid = await this.verifyPassword(password, role.passwordHash);
+      if (isValid) {
+        authenticatedRoles.push(role);
+      }
+    }
+
+    return authenticatedRoles;
+  }
+
+  // Verify login credentials - returns first available role (prioritizes staff/admin roles)
+  static async verifyLogin(email: string, password: string): Promise<User | null> {
+    const availableRoles = await this.getAvailableRoles(email, password);
+    
+    if (availableRoles.length === 0) {
+      return null;
+    }
+
+    // Prioritize staff/admin roles over parent roles for initial login
+    const prioritizedRole = availableRoles.find(r => ['platform_admin', 'school_admin', 'teacher'].includes(r.role)) 
+                           || availableRoles[0];
+    
+    return prioritizedRole;
   }
 
   // Generate 2FA secret

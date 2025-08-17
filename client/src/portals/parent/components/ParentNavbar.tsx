@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ThemeSettings from "@/components/ThemeSettings";
+import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 
 interface User {
   id: string;
@@ -75,6 +76,7 @@ export default function ParentNavbar({ user, onMenuClick }: ParentNavbarProps) {
               <Settings className="w-4 h-4 mr-2" />
               Settings
             </DropdownMenuItem>
+            <RoleSwitcher />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => logoutMutation.mutate()}>
               <LogOut className="w-4 h-4 mr-2" />

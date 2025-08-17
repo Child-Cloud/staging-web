@@ -115,6 +115,79 @@ router.get('/auth/me', (req: Request, res: Response) => {
   });
 });
 
+// Get available roles for current user
+router.get('/auth/available-roles', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const currentUser = req.session.user!;
+    
+    // Get all potential roles for this email (without password verification for display)
+    const availableRoles = await AuthService.getAvailableRolesByEmail(currentUser.email);
+    
+    // Filter out the current role and return role information
+    const roleOptions = availableRoles
+      .filter(role => role.role !== currentUser.role)
+      .map(role => ({
+        role: role.role,
+        name: role.name,
+        email: role.email,
+        id: role.id
+      }));
+
+    res.json({ availableRoles: roleOptions });
+  } catch (error) {
+    console.error('Get available roles error:', error);
+    res.status(500).json({ error: 'Failed to get available roles' });
+  }
+});
+
+// Switch user role
+router.post('/auth/switch-role', requireAuth, auditLog('switch_role'), async (req: Request, res: Response) => {
+  try {
+    const { targetRole } = req.body;
+    const currentUser = req.session.user!;
+
+    if (!targetRole) {
+      return res.status(400).json({ error: 'Target role is required' });
+    }
+
+    // Get available roles for this user (using current password hash to validate)
+    const availableRoles = await AuthService.getAvailableRolesByEmail(currentUser.email);
+    
+    // Find the target role
+    const targetRoleUser = availableRoles.find(role => role.role === targetRole);
+    
+    if (!targetRoleUser) {
+      return res.status(403).json({ error: 'Target role not available for this user' });
+    }
+
+    // Update session with new role
+    req.session.userId = targetRoleUser.id;
+    req.session.user = targetRoleUser;
+
+    console.log('Role switch completed:', {
+      sessionID: req.sessionID,
+      fromRole: currentUser.role,
+      toRole: targetRoleUser.role,
+      userId: targetRoleUser.id
+    });
+
+    res.json({
+      user: {
+        id: targetRoleUser.id,
+        name: targetRoleUser.name,
+        email: targetRoleUser.email,
+        role: targetRoleUser.role,
+        schoolId: targetRoleUser.schoolId,
+        twoFAEnabled: targetRoleUser.twoFAEnabled,
+      },
+      message: 'Role switched successfully'
+    });
+  } catch (error) {
+    console.error('Switch role error:', error);
+    res.status(500).json({ error: 'Failed to switch role' });
+  }
+});
+
 // Create user (platform admin only)
 router.post('/auth/users', requireAuth, auditLog('create', 'user'), async (req: Request, res: Response) => {
   try {

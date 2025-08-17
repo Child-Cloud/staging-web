@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
+import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 import { useState } from "react";
 import type { User as UserType } from "@shared/schema";
 
@@ -215,6 +216,7 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
                   Profile Settings
                 </Link>
               </DropdownMenuItem>
+              <RoleSwitcher />
               <DropdownMenuSeparator />
               <DropdownMenuItem 
                 onClick={handleLogout}

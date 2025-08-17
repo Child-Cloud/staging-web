@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import ThemeSettings from "@/components/ThemeSettings";
 import ContentCreateModal from "./ContentCreateModal";
+import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 
 interface User {
   id: string;
@@ -165,6 +166,7 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
               <Settings className="w-4 h-4 mr-2" />
               Settings
             </DropdownMenuItem>
+            <RoleSwitcher />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => logoutMutation.mutate()}>
               <LogOut className="w-4 h-4 mr-2" />

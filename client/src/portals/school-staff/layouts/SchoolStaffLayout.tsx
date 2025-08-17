@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/layout/sidebar";
 import Navbar from "@/components/layout/navbar";
@@ -31,6 +31,20 @@ export default function SchoolStaffLayout({
   mobileMenuOpen,
   setMobileMenuOpen,
 }: SchoolStaffLayoutProps) {
+  
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <div className="min-h-screen bg-gray-50">
       <SchoolStaffNavbar 
@@ -38,14 +52,6 @@ export default function SchoolStaffLayout({
         onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         onModalOpen={() => setMobileMenuOpen(false)}
       />
-      
-      {/* Mobile backdrop */}
-      {mobileMenuOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
       
       <div className="flex">
         <Sidebar

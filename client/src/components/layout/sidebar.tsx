@@ -144,7 +144,7 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[45] lg:hidden pointer-events-auto"
           onClick={onMobileToggle}
         />
       )}

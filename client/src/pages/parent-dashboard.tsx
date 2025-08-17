@@ -36,6 +36,11 @@ export default function ParentDashboard() {
     enabled: !!currentUser?.id,
   });
 
+  const { data: welcomeData, isLoading: welcomeLoading } = useQuery<{ message: string }>({
+    queryKey: ["/api/dashboard/welcome-message"],
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+
   const parentProfile = dashboardData?.parent;
   const childInfo = dashboardData?.child;
   const schoolInfo = dashboardData?.school;
@@ -107,6 +112,23 @@ export default function ParentDashboard() {
               {schoolInfo && ` • ${schoolInfo.name}`}
             </p>
           )}
+        </div>
+
+        {/* Personalized Welcome Message */}
+        <div className="mb-6">
+          <Card className="border-l-4 border-l-green-500 bg-gradient-to-r from-green-50 to-emerald-50">
+            <CardContent className="p-4">
+              {welcomeLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-6 bg-gray-300 rounded w-3/4"></div>
+                </div>
+              ) : (
+                <p className="text-lg text-gray-800 font-medium">
+                  {welcomeData?.message || "Welcome back to your child's learning journey!"}
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Quick Stats */}

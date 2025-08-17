@@ -32,6 +32,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
 import { HomeworkService } from "./homework-service-simple";
+import { welcomeMessageService } from "./welcome-message-service";
 
 const homeworkService = new HomeworkService();
 
@@ -2064,6 +2065,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Dashboard stats error:', error);
       res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Welcome message endpoint
+  app.get("/api/dashboard/welcome-message", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      // Get dashboard stats for context
+      let dashboardStats;
+      if (currentUser.role === 'platform_admin') {
+        const [schools, staff, students, parents] = await Promise.all([
+          storage.getSchools(),
+          storage.getStaff(),
+          storage.getStudents(),
+          storage.getParents()
+        ]);
+        dashboardStats = {
+          totalSchools: schools.length,
+          totalStaff: staff.length,
+          totalStudents: students.length,
+          totalParents: parents.length
+        };
+      } else if (currentUser.schoolId) {
+        const [schools, staff, students, parents] = await Promise.all([
+          storage.getSchools(),
+          storage.getStaff(),
+          storage.getStudents(),
+          storage.getParents()
+        ]);
+        const schoolStaff = staff.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolStudents = students.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolParents = parents.filter(p => {
+          const student = students.find(s => s.id === p.studentId);
+          return student && student.schoolId === currentUser.schoolId;
+        });
+        dashboardStats = {
+          totalSchools: 1,
+          totalStaff: schoolStaff.length,
+          totalStudents: schoolStudents.length,
+          totalParents: schoolParents.length
+        };
+      }
+
+      // Get recent activity for additional context
+      const recentActivity = await activityService.getRecentActivity(currentUser.role, currentUser.schoolId);
+
+      // Generate personalized welcome message
+      const welcomeMessage = await welcomeMessageService.generateWelcomeMessage(
+        currentUser,
+        dashboardStats,
+        recentActivity
+      );
+
+      res.json({ message: welcomeMessage });
+    } catch (error) {
+      console.error("Error generating welcome message:", error);
+      res.status(500).json({ message: "Failed to generate welcome message" });
     }
   });
 

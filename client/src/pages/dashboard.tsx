@@ -31,6 +31,11 @@ export default function Dashboard() {
     queryKey: ["/api/dashboard/activity"],
   });
 
+  const { data: welcomeData, isLoading: welcomeLoading } = useQuery<{ message: string }>({
+    queryKey: ["/api/dashboard/welcome-message"],
+    staleTime: 1000 * 60 * 5, // 5 minutes - cache for reasonable time but still refresh periodically
+  });
+
   // Fetch school information for non-platform admin users
   const { data: userSchool } = useQuery<{ id: string; name: string; address?: string; country?: string }>({
     queryKey: ['/api/schools', stats?.schoolId],
@@ -73,6 +78,23 @@ export default function Dashboard() {
               🔒 GDPR/POPIA Compliant - Data isolated to your school only
             </div>
           )}
+        </div>
+
+        {/* Welcome Message */}
+        <div className="mb-6">
+          <Card className="border-l-4 border-l-blue-500 bg-gradient-to-r from-blue-50 to-indigo-50">
+            <CardContent className="p-4">
+              {welcomeLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-6 bg-gray-300 rounded w-3/4"></div>
+                </div>
+              ) : (
+                <p className="text-lg text-gray-800 font-medium">
+                  {welcomeData?.message || "Welcome back to ChildCloud!"}
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Stats Cards */}

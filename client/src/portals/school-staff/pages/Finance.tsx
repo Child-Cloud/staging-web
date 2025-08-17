@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
+import FinanceSettingsTab from "../components/FinanceSettingsTab";
 
 interface FinanceDashboardStats {
   totalOutstanding: number;
@@ -492,19 +493,7 @@ export default function Finance() {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
-          <h2 className="text-xl font-semibold">Finance Settings</h2>
-          
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-center py-8">
-                <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500">Finance settings coming soon</p>
-                <p className="text-sm text-gray-400 mt-2">
-                  Configure chart of accounts, tax codes, and more
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <FinanceSettingsTab />
         </TabsContent>
       </Tabs>
 

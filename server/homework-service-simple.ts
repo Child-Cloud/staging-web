@@ -87,46 +87,49 @@ export class HomeworkService {
   // Create new assignment
   async createAssignment(assignmentData: InsertHomeworkAssignment, recipientStudentIds: string[]): Promise<HomeworkAssignment> {
     try {
-      return await db.transaction(async (tx) => {
-        // Create the assignment record directly in the database using SQL
-        const assignmentId = crypto.randomUUID();
-        const now = new Date();
-        const dueDate = new Date(assignmentData.dueDate);
+      // Simplified assignment creation without arrays for now
+      const assignmentToInsert = {
+        id: crypto.randomUUID(),
+        schoolId: assignmentData.schoolId,
+        teacherId: assignmentData.teacherId,
+        title: assignmentData.title,
+        subject: assignmentData.subject,
+        description: assignmentData.description || null,
+        instructions: assignmentData.instructions || null,
+        dueDate: new Date(assignmentData.dueDate),
+        maxGrade: assignmentData.maxGrade || 100,
+        allowLateSubmission: assignmentData.allowLateSubmission ?? true,
+        latePenalty: assignmentData.latePenalty || 0,
+        assignedToType: assignmentData.assignedToType,
+        assignedToIds: assignmentData.assignedToIds || [],
+        isActive: assignmentData.isActive ?? true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
 
-        await tx.execute(sql`
-          INSERT INTO homework_assignments (
-            id, school_id, teacher_id, title, subject, description, instructions,
-            due_date, max_grade, allow_late_submission, late_penalty, assigned_to_type,
-            assigned_to_ids, is_active, created_at, updated_at
-          ) VALUES (
-            ${assignmentId}, ${assignmentData.schoolId}, ${assignmentData.teacherId},
-            ${assignmentData.title}, ${assignmentData.subject}, ${assignmentData.description || null},
-            ${assignmentData.instructions || null}, ${dueDate}, ${assignmentData.maxGrade || 100},
-            ${assignmentData.allowLateSubmission || true}, ${assignmentData.latePenalty || 0},
-            ${assignmentData.assignedToType}, ${JSON.stringify(assignmentData.assignedToIds)},
-            ${assignmentData.isActive || true}, ${now}, ${now}
-          )
-        `);
+      const [assignment] = await db.insert(homeworkAssignments)
+        .values(assignmentToInsert)
+        .returning();
 
-        // Create recipients if provided
-        if (recipientStudentIds.length > 0) {
-          for (const studentId of recipientStudentIds) {
-            await tx.execute(sql`
-              INSERT INTO homework_recipients (id, homework_id, student_id, status, created_at, updated_at)
-              VALUES (${crypto.randomUUID()}, ${assignmentId}, ${studentId}, 'pending', ${now}, ${now})
-            `);
-          }
-        }
+      // Create recipients if provided
+      if (recipientStudentIds.length > 0) {
+        const recipients = recipientStudentIds.map(studentId => ({
+          id: crypto.randomUUID(),
+          homeworkId: assignment.id,
+          studentId,
+          status: 'pending' as const,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
 
-        // Return the created assignment
-        const [assignment] = await tx.select()
-          .from(homeworkAssignments)
-          .where(eq(homeworkAssignments.id, assignmentId));
+        await db.insert(homeworkRecipients).values(recipients);
+      }
 
-        return assignment;
-      });
+      return assignment;
     } catch (error) {
       console.error('Create assignment error:', error);
+      console.error('Assignment data:', assignmentData);
+      console.error('Error details:', error.message);
       throw new Error('Failed to create assignment');
     }
   }

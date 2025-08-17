@@ -2116,8 +2116,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       }
 
-      // Get recent activity for additional context
-      const recentActivity = await activityService.getRecentActivity(currentUser.role, currentUser.schoolId);
+      // Skip recent activity for now to avoid service dependency issues
+      const recentActivity: any[] = [];
 
       // Generate personalized welcome message
       const welcomeMessage = await welcomeMessageService.generateWelcomeMessage(

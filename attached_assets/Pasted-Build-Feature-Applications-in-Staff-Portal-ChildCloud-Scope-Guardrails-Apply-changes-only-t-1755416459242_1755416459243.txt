@@ -1,0 +1,219 @@
+Build Feature: “Applications” in Staff Portal (ChildCloud)
+
+Scope & Guardrails
+
+Apply changes only to the Staff Portal. Do not modify Super Admin, Parent, or Contractor portals.
+
+The feature is multi-tenant: all data is scoped by school_id. Never expose another school’s data.
+
+Goal
+
+Allow schools to share a public application link with prospective (unregistered) parents.
+
+Parents can complete the application form in multiple sessions (save progress + resume later).
+
+Staff can view, filter, sort, print, and export all applications in one place.
+
+Data Model (extend existing DB)
+
+Create/extend tables (adapt to current ORM):
+
+schools
+
+id, name, slug (existing)
+
+application_public_links
+
+id (uuid), school_id (fk), token (unique, 32+ chars), is_active (bool, default true), created_at
+
+applications
+
+id (uuid), school_id (fk)
+
+Applicant core: first_name, last_name, gender (enum: Male/Female/Other/Prefer not to say), birthdate (date)
+
+Age is computed from birthdate; store birthdate, display age in UI.
+
+photo_url
+
+parent_email (for magic-link resume), parent_phone (optional)
+
+proposed_start_date (date), date_of_application (datetime, default now on submit)
+
+status (enum: New, Waitlisted, Successful, Unsuccessful) ← map to requested buckets
+
+comments (text) (internal notes)
+
+submitted_at (datetime), updated_at (datetime)
+
+application_drafts
+
+id (uuid), school_id (fk), application_id (nullable until submit)
+
+draft_token (unique, 32+ chars), parent_email (nullable until provided)
+
+payload (jsonb) // form state
+
+expires_at (datetime, default now + 60 days), updated_at
+
+Add indexes on school_id, status, submitted_at, proposed_start_date.
+
+Public Applicant Flow (Unauthenticated)
+
+Shareable URL pattern: https://{app-domain}/apply/{schoolSlug}/{linkToken}
+
+Resolve {schoolSlug} → school_id, validate linkToken is active.
+
+Form: multi-step wizard with autosave every few seconds and on step change. Steps:
+
+Applicant details (name, gender, birthdate), 2) Parent contact (email, phone), 3) Proposed start date, 4) Photo upload, 5) Review & submit.
+
+Save & Continue Later:
+
+If parent provided email, send a magic link with draft_token to resume.
+
+Also store to localStorage as fallback.
+
+Drafts expire after 60 days (configurable); show clear message.
+
+Submit: create applications row (status=New, date_of_application=now), copy final fields from draft payload, attach photo_url.
+
+Validation
+
+Required: first & last name, gender, birthdate (or age, but strongly prompt for birthdate), proposed start date, parent email.
+
+proposed_start_date >= today.
+
+File types for photo: jpeg/png, size limit (e.g., 5 MB).
+
+Security
+
+Tokens must be high-entropy and unguessable.
+
+Rate limit public endpoints; enable CAPTCHA on submit if available.
+
+Never expose staff-only fields (comments, internal IDs) in public APIs.
+
+Staff Portal: Applications Page
+
+Add a new left-nav item Applications. Page has two main sections:
+
+A) Shareable Link Panel (top)
+
+Show the school’s current public application link (full URL).
+
+Buttons: Copy URL, Open Preview, Generate QR, Regenerate Link (rotates token; warn that old link stops working), Disable/Enable.
+
+Permission: staff with “Manage Applications” can regenerate/disable.
+
+B) Applications Table
+
+Columns (exact order):
+
+Photo (40×40 thumb),
+
+Applicant’s Name (First Last),
+
+Gender,
+
+Age (computed),
+
+Date of Application,
+
+Proposed Start Date,
+
+Applicant Status (badge: New/Waitlisted/Successful/Unsuccessful),
+
+Comments (first 80 chars, tooltip full),
+
+Actions (View, Edit, Change Status, Add Comment, Print, Download PDF, Delete if permitted)
+
+Views/Tabs with counts: All, Incoming (New), Waitlisted, Successful, Unsuccessful.
+
+Filter & Sort:
+
+Filters: Status (multi), Date of Application range, Proposed Start range, Gender, text search (name/email).
+
+Sort by: Date of Application (default desc), Proposed Start Date, Name, Status.
+
+Bulk actions: Change Status, Export Selected (CSV/XLSX), Print Selected (merge PDF).
+
+Export: CSV and XLSX; include all visible columns + hidden IDs and parent email in export.
+
+Print: Clean print stylesheet and a per-applicant printable view. Also support bulk merged PDF.
+
+Applicant Detail Drawer/Page
+
+Show all fields + photo large preview.
+
+Status control (dropdown) with history note appended to comments when changed (include timestamp & user).
+
+Comments textarea with “Add note” (stores to comments with timestamp + user; simple append).
+
+Performance & UX
+
+Server-side pagination (page size 25) with fast search.
+
+Sticky table header; responsive on mobile; keyboard accessible; column resize optional.
+
+API (adapt names to existing style)
+
+Public
+
+GET /api/public/application-link/{schoolSlug} → { url } (staff UI uses staff route; parents use direct URL)
+
+POST /api/public/applications/draft → create/return draft_token
+
+PATCH /api/public/applications/draft/{draft_token} → upsert payload
+
+POST /api/public/applications/draft/{draft_token}/submit → finalize → applications row
+
+Staff
+
+GET /api/staff/applications?school_id&filters&sort&page → list
+
+GET /api/staff/applications/{id} → detail
+
+PATCH /api/staff/applications/{id} → update status, comments, fields
+
+DELETE /api/staff/applications/{id} → soft delete
+
+GET /api/staff/applications/export?format=csv|xlsx&filters → file
+
+GET /api/staff/applications/{id}/print → PDF
+
+GET /api/staff/application-link → current link for school
+
+POST /api/staff/application-link/regenerate → rotate token
+
+POST /api/staff/application-link/toggle → enable/disable
+
+Auth/Permissions
+
+Staff routes require authenticated staff with school_id claim. Enforce row-level scoping by school_id.
+
+Audit updated_by on edits.
+
+UI Text (table headers exactly as requested)
+
+Photo | Applicants Name | Gender | Age | Date of Application | Proposed Start Date | Applicant Status | Comments | Actions
+
+Definition of Done (acceptance checks)
+
+ Staff can copy a working public URL and generate a QR code.
+
+ Parent can start an application, save progress, receive/resume via magic link, and submit later.
+
+ New submissions appear instantly under Incoming with correct columns.
+
+ Staff can filter, sort, bulk update status, print, and export CSV/XLSX.
+
+ Status badges and counts in tabs are accurate.
+
+ Age displays correctly from birthdate; proposed start date validates.
+
+ Public endpoints are token-gated, rate-limited, and never leak staff-only data.
+
+ Regenerating the public link invalidates the old URL.
+
+Use existing design system; keep the layout clean and consistent with current Staff Portal styling.

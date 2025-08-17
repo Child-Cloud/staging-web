@@ -134,9 +134,12 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
             <Button variant="ghost" className="flex items-center gap-2">
               {user?.photoUrl ? (
                 <img 
-                  src={user.photoUrl} 
+                  src={user.photoUrl.startsWith('/objects/') ? user.photoUrl : `/objects/${user.photoUrl}`}
                   alt={user.name || 'Profile'} 
                   className="w-6 h-6 rounded-full object-cover border border-gray-200"
+                  onError={(e) => {
+                    console.error('Failed to load profile image:', user.photoUrl);
+                  }}
                 />
               ) : (
                 <User className="w-4 h-4" />

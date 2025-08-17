@@ -187,7 +187,7 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
                 {uploadedPhotoUrl && (
                   <div className="flex items-center gap-4">
                     <img 
-                      src={uploadedPhotoUrl} 
+                      src={uploadedPhotoUrl.startsWith('/objects/') ? uploadedPhotoUrl : `/objects/${uploadedPhotoUrl}`}
                       alt="Profile preview" 
                       className="w-16 h-16 rounded-full object-cover border-2 border-gray-200"
                     />
@@ -231,17 +231,21 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
                         
                         if (response.ok) {
                           const { objectPath } = await response.json();
-                          setUploadedPhotoUrl(imageUrl);
+                          // Use the object path for display and storage
+                          setUploadedPhotoUrl(objectPath);
                           form.setValue("photoUrl", objectPath);
                         } else {
                           console.error('Failed to process staff photo');
+                          // Fallback to original URL
                           setUploadedPhotoUrl(imageUrl);
                           form.setValue("photoUrl", imageUrl);
                         }
                       } catch (error) {
                         console.error('Error processing staff photo:', error);
-                        setUploadedPhotoUrl(imageUrl);
-                        form.setValue("photoUrl", imageUrl);
+                        // Fallback: try to use object path format
+                        const fallbackPath = '/objects/uploads/' + imageUrl.split('/').pop();
+                        setUploadedPhotoUrl(fallbackPath);
+                        form.setValue("photoUrl", fallbackPath);
                       }
                     }
                   }}

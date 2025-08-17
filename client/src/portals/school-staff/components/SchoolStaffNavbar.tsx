@@ -81,9 +81,8 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
         {/* Create Content Button */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="flex items-center gap-2">
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">Create</span>
+            <Button className="flex items-center justify-center bg-red-500 hover:bg-red-600 text-white border-red-500 hover:border-red-600 w-10 h-10 p-0">
+              <Plus className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

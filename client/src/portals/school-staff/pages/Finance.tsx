@@ -127,13 +127,13 @@ export default function Finance() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-6">
-          <TabsTrigger value="dashboard" data-testid="tab-dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="invoices" data-testid="tab-invoices">Invoices</TabsTrigger>
-          <TabsTrigger value="payments" data-testid="tab-payments">Payments</TabsTrigger>
-          <TabsTrigger value="contacts" data-testid="tab-contacts">Contacts</TabsTrigger>
-          <TabsTrigger value="items" data-testid="tab-items">Items</TabsTrigger>
-          <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 gap-1">
+          <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
+          <TabsTrigger value="invoices" data-testid="tab-invoices" className="text-xs sm:text-sm">Invoices</TabsTrigger>
+          <TabsTrigger value="payments" data-testid="tab-payments" className="text-xs sm:text-sm">Payments</TabsTrigger>
+          <TabsTrigger value="contacts" data-testid="tab-contacts" className="text-xs sm:text-sm">Contacts</TabsTrigger>
+          <TabsTrigger value="items" data-testid="tab-items" className="text-xs sm:text-sm">Items</TabsTrigger>
+          <TabsTrigger value="settings" data-testid="tab-settings" className="text-xs sm:text-sm">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard" className="space-y-6">

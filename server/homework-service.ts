@@ -34,21 +34,20 @@ export class HomeworkService {
       latePenalty: homeworkAssignments.latePenalty,
       createdAt: homeworkAssignments.createdAt,
       updatedAt: homeworkAssignments.updatedAt,
-      teacherName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
-      totalRecipients: sql<number>`(
+      teacherName: users.name,
+      totalRecipients: sql<number>`COALESCE((
         SELECT COUNT(*) FROM ${homeworkRecipients} 
         WHERE ${homeworkRecipients.homeworkId} = ${homeworkAssignments.id}
-      )`,
-      submittedCount: sql<number>`(
+      ), 0)`,
+      submittedCount: sql<number>`COALESCE((
+        SELECT COUNT(*) FROM ${homeworkSubmissions} 
+        WHERE ${homeworkSubmissions.homeworkId} = ${homeworkAssignments.id}
+      ), 0)`,
+      pendingCount: sql<number>`COALESCE((
         SELECT COUNT(*) FROM ${homeworkRecipients} 
         WHERE ${homeworkRecipients.homeworkId} = ${homeworkAssignments.id} 
-        AND ${homeworkRecipients.hasSubmitted} = true
-      )`,
-      pendingCount: sql<number>`(
-        SELECT COUNT(*) FROM ${homeworkRecipients} 
-        WHERE ${homeworkRecipients.homeworkId} = ${homeworkAssignments.id} 
-        AND ${homeworkRecipients.hasSubmitted} = false
-      )`
+        AND ${homeworkRecipients.submissionId} IS NULL
+      ), 0)`
     })
     .from(homeworkAssignments)
     .leftJoin(users, eq(homeworkAssignments.teacherId, users.id))

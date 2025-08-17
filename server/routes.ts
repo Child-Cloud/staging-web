@@ -31,7 +31,9 @@ import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
-import { homeworkService } from "./homework-service";
+import { HomeworkService } from "./homework-service-simple";
+
+const homeworkService = new HomeworkService();
 
 // Simple email sending function using SendGrid
 async function sendEmailNow(email: any): Promise<void> {
@@ -3551,7 +3553,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const schoolId = currentUser.schoolId;
       const teacherId = currentUser.role === 'teacher' ? currentUser.id : undefined;
       
-      const stats = await homeworkService.getHomeworkStats(schoolId, teacherId);
+      const stats = await homeworkService.getHomeworkStats(schoolId);
       res.json(stats);
     } catch (error) {
       console.error('Get homework stats error:', error);
@@ -3609,17 +3611,20 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'school_admin')) {
+      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'school_admin' && currentUser.role !== 'platform_admin')) {
         return res.status(403).json({ message: "Access denied - only teachers and admins can create assignments" });
       }
 
       const { recipientStudentIds, ...assignmentData } = req.body;
       
+      const schoolId = currentUser.role === 'platform_admin' ? assignmentData.schoolId : currentUser.schoolId;
+      const teacherId = currentUser.role === 'platform_admin' ? assignmentData.teacherId : currentUser.id;
+
       const assignment = await homeworkService.createAssignment(
         {
           ...assignmentData,
-          schoolId: currentUser.schoolId,
-          teacherId: currentUser.id
+          schoolId,
+          teacherId
         },
         recipientStudentIds || []
       );

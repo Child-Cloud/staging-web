@@ -41,7 +41,6 @@ export default function ParentSidebar({
           onClick={() => setMobileOpen(false)}
         />
       )}
-
       {/* Sidebar */}
       <div
         className={cn(
@@ -73,7 +72,7 @@ export default function ParentSidebar({
           </Button>
         </div>
 
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+        <nav className="flex-1 p-4 space-y-2 overflow-y-auto bg-[#000000]">
           {navigation.map((item) => {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             return (

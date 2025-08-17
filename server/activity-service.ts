@@ -13,13 +13,11 @@ import {
 export interface ActivityFeedItem {
   id: string;
   schoolId: string;
-  type: 'news' | 'reminder' | 'gallery' | 'event' | 'payment' | 'homework' | 'timetable';
+  type: 'news' | 'reminder' | 'gallery' | 'event' | 'payment' | 'homework';
   title: string;
   content?: string;
   summary?: string;
-  audience: 'all' | 'class' | 'group' | 'individual';
-  classId?: string;
-  groupId?: string;
+  audience: 'all' | 'individual';
   studentIds?: string[];
   payload?: any;
   imageUrl?: string;
@@ -42,8 +40,6 @@ export interface CreateActivityFeedInput {
   content?: string;
   summary?: string;
   audience: ActivityFeedItem['audience'];
-  classId?: string;
-  groupId?: string;
   studentIds?: string[];
   payload?: any;
   imageUrl?: string;
@@ -112,7 +108,7 @@ export class ActivityService {
       conditions.push(eq(activityFeed.type, type));
     }
     
-    // Add audience filtering
+    // Add audience filtering - simplified to just 'all' and 'individual'
     const audienceConditions = or(
       eq(activityFeed.audience, 'all'),
       and(
@@ -207,8 +203,7 @@ export class ActivityService {
       title: eventData.eventName,
       content: eventData.description,
       summary: `Event: ${eventData.eventName} on ${eventData.startDate}`,
-      audience: eventData.classroomId ? 'class' : 'all',
-      classId: eventData.classroomId,
+      audience: 'all',
       payload: {
         startDate: eventData.startDate,
         startTime: eventData.startTime,
@@ -287,8 +282,6 @@ export class ActivityService {
       content: activity.content,
       summary: activity.summary,
       audience: activity.audience,
-      classId: activity.classId,
-      groupId: activity.groupId,
       studentIds: activity.studentIds || [],
       payload: activity.payload ? JSON.parse(activity.payload) : null,
       imageUrl: activity.imageUrl,

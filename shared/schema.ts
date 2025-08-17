@@ -342,15 +342,13 @@ export const eventInstances = pgTable("event_instances", {
 export const activityFeed = pgTable("activity_feed", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  type: text("type").notNull(), // 'news', 'reminder', 'gallery', 'event', 'payment', 'homework', 'timetable'
+  type: text("type").notNull(), // 'news', 'reminder', 'gallery', 'event', 'payment', 'homework'
   title: text("title").notNull(),
   content: text("content"),
   summary: text("summary"), // Brief summary for feed cards
   
-  // Audience targeting
-  audience: text("audience").notNull(), // 'all', 'class', 'group', 'individual'
-  classId: varchar("class_id"), // For class-specific items
-  groupId: varchar("group_id"), // For group-specific items
+  // Audience targeting - simplified
+  audience: text("audience").notNull(), // 'all', 'individual'
   studentIds: text("student_ids").array().default([]), // For individual targeting
   
   // Content payload (type-specific data)

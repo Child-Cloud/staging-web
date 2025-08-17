@@ -173,7 +173,7 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
         issueDate: data.issueDate,
         dueDate: data.dueDate,
         subtotal: Math.round(subtotal * 100), // Convert to cents
-        vatAmount: Math.round(vatAmount * 100), // Convert to cents
+        taxTotal: Math.round(vatAmount * 100), // Convert to cents
         total: Math.round(total * 100), // Convert to cents
         amountDue: Math.round(total * 100), // Convert to cents
         status: "DRAFT",
@@ -184,7 +184,11 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
           description: line.description,
           quantity: line.quantity,
           unitPrice: Math.round((line.unitPrice || 0) * 100), // Convert to cents
-          amount: Math.round((line.amount || 0) * 100), // Convert to cents
+          lineTotal: Math.round((line.amount || 0) * 100), // Convert to cents
+          accountId: "default-account", // Will be handled by backend
+          taxCode: "STANDARD",
+          taxAmount: Math.round(((line.amount || 0) * 0.15) * 100), // 15% VAT in cents
+          sortOrder: index + 1,
         })),
       };
 

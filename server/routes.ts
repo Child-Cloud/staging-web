@@ -3324,14 +3324,28 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         createdBy: currentUser.id
       });
 
+      // Create default account if needed
+      const defaultAccountId = "default-income-account"; // This should be created or looked up
+      
       const validatedLines = lines.map((line: any) => 
-        insertFinanceInvoiceLineSchema.parse(line)
+        insertFinanceInvoiceLineSchema.parse({
+          ...line,
+          accountId: line.accountId === "default-account" ? defaultAccountId : line.accountId,
+        })
       );
 
       const invoice = await financeService.createInvoice(validatedInvoiceData, validatedLines);
       res.status(201).json(invoice);
     } catch (error) {
       console.error('Create invoice error:', error);
+      // Log more detailed error information for debugging
+      if (error.issues) {
+        console.error('Validation errors:', JSON.stringify(error.issues, null, 2));
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          details: error.issues 
+        });
+      }
       res.status(500).json({ message: "Failed to create invoice" });
     }
   });

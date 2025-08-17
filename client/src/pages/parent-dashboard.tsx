@@ -36,10 +36,24 @@ export default function ParentDashboard() {
     enabled: !!currentUser?.id,
   });
 
+  // Activity feed data for stats
+  const { data: activityData = [] } = useQuery({
+    queryKey: ["/api/activity-feed"],
+    enabled: !!currentUser?.id,
+  });
+
   const { data: welcomeData, isLoading: welcomeLoading } = useQuery<{ message: string }>({
     queryKey: ["/api/dashboard/welcome-message"],
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  // Calculate activity stats
+  const activityStats = {
+    newMessages: activityData?.filter((item: any) => item.type === 'news' || item.type === 'reminder').length || 0,
+    upcomingEvents: activityData?.filter((item: any) => item.type === 'event').length || 0,
+    galleryItems: activityData?.filter((item: any) => item.type === 'gallery').length || 0,
+    totalNotifications: activityData?.length || 0
+  };
 
   const parentProfile = dashboardData?.parent;
   const childInfo = dashboardData?.child;
@@ -144,7 +158,7 @@ export default function ParentDashboard() {
           <Card>
             <CardContent className="p-6 text-center">
               <Calendar className="w-8 h-8 text-green-600 mx-auto mb-2" />
-              <h3 className="text-2xl font-bold text-gray-900">0</h3>
+              <h3 className="text-2xl font-bold text-gray-900">{activityStats.upcomingEvents}</h3>
               <p className="text-gray-600">Upcoming Events</p>
             </CardContent>
           </Card>
@@ -152,15 +166,15 @@ export default function ParentDashboard() {
           <Card>
             <CardContent className="p-6 text-center">
               <BookOpen className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-2xl font-bold text-gray-900">0</h3>
-              <p className="text-gray-600">Assignments</p>
+              <h3 className="text-2xl font-bold text-gray-900">{activityStats.galleryItems}</h3>
+              <p className="text-gray-600">Gallery Items</p>
             </CardContent>
           </Card>
           
           <Card>
             <CardContent className="p-6 text-center">
               <Bell className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-2xl font-bold text-gray-900">0</h3>
+              <h3 className="text-2xl font-bold text-gray-900">{activityStats.totalNotifications}</h3>
               <p className="text-gray-600">Notifications</p>
             </CardContent>
           </Card>

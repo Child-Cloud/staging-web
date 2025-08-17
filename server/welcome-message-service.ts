@@ -8,6 +8,8 @@ interface WelcomeMessageContext {
   recentActivity?: any[];
   dashboardStats?: any;
   schoolName?: string;
+  isWeekend?: boolean;
+  specialDay?: string | null;
 }
 
 export class WelcomeMessageService {
@@ -22,6 +24,31 @@ export class WelcomeMessageService {
     return new Date().toLocaleDateString('en-US', { weekday: 'long' });
   }
 
+  private isWeekend(): boolean {
+    const day = new Date().getDay();
+    return day === 0 || day === 6; // Sunday = 0, Saturday = 6
+  }
+
+  private getSpecialDayMessage(): string | null {
+    const today = new Date();
+    const month = today.getMonth() + 1;
+    const date = today.getDate();
+    
+    // Special occasions
+    if (month === 1 && date === 1) return "Happy New Year! ";
+    if (month === 12 && date === 25) return "Merry Christmas! ";
+    if (month === 2 && date === 14) return "Happy Valentine's Day! ";
+    if (month === 10 && date === 31) return "Happy Halloween! ";
+    if (month === 9 && date === 1) return "Happy World Teacher's Day! ";
+    if (month === 9 && date === 8) return "Happy International Literacy Day! ";
+    if (month === 11 && date === 20) return "Happy World Children's Day! ";
+    
+    // First day of each month - motivational
+    if (date === 1) return "Welcome to a new month of possibilities! ";
+    
+    return null;
+  }
+
   private getGreeting(timeOfDay: string): string {
     const greetings = {
       morning: ['Good morning', 'Morning', 'Rise and shine'],
@@ -34,8 +61,24 @@ export class WelcomeMessageService {
 
   private generateRoleSpecificMessage(context: WelcomeMessageContext): string {
     const { user, timeOfDay, dayOfWeek, dashboardStats, schoolName } = context;
-    const greeting = this.getGreeting(timeOfDay);
+    let greeting = this.getGreeting(timeOfDay);
     const firstName = user.name.split(' ')[0];
+    
+    // Add special day prefix if applicable
+    const specialDay = this.getSpecialDayMessage();
+    if (specialDay) {
+      greeting = specialDay + greeting.toLowerCase();
+    }
+    
+    // Add weekend context for parents
+    if (user.role === 'parent' && this.isWeekend()) {
+      const weekendMessages = [
+        `${greeting}, ${firstName}! Enjoying your weekend family time?`,
+        `${greeting}, ${firstName}! Hope you're having a relaxing weekend with your little one.`,
+        `${greeting}, ${firstName}! Weekend vibes - perfect time for family bonding!`
+      ];
+      return weekendMessages[Math.floor(Math.random() * weekendMessages.length)];
+    }
 
     switch (user.role) {
       case 'platform_admin':
@@ -48,7 +91,7 @@ export class WelcomeMessageService {
         return this.generateTeacherMessage(greeting, firstName, dayOfWeek, dashboardStats);
       
       case 'parent':
-        return this.generateParentMessage(greeting, firstName, timeOfDay);
+        return this.generateParentMessage(greeting, firstName, timeOfDay, dashboardStats);
       
       default:
         return `${greeting}, ${firstName}! Welcome back to ChildCloud.`;
@@ -108,7 +151,7 @@ export class WelcomeMessageService {
     return messages[Math.floor(Math.random() * messages.length)];
   }
 
-  private generateParentMessage(greeting: string, firstName: string, timeOfDay: string): string {
+  private generateParentMessage(greeting: string, firstName: string, timeOfDay: string, stats?: any): string {
     const messages = [
       `${greeting}, ${firstName}! Stay connected with your child's learning journey.`,
       `${greeting}, ${firstName}! Check in on your little one's progress today.`,
@@ -120,6 +163,17 @@ export class WelcomeMessageService {
       messages.push(`${greeting}, ${firstName}! Hope your child has a wonderful day at school!`);
     } else if (timeOfDay === 'afternoon') {
       messages.push(`${greeting}, ${firstName}! How was your child's school day?`);
+    } else if (timeOfDay === 'evening') {
+      messages.push(`${greeting}, ${firstName}! Time to wind down and celebrate today's achievements.`);
+    }
+
+    // Add activity-based messages
+    if (stats?.newMessages > 0) {
+      messages.push(`${greeting}, ${firstName}! You have ${stats.newMessages} new message${stats.newMessages > 1 ? 's' : ''} from school.`);
+    }
+
+    if (stats?.upcomingEvents > 0) {
+      messages.push(`${greeting}, ${firstName}! Don't forget about ${stats.upcomingEvents} upcoming school event${stats.upcomingEvents > 1 ? 's' : ''}.`);
     }
 
     return messages[Math.floor(Math.random() * messages.length)];
@@ -131,11 +185,15 @@ export class WelcomeMessageService {
       " You've got this!",
       " Ready to make a difference?",
       " Let's create something amazing!",
+      " Your child's future is bright!",
+      " Together we're building tomorrow!",
       ""
     ];
 
-    // Add motivational ending 30% of the time
-    if (Math.random() < 0.3) {
+    // Increase motivational messages for parents (50% vs 30% for others)
+    const motivationChance = context.user.role === 'parent' ? 0.5 : 0.3;
+    
+    if (Math.random() < motivationChance) {
       const ending = motivationalEndings[Math.floor(Math.random() * motivationalEndings.length)];
       return message + ending;
     }

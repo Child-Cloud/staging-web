@@ -14,7 +14,15 @@ import {
   insertEmailTemplateSchema,
   insertEventSchema,
   insertClassroomSchema,
-  createContentSchema
+  createContentSchema,
+  insertFinanceContactSchema,
+  insertFinanceItemSchema,
+  insertGlAccountSchema,
+  insertBankAccountSchema,
+  insertFinanceInvoiceSchema,
+  insertFinanceInvoiceLineSchema,
+  insertFinancePaymentSchema,
+  insertFinanceSettingsSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -22,6 +30,7 @@ import { activityService } from "./activity-service";
 import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
+import { financeService } from "./finance-service";
 
 // Simple email sending function using SendGrid
 async function sendEmailNow(email: any): Promise<void> {
@@ -3041,6 +3050,420 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Submit application error:', error);
       res.status(500).json({ message: "Failed to submit application" });
+    }
+  });
+
+  // =======================
+  // FINANCE MODULE API
+  // =======================
+
+  // Finance Dashboard
+  app.get("/api/finance/dashboard", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - finance module requires staff access" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const stats = await financeService.getDashboardStats(schoolId);
+      res.json(stats);
+    } catch (error) {
+      console.error('Finance dashboard error:', error);
+      res.status(500).json({ message: "Failed to fetch finance dashboard data" });
+    }
+  });
+
+  // Finance Contacts
+  app.get("/api/finance/contacts", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const contacts = await financeService.getContacts(schoolId);
+      res.json(contacts);
+    } catch (error) {
+      console.error('Get finance contacts error:', error);
+      res.status(500).json({ message: "Failed to fetch finance contacts" });
+    }
+  });
+
+  app.post("/api/finance/contacts", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const contactData = { ...req.body, schoolId };
+      const validatedData = insertFinanceContactSchema.parse(contactData);
+      const contact = await financeService.createContact(validatedData);
+
+      res.status(201).json(contact);
+    } catch (error) {
+      console.error('Create finance contact error:', error);
+      res.status(500).json({ message: "Failed to create finance contact" });
+    }
+  });
+
+  // Finance Items
+  app.get("/api/finance/items", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const items = await financeService.getItems(schoolId);
+      res.json(items);
+    } catch (error) {
+      console.error('Get finance items error:', error);
+      res.status(500).json({ message: "Failed to fetch finance items" });
+    }
+  });
+
+  app.post("/api/finance/items", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const itemData = { ...req.body, schoolId };
+      const validatedData = insertFinanceItemSchema.parse(itemData);
+      const item = await financeService.createItem(validatedData);
+
+      res.status(201).json(item);
+    } catch (error) {
+      console.error('Create finance item error:', error);
+      res.status(500).json({ message: "Failed to create finance item" });
+    }
+  });
+
+  // Chart of Accounts
+  app.get("/api/finance/accounts", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const accounts = await financeService.getAccounts(schoolId);
+      res.json(accounts);
+    } catch (error) {
+      console.error('Get finance accounts error:', error);
+      res.status(500).json({ message: "Failed to fetch finance accounts" });
+    }
+  });
+
+  // Bank Accounts
+  app.get("/api/finance/bank-accounts", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const bankAccounts = await financeService.getBankAccounts(schoolId);
+      res.json(bankAccounts);
+    } catch (error) {
+      console.error('Get bank accounts error:', error);
+      res.status(500).json({ message: "Failed to fetch bank accounts" });
+    }
+  });
+
+  // Invoices
+  app.get("/api/finance/invoices", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const status = req.query.status as string;
+      const invoices = await financeService.getInvoices(schoolId, status);
+      res.json(invoices);
+    } catch (error) {
+      console.error('Get invoices error:', error);
+      res.status(500).json({ message: "Failed to fetch invoices" });
+    }
+  });
+
+  app.get("/api/finance/invoices/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const invoice = await financeService.getInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+
+      // Check school access
+      if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== invoice.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const lines = await financeService.getInvoiceLines(invoice.id);
+      res.json({ ...invoice, lines });
+    } catch (error) {
+      console.error('Get invoice error:', error);
+      res.status(500).json({ message: "Failed to fetch invoice" });
+    }
+  });
+
+  app.post("/api/finance/invoices", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const { lines, ...invoiceData } = req.body;
+      const validatedInvoiceData = insertFinanceInvoiceSchema.parse({
+        ...invoiceData,
+        schoolId,
+        createdBy: currentUser.id
+      });
+
+      const validatedLines = lines.map((line: any) => 
+        insertFinanceInvoiceLineSchema.parse(line)
+      );
+
+      const invoice = await financeService.createInvoice(validatedInvoiceData, validatedLines);
+      res.status(201).json(invoice);
+    } catch (error) {
+      console.error('Create invoice error:', error);
+      res.status(500).json({ message: "Failed to create invoice" });
+    }
+  });
+
+  app.post("/api/finance/invoices/:id/approve", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can approve invoices" });
+      }
+
+      const invoice = await financeService.approveInvoice(req.params.id, currentUser.id);
+      res.json(invoice);
+    } catch (error) {
+      console.error('Approve invoice error:', error);
+      res.status(500).json({ message: "Failed to approve invoice" });
+    }
+  });
+
+  // Payments
+  app.get("/api/finance/payments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const payments = await financeService.getPayments(schoolId);
+      res.json(payments);
+    } catch (error) {
+      console.error('Get payments error:', error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
+  app.post("/api/finance/payments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const { allocations, ...paymentData } = req.body;
+      const validatedPaymentData = insertFinancePaymentSchema.parse({
+        ...paymentData,
+        schoolId,
+        createdBy: currentUser.id
+      });
+
+      const payment = await financeService.createPayment(validatedPaymentData, allocations || []);
+      res.status(201).json(payment);
+    } catch (error) {
+      console.error('Create payment error:', error);
+      res.status(500).json({ message: "Failed to create payment" });
+    }
+  });
+
+  // Finance Settings
+  app.get("/api/finance/settings", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can view finance settings" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const settings = await financeService.getSettings(schoolId);
+      res.json(settings);
+    } catch (error) {
+      console.error('Get finance settings error:', error);
+      res.status(500).json({ message: "Failed to fetch finance settings" });
+    }
+  });
+
+  app.put("/api/finance/settings", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can update finance settings" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const validatedData = insertFinanceSettingsSchema.parse(req.body);
+      const settings = await financeService.updateSettings(schoolId, validatedData);
+
+      res.json(settings);
+    } catch (error) {
+      console.error('Update finance settings error:', error);
+      res.status(500).json({ message: "Failed to update finance settings" });
     }
   });
 

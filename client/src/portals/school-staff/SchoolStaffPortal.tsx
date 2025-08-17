@@ -22,6 +22,7 @@ import NotFound from "@/pages/not-found";
 import ContentManagement from "./pages/ContentManagement";
 import Applications from "./pages/Applications";
 import { Terms } from "./pages/Terms";
+import Finance from "./pages/Finance";
 
 interface User {
   id: string;
@@ -64,6 +65,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/content" component={ContentManagement} />
         <Route path="/applications" component={Applications} />
         <Route path="/terms" component={Terms} />
+        <Route path="/finance" component={Finance} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Profile} />
         <Route component={NotFound} />

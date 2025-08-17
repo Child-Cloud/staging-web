@@ -1,0 +1,241 @@
+Build Module: Full Finance module for Schools (Xero-style)
+
+Scope & Guardrails
+
+Add a new Accounting module inside the staff Portal only. Do not alter Super Admin, Parent, or student portals.
+
+Multi-tenant: All data is strictly scoped by school_id. Enforce row-level security.
+
+Core Objectives (Xero-style parity)
+
+Sales (AR)
+
+Invoices: Draft → Approved → Sent → Partially Paid → Paid → Overdue → Voided.
+
+Line items with qty, unit price, account, tax rate, discounts, tracking categories (e.g., Grade, Program).
+
+Repeating invoices: schedule (daily/weekly/monthly/term), start/end, auto-approve, auto-email, PDF attach.
+
+Credit notes (apply/refund), overpayments, prepayments, rounding lines.
+
+Customer statements: Activity & Outstanding types; ageing buckets (0–30/31–60/61–90/90+), PDF + email.
+
+Receipting & Allocation
+
+Record payments (cash/EFT/card/gateway). Partial payments. Auto-allocate or manual allocate against invoices.
+
+Issue receipts (PDF/email). Payment reversals with audit trail.
+
+Banking & Matching
+
+Upload bank statements: CSV/OFX/QIF/MT940; mapping UI; templates for SA banks (Investec, FNB, ABSA, Nedbank, Standard Bank).
+
+Bank feeds abstraction (future: real APIs). Store raw line + parsed fields.
+
+Bank reconciliation: auto-match by amount/date/reference/beneficiary; confidence score; Accept/Find & Match/Create transaction.
+
+Bank rules: if Description contains/equals/startsWith + amount range → post to GL account, tax rate, contact, tracking. Preview before apply.
+
+Handle transfers between bank accounts.
+
+General Ledger (double-entry)
+
+Strict double-entry for every posting. Immutable journal_entries + journal_lines.
+
+Chart of Accounts: default template for schools (Assets/Liabilities/Equity/Income/Expenses), editable per school.
+
+Manual journals (support tax lines), accruals/deferrals, recurring journals, period locks and year-end close.
+
+Reports
+
+Real-time, as-at date, cash vs accrual where relevant.
+
+Financials: Profit & Loss, Balance Sheet, Trial Balance, General Ledger, Account Transactions, Cash Summary/Flow (indirect).
+
+Subsidiary: Aged Receivables (summary & detail), Customer Statements, Sales by Item/Contact, Tax/VAT Report.
+
+Export PDF/CSV/XLSX. Filters: date range, tracking, account, contact.
+
+Compliance & Tax
+
+SA VAT support (15% standard; zero/exempt), per-line tax codes. VAT report (period based), audit trail, locked periods.
+
+Invoice numbering sequences per school; legal fields (school legal name, address, VAT #), logo, terms.
+
+Contacts & Items
+
+Contacts (Parents/Paying Parties) with email/phone, statement preference, default terms, default tax code.
+
+Link students to contacts (contact-student relationships, split billing).
+
+Items (fee codes) with default account/tax, optional tracking.
+
+Documents & Emailing
+
+Templated PDFs (invoice/credit/receipt/statement) with branding.
+
+Email templates (send via SendGrid), delivery status, bounce tracking.
+
+Bulk send and dunning reminders (soft/hard sequences) with schedule windows.
+
+UX & Performance
+
+Finance dashboard: AR summary, overdue, cash in last 30 days, reconciliation to-do.
+
+Tables with fast server-side filter/sort/search; pagination 25/50/100; bulk actions (export, send, status).
+
+Accessibility: keyboard usable, print styles clean.
+
+Security & Audit
+
+Roles: Finance Admin (all), Finance Clerk (ops, no settings), Viewer (read-only).
+
+Full audit log for create/update/delete, status changes, period locks, journal postings.
+
+Soft delete where applicable + referential integrity.
+
+Data Model (outline; adapt to existing ORM)
+
+schools(id, name, vat_number, fy_start_month, currency=ZAR, …)
+
+contacts(id, school_id, name, email, phone, billing_address, default_terms_days, default_tax_code, is_active)
+
+students(id, school_id, first_name, last_name, grade, …) + contact_students(contact_id, student_id, split_percent)
+
+items(id, school_id, code, name, description, unit_price, income_account_id, default_tax_code, is_active)
+
+invoices(id, school_id, number, contact_id, status, issue_date, due_date, currency, subtotal, tax_total, total, amount_paid, amount_due, notes, terms)
+
+invoice_lines(id, invoice_id, item_id, description, qty, unit_price, discount, account_id, tax_code, tax_amount, line_total)
+
+recurring_invoices(id, school_id, template_json, next_issue_on, frequency, auto_approve, auto_email, end_on)
+
+credit_notes(id, …) + credit_note_lines(…)
+
+payments(id, school_id, contact_id, date, method, reference, amount, bank_account_id) + payment_allocations(id, payment_id, invoice_id, amount)
+
+overpayments/prepayments(id, …) + allocations
+
+bank_accounts(id, school_id, name, account_number, type)
+bank_statement_batches(id, school_id, bank_account_id, source, uploaded_by, uploaded_at)
+bank_statement_lines(id, batch_id, txn_date, amount, description, reference, fitid/raw_hash, status, linked_txn_id)
+
+bank_rules(id, school_id, conditions_json, actions_json, is_active)
+
+gl_accounts(id, school_id, code, name, type, tax_code_default, is_active)
+journal_entries(id, school_id, date, narration, source, source_id, posted_by, posted_at, locked)
+journal_lines(id, entry_id, account_id, contact_id, tax_code, debit, credit, tracking_category, tracking_option)
+
+number_sequences(id, school_id, type, prefix, next_number, padding)
+
+report_runs(id, school_id, type, params_json, created_by, created_at)
+
+audit_logs(id, school_id, actor_id, action, entity, entity_id, before_json, after_json, created_at)
+
+Indexes: (school_id, status), (school_id, contact_id), (school_id, issue_date), (school_id, account_id), and performance-critical FKs.
+
+Key Workflows
+
+A. Create & Send Invoice
+
+New invoice (draft) → add lines (validate account/tax) → approve (post to GL: DR AR / CR Income+VAT) → email PDF with unique payment ref.
+
+Partial/Full payments: allocate (post DR Bank/Undeposited / CR AR). Auto-close when amount_due=0.
+
+B. Repeating Invoices
+
+Scheduler runs daily 06:00 SAST: generate due templates, assign numbers, auto-approve/send per settings. Log run results.
+
+C. Bank Import & Reconcile
+
+Upload file → map columns (persist mapping per bank) → ingest lines with dedupe (FITID/hash).
+
+Auto-match engine suggests: (1) exact amount + recent invoice for contact; (2) reference contains invoice number; (3) bank rule match. Show confidence %.
+
+Actions: Match to existing invoice/payment; Create Spend/Receive Money (post to selected account); Split; Transfer.
+
+Reconciliation posts proper double-entry and marks statement line as reconciled.
+
+D. Credit Notes / Overpayments
+
+Create credit note (posts CR AR / DR Income+VAT reversal). Allocate to invoices or refund (DR AR / CR Bank reversed on refund).
+
+E. Statements & Dunning
+
+Statement run per contact/date. Email or bulk email.
+
+Automated reminders: day -3 (upcoming), day +3, +10, +30 with template variables and attach statement.
+
+F. Period Lock & Year-End
+
+Lock month/period; only Finance Admin can unlock (audit log). Year-end retained earnings transfer.
+
+Reports (minimum set)
+
+Profit & Loss (by period; compare periods; filter by tracking)
+
+Balance Sheet (as at date)
+
+Trial Balance
+
+General Ledger + Account Transactions
+
+Aged Receivables (summary/detail; exportable)
+
+Cash Flow (indirect, from GL)
+
+Tax/VAT Report (periods; detailed transactions and adjustments)
+
+Sales by Item, Sales by Contact, Payments Received
+
+Settings
+
+School profile & branding, invoice numbering, default terms, default tax, fiscal year start, ageing buckets, currency (default ZAR), logo, document templates, email templates, reminder schedules, tracking categories.
+
+Importers: Contacts, Items, Opening Balances, Chart of Accounts, Historical AR.
+
+Permissions
+
+Finance Admin: all functions, locks, settings.
+
+Finance Clerk: create/edit invoices, receipts, bank rec, run reports; no period locks or COA changes.
+
+Viewer: read-only, export allowed.
+
+API (shape only; match existing style)
+
+GET/POST /api/finance/invoices, /invoices/{id}, /invoices/{id}/email, /invoices/{id}/pdf
+
+GET/POST /api/finance/recurring, /recurring/run
+
+POST /api/finance/payments, /payments/{id}/allocate
+
+POST /api/finance/bank/import, GET /bank/lines, POST /bank/lines/{id}/match, /create, /split, /transfer, POST /bank/rules
+
+GET /api/finance/reports/{type}?params… (P&L, BS, TB, GL, AR, VAT)
+
+POST /api/finance/lock-period, POST /api/finance/unlock-period
+
+All endpoints enforce school_id scoping and audit logging.
+
+Definition of Done (acceptance)
+
+ Double-entry enforced for all postings; TB balances to zero at all times.
+
+ Create, approve, email, and receive payment for invoices; partial payments supported.
+
+ Repeating invoices generate on schedule and send automatically.
+
+ Bank statement upload, mapping, dedupe, auto-match suggestions, reconciliation “done” state.
+
+ Customer statements (activity/outstanding) generate and email; ageing correct.
+
+ Core reports (P&L, BS, TB, GL, AR, VAT) accurate for arbitrary dates; export works.
+
+ Period lock prevents postings; unlocks audited.
+
+ Role permissions enforced; all changes in audit log.
+
+ Bulk exports and bulk emailing functional; PDFs render with school branding.
+
+Use existing UI system; keep it clean and fast. No code—generate the full module per this spec.

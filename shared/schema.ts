@@ -910,3 +910,802 @@ export const schoolTermsRelations = relations(schoolTerms, ({ one }) => ({
     references: [schools.id],
   }),
 }));
+
+// =====================================
+// FINANCE MODULE TABLES
+// =====================================
+
+// Finance Contacts (Parents/Paying Parties)
+export const financeContacts = pgTable("finance_contacts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  billingAddress: text("billing_address"),
+  defaultTermsDays: integer("default_terms_days").default(30),
+  defaultTaxCode: text("default_tax_code").default("STANDARD"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Contact-Student Relationships for billing
+export const contactStudents = pgTable("contact_students", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  contactId: varchar("contact_id").references(() => financeContacts.id, { onDelete: 'cascade' }).notNull(),
+  studentId: varchar("student_id").references(() => students.id, { onDelete: 'cascade' }).notNull(),
+  splitPercent: integer("split_percent").default(100), // Percentage of bill allocated to this contact
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Finance Items (Fee Codes)
+export const financeItems = pgTable("finance_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  unitPrice: integer("unit_price").default(0), // In cents
+  incomeAccountId: varchar("income_account_id"), // FK to gl_accounts
+  defaultTaxCode: text("default_tax_code").default("STANDARD"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Chart of Accounts
+export const glAccounts = pgTable("gl_accounts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+  parentAccountId: varchar("parent_account_id").references(() => glAccounts.id),
+  taxCodeDefault: text("tax_code_default"),
+  isActive: boolean("is_active").default(true),
+  isSystemAccount: boolean("is_system_account").default(false), // Cannot be deleted
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Bank Accounts
+export const bankAccounts = pgTable("bank_accounts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  name: text("name").notNull(),
+  accountNumber: text("account_number"),
+  bankName: text("bank_name"),
+  accountType: text("account_type").default("CURRENT"), // CURRENT, SAVINGS, CREDIT_CARD
+  glAccountId: varchar("gl_account_id"), // Link to chart of accounts
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Finance Invoices
+export const financeInvoices = pgTable("finance_invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  number: text("number").notNull(),
+  contactId: varchar("contact_id").references(() => financeContacts.id).notNull(),
+  status: text("status").notNull().default("DRAFT"), // DRAFT, APPROVED, SENT, PARTIALLY_PAID, PAID, OVERDUE, VOIDED
+  issueDate: date("issue_date").notNull(),
+  dueDate: date("due_date").notNull(),
+  currency: text("currency").default("ZAR"),
+  subtotal: integer("subtotal").default(0), // In cents
+  taxTotal: integer("tax_total").default(0), // In cents
+  total: integer("total").default(0), // In cents
+  amountPaid: integer("amount_paid").default(0), // In cents
+  amountDue: integer("amount_due").default(0), // In cents
+  notes: text("notes"),
+  terms: text("terms"),
+  journalEntryId: varchar("journal_entry_id"), // Link to GL posting
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Finance Invoice Line Items
+export const financeInvoiceLines = pgTable("finance_invoice_lines", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  invoiceId: varchar("invoice_id").references(() => financeInvoices.id, { onDelete: 'cascade' }).notNull(),
+  itemId: varchar("item_id").references(() => financeItems.id),
+  description: text("description").notNull(),
+  quantity: integer("quantity").default(1),
+  unitPrice: integer("unit_price").default(0), // In cents
+  discount: integer("discount").default(0), // In cents
+  accountId: varchar("account_id").references(() => glAccounts.id).notNull(),
+  taxCode: text("tax_code").default("STANDARD"),
+  taxAmount: integer("tax_amount").default(0), // In cents
+  lineTotal: integer("line_total").default(0), // In cents
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Recurring Invoices
+export const recurringInvoices = pgTable("recurring_invoices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  name: text("name").notNull(),
+  templateJson: text("template_json").notNull(), // JSON of invoice template
+  frequency: text("frequency").notNull(), // DAILY, WEEKLY, MONTHLY, TERM
+  nextIssueOn: date("next_issue_on").notNull(),
+  endOn: date("end_on"),
+  autoApprove: boolean("auto_approve").default(false),
+  autoEmail: boolean("auto_email").default(false),
+  isActive: boolean("is_active").default(true),
+  lastRunAt: timestamp("last_run_at"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Credit Notes
+export const creditNotes = pgTable("credit_notes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  number: text("number").notNull(),
+  contactId: varchar("contact_id").references(() => financeContacts.id).notNull(),
+  status: text("status").notNull().default("DRAFT"), // DRAFT, APPROVED, APPLIED, REFUNDED
+  issueDate: date("issue_date").notNull(),
+  currency: text("currency").default("ZAR"),
+  subtotal: integer("subtotal").default(0),
+  taxTotal: integer("tax_total").default(0),
+  total: integer("total").default(0),
+  amountApplied: integer("amount_applied").default(0),
+  amountRemaining: integer("amount_remaining").default(0),
+  notes: text("notes"),
+  journalEntryId: varchar("journal_entry_id"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Credit Note Lines
+export const creditNoteLines = pgTable("credit_note_lines", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  creditNoteId: varchar("credit_note_id").references(() => creditNotes.id, { onDelete: 'cascade' }).notNull(),
+  itemId: varchar("item_id").references(() => financeItems.id),
+  description: text("description").notNull(),
+  quantity: integer("quantity").default(1),
+  unitPrice: integer("unit_price").default(0),
+  discount: integer("discount").default(0),
+  accountId: varchar("account_id").references(() => glAccounts.id).notNull(),
+  taxCode: text("tax_code").default("STANDARD"),
+  taxAmount: integer("tax_amount").default(0),
+  lineTotal: integer("line_total").default(0),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Finance Payments
+export const financePayments = pgTable("finance_payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  contactId: varchar("contact_id").references(() => financeContacts.id),
+  paymentDate: date("payment_date").notNull(),
+  method: text("method").notNull(), // CASH, EFT, CARD, GATEWAY
+  reference: text("reference"),
+  amount: integer("amount").default(0), // In cents
+  bankAccountId: varchar("bank_account_id").references(() => bankAccounts.id),
+  journalEntryId: varchar("journal_entry_id"),
+  notes: text("notes"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Payment Allocations (to invoices)
+export const paymentAllocations = pgTable("payment_allocations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  paymentId: varchar("payment_id").references(() => financePayments.id, { onDelete: 'cascade' }).notNull(),
+  invoiceId: varchar("invoice_id").references(() => financeInvoices.id),
+  creditNoteId: varchar("credit_note_id").references(() => creditNotes.id),
+  amount: integer("amount").default(0), // In cents
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Bank Statement Batches
+export const bankStatementBatches = pgTable("bank_statement_batches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  bankAccountId: varchar("bank_account_id").references(() => bankAccounts.id).notNull(),
+  fileName: text("file_name"),
+  source: text("source").default("UPLOAD"), // UPLOAD, FEED
+  uploadedBy: varchar("uploaded_by").references(() => users.id).notNull(),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+  totalLines: integer("total_lines").default(0),
+  processedLines: integer("processed_lines").default(0),
+  status: text("status").default("PENDING"), // PENDING, PROCESSING, COMPLETED, ERROR
+});
+
+// Bank Statement Lines
+export const bankStatementLines = pgTable("bank_statement_lines", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  batchId: varchar("batch_id").references(() => bankStatementBatches.id, { onDelete: 'cascade' }).notNull(),
+  transactionDate: date("transaction_date").notNull(),
+  amount: integer("amount").default(0), // In cents
+  description: text("description"),
+  reference: text("reference"),
+  beneficiary: text("beneficiary"),
+  fitId: text("fit_id"), // Financial Institution Transaction ID
+  rawHash: text("raw_hash"), // For deduplication
+  status: text("status").default("UNMATCHED"), // UNMATCHED, MATCHED, IGNORED
+  linkedTransactionId: varchar("linked_transaction_id"),
+  linkedTransactionType: text("linked_transaction_type"), // PAYMENT, INVOICE, JOURNAL
+  confidence: integer("confidence").default(0), // 0-100 matching confidence
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Bank Rules for auto-matching
+export const bankRules = pgTable("bank_rules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  name: text("name").notNull(),
+  priority: integer("priority").default(0), // Higher number = higher priority
+  conditionsJson: text("conditions_json").notNull(), // JSON conditions
+  actionsJson: text("actions_json").notNull(), // JSON actions
+  isActive: boolean("is_active").default(true),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Journal Entries (Double Entry GL)
+export const journalEntries = pgTable("journal_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  entryDate: date("entry_date").notNull(),
+  narration: text("narration").notNull(),
+  source: text("source").notNull(), // MANUAL, INVOICE, PAYMENT, CREDIT_NOTE, BANK_REC
+  sourceId: varchar("source_id"), // Reference to source document
+  postedBy: varchar("posted_by").references(() => users.id).notNull(),
+  postedAt: timestamp("posted_at").defaultNow(),
+  isLocked: boolean("is_locked").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Journal Lines (GL postings)
+export const journalLines = pgTable("journal_lines", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  entryId: varchar("entry_id").references(() => journalEntries.id, { onDelete: 'cascade' }).notNull(),
+  accountId: varchar("account_id").references(() => glAccounts.id).notNull(),
+  contactId: varchar("contact_id").references(() => financeContacts.id),
+  taxCode: text("tax_code"),
+  debit: integer("debit").default(0), // In cents
+  credit: integer("credit").default(0), // In cents
+  trackingCategory: text("tracking_category"), // e.g., "Grade", "Program"
+  trackingOption: text("tracking_option"), // e.g., "Grade 1", "Swimming"
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Number Sequences for invoice numbering
+export const numberSequences = pgTable("number_sequences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  sequenceType: text("sequence_type").notNull(), // INVOICE, CREDIT_NOTE, PAYMENT, JOURNAL
+  prefix: text("prefix").default(""),
+  nextNumber: integer("next_number").default(1),
+  padding: integer("padding").default(4), // Zero padding
+  suffix: text("suffix").default(""),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Period Locks
+export const periodLocks = pgTable("period_locks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  periodYear: integer("period_year").notNull(),
+  periodMonth: integer("period_month").notNull(),
+  lockedBy: varchar("locked_by").references(() => users.id).notNull(),
+  lockedAt: timestamp("locked_at").defaultNow(),
+  unlockedBy: varchar("unlocked_by").references(() => users.id),
+  unlockedAt: timestamp("unlocked_at"),
+});
+
+// Finance Audit Logs
+export const financeAuditLogs = pgTable("finance_audit_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  actorId: varchar("actor_id").references(() => users.id).notNull(),
+  action: text("action").notNull(), // CREATE, UPDATE, DELETE, APPROVE, VOID, etc.
+  entity: text("entity").notNull(), // INVOICE, PAYMENT, JOURNAL_ENTRY, etc.
+  entityId: varchar("entity_id").notNull(),
+  beforeJson: text("before_json"),
+  afterJson: text("after_json"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Finance Settings per school
+export const financeSettings = pgTable("finance_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull().unique(),
+  companyName: text("company_name"),
+  vatNumber: text("vat_number"),
+  registrationNumber: text("registration_number"),
+  physicalAddress: text("physical_address"),
+  postalAddress: text("postal_address"),
+  phone: text("phone"),
+  email: text("email"),
+  website: text("website"),
+  logoUrl: text("logo_url"),
+  
+  // Financial settings
+  fiscalYearStartMonth: integer("fiscal_year_start_month").default(1), // January
+  defaultCurrency: text("default_currency").default("ZAR"),
+  defaultTermsDays: integer("default_terms_days").default(30),
+  defaultTaxCode: text("default_tax_code").default("STANDARD"),
+  
+  // Invoice settings
+  invoiceEmailSubject: text("invoice_email_subject").default("Invoice {INVOICE_NUMBER} from {COMPANY_NAME}"),
+  invoiceEmailBody: text("invoice_email_body").default("Please find attached your invoice."),
+  
+  // Ageing buckets
+  ageingBucket1: integer("ageing_bucket_1").default(30), // 0-30 days
+  ageingBucket2: integer("ageing_bucket_2").default(60), // 31-60 days
+  ageingBucket3: integer("ageing_bucket_3").default(90), // 61-90 days
+  // 90+ days is calculated
+  
+  // Banking
+  bankFeedEnabled: boolean("bank_feed_enabled").default(false),
+  autoReconcileEnabled: boolean("auto_reconcile_enabled").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Finance module insert schemas
+export const insertFinanceContactSchema = createInsertSchema(financeContacts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertContactStudentSchema = createInsertSchema(contactStudents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFinanceItemSchema = createInsertSchema(financeItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertGlAccountSchema = createInsertSchema(glAccounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBankAccountSchema = createInsertSchema(bankAccounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFinanceInvoiceSchema = createInsertSchema(financeInvoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFinanceInvoiceLineSchema = createInsertSchema(financeInvoiceLines).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRecurringInvoiceSchema = createInsertSchema(recurringInvoices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCreditNoteSchema = createInsertSchema(creditNotes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCreditNoteLineSchema = createInsertSchema(creditNoteLines).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFinancePaymentSchema = createInsertSchema(financePayments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPaymentAllocationSchema = createInsertSchema(paymentAllocations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBankStatementBatchSchema = createInsertSchema(bankStatementBatches).omit({
+  id: true,
+  uploadedAt: true,
+});
+
+export const insertBankStatementLineSchema = createInsertSchema(bankStatementLines).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBankRuleSchema = createInsertSchema(bankRules).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertJournalEntrySchema = createInsertSchema(journalEntries).omit({
+  id: true,
+  postedAt: true,
+  createdAt: true,
+});
+
+export const insertJournalLineSchema = createInsertSchema(journalLines).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertNumberSequenceSchema = createInsertSchema(numberSequences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPeriodLockSchema = createInsertSchema(periodLocks).omit({
+  id: true,
+  lockedAt: true,
+});
+
+export const insertFinanceAuditLogSchema = createInsertSchema(financeAuditLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFinanceSettingsSchema = createInsertSchema(financeSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Finance module types
+export type FinanceContact = typeof financeContacts.$inferSelect;
+export type ContactStudent = typeof contactStudents.$inferSelect;
+export type FinanceItem = typeof financeItems.$inferSelect;
+export type GlAccount = typeof glAccounts.$inferSelect;
+export type BankAccount = typeof bankAccounts.$inferSelect;
+export type FinanceInvoice = typeof financeInvoices.$inferSelect;
+export type FinanceInvoiceLine = typeof financeInvoiceLines.$inferSelect;
+export type RecurringInvoice = typeof recurringInvoices.$inferSelect;
+export type CreditNote = typeof creditNotes.$inferSelect;
+export type CreditNoteLine = typeof creditNoteLines.$inferSelect;
+export type FinancePayment = typeof financePayments.$inferSelect;
+export type PaymentAllocation = typeof paymentAllocations.$inferSelect;
+export type BankStatementBatch = typeof bankStatementBatches.$inferSelect;
+export type BankStatementLine = typeof bankStatementLines.$inferSelect;
+export type BankRule = typeof bankRules.$inferSelect;
+export type JournalEntry = typeof journalEntries.$inferSelect;
+export type JournalLine = typeof journalLines.$inferSelect;
+export type NumberSequence = typeof numberSequences.$inferSelect;
+export type PeriodLock = typeof periodLocks.$inferSelect;
+export type FinanceAuditLog = typeof financeAuditLogs.$inferSelect;
+export type FinanceSettings = typeof financeSettings.$inferSelect;
+
+export type InsertFinanceContact = z.infer<typeof insertFinanceContactSchema>;
+export type InsertContactStudent = z.infer<typeof insertContactStudentSchema>;
+export type InsertFinanceItem = z.infer<typeof insertFinanceItemSchema>;
+export type InsertGlAccount = z.infer<typeof insertGlAccountSchema>;
+export type InsertBankAccount = z.infer<typeof insertBankAccountSchema>;
+export type InsertFinanceInvoice = z.infer<typeof insertFinanceInvoiceSchema>;
+export type InsertFinanceInvoiceLine = z.infer<typeof insertFinanceInvoiceLineSchema>;
+export type InsertRecurringInvoice = z.infer<typeof insertRecurringInvoiceSchema>;
+export type InsertCreditNote = z.infer<typeof insertCreditNoteSchema>;
+export type InsertCreditNoteLine = z.infer<typeof insertCreditNoteLineSchema>;
+export type InsertFinancePayment = z.infer<typeof insertFinancePaymentSchema>;
+export type InsertPaymentAllocation = z.infer<typeof insertPaymentAllocationSchema>;
+export type InsertBankStatementBatch = z.infer<typeof insertBankStatementBatchSchema>;
+export type InsertBankStatementLine = z.infer<typeof insertBankStatementLineSchema>;
+export type InsertBankRule = z.infer<typeof insertBankRuleSchema>;
+export type InsertJournalEntry = z.infer<typeof insertJournalEntrySchema>;
+export type InsertJournalLine = z.infer<typeof insertJournalLineSchema>;
+export type InsertNumberSequence = z.infer<typeof insertNumberSequenceSchema>;
+export type InsertPeriodLock = z.infer<typeof insertPeriodLockSchema>;
+export type InsertFinanceAuditLog = z.infer<typeof insertFinanceAuditLogSchema>;
+export type InsertFinanceSettings = z.infer<typeof insertFinanceSettingsSchema>;
+
+// Finance module relations
+export const financeContactsRelations = relations(financeContacts, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [financeContacts.schoolId],
+    references: [schools.id],
+  }),
+  students: many(contactStudents),
+  invoices: many(financeInvoices),
+  payments: many(financePayments),
+  creditNotes: many(creditNotes),
+}));
+
+export const contactStudentsRelations = relations(contactStudents, ({ one }) => ({
+  contact: one(financeContacts, {
+    fields: [contactStudents.contactId],
+    references: [financeContacts.id],
+  }),
+  student: one(students, {
+    fields: [contactStudents.studentId],
+    references: [students.id],
+  }),
+}));
+
+export const financeItemsRelations = relations(financeItems, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [financeItems.schoolId],
+    references: [schools.id],
+  }),
+  incomeAccount: one(glAccounts, {
+    fields: [financeItems.incomeAccountId],
+    references: [glAccounts.id],
+  }),
+  invoiceLines: many(financeInvoiceLines),
+  creditNoteLines: many(creditNoteLines),
+}));
+
+export const glAccountsRelations = relations(glAccounts, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [glAccounts.schoolId],
+    references: [schools.id],
+  }),
+  parentAccount: one(glAccounts, {
+    fields: [glAccounts.parentAccountId],
+    references: [glAccounts.id],
+  }),
+  childAccounts: many(glAccounts),
+  journalLines: many(journalLines),
+  invoiceLines: many(financeInvoiceLines),
+  creditNoteLines: many(creditNoteLines),
+}));
+
+export const bankAccountsRelations = relations(bankAccounts, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [bankAccounts.schoolId],
+    references: [schools.id],
+  }),
+  glAccount: one(glAccounts, {
+    fields: [bankAccounts.glAccountId],
+    references: [glAccounts.id],
+  }),
+  payments: many(financePayments),
+  statementBatches: many(bankStatementBatches),
+}));
+
+export const financeInvoicesRelations = relations(financeInvoices, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [financeInvoices.schoolId],
+    references: [schools.id],
+  }),
+  contact: one(financeContacts, {
+    fields: [financeInvoices.contactId],
+    references: [financeContacts.id],
+  }),
+  createdBy: one(users, {
+    fields: [financeInvoices.createdBy],
+    references: [users.id],
+  }),
+  journalEntry: one(journalEntries, {
+    fields: [financeInvoices.journalEntryId],
+    references: [journalEntries.id],
+  }),
+  lines: many(financeInvoiceLines),
+  allocations: many(paymentAllocations),
+}));
+
+export const financeInvoiceLinesRelations = relations(financeInvoiceLines, ({ one }) => ({
+  invoice: one(financeInvoices, {
+    fields: [financeInvoiceLines.invoiceId],
+    references: [financeInvoices.id],
+  }),
+  item: one(financeItems, {
+    fields: [financeInvoiceLines.itemId],
+    references: [financeItems.id],
+  }),
+  account: one(glAccounts, {
+    fields: [financeInvoiceLines.accountId],
+    references: [glAccounts.id],
+  }),
+}));
+
+export const recurringInvoicesRelations = relations(recurringInvoices, ({ one }) => ({
+  school: one(schools, {
+    fields: [recurringInvoices.schoolId],
+    references: [schools.id],
+  }),
+  createdBy: one(users, {
+    fields: [recurringInvoices.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const creditNotesRelations = relations(creditNotes, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [creditNotes.schoolId],
+    references: [schools.id],
+  }),
+  contact: one(financeContacts, {
+    fields: [creditNotes.contactId],
+    references: [financeContacts.id],
+  }),
+  createdBy: one(users, {
+    fields: [creditNotes.createdBy],
+    references: [users.id],
+  }),
+  journalEntry: one(journalEntries, {
+    fields: [creditNotes.journalEntryId],
+    references: [journalEntries.id],
+  }),
+  lines: many(creditNoteLines),
+  allocations: many(paymentAllocations),
+}));
+
+export const creditNoteLinesRelations = relations(creditNoteLines, ({ one }) => ({
+  creditNote: one(creditNotes, {
+    fields: [creditNoteLines.creditNoteId],
+    references: [creditNotes.id],
+  }),
+  item: one(financeItems, {
+    fields: [creditNoteLines.itemId],
+    references: [financeItems.id],
+  }),
+  account: one(glAccounts, {
+    fields: [creditNoteLines.accountId],
+    references: [glAccounts.id],
+  }),
+}));
+
+export const financePaymentsRelations = relations(financePayments, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [financePayments.schoolId],
+    references: [schools.id],
+  }),
+  contact: one(financeContacts, {
+    fields: [financePayments.contactId],
+    references: [financeContacts.id],
+  }),
+  bankAccount: one(bankAccounts, {
+    fields: [financePayments.bankAccountId],
+    references: [bankAccounts.id],
+  }),
+  journalEntry: one(journalEntries, {
+    fields: [financePayments.journalEntryId],
+    references: [journalEntries.id],
+  }),
+  createdBy: one(users, {
+    fields: [financePayments.createdBy],
+    references: [users.id],
+  }),
+  allocations: many(paymentAllocations),
+}));
+
+export const paymentAllocationsRelations = relations(paymentAllocations, ({ one }) => ({
+  payment: one(financePayments, {
+    fields: [paymentAllocations.paymentId],
+    references: [financePayments.id],
+  }),
+  invoice: one(financeInvoices, {
+    fields: [paymentAllocations.invoiceId],
+    references: [financeInvoices.id],
+  }),
+  creditNote: one(creditNotes, {
+    fields: [paymentAllocations.creditNoteId],
+    references: [creditNotes.id],
+  }),
+}));
+
+export const bankStatementBatchesRelations = relations(bankStatementBatches, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [bankStatementBatches.schoolId],
+    references: [schools.id],
+  }),
+  bankAccount: one(bankAccounts, {
+    fields: [bankStatementBatches.bankAccountId],
+    references: [bankAccounts.id],
+  }),
+  uploadedBy: one(users, {
+    fields: [bankStatementBatches.uploadedBy],
+    references: [users.id],
+  }),
+  lines: many(bankStatementLines),
+}));
+
+export const bankStatementLinesRelations = relations(bankStatementLines, ({ one }) => ({
+  batch: one(bankStatementBatches, {
+    fields: [bankStatementLines.batchId],
+    references: [bankStatementBatches.id],
+  }),
+}));
+
+export const bankRulesRelations = relations(bankRules, ({ one }) => ({
+  school: one(schools, {
+    fields: [bankRules.schoolId],
+    references: [schools.id],
+  }),
+  createdBy: one(users, {
+    fields: [bankRules.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const journalEntriesRelations = relations(journalEntries, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [journalEntries.schoolId],
+    references: [schools.id],
+  }),
+  postedBy: one(users, {
+    fields: [journalEntries.postedBy],
+    references: [users.id],
+  }),
+  lines: many(journalLines),
+}));
+
+export const journalLinesRelations = relations(journalLines, ({ one }) => ({
+  entry: one(journalEntries, {
+    fields: [journalLines.entryId],
+    references: [journalEntries.id],
+  }),
+  account: one(glAccounts, {
+    fields: [journalLines.accountId],
+    references: [glAccounts.id],
+  }),
+  contact: one(financeContacts, {
+    fields: [journalLines.contactId],
+    references: [financeContacts.id],
+  }),
+}));
+
+export const numberSequencesRelations = relations(numberSequences, ({ one }) => ({
+  school: one(schools, {
+    fields: [numberSequences.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+export const periodLocksRelations = relations(periodLocks, ({ one }) => ({
+  school: one(schools, {
+    fields: [periodLocks.schoolId],
+    references: [schools.id],
+  }),
+  lockedBy: one(users, {
+    fields: [periodLocks.lockedBy],
+    references: [users.id],
+  }),
+  unlockedBy: one(users, {
+    fields: [periodLocks.unlockedBy],
+    references: [users.id],
+  }),
+}));
+
+export const financeAuditLogsRelations = relations(financeAuditLogs, ({ one }) => ({
+  school: one(schools, {
+    fields: [financeAuditLogs.schoolId],
+    references: [schools.id],
+  }),
+  actor: one(users, {
+    fields: [financeAuditLogs.actorId],
+    references: [users.id],
+  }),
+}));
+
+export const financeSettingsRelations = relations(financeSettings, ({ one }) => ({
+  school: one(schools, {
+    fields: [financeSettings.schoolId],
+    references: [schools.id],
+  }),
+}));

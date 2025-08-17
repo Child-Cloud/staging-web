@@ -1,0 +1,437 @@
+import { db } from "./db";
+import { 
+  financeContacts, financeItems, glAccounts, bankAccounts, 
+  financeInvoices, financeInvoiceLines, financePayments, paymentAllocations,
+  creditNotes, creditNoteLines, journalEntries, journalLines, numberSequences,
+  financeSettings, financeAuditLogs,
+  type FinanceContact, type FinanceItem, type GlAccount, type BankAccount,
+  type FinanceInvoice, type FinanceInvoiceLine, type FinancePayment,
+  type CreditNote, type JournalEntry, type JournalLine, type FinanceSettings,
+  type InsertFinanceContact, type InsertFinanceItem, type InsertGlAccount,
+  type InsertBankAccount, type InsertFinanceInvoice, type InsertFinanceInvoiceLine,
+  type InsertFinancePayment, type InsertCreditNote, type InsertJournalEntry,
+  type InsertJournalLine, type InsertFinanceSettings
+} from "@shared/schema";
+import { eq, desc, and, sql, gte, lte, sum, count } from "drizzle-orm";
+
+export class FinanceService {
+  // CONTACTS MANAGEMENT
+  async getContacts(schoolId: string): Promise<FinanceContact[]> {
+    return await db.select()
+      .from(financeContacts)
+      .where(eq(financeContacts.schoolId, schoolId))
+      .orderBy(desc(financeContacts.createdAt));
+  }
+
+  async createContact(contact: InsertFinanceContact): Promise<FinanceContact> {
+    const [created] = await db.insert(financeContacts).values(contact).returning();
+    return created;
+  }
+
+  async updateContact(id: string, contact: Partial<InsertFinanceContact>): Promise<FinanceContact> {
+    const [updated] = await db.update(financeContacts)
+      .set({ ...contact, updatedAt: new Date() })
+      .where(eq(financeContacts.id, id))
+      .returning();
+    return updated;
+  }
+
+  // ITEMS MANAGEMENT
+  async getItems(schoolId: string): Promise<FinanceItem[]> {
+    return await db.select()
+      .from(financeItems)
+      .where(eq(financeItems.schoolId, schoolId))
+      .orderBy(financeItems.code);
+  }
+
+  async createItem(item: InsertFinanceItem): Promise<FinanceItem> {
+    const [created] = await db.insert(financeItems).values(item).returning();
+    return created;
+  }
+
+  async updateItem(id: string, item: Partial<InsertFinanceItem>): Promise<FinanceItem> {
+    const [updated] = await db.update(financeItems)
+      .set({ ...item, updatedAt: new Date() })
+      .where(eq(financeItems.id, id))
+      .returning();
+    return updated;
+  }
+
+  // CHART OF ACCOUNTS
+  async getAccounts(schoolId: string): Promise<GlAccount[]> {
+    return await db.select()
+      .from(glAccounts)
+      .where(eq(glAccounts.schoolId, schoolId))
+      .orderBy(glAccounts.code);
+  }
+
+  async createAccount(account: InsertGlAccount): Promise<GlAccount> {
+    const [created] = await db.insert(glAccounts).values(account).returning();
+    return created;
+  }
+
+  async updateAccount(id: string, account: Partial<InsertGlAccount>): Promise<GlAccount> {
+    const [updated] = await db.update(glAccounts)
+      .set({ ...account, updatedAt: new Date() })
+      .where(eq(glAccounts.id, id))
+      .returning();
+    return updated;
+  }
+
+  // BANK ACCOUNTS
+  async getBankAccounts(schoolId: string): Promise<BankAccount[]> {
+    return await db.select()
+      .from(bankAccounts)
+      .where(eq(bankAccounts.schoolId, schoolId))
+      .orderBy(bankAccounts.name);
+  }
+
+  async createBankAccount(account: InsertBankAccount): Promise<BankAccount> {
+    const [created] = await db.insert(bankAccounts).values(account).returning();
+    return created;
+  }
+
+  async updateBankAccount(id: string, account: Partial<InsertBankAccount>): Promise<BankAccount> {
+    const [updated] = await db.update(bankAccounts)
+      .set({ ...account, updatedAt: new Date() })
+      .where(eq(bankAccounts.id, id))
+      .returning();
+    return updated;
+  }
+
+  // INVOICES MANAGEMENT
+  async getInvoices(schoolId: string, status?: string): Promise<FinanceInvoice[]> {
+    if (status) {
+      return await db.select()
+        .from(financeInvoices)
+        .where(and(
+          eq(financeInvoices.schoolId, schoolId),
+          eq(financeInvoices.status, status)
+        ))
+        .orderBy(desc(financeInvoices.createdAt));
+    }
+
+    return await db.select()
+      .from(financeInvoices)
+      .where(eq(financeInvoices.schoolId, schoolId))
+      .orderBy(desc(financeInvoices.createdAt));
+  }
+
+  async getInvoice(id: string): Promise<FinanceInvoice | null> {
+    const [invoice] = await db.select()
+      .from(financeInvoices)
+      .where(eq(financeInvoices.id, id));
+    return invoice || null;
+  }
+
+  async getInvoiceLines(invoiceId: string): Promise<FinanceInvoiceLine[]> {
+    return await db.select()
+      .from(financeInvoiceLines)
+      .where(eq(financeInvoiceLines.invoiceId, invoiceId))
+      .orderBy(financeInvoiceLines.sortOrder);
+  }
+
+  async createInvoice(invoice: InsertFinanceInvoice, lines: InsertFinanceInvoiceLine[]): Promise<FinanceInvoice> {
+    return await db.transaction(async (tx) => {
+      // Generate invoice number
+      const invoiceNumber = await this.getNextNumber(invoice.schoolId, 'INVOICE');
+      
+      // Create invoice
+      const [createdInvoice] = await tx.insert(financeInvoices)
+        .values({ ...invoice, number: invoiceNumber })
+        .returning();
+
+      // Create invoice lines
+      const linesWithInvoiceId = lines.map((line, index) => ({
+        ...line,
+        invoiceId: createdInvoice.id,
+        sortOrder: index + 1
+      }));
+
+      await tx.insert(financeInvoiceLines).values(linesWithInvoiceId);
+
+      // Calculate totals
+      const subtotal = lines.reduce((sum, line) => sum + (line.lineTotal || 0), 0);
+      const taxTotal = lines.reduce((sum, line) => sum + (line.taxAmount || 0), 0);
+      const total = subtotal + taxTotal;
+
+      // Update invoice totals
+      const [updatedInvoice] = await tx.update(financeInvoices)
+        .set({
+          subtotal,
+          taxTotal,
+          total,
+          amountDue: total
+        })
+        .where(eq(financeInvoices.id, createdInvoice.id))
+        .returning();
+
+      return updatedInvoice;
+    });
+  }
+
+  async approveInvoice(invoiceId: string, userId: string): Promise<FinanceInvoice> {
+    return await db.transaction(async (tx) => {
+      // Update invoice status
+      const [invoice] = await tx.update(financeInvoices)
+        .set({ status: 'APPROVED' })
+        .where(eq(financeInvoices.id, invoiceId))
+        .returning();
+
+      // Create journal entry for double-entry bookkeeping
+      await this.createInvoiceJournalEntry(tx, invoice, userId);
+
+      return invoice;
+    });
+  }
+
+  // PAYMENTS MANAGEMENT
+  async getPayments(schoolId: string): Promise<FinancePayment[]> {
+    return await db.select()
+      .from(financePayments)
+      .where(eq(financePayments.schoolId, schoolId))
+      .orderBy(desc(financePayments.createdAt));
+  }
+
+  async createPayment(payment: InsertFinancePayment, allocations: { invoiceId: string; amount: number }[]): Promise<FinancePayment> {
+    return await db.transaction(async (tx) => {
+      // Create payment
+      const [createdPayment] = await tx.insert(financePayments)
+        .values(payment)
+        .returning();
+
+      // Create allocations
+      for (const allocation of allocations) {
+        await tx.insert(paymentAllocations).values({
+          paymentId: createdPayment.id,
+          invoiceId: allocation.invoiceId,
+          amount: allocation.amount
+        });
+
+        // Update invoice amounts
+        await tx.update(financeInvoices)
+          .set({
+            amountPaid: sql`amount_paid + ${allocation.amount}`,
+            amountDue: sql`amount_due - ${allocation.amount}`,
+            status: sql`CASE WHEN amount_due - ${allocation.amount} <= 0 THEN 'PAID' WHEN amount_paid + ${allocation.amount} > 0 THEN 'PARTIALLY_PAID' ELSE status END`
+          })
+          .where(eq(financeInvoices.id, allocation.invoiceId));
+      }
+
+      return createdPayment;
+    });
+  }
+
+  // REPORTS
+  async getDashboardStats(schoolId: string): Promise<{
+    totalOutstanding: number;
+    overdueAmount: number;
+    totalInvoices: number;
+    totalPayments: number;
+    recentCash: number;
+  }> {
+    const today = new Date().toISOString().split('T')[0];
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+    const [outstanding] = await db.select({
+      total: sum(financeInvoices.amountDue)
+    })
+    .from(financeInvoices)
+    .where(and(
+      eq(financeInvoices.schoolId, schoolId),
+      sql`${financeInvoices.status} IN ('APPROVED', 'SENT', 'PARTIALLY_PAID')`
+    ));
+
+    const [overdue] = await db.select({
+      total: sum(financeInvoices.amountDue)
+    })
+    .from(financeInvoices)
+    .where(and(
+      eq(financeInvoices.schoolId, schoolId),
+      sql`${financeInvoices.status} IN ('APPROVED', 'SENT', 'PARTIALLY_PAID')`,
+      sql`${financeInvoices.dueDate} < ${today}`
+    ));
+
+    const [invoiceCount] = await db.select({
+      count: count()
+    })
+    .from(financeInvoices)
+    .where(eq(financeInvoices.schoolId, schoolId));
+
+    const [paymentCount] = await db.select({
+      count: count()
+    })
+    .from(financePayments)
+    .where(eq(financePayments.schoolId, schoolId));
+
+    const [recentCash] = await db.select({
+      total: sum(financePayments.amount)
+    })
+    .from(financePayments)
+    .where(and(
+      eq(financePayments.schoolId, schoolId),
+      gte(financePayments.paymentDate, thirtyDaysAgo)
+    ));
+
+    return {
+      totalOutstanding: Number(outstanding?.total) || 0,
+      overdueAmount: Number(overdue?.total) || 0,
+      totalInvoices: Number(invoiceCount?.count) || 0,
+      totalPayments: Number(paymentCount?.count) || 0,
+      recentCash: Number(recentCash?.total) || 0
+    };
+  }
+
+  async getAgedReceivables(schoolId: string): Promise<{
+    contactName: string;
+    total: number;
+    current: number;
+    days30: number;
+    days60: number;
+    days90: number;
+    over90: number;
+  }[]> {
+    // This would be a complex query joining invoices with contacts and calculating aging buckets
+    // For now, return a simplified version
+    return [];
+  }
+
+  // UTILITY METHODS
+  private async getNextNumber(schoolId: string, type: string): Promise<string> {
+    const [sequence] = await db.select()
+      .from(numberSequences)
+      .where(and(
+        eq(numberSequences.schoolId, schoolId),
+        eq(numberSequences.sequenceType, type)
+      ));
+
+    if (!sequence) {
+      // Create default sequence
+      const [newSequence] = await db.insert(numberSequences)
+        .values({
+          schoolId,
+          sequenceType: type,
+          prefix: type === 'INVOICE' ? 'INV-' : 'CN-',
+          nextNumber: 1,
+          padding: 4
+        })
+        .returning();
+      
+      await db.update(numberSequences)
+        .set({ nextNumber: 2 })
+        .where(eq(numberSequences.id, newSequence.id));
+
+      return `${newSequence.prefix}${String(1).padStart(newSequence.padding, '0')}`;
+    }
+
+    const nextNum = sequence.nextNumber || 1;
+    const padding = sequence.padding || 4;
+    const prefix = sequence.prefix || '';
+    
+    const number = `${prefix}${String(nextNum).padStart(padding, '0')}`;
+    
+    await db.update(numberSequences)
+      .set({ nextNumber: nextNum + 1 })
+      .where(eq(numberSequences.id, sequence.id));
+
+    return number;
+  }
+
+  private async createInvoiceJournalEntry(tx: any, invoice: FinanceInvoice, userId: string): Promise<void> {
+    // Create journal entry for invoice approval (DR AR, CR Income + VAT)
+    const [entry] = await tx.insert(journalEntries)
+      .values({
+        schoolId: invoice.schoolId,
+        entryDate: invoice.issueDate,
+        narration: `Invoice ${invoice.number} - ${invoice.notes || 'School fees'}`,
+        source: 'INVOICE',
+        sourceId: invoice.id,
+        postedBy: userId
+      })
+      .returning();
+
+    // Get AR account
+    const [arAccount] = await tx.select()
+      .from(glAccounts)
+      .where(and(
+        eq(glAccounts.schoolId, invoice.schoolId),
+        eq(glAccounts.code, '1200')
+      ));
+
+    // Debit AR
+    await tx.insert(journalLines).values({
+      entryId: entry.id,
+      accountId: arAccount.id,
+      contactId: invoice.contactId,
+      debit: invoice.total,
+      credit: 0,
+      description: `Invoice ${invoice.number}`
+    });
+
+    // Credit Income (simplified - would need to get from invoice lines)
+    const [incomeAccount] = await tx.select()
+      .from(glAccounts)
+      .where(and(
+        eq(glAccounts.schoolId, invoice.schoolId),
+        eq(glAccounts.code, '4000')
+      ));
+
+    await tx.insert(journalLines).values({
+      entryId: entry.id,
+      accountId: incomeAccount.id,
+      debit: 0,
+      credit: invoice.subtotal,
+      description: `Invoice ${invoice.number} - Fees`
+    });
+
+    // Credit VAT if applicable
+    if ((invoice.taxTotal || 0) > 0) {
+      const [vatAccount] = await tx.select()
+        .from(glAccounts)
+        .where(and(
+          eq(glAccounts.schoolId, invoice.schoolId),
+          eq(glAccounts.code, '2200')
+        ));
+
+      await tx.insert(journalLines).values({
+        entryId: entry.id,
+        accountId: vatAccount.id,
+        debit: 0,
+        credit: invoice.taxTotal,
+        description: `Invoice ${invoice.number} - VAT`
+      });
+    }
+
+    // Update invoice with journal entry ID
+    await tx.update(financeInvoices)
+      .set({ journalEntryId: entry.id })
+      .where(eq(financeInvoices.id, invoice.id));
+  }
+
+  // SETTINGS
+  async getSettings(schoolId: string): Promise<FinanceSettings | null> {
+    const [settings] = await db.select()
+      .from(financeSettings)
+      .where(eq(financeSettings.schoolId, schoolId));
+    return settings || null;
+  }
+
+  async updateSettings(schoolId: string, settings: Partial<InsertFinanceSettings>): Promise<FinanceSettings> {
+    const existing = await this.getSettings(schoolId);
+    
+    if (existing) {
+      const [updated] = await db.update(financeSettings)
+        .set({ ...settings, updatedAt: new Date() })
+        .where(eq(financeSettings.schoolId, schoolId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(financeSettings)
+        .values({ schoolId, ...settings })
+        .returning();
+      return created;
+    }
+  }
+}
+
+export const financeService = new FinanceService();

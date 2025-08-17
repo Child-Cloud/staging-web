@@ -15,26 +15,26 @@ import {
 import { format, parseISO, isToday, isYesterday } from "date-fns";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-// Removed WelcomeMessage import as it's not needed in activity feed
+import { ImageGalleryModal } from "@/components/ui/image-gallery-modal";
 
 interface ActivityItem {
   id: string;
   type: 'news' | 'reminder' | 'event' | 'gallery';
   title: string;
-  content: string;
-  createdAt: string;
+  content?: string;
+  summary?: string;
+  publishedAt: string;
+  createdAt?: string;
   audience: 'all' | 'individual';
   schoolId: string;
-  authorName: string;
-  authorRole: string;
-  eventDate?: string;
-  eventTime?: string;
-  eventLocation?: string;
-  galleryImages?: Array<{
-    id: string;
-    url: string;
-    caption: string;
-  }>;
+  createdBy: string;
+  payload?: any;
+  attachments?: string[];
+  imageUrl?: string;
+  thumbnailUrl?: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  isActive: boolean;
+  deepLinkUrl?: string;
   isRead?: boolean;
 }
 
@@ -73,6 +73,17 @@ const formatRelativeDate = (dateString: string): string => {
 export default function ParentActivityFeed() {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [galleryModal, setGalleryModal] = useState<{
+    isOpen: boolean;
+    images: string[];
+    currentIndex: number;
+    title: string;
+  }>({
+    isOpen: false,
+    images: [],
+    currentIndex: 0,
+    title: ""
+  });
 
   const { data: activities = [], isLoading } = useQuery<ActivityItem[]>({
     queryKey: ["/api/activity-feed"],
@@ -83,7 +94,7 @@ export default function ParentActivityFeed() {
     const matchesTab = activeTab === "all" || activity.type === activeTab;
     const matchesSearch = searchQuery === "" || 
       activity.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      activity.content.toLowerCase().includes(searchQuery.toLowerCase());
+      (activity.content || activity.summary || "").toLowerCase().includes(searchQuery.toLowerCase());
     
     return matchesTab && matchesSearch;
   });
@@ -195,61 +206,41 @@ export default function ParentActivityFeed() {
                       
                       <div className="text-right">
                         <div className="text-sm text-gray-500">
-                          {formatRelativeDate(activity.createdAt)}
+                          {formatRelativeDate(activity.publishedAt || activity.createdAt || new Date().toISOString())}
                         </div>
                         <div className="text-xs text-gray-400">
-                          by {activity.authorName}
+                          by {activity.summary || 'School Staff'}
                         </div>
                       </div>
                     </div>
 
-                    <div className="prose prose-sm max-w-none text-gray-700 mb-4">
-                      <p>{activity.content}</p>
-                    </div>
+                    {(activity.content || activity.summary) && (
+                      <div className="prose prose-sm max-w-none text-gray-700 mb-4">
+                        <p>{activity.content || activity.summary}</p>
+                      </div>
+                    )}
 
-                    {activity.type === 'event' && (activity.eventDate || activity.eventTime || activity.eventLocation) && (
+                    {activity.type === 'event' && activity.payload && (
                       <div className="bg-green-50 p-3 rounded-lg mb-4">
                         <div className="flex items-center gap-2 text-green-800">
                           <Calendar className="h-4 w-4" />
                           <span className="font-medium">Event Details:</span>
                         </div>
                         <div className="mt-2 text-green-700 text-sm space-y-1">
-                          {activity.eventDate && (
-                            <div>📅 {format(parseISO(activity.eventDate), 'EEEE, MMMM d, yyyy')}</div>
+                          {activity.payload.startDate && (
+                            <div>📅 {format(parseISO(activity.payload.startDate), 'EEEE, MMMM d, yyyy')}</div>
                           )}
-                          {activity.eventTime && (
-                            <div>⏰ {activity.eventTime}</div>
+                          {activity.payload.startTime && (
+                            <div>⏰ {activity.payload.startTime}</div>
                           )}
-                          {activity.eventLocation && (
-                            <div>📍 {activity.eventLocation}</div>
+                          {activity.payload.location && (
+                            <div>📍 {activity.payload.location}</div>
                           )}
                         </div>
                       </div>
                     )}
 
-                    {activity.type === 'gallery' && activity.galleryImages && activity.galleryImages.length > 0 && (
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
-                        {activity.galleryImages.slice(0, 6).map((image) => (
-                          <div key={image.id} className="relative group">
-                            <img 
-                              src={image.url} 
-                              alt={image.caption}
-                              className="w-full h-32 object-cover rounded-lg"
-                            />
-                            {image.caption && (
-                              <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-end p-2">
-                                <span className="text-white text-xs">{image.caption}</span>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                        {activity.galleryImages.length > 6 && (
-                          <div className="h-32 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 text-sm">
-                            +{activity.galleryImages.length - 6} more
-                          </div>
-                        )}
-                      </div>
-                    )}
+
 
                     <div className="flex items-center justify-between text-sm text-gray-500">
                       <Badge variant={activity.audience === 'all' ? 'secondary' : 'outline'}>
@@ -269,6 +260,15 @@ export default function ParentActivityFeed() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Gallery Modal */}
+      <ImageGalleryModal
+        images={galleryModal.images}
+        initialIndex={galleryModal.currentIndex}
+        isOpen={galleryModal.isOpen}
+        onClose={() => setGalleryModal(prev => ({ ...prev, isOpen: false }))}
+        title={galleryModal.title}
+      />
     </div>
   );
 }

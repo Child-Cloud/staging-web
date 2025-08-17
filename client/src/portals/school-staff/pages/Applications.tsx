@@ -541,7 +541,7 @@ function ApplicationDetailsForm({
         <h3 className="text-lg font-semibold">Application Management</h3>
         <div>
           <Label htmlFor="status">Status</Label>
-          <Select value={status} onValueChange={setStatus} data-testid="select-status">
+          <Select value={status} onValueChange={(value) => setStatus(value as "New" | "Waitlisted" | "Successful" | "Unsuccessful")} data-testid="select-status">
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>

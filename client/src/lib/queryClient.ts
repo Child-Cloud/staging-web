@@ -9,13 +9,37 @@ async function throwIfResNotOk(res: Response) {
 
 export async function apiRequest(
   url: string,
-  method: string = 'GET',
+  optionsOrMethod?: { method?: string; body?: string; headers?: Record<string, string> } | string,
   data?: unknown | undefined,
 ): Promise<any> {
+  let method = 'GET';
+  let body: string | undefined;
+  let headers: Record<string, string> = {};
+
+  // Handle both calling patterns
+  if (typeof optionsOrMethod === 'string') {
+    // Old pattern: apiRequest(url, method, data)
+    method = optionsOrMethod;
+    if (data) {
+      body = JSON.stringify(data);
+      headers = { "Content-Type": "application/json" };
+    }
+  } else if (optionsOrMethod && typeof optionsOrMethod === 'object') {
+    // New pattern: apiRequest(url, { method, body, headers })
+    method = optionsOrMethod.method || 'GET';
+    body = optionsOrMethod.body;
+    headers = optionsOrMethod.headers || {};
+    
+    // Add Content-Type if body is provided and no Content-Type is set
+    if (body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+  }
+
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    headers,
+    body,
     credentials: "include",
   });
 

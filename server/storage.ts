@@ -804,7 +804,7 @@ export class DatabaseStorage implements IStorage {
   async createApplicationDraft(insertDraft: InsertApplicationDraft): Promise<ApplicationDraft> {
     const [draft] = await db
       .insert(applicationDrafts)
-      .values(insertDraft)
+      .values([insertDraft])
       .returning();
     return draft;
   }

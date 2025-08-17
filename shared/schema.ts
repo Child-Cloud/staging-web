@@ -505,15 +505,12 @@ export const applications = pgTable("applications", {
 
 export const applicationDrafts = pgTable("application_drafts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  applicationId: varchar("application_id").references(() => applications.id), // Nullable until submit
-  
   draftToken: text("draft_token").notNull().unique(), // High-entropy token for resuming drafts
-  parentEmail: text("parent_email"), // Nullable until provided
-  
-  payload: text("payload"), // JSONB-like text field storing form state
-  
-  expiresAt: timestamp("expires_at").notNull().default(sql`now() + interval '60 days'`), // Expires after 60 days
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  formData: text("form_data").notNull(), // JSON string storing form state
+  currentStep: integer("current_step"), // Current step in multi-step form
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -618,7 +615,6 @@ export const insertApplicationPublicLinkSchema = createInsertSchema(applicationP
 
 export const insertApplicationSchema = createInsertSchema(applications).omit({
   id: true,
-  dateOfApplication: true,
   submittedAt: true,
   updatedAt: true,
 });
@@ -870,9 +866,5 @@ export const applicationDraftsRelations = relations(applicationDrafts, ({ one })
   school: one(schools, {
     fields: [applicationDrafts.schoolId],
     references: [schools.id],
-  }),
-  application: one(applications, {
-    fields: [applicationDrafts.applicationId],
-    references: [applications.id],
   }),
 }));

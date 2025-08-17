@@ -2533,13 +2533,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create or update draft
       const draftData = {
         schoolId: school.id,
-        token: token,
+        draftToken: token,
         formData: JSON.stringify(formData),
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
       };
       
       const existingDrafts = await storage.getApplicationDrafts();
-      const existingDraft = existingDrafts.find(d => d.token === token && d.schoolId === school.id);
+      const existingDraft = existingDrafts.find(d => d.draftToken === token && d.schoolId === school.id);
       
       let draft;
       if (existingDraft) {
@@ -2576,65 +2576,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Invalid or expired application link" });
       }
       
-      // Create the application
+      // Create the application - map to the actual database structure
       const applicationData = {
         schoolId: school.id,
         firstName: formData.firstName,
         lastName: formData.lastName,
-        dateOfBirth: formData.dateOfBirth,
+        birthdate: formData.dateOfBirth, // Store as string to match database
         gender: formData.gender,
-        nationality: formData.nationality,
-        languageSpokenAtHome: formData.languageSpokenAtHome,
-        medicalConditions: formData.medicalConditions || null,
-        allergies: formData.allergies || null,
-        emergencyContactName: formData.emergencyContactName,
-        emergencyContactPhone: formData.emergencyContactPhone,
-        previousSchoolName: formData.previousSchoolName || null,
-        previousSchoolAddress: formData.previousSchoolAddress || null,
-        reasonForLeaving: formData.reasonForLeaving || null,
-        parent1FirstName: formData.parent1FirstName,
-        parent1LastName: formData.parent1LastName,
-        parent1Email: formData.parent1Email,
-        parent1Phone: formData.parent1Phone,
-        parent1Occupation: formData.parent1Occupation,
-        parent1WorkAddress: formData.parent1WorkAddress || null,
-        parent1HomeAddress: formData.parent1HomeAddress,
-        parent2FirstName: formData.parent2FirstName || null,
-        parent2LastName: formData.parent2LastName || null,
-        parent2Email: formData.parent2Email || null,
-        parent2Phone: formData.parent2Phone || null,
-        parent2Occupation: formData.parent2Occupation || null,
-        parent2WorkAddress: formData.parent2WorkAddress || null,
-        parent2HomeAddress: formData.parent2HomeAddress || null,
-        additionalRequirements: formData.additionalRequirements || null,
-        hearAboutSchool: formData.hearAboutSchool || null,
-        termsAndConditions: formData.termsAndConditions,
-        marketingConsent: formData.marketingConsent || false,
+        age: new Date().getFullYear() - new Date(formData.dateOfBirth).getFullYear(), // Calculate age
+        photoUrl: null,
+        parentEmail: formData.parent1Email,
+        parentPhone: formData.parent1Phone || null,
+        proposedStartDate: new Date().toISOString().split('T')[0], // Today as start date
+        dateOfApplication: new Date(), // Current timestamp
         status: "New" as const,
-        submittedAt: new Date(),
+        comments: `
+Parent 1: ${formData.parent1FirstName} ${formData.parent1LastName} - ${formData.parent1Email} - ${formData.parent1Phone}
+${formData.parent2FirstName ? `Parent 2: ${formData.parent2FirstName} ${formData.parent2LastName} - ${formData.parent2Email} - ${formData.parent2Phone}` : ''}
+Nationality: ${formData.nationality}
+Language at Home: ${formData.languageSpokenAtHome}
+Medical Conditions: ${formData.medicalConditions || 'None'}
+Allergies: ${formData.allergies || 'None'}
+Emergency Contact: ${formData.emergencyContactName} - ${formData.emergencyContactPhone}
+Additional Requirements: ${formData.additionalRequirements || 'None'}
+How they heard about school: ${formData.hearAboutSchool || 'Not specified'}
+Terms accepted: ${formData.termsAndConditions ? 'Yes' : 'No'}
+Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
+        `.trim(),
       };
       
       const application = await storage.createApplication(applicationData);
       
       // Clean up any draft for this token
       const existingDrafts = await storage.getApplicationDrafts();
-      const existingDraft = existingDrafts.find(d => d.token === token && d.schoolId === school.id);
+      const existingDraft = existingDrafts.find(d => d.draftToken === token && d.schoolId === school.id);
       if (existingDraft) {
         await storage.deleteApplicationDraft(existingDraft.id);
       }
       
       // Log activity
-      await activityService.logActivity({
-        type: "application_submitted",
-        schoolId: school.id,
-        title: "New Application Submitted",
-        description: `Application submitted for ${formData.firstName} ${formData.lastName}`,
-        metadata: {
-          applicationId: application.id,
-          studentName: `${formData.firstName} ${formData.lastName}`,
-          parentEmail: formData.parent1Email,
-        }
-      });
+      try {
+        await activityService.logActivity(
+          "application_submitted",
+          school.id,
+          "New Application Submitted",
+          `Application submitted for ${formData.firstName} ${formData.lastName}`,
+          {
+            applicationId: application.id,
+            studentName: `${formData.firstName} ${formData.lastName}`,
+            parentEmail: formData.parent1Email,
+          }
+        );
+      } catch (activityError) {
+        console.log('Failed to log activity:', activityError);
+      }
       
       res.json({ 
         message: "Application submitted successfully",

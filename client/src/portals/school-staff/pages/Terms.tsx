@@ -28,8 +28,8 @@ export function Terms() {
 
   // Get terms based on selected year
   const { data: terms = [], isLoading: termsLoading } = useQuery<SchoolTerm[]>({
-    queryKey: selectedYear ? ["/api/school-terms", selectedYear] : ["/api/school-terms"],
-    queryFn: selectedYear 
+    queryKey: selectedYear && selectedYear !== "all" ? ["/api/school-terms", selectedYear] : ["/api/school-terms"],
+    queryFn: selectedYear && selectedYear !== "all"
       ? () => apiRequest(`/api/school-terms?academicYear=${selectedYear}`)
       : () => apiRequest("/api/school-terms"),
   });
@@ -122,7 +122,7 @@ export function Terms() {
             <SelectValue placeholder="Select academic year" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="" data-testid="select-item-all-years">All Years</SelectItem>
+            <SelectItem value="all" data-testid="select-item-all-years">All Years</SelectItem>
             {academicYears.map((year: string) => (
               <SelectItem key={year} value={year} data-testid={`select-item-year-${year}`}>
                 {year}
@@ -133,7 +133,7 @@ export function Terms() {
       </div>
 
       {/* Terms Display */}
-      {selectedYear ? (
+      {selectedYear && selectedYear !== "all" ? (
         // Single year view
         <div className="space-y-4">
           <h2 className="text-xl font-semibold" data-testid={`year-heading-${selectedYear}`}>

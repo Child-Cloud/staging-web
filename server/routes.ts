@@ -2159,6 +2159,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log('WhatsApp routes not available:', error);
   }
 
+  // =======================
+  // APPLICATION SYSTEM API
+  // =======================
+  
+  // Public routes for applicant form (no authentication required)
+  
+  // Get public application link info by school slug
+  app.get("/api/public/application-link/:schoolSlug", async (req, res) => {
+    try {
+      const { schoolSlug } = req.params;
+      
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.slug === schoolSlug);
+      
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const activeLink = publicLinks.find(link => 
+        link.schoolId === school.id && link.isActive
+      );
+      
+      if (!activeLink) {
+        return res.status(404).json({ error: "Application link not active" });
+      }
+      
+      res.json({
+        school: {
+          id: school.id,
+          name: school.name,
+          slug: school.slug
+        },
+        linkToken: activeLink.token
+      });
+    } catch (error) {
+      console.error('Get public application link error:', error);
+      res.status(500).json({ error: "Failed to get application link" });
+    }
+  });
+
+  // Staff routes for application management (authentication required)
+  
+  // Get current school's application link
+  app.get("/api/staff/application-link", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const [schools, publicLinks] = await Promise.all([
+        storage.getSchools(),
+        storage.getApplicationPublicLinks()
+      ]);
+      
+      const school = schools.find(s => s.id === schoolId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const activeLink = publicLinks.find(link => 
+        link.schoolId === schoolId && link.isActive
+      );
+      
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      res.json({
+        school: { id: school.id, name: school.name, slug: school.slug },
+        link: activeLink ? {
+          id: activeLink.id,
+          token: activeLink.token,
+          url: `${baseUrl}/apply/${school.slug}/${activeLink.token}`,
+          isActive: activeLink.isActive,
+          createdAt: activeLink.createdAt
+        } : null
+      });
+    } catch (error) {
+      console.error('Get application link error:', error);
+      res.status(500).json({ message: "Failed to get application link" });
+    }
+  });
+  
+  // Generate new application link token
+  app.post("/api/staff/application-link/regenerate", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      // Generate new high-entropy token
+      const newToken = require('crypto').randomBytes(32).toString('hex');
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const existingLink = publicLinks.find(link => link.schoolId === schoolId);
+      
+      let link;
+      if (existingLink) {
+        // Update existing link with new token
+        link = await storage.updateApplicationPublicLink(existingLink.id, {
+          token: newToken,
+          isActive: true
+        });
+      } else {
+        // Create new link
+        link = await storage.createApplicationPublicLink({
+          schoolId,
+          token: newToken,
+          isActive: true
+        });
+      }
+      
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.id === schoolId);
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      res.json({
+        link: {
+          id: link.id,
+          token: link.token,
+          url: `${baseUrl}/apply/${school?.slug}/${link.token}`,
+          isActive: link.isActive,
+          createdAt: link.createdAt
+        }
+      });
+    } catch (error) {
+      console.error('Regenerate application link error:', error);
+      res.status(500).json({ message: "Failed to regenerate application link" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

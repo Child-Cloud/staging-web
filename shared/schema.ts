@@ -15,6 +15,7 @@ export const schoolGroups = pgTable("school_groups", {
 export const schools = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
+  slug: text("slug").notNull().unique(), // URL-friendly identifier for public application links
   address: text("address").notNull(),
   country: text("country").notNull(),
   timezone: text("timezone").notNull(),
@@ -464,6 +465,57 @@ export const classrooms = pgTable("classrooms", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Application system tables
+export const applicationPublicLinks = pgTable("application_public_links", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  token: text("token").notNull().unique(), // High-entropy unguessable token for public access
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const applications = pgTable("applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  
+  // Applicant core information
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  gender: text("gender").notNull(), // Male/Female/Other/Prefer not to say
+  birthdate: date("birthdate").notNull(), // Store birthdate, compute age in UI
+  photoUrl: text("photo_url"),
+  
+  // Parent contact information
+  parentEmail: text("parent_email").notNull(),
+  parentPhone: text("parent_phone"),
+  
+  // Application details
+  proposedStartDate: date("proposed_start_date").notNull(),
+  dateOfApplication: timestamp("date_of_application").defaultNow(),
+  
+  // Status and internal notes
+  status: text("status").notNull().default("New"), // New, Waitlisted, Successful, Unsuccessful
+  comments: text("comments"), // Internal notes for staff
+  
+  // Timestamps
+  submittedAt: timestamp("submitted_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const applicationDrafts = pgTable("application_drafts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  applicationId: varchar("application_id").references(() => applications.id), // Nullable until submit
+  
+  draftToken: text("draft_token").notNull().unique(), // High-entropy token for resuming drafts
+  parentEmail: text("parent_email"), // Nullable until provided
+  
+  payload: text("payload"), // JSONB-like text field storing form state
+  
+  expiresAt: timestamp("expires_at").notNull().default(sql`now() + interval '60 days'`), // Expires after 60 days
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas for email system
 export const insertEmailSchema = createInsertSchema(emails).omit({
   id: true,
@@ -557,6 +609,25 @@ export const insertClassroomSchema = createInsertSchema(classrooms).omit({
   updatedAt: true,
 });
 
+// Application system insert schemas
+export const insertApplicationPublicLinkSchema = createInsertSchema(applicationPublicLinks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertApplicationSchema = createInsertSchema(applications).omit({
+  id: true,
+  dateOfApplication: true,
+  submittedAt: true,
+  updatedAt: true,
+});
+
+export const insertApplicationDraftSchema = createInsertSchema(applicationDrafts).omit({
+  id: true,
+  expiresAt: true,
+  updatedAt: true,
+});
+
 // Types for email system, events system, and Xero integration
 export type Email = typeof emails.$inferSelect;
 export type EmailRecipient = typeof emailRecipients.$inferSelect;
@@ -579,6 +650,15 @@ export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
 export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
+
+// Application system types
+export type ApplicationPublicLink = typeof applicationPublicLinks.$inferSelect;
+export type Application = typeof applications.$inferSelect;
+export type ApplicationDraft = typeof applicationDrafts.$inferSelect;
+
+export type InsertApplicationPublicLink = z.infer<typeof insertApplicationPublicLinkSchema>;
+export type InsertApplication = z.infer<typeof insertApplicationSchema>;
+export type InsertApplicationDraft = z.infer<typeof insertApplicationDraftSchema>;
 
 export type ActivityFeed = typeof activityFeed.$inferSelect;
 export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;
@@ -767,5 +847,31 @@ export const attendanceSettingsRelations = relations(attendanceSettings, ({ one 
   school: one(schools, {
     fields: [attendanceSettings.schoolId],
     references: [schools.id],
+  }),
+}));
+
+// Application system relations
+export const applicationPublicLinksRelations = relations(applicationPublicLinks, ({ one }) => ({
+  school: one(schools, {
+    fields: [applicationPublicLinks.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+export const applicationsRelations = relations(applications, ({ one }) => ({
+  school: one(schools, {
+    fields: [applications.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+export const applicationDraftsRelations = relations(applicationDrafts, ({ one }) => ({
+  school: one(schools, {
+    fields: [applicationDrafts.schoolId],
+    references: [schools.id],
+  }),
+  application: one(applications, {
+    fields: [applicationDrafts.applicationId],
+    references: [applications.id],
   }),
 }));

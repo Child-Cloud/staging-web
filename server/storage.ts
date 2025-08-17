@@ -13,6 +13,9 @@ import {
   type Classroom,
   type AttendanceRecord,
   type AttendanceSettings,
+  type ApplicationPublicLink,
+  type Application,
+  type ApplicationDraft,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
@@ -26,6 +29,9 @@ import {
   type InsertClassroom,
   type InsertAttendanceRecord,
   type InsertAttendanceSettings,
+  type InsertApplicationPublicLink,
+  type InsertApplication,
+  type InsertApplicationDraft,
   schoolGroups,
   schools,
   staff,
@@ -39,7 +45,10 @@ import {
   eventInstances,
   classrooms,
   attendanceRecords,
-  attendanceSettings
+  attendanceSettings,
+  applicationPublicLinks,
+  applications,
+  applicationDrafts
 } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "./db";
@@ -145,6 +154,27 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<any>;
   createUser(user: any): Promise<any>;
   updateUserEmail(userId: string, newEmail: string): Promise<any>;
+
+  // Application system
+  getApplicationPublicLinks(): Promise<ApplicationPublicLink[]>;
+  getApplicationPublicLink(id: string): Promise<ApplicationPublicLink | undefined>;
+  createApplicationPublicLink(link: InsertApplicationPublicLink): Promise<ApplicationPublicLink>;
+  updateApplicationPublicLink(id: string, link: Partial<InsertApplicationPublicLink>): Promise<ApplicationPublicLink | undefined>;
+  deleteApplicationPublicLink(id: string): Promise<boolean>;
+
+  getApplications(): Promise<Application[]>;
+  getApplicationsBySchool(schoolId: string): Promise<Application[]>;
+  getApplication(id: string): Promise<Application | undefined>;
+  createApplication(application: InsertApplication): Promise<Application>;
+  updateApplication(id: string, application: Partial<InsertApplication>): Promise<Application | undefined>;
+  deleteApplication(id: string): Promise<boolean>;
+
+  getApplicationDrafts(): Promise<ApplicationDraft[]>;
+  getApplicationDraft(id: string): Promise<ApplicationDraft | undefined>;
+  getApplicationDraftByToken(token: string): Promise<ApplicationDraft | undefined>;
+  createApplicationDraft(draft: InsertApplicationDraft): Promise<ApplicationDraft>;
+  updateApplicationDraft(id: string, draft: Partial<InsertApplicationDraft>): Promise<ApplicationDraft | undefined>;
+  deleteApplicationDraft(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -688,6 +718,109 @@ export class DatabaseStorage implements IStorage {
       .where(eq(attendanceSettings.schoolId, schoolId))
       .returning();
     return settings || undefined;
+  }
+
+  // Application system implementation
+  async getApplicationPublicLinks(): Promise<ApplicationPublicLink[]> {
+    return await db.select().from(applicationPublicLinks);
+  }
+
+  async getApplicationPublicLink(id: string): Promise<ApplicationPublicLink | undefined> {
+    const [link] = await db.select().from(applicationPublicLinks).where(eq(applicationPublicLinks.id, id));
+    return link || undefined;
+  }
+
+  async createApplicationPublicLink(insertLink: InsertApplicationPublicLink): Promise<ApplicationPublicLink> {
+    const [link] = await db
+      .insert(applicationPublicLinks)
+      .values(insertLink)
+      .returning();
+    return link;
+  }
+
+  async updateApplicationPublicLink(id: string, updateData: Partial<InsertApplicationPublicLink>): Promise<ApplicationPublicLink | undefined> {
+    const [link] = await db
+      .update(applicationPublicLinks)
+      .set(updateData)
+      .where(eq(applicationPublicLinks.id, id))
+      .returning();
+    return link || undefined;
+  }
+
+  async deleteApplicationPublicLink(id: string): Promise<boolean> {
+    const result = await db.delete(applicationPublicLinks).where(eq(applicationPublicLinks.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async getApplications(): Promise<Application[]> {
+    return await db.select().from(applications);
+  }
+
+  async getApplicationsBySchool(schoolId: string): Promise<Application[]> {
+    return await db.select().from(applications).where(eq(applications.schoolId, schoolId));
+  }
+
+  async getApplication(id: string): Promise<Application | undefined> {
+    const [application] = await db.select().from(applications).where(eq(applications.id, id));
+    return application || undefined;
+  }
+
+  async createApplication(insertApplication: InsertApplication): Promise<Application> {
+    const [application] = await db
+      .insert(applications)
+      .values(insertApplication)
+      .returning();
+    return application;
+  }
+
+  async updateApplication(id: string, updateData: Partial<InsertApplication>): Promise<Application | undefined> {
+    const [application] = await db
+      .update(applications)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(applications.id, id))
+      .returning();
+    return application || undefined;
+  }
+
+  async deleteApplication(id: string): Promise<boolean> {
+    const result = await db.delete(applications).where(eq(applications.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async getApplicationDrafts(): Promise<ApplicationDraft[]> {
+    return await db.select().from(applicationDrafts);
+  }
+
+  async getApplicationDraft(id: string): Promise<ApplicationDraft | undefined> {
+    const [draft] = await db.select().from(applicationDrafts).where(eq(applicationDrafts.id, id));
+    return draft || undefined;
+  }
+
+  async getApplicationDraftByToken(token: string): Promise<ApplicationDraft | undefined> {
+    const [draft] = await db.select().from(applicationDrafts).where(eq(applicationDrafts.draftToken, token));
+    return draft || undefined;
+  }
+
+  async createApplicationDraft(insertDraft: InsertApplicationDraft): Promise<ApplicationDraft> {
+    const [draft] = await db
+      .insert(applicationDrafts)
+      .values(insertDraft)
+      .returning();
+    return draft;
+  }
+
+  async updateApplicationDraft(id: string, updateData: Partial<InsertApplicationDraft>): Promise<ApplicationDraft | undefined> {
+    const [draft] = await db
+      .update(applicationDrafts)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(applicationDrafts.id, id))
+      .returning();
+    return draft || undefined;
+  }
+
+  async deleteApplicationDraft(id: string): Promise<boolean> {
+    const result = await db.delete(applicationDrafts).where(eq(applicationDrafts.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 

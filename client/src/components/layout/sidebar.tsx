@@ -19,7 +19,8 @@ import {
   ChevronRight,
   FileText,
   ClipboardList,
-  DollarSign
+  DollarSign,
+  BookOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ const navigation: NavigationItem[] = [
   { name: "Content", href: "/content", icon: FileText },
   { name: "Applications", href: "/applications", icon: ClipboardList },
   { name: "School Terms", href: "/terms", icon: Calendar },
+  { name: "Homework", href: "/homework", icon: BookOpen },
   { name: "Finance", href: "/finance", icon: DollarSign },
   { name: "Email", href: "/emails", icon: Mail },
   { name: "WhatsApp", href: "/whatsapp", icon: MessageSquare },

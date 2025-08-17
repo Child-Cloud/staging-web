@@ -31,6 +31,7 @@ import { EmailService } from "./email-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
+import { homeworkService } from "./homework-service";
 
 // Simple email sending function using SendGrid
 async function sendEmailNow(email: any): Promise<void> {
@@ -3528,6 +3529,313 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Update finance settings error:', error);
       res.status(500).json({ message: "Failed to update finance settings" });
+    }
+  });
+
+  // =====================================
+  // HOMEWORK MODULE ROUTES
+  // =====================================
+
+  // Get homework dashboard stats
+  app.get("/api/homework/stats", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.schoolId;
+      const teacherId = currentUser.role === 'teacher' ? currentUser.id : undefined;
+      
+      const stats = await homeworkService.getHomeworkStats(schoolId, teacherId);
+      res.json(stats);
+    } catch (error) {
+      console.error('Get homework stats error:', error);
+      res.status(500).json({ message: "Failed to fetch homework stats" });
+    }
+  });
+
+  // Get homework assignments
+  app.get("/api/homework/assignments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.schoolId;
+      const teacherId = currentUser.role === 'teacher' ? currentUser.id : undefined;
+      
+      const assignments = await homeworkService.getAssignments(schoolId, teacherId);
+      res.json(assignments);
+    } catch (error) {
+      console.error('Get homework assignments error:', error);
+      res.status(500).json({ message: "Failed to fetch assignments" });
+    }
+  });
+
+  // Get specific homework assignment
+  app.get("/api/homework/assignments/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const assignment = await homeworkService.getAssignment(req.params.id);
+      if (!assignment) {
+        return res.status(404).json({ message: "Assignment not found" });
+      }
+
+      res.json(assignment);
+    } catch (error) {
+      console.error('Get assignment error:', error);
+      res.status(500).json({ message: "Failed to fetch assignment" });
+    }
+  });
+
+  // Create homework assignment
+  app.post("/api/homework/assignments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only teachers and admins can create assignments" });
+      }
+
+      const { recipientStudentIds, ...assignmentData } = req.body;
+      
+      const assignment = await homeworkService.createAssignment(
+        {
+          ...assignmentData,
+          schoolId: currentUser.schoolId,
+          teacherId: currentUser.id
+        },
+        recipientStudentIds || []
+      );
+
+      res.status(201).json(assignment);
+    } catch (error) {
+      console.error('Create assignment error:', error);
+      res.status(500).json({ message: "Failed to create assignment" });
+    }
+  });
+
+  // Update homework assignment
+  app.put("/api/homework/assignments/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only teachers and admins can update assignments" });
+      }
+
+      const assignment = await homeworkService.updateAssignment(req.params.id, req.body);
+      res.json(assignment);
+    } catch (error) {
+      console.error('Update assignment error:', error);
+      res.status(500).json({ message: "Failed to update assignment" });
+    }
+  });
+
+  // Delete homework assignment
+  app.delete("/api/homework/assignments/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only teachers and admins can delete assignments" });
+      }
+
+      await homeworkService.deleteAssignment(req.params.id);
+      res.json({ message: "Assignment deleted successfully" });
+    } catch (error) {
+      console.error('Delete assignment error:', error);
+      res.status(500).json({ message: "Failed to delete assignment" });
+    }
+  });
+
+  // Get submissions for an assignment
+  app.get("/api/homework/assignments/:id/submissions", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const submissions = await homeworkService.getSubmissions(req.params.id);
+      res.json(submissions);
+    } catch (error) {
+      console.error('Get submissions error:', error);
+      res.status(500).json({ message: "Failed to fetch submissions" });
+    }
+  });
+
+  // Get recipients for an assignment
+  app.get("/api/homework/assignments/:id/recipients", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const recipients = await homeworkService.getRecipients(req.params.id);
+      res.json(recipients);
+    } catch (error) {
+      console.error('Get recipients error:', error);
+      res.status(500).json({ message: "Failed to fetch recipients" });
+    }
+  });
+
+  // Submit homework
+  app.post("/api/homework/submissions", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const submission = await homeworkService.createSubmission(req.body);
+      res.status(201).json(submission);
+    } catch (error) {
+      console.error('Submit homework error:', error);
+      res.status(500).json({ message: "Failed to submit homework" });
+    }
+  });
+
+  // Grade submission
+  app.put("/api/homework/submissions/:id/grade", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'teacher' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only teachers and admins can grade submissions" });
+      }
+
+      const { grade, feedback } = req.body;
+      const submission = await homeworkService.gradeSubmission(
+        req.params.id, 
+        grade, 
+        feedback, 
+        currentUser.id
+      );
+      
+      res.json(submission);
+    } catch (error) {
+      console.error('Grade submission error:', error);
+      res.status(500).json({ message: "Failed to grade submission" });
+    }
+  });
+
+  // Get assignments for a student (for parent portal)
+  app.get("/api/homework/students/:studentId/assignments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const assignments = await homeworkService.getAssignmentsForStudent(req.params.studentId);
+      res.json(assignments);
+    } catch (error) {
+      console.error('Get student assignments error:', error);
+      res.status(500).json({ message: "Failed to fetch student assignments" });
+    }
+  });
+
+  // Get submissions by student (for parent portal)
+  app.get("/api/homework/students/:studentId/submissions", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const submissions = await homeworkService.getSubmissionsByStudent(req.params.studentId);
+      res.json(submissions);
+    } catch (error) {
+      console.error('Get student submissions error:', error);
+      res.status(500).json({ message: "Failed to fetch student submissions" });
+    }
+  });
+
+  // Get students by class (for assignment creation)
+  app.get("/api/homework/classes/:className/students", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const students = await homeworkService.getStudentsByClass(
+        currentUser.schoolId, 
+        [req.params.className]
+      );
+      res.json(students);
+    } catch (error) {
+      console.error('Get class students error:', error);
+      res.status(500).json({ message: "Failed to fetch class students" });
+    }
+  });
+
+  // Get homework comments
+  app.get("/api/homework/submissions/:id/comments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const comments = await homeworkService.getComments(req.params.id);
+      res.json(comments);
+    } catch (error) {
+      console.error('Get comments error:', error);
+      res.status(500).json({ message: "Failed to fetch comments" });
+    }
+  });
+
+  // Add homework comment
+  app.post("/api/homework/submissions/:id/comments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const comment = await homeworkService.addComment({
+        submissionId: req.params.id,
+        authorId: currentUser.id,
+        authorType: currentUser.role === 'teacher' ? 'teacher' : 'parent',
+        comment: req.body.comment,
+        attachments: req.body.attachments || [],
+        isPrivate: req.body.isPrivate || false
+      });
+
+      res.status(201).json(comment);
+    } catch (error) {
+      console.error('Add comment error:', error);
+      res.status(500).json({ message: "Failed to add comment" });
     }
   });
 

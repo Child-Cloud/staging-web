@@ -853,6 +853,168 @@ export const insertWhatsAppRecipientSchema = createInsertSchema(whatsappRecipien
   createdAt: true,
 });
 
+// WhatsApp insert types
+export type InsertWhatsAppMessage = z.infer<typeof insertWhatsAppMessageSchema>;
+export type InsertWhatsAppRecipient = z.infer<typeof insertWhatsAppRecipientSchema>;
+export type WhatsAppMessage = typeof whatsappMessages.$inferSelect;
+export type WhatsAppRecipient = typeof whatsappRecipients.$inferSelect;
+
+// =====================================
+// HOMEWORK MODULE TABLES
+// =====================================
+
+// Homework Assignments
+export const homeworkAssignments = pgTable("homework_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  teacherId: varchar("teacher_id").references(() => users.id).notNull(),
+  title: text("title").notNull(),
+  subject: text("subject").notNull(),
+  description: text("description"),
+  dueDate: timestamp("due_date").notNull(),
+  attachments: text("attachments").array(), // Array of file URLs
+  assignedToType: text("assigned_to_type").notNull(), // 'class' or 'student_group'
+  assignedToIds: text("assigned_to_ids").array().notNull(), // Array of class/group IDs
+  maxGrade: integer("max_grade").default(100),
+  isActive: boolean("is_active").default(true),
+  instructions: text("instructions"),
+  allowLateSubmission: boolean("allow_late_submission").default(true),
+  latePenalty: integer("late_penalty").default(0), // Percentage penalty per day
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Homework Submissions
+export const homeworkSubmissions = pgTable("homework_submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  homeworkId: varchar("homework_id").references(() => homeworkAssignments.id, { onDelete: 'cascade' }).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  submissionText: text("submission_text"),
+  attachments: text("attachments").array(), // Array of file URLs
+  submittedAt: timestamp("submitted_at").defaultNow(),
+  status: text("status").notNull().default("submitted"), // 'submitted', 'graded', 'returned'
+  grade: integer("grade"),
+  teacherFeedback: text("teacher_feedback"),
+  gradedAt: timestamp("graded_at"),
+  gradedBy: varchar("graded_by").references(() => users.id),
+  isLate: boolean("is_late").default(false),
+  daysLate: integer("days_late").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Homework Assignment Recipients (for tracking who should submit)
+export const homeworkRecipients = pgTable("homework_recipients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  homeworkId: varchar("homework_id").references(() => homeworkAssignments.id, { onDelete: 'cascade' }).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  hasSubmitted: boolean("has_submitted").default(false),
+  submissionId: varchar("submission_id").references(() => homeworkSubmissions.id),
+  notifiedAt: timestamp("notified_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Homework Comments/Feedback Thread
+export const homeworkComments = pgTable("homework_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  submissionId: varchar("submission_id").references(() => homeworkSubmissions.id, { onDelete: 'cascade' }).notNull(),
+  authorId: varchar("author_id").references(() => users.id).notNull(),
+  authorType: text("author_type").notNull(), // 'teacher', 'student', 'parent'
+  comment: text("comment").notNull(),
+  attachments: text("attachments").array(),
+  isPrivate: boolean("is_private").default(false), // Private comments only visible to teachers
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Homework insert schemas
+export const insertHomeworkAssignmentSchema = createInsertSchema(homeworkAssignments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertHomeworkSubmissionSchema = createInsertSchema(homeworkSubmissions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertHomeworkRecipientSchema = createInsertSchema(homeworkRecipients).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertHomeworkCommentSchema = createInsertSchema(homeworkComments).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Homework types
+export type InsertHomeworkAssignment = z.infer<typeof insertHomeworkAssignmentSchema>;
+export type InsertHomeworkSubmission = z.infer<typeof insertHomeworkSubmissionSchema>;
+export type InsertHomeworkRecipient = z.infer<typeof insertHomeworkRecipientSchema>;
+export type InsertHomeworkComment = z.infer<typeof insertHomeworkCommentSchema>;
+export type HomeworkAssignment = typeof homeworkAssignments.$inferSelect;
+export type HomeworkSubmission = typeof homeworkSubmissions.$inferSelect;
+export type HomeworkRecipient = typeof homeworkRecipients.$inferSelect;
+export type HomeworkComment = typeof homeworkComments.$inferSelect;
+
+// Homework relations
+export const homeworkAssignmentsRelations = relations(homeworkAssignments, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [homeworkAssignments.schoolId],
+    references: [schools.id],
+  }),
+  teacher: one(users, {
+    fields: [homeworkAssignments.teacherId],
+    references: [users.id],
+  }),
+  submissions: many(homeworkSubmissions),
+  recipients: many(homeworkRecipients),
+}));
+
+export const homeworkSubmissionsRelations = relations(homeworkSubmissions, ({ one, many }) => ({
+  assignment: one(homeworkAssignments, {
+    fields: [homeworkSubmissions.homeworkId],
+    references: [homeworkAssignments.id],
+  }),
+  student: one(students, {
+    fields: [homeworkSubmissions.studentId],
+    references: [students.id],
+  }),
+  gradedByUser: one(users, {
+    fields: [homeworkSubmissions.gradedBy],
+    references: [users.id],
+  }),
+  comments: many(homeworkComments),
+}));
+
+export const homeworkRecipientsRelations = relations(homeworkRecipients, ({ one }) => ({
+  assignment: one(homeworkAssignments, {
+    fields: [homeworkRecipients.homeworkId],
+    references: [homeworkAssignments.id],
+  }),
+  student: one(students, {
+    fields: [homeworkRecipients.studentId],
+    references: [students.id],
+  }),
+  submission: one(homeworkSubmissions, {
+    fields: [homeworkRecipients.submissionId],
+    references: [homeworkSubmissions.id],
+  }),
+}));
+
+export const homeworkCommentsRelations = relations(homeworkComments, ({ one }) => ({
+  submission: one(homeworkSubmissions, {
+    fields: [homeworkComments.submissionId],
+    references: [homeworkSubmissions.id],
+  }),
+  author: one(users, {
+    fields: [homeworkComments.authorId],
+    references: [users.id],
+  }),
+}));
+
 // Attendance insert types
 export type InsertAttendanceRecord = z.infer<typeof insertAttendanceRecordSchema>;
 export type InsertAttendanceSettings = z.infer<typeof insertAttendanceSettingsSchema>;

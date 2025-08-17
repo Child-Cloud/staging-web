@@ -879,6 +879,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get AI recommendation for an application
+  app.get("/api/applications/:id/recommendation", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const application = await storage.getApplication(req.params.id);
+      if (!application) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+      
+      // Verify user has access to this application's school
+      if (currentUser.role !== 'platform_admin' && 
+          currentUser.schoolId !== application.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      // Get school context for better recommendations
+      const school = await storage.getSchool(application.schoolId);
+      const classrooms = await storage.getClassrooms(application.schoolId);
+      const students = await storage.getStudentsBySchool(application.schoolId);
+      
+      let schoolContext;
+      if (school && classrooms.length > 0) {
+        const totalCapacity = classrooms.reduce((sum, classroom) => sum + classroom.capacity, 0);
+        schoolContext = {
+          capacity: totalCapacity,
+          currentEnrollment: students.length,
+          ageGroupRequirements: classrooms.map(c => c.ageGroup).filter(Boolean).join(", "),
+          specialPrograms: classrooms.map(c => c.description).filter((desc): desc is string => Boolean(desc))
+        };
+      }
+      
+      const { recommendationService } = await import("./recommendation-service");
+      const recommendation = await recommendationService.analyzeApplication(application, schoolContext);
+      
+      res.json({
+        applicationId: application.id,
+        recommendation,
+        schoolContext
+      });
+    } catch (error) {
+      console.error('Get recommendation error:', error);
+      res.status(500).json({ message: "Failed to generate recommendation" });
+    }
+  });
+
+  // Get batch recommendations for multiple applications
+  app.post("/api/applications/batch-recommendations", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const { applicationIds } = req.body;
+      
+      if (!Array.isArray(applicationIds) || applicationIds.length === 0) {
+        return res.status(400).json({ message: "Application IDs required" });
+      }
+      
+      // Get all applications
+      const applications = [];
+      for (const id of applicationIds) {
+        const app = await storage.getApplication(id);
+        if (app && (currentUser.role === 'platform_admin' || currentUser.schoolId === app.schoolId)) {
+          applications.push(app);
+        }
+      }
+      
+      if (applications.length === 0) {
+        return res.status(404).json({ message: "No accessible applications found" });
+      }
+      
+      // Get school context (assuming all apps are from same school for batch)
+      const schoolId = applications[0].schoolId;
+      const school = await storage.getSchool(schoolId);
+      const classrooms = await storage.getClassrooms(schoolId);
+      const students = await storage.getStudentsBySchool(schoolId);
+      
+      let schoolContext;
+      if (school && classrooms.length > 0) {
+        const totalCapacity = classrooms.reduce((sum, classroom) => sum + classroom.capacity, 0);
+        schoolContext = {
+          capacity: totalCapacity,
+          currentEnrollment: students.length,
+          ageGroupRequirements: classrooms.map(c => c.ageGroup).filter(Boolean).join(", "),
+          specialPrograms: classrooms.map(c => c.description).filter((desc): desc is string => Boolean(desc))
+        };
+      }
+      
+      const { recommendationService } = await import("./recommendation-service");
+      const recommendations = await recommendationService.batchAnalyzeApplications(applications, schoolContext);
+      
+      // Convert map to object for JSON response
+      const recommendationsObj: Record<string, any> = {};
+      recommendations.forEach((recommendation, applicationId) => {
+        recommendationsObj[applicationId] = recommendation;
+      });
+      
+      res.json({
+        recommendations: recommendationsObj,
+        schoolContext,
+        processedCount: applications.length
+      });
+    } catch (error) {
+      console.error('Batch recommendations error:', error);
+      res.status(500).json({ message: "Failed to generate batch recommendations" });
+    }
+  });
+
   app.get("/api/staff/:id", async (req, res) => {
     try {
       const staffMember = await storage.getStaffMember(req.params.id);

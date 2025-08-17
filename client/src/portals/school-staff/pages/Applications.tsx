@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { format, formatDistanceToNow } from "date-fns";
+import { Sparkles, TrendingUp, AlertTriangle, CheckCircle, Brain } from "lucide-react";
 
 interface Application {
   id: string;
@@ -689,6 +690,9 @@ function ApplicationDetailsForm({
         </div>
       )}
 
+      {/* AI Recommendation Section */}
+      <AIRecommendationCard applicationId={application.id} currentStatus={status} />
+
       {/* Action Buttons */}
       <div className="flex gap-2 pt-4 border-t">
         <Button type="submit" data-testid="button-save-changes">
@@ -699,6 +703,211 @@ function ApplicationDetailsForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+interface ApplicationRecommendation {
+  recommendedStatus: "New" | "Waitlisted" | "Successful" | "Unsuccessful";
+  confidence: number;
+  reasoning: string;
+  riskFactors: string[];
+  positiveFactors: string[];
+  additionalQuestions: string[];
+}
+
+function AIRecommendationCard({ 
+  applicationId, 
+  currentStatus 
+}: { 
+  applicationId: string;
+  currentStatus: "New" | "Waitlisted" | "Successful" | "Unsuccessful";
+}) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const { toast } = useToast();
+
+  const { data: recommendationData, isLoading, error, refetch } = useQuery({
+    queryKey: ['/api/applications', applicationId, 'recommendation'],
+    queryFn: () => apiRequest(`/api/applications/${applicationId}/recommendation`),
+    enabled: isExpanded, // Only fetch when expanded
+  });
+
+  const recommendation: ApplicationRecommendation | undefined = recommendationData?.recommendation;
+  
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Successful": return "text-green-600 dark:text-green-400";
+      case "Waitlisted": return "text-yellow-600 dark:text-yellow-400";
+      case "Unsuccessful": return "text-red-600 dark:text-red-400";
+      default: return "text-blue-600 dark:text-blue-400";
+    }
+  };
+
+  const getConfidenceColor = (confidence: number) => {
+    if (confidence >= 0.8) return "text-green-600 dark:text-green-400";
+    if (confidence >= 0.6) return "text-yellow-600 dark:text-yellow-400";
+    return "text-red-600 dark:text-red-400";
+  };
+
+  if (!isExpanded) {
+    return (
+      <div className="border rounded-lg p-4 bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20">
+        <Button
+          variant="ghost"
+          onClick={() => setIsExpanded(true)}
+          className="w-full justify-start gap-2 h-auto p-0"
+          data-testid="button-show-ai-recommendation"
+        >
+          <Brain className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+          <div className="text-left">
+            <div className="font-medium text-purple-800 dark:text-purple-300">
+              Get AI Recommendation
+            </div>
+            <div className="text-sm text-purple-600 dark:text-purple-400">
+              Analyze this application with AI-powered insights
+            </div>
+          </div>
+          <Sparkles className="h-4 w-4 text-purple-500 ml-auto" />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border rounded-lg p-4 space-y-4 bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Brain className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+          <h3 className="font-semibold text-purple-800 dark:text-purple-300">AI Recommendation</h3>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            data-testid="button-refresh-recommendation"
+          >
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsExpanded(false)}
+            data-testid="button-hide-recommendation"
+          >
+            ×
+          </Button>
+        </div>
+      </div>
+
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <div className="flex items-center gap-2 text-purple-600 dark:text-purple-400">
+            <Brain className="h-5 w-5 animate-pulse" />
+            <span>Analyzing application...</span>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+          <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
+          <span className="text-red-700 dark:text-red-300">
+            Failed to generate recommendation. Please try again.
+          </span>
+        </div>
+      )}
+
+      {recommendation && (
+        <div className="space-y-4">
+          {/* Main Recommendation */}
+          <div className="p-4 bg-white/60 dark:bg-gray-800/60 rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <div className={`font-semibold ${getStatusColor(recommendation.recommendedStatus)}`}>
+                  Recommended: {recommendation.recommendedStatus}
+                </div>
+                {recommendation.recommendedStatus !== currentStatus && (
+                  <Badge variant="outline" className="text-xs">
+                    Different from current
+                  </Badge>
+                )}
+              </div>
+              <div className={`text-sm font-medium ${getConfidenceColor(recommendation.confidence)}`}>
+                {Math.round(recommendation.confidence * 100)}% confidence
+              </div>
+            </div>
+            <p className="text-sm text-gray-700 dark:text-gray-300">
+              {recommendation.reasoning}
+            </p>
+          </div>
+
+          {/* Positive Factors */}
+          {recommendation.positiveFactors.length > 0 && (
+            <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                <span className="font-medium text-green-800 dark:text-green-300">Positive Factors</span>
+              </div>
+              <ul className="text-sm text-green-700 dark:text-green-300 space-y-1">
+                {recommendation.positiveFactors.map((factor, index) => (
+                  <li key={index} className="flex items-start gap-1">
+                    <span className="text-green-500 mt-0.5">•</span>
+                    {factor}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Risk Factors */}
+          {recommendation.riskFactors.length > 0 && (
+            <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                <span className="font-medium text-yellow-800 dark:text-yellow-300">Risk Factors</span>
+              </div>
+              <ul className="text-sm text-yellow-700 dark:text-yellow-300 space-y-1">
+                {recommendation.riskFactors.map((factor, index) => (
+                  <li key={index} className="flex items-start gap-1">
+                    <span className="text-yellow-500 mt-0.5">•</span>
+                    {factor}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Additional Questions */}
+          {recommendation.additionalQuestions.length > 0 && (
+            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span className="font-medium text-blue-800 dark:text-blue-300">Consider Asking</span>
+              </div>
+              <ul className="text-sm text-blue-700 dark:text-blue-300 space-y-1">
+                {recommendation.additionalQuestions.map((question, index) => (
+                  <li key={index} className="flex items-start gap-1">
+                    <span className="text-blue-500 mt-0.5">•</span>
+                    {question}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* School Context Info */}
+          {recommendationData?.schoolContext && (
+            <div className="text-xs text-gray-500 dark:text-gray-400 pt-2 border-t">
+              Analysis based on: {recommendationData.schoolContext.currentEnrollment}/{recommendationData.schoolContext.capacity} current enrollment
+              {recommendationData.schoolContext.ageGroupRequirements && 
+                ` • Age groups: ${recommendationData.schoolContext.ageGroupRequirements}`
+              }
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

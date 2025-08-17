@@ -55,22 +55,14 @@ export default function SchoolTerms() {
   if (isLoading) {
     return (
       <Card className="w-full" data-testid="school-terms-loading">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            School Terms
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse">
-                <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
+        <div className="space-y-3 p-6">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="animate-pulse">
+              <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+              <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+            </div>
+          ))}
+        </div>
       </Card>
     );
   }
@@ -78,19 +70,11 @@ export default function SchoolTerms() {
   if (terms.length === 0) {
     return (
       <Card className="w-full" data-testid="school-terms-empty">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            School Terms
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-6">
-            <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-gray-500">No school terms available yet.</p>
-            <p className="text-sm text-gray-400 mt-1">Term dates will appear here once they're set by the school.</p>
-          </div>
-        </CardContent>
+        <div className="text-center py-6 p-6">
+          <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+          <p className="text-gray-500">No school terms available yet.</p>
+          <p className="text-sm text-gray-400 mt-1">Term dates will appear here once they're set by the school.</p>
+        </div>
       </Card>
     );
   }

@@ -59,13 +59,13 @@ export function RoleSwitcher({ onRoleSwitch }: RoleSwitcherProps) {
   // Query available roles
   const { data: rolesData } = useQuery({
     queryKey: ['/auth/available-roles'],
-    queryFn: () => apiRequest('/auth/available-roles'),
+    queryFn: () => apiRequest('/api/auth/available-roles'),
     enabled: !!user,
   });
 
   // Mutation for switching roles
   const switchRoleMutation = useMutation({
-    mutationFn: (targetRole: string) => apiRequest('/auth/switch-role', 'POST', { targetRole }),
+    mutationFn: (targetRole: string) => apiRequest('/api/auth/switch-role', 'POST', { targetRole }),
     onMutate: () => setIsLoading(true),
     onSuccess: (data) => {
       // Invalidate all queries to refresh data with new role

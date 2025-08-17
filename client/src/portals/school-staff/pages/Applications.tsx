@@ -618,7 +618,7 @@ export default function Applications() {
         </p>
       </div>
 
-      <Tabs defaultValue="link" className="space-y-6">
+      <Tabs defaultValue="applications" className="space-y-6">
         <TabsList data-testid="tabs-applications">
           <TabsTrigger value="link" data-testid="tab-link">Application Link</TabsTrigger>
           <TabsTrigger value="applications" data-testid="tab-applications-list">Applications</TabsTrigger>

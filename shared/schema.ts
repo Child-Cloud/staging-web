@@ -470,6 +470,7 @@ export const applicationPublicLinks = pgTable("application_public_links", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   token: text("token").notNull().unique(), // High-entropy unguessable token for public access
+  url: text("url").notNull(), // Full URL for the public application link
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });

@@ -552,11 +552,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const publicLinks = await storage.getApplicationPublicLinks();
       const existingLink = publicLinks.find(link => link.schoolId === schoolId);
       
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.id === schoolId);
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const fullUrl = `${baseUrl}/apply/${school?.slug}/${newToken}`;
+      
       let link;
       if (existingLink) {
-        // Update existing link with new token
+        // Update existing link with new token and URL
         link = await storage.updateApplicationPublicLink(existingLink.id, {
           token: newToken,
+          url: fullUrl,
           isActive: true
         });
       } else {
@@ -564,20 +570,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         link = await storage.createApplicationPublicLink({
           schoolId,
           token: newToken,
+          url: fullUrl,
           isActive: true
         });
       }
-      
-      const schools = await storage.getSchools();
-      const school = schools.find(s => s.id === schoolId);
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
       
       if (link) {
         res.json({
           link: {
             id: link.id,
             token: link.token,
-            url: `${baseUrl}/apply/${school?.slug}/${link.token}`,
+            url: link.url,
             isActive: link.isActive,
             createdAt: link.createdAt
           }

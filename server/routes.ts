@@ -924,6 +924,251 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard API Routes for Parents
+  app.get("/api/students/my-children", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      // Get children for the current parent
+      const children = await storage.getStudentsByParentId(currentUser.id);
+      res.json(children);
+    } catch (error) {
+      console.error('Get my children error:', error);
+      res.status(500).json({ message: "Failed to get children" });
+    }
+  });
+
+  app.get("/api/timetable/today/:studentId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      const studentId = req.params.studentId;
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Mock timetable data - in real implementation, this would come from database
+      const mockTimetable = [
+        {
+          id: "1",
+          subject: "Mathematics",
+          startTime: "08:00",
+          endTime: "08:45",
+          classroom: "Room 101",
+          teacher: "Mrs. Smith",
+          date: today
+        },
+        {
+          id: "2",
+          subject: "English",
+          startTime: "09:00",
+          endTime: "09:45",
+          classroom: "Room 205",
+          teacher: "Mr. Johnson",
+          date: today
+        },
+        {
+          id: "3",
+          subject: "Science",
+          startTime: "10:15",
+          endTime: "11:00",
+          classroom: "Lab 1",
+          teacher: "Dr. Brown",
+          date: today
+        }
+      ];
+      
+      res.json(mockTimetable);
+    } catch (error) {
+      console.error('Get today timetable error:', error);
+      res.status(500).json({ message: "Failed to get timetable" });
+    }
+  });
+
+  app.get("/api/homework/due-soon/:studentId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      const studentId = req.params.studentId;
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      
+      // Mock homework data - in real implementation, this would come from database
+      const mockHomework = [
+        {
+          id: "hw1",
+          title: "Math Problems Chapter 5",
+          subject: "Mathematics",
+          dueDate: tomorrow.toISOString(),
+          status: "pending",
+          studentId: studentId
+        },
+        {
+          id: "hw2",
+          title: "Science Report on Plants",
+          subject: "Science",
+          dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+          status: "pending",
+          studentId: studentId
+        }
+      ];
+      
+      res.json(mockHomework);
+    } catch (error) {
+      console.error('Get homework due soon error:', error);
+      res.status(500).json({ message: "Failed to get homework" });
+    }
+  });
+
+  app.get("/api/notices/recent", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      // Mock notices data - in real implementation, this would come from database
+      const mockNotices = [
+        {
+          id: "notice1",
+          title: "School Uniform Reminder",
+          content: "Please ensure your child wears the proper school uniform daily.",
+          createdAt: new Date().toISOString(),
+          isRead: false
+        },
+        {
+          id: "notice2",
+          title: "Parent-Teacher Conference",
+          content: "Parent-teacher conferences are scheduled for next week. Please book your slot.",
+          createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+          isRead: false
+        }
+      ];
+      
+      res.json(mockNotices);
+    } catch (error) {
+      console.error('Get recent notices error:', error);
+      res.status(500).json({ message: "Failed to get notices" });
+    }
+  });
+
+  app.get("/api/attendance/today/:studentId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      const studentId = req.params.studentId;
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Mock attendance data - in real implementation, this would come from database
+      const mockAttendance = {
+        id: "att1",
+        date: today,
+        status: "present",
+        studentId: studentId
+      };
+      
+      res.json(mockAttendance);
+    } catch (error) {
+      console.error('Get today attendance error:', error);
+      res.status(500).json({ message: "Failed to get attendance" });
+    }
+  });
+
+  app.get("/api/fees/balance/:studentId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      const studentId = req.params.studentId;
+      
+      // Mock fee balance data - in real implementation, this would come from database
+      const mockFeeBalance = {
+        studentId: studentId,
+        outstandingAmount: 0, // No outstanding balance
+        nextDueDate: null
+      };
+      
+      res.json(mockFeeBalance);
+    } catch (error) {
+      console.error('Get fee balance error:', error);
+      res.status(500).json({ message: "Failed to get fee balance" });
+    }
+  });
+
+  app.get("/api/events/upcoming", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied - parents only" });
+      }
+      
+      // Mock upcoming events data - in real implementation, this would come from database
+      const mockEvents = [
+        {
+          id: "event1",
+          title: "School Sports Day",
+          date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          startTime: "09:00",
+          endTime: "15:00",
+          location: "School Sports Field"
+        },
+        {
+          id: "event2", 
+          title: "Science Fair",
+          date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          startTime: "10:00",
+          endTime: "14:00",
+          location: "School Hall"
+        }
+      ];
+      
+      res.json(mockEvents);
+    } catch (error) {
+      console.error('Get upcoming events error:', error);
+      res.status(500).json({ message: "Failed to get events" });
+    }
+  });
+
   app.delete("/api/school-terms/:id", async (req, res) => {
     try {
       if (!req.session.userId) {

@@ -83,6 +83,7 @@ export interface IStorage {
   // Students
   getStudents(): Promise<Student[]>;
   getStudentsBySchool(schoolId: string): Promise<Student[]>;
+  getStudentsByParentId(parentId: string): Promise<Student[]>;
   getStudent(id: string): Promise<Student | undefined>;
   createStudent(student: InsertStudent): Promise<Student>;
   updateStudent(id: string, student: Partial<InsertStudent>): Promise<Student | undefined>;
@@ -296,6 +297,24 @@ export class DatabaseStorage implements IStorage {
 
   async getStudentsBySchool(schoolId: string): Promise<Student[]> {
     return await db.select().from(students).where(eq(students.schoolId, schoolId));
+  }
+
+  async getStudentsByParentId(parentId: string): Promise<Student[]> {
+    // In a real implementation, this would join students with parents table
+    // For now, we'll use a simplified approach by finding students where parent relationship exists
+    const parentRecords = await db.select().from(parents).where(eq(parents.id, parentId));
+    if (parentRecords.length === 0) {
+      return [];
+    }
+    
+    // For now, get all students for this parent's school
+    // In real implementation, you'd have a proper parent-student relationship table
+    const parent = parentRecords[0];
+    if (parent.studentId) {
+      const student = await this.getStudent(parent.studentId);
+      return student ? [student] : [];
+    }
+    return [];
   }
 
   async getStudent(id: string): Promise<Student | undefined> {

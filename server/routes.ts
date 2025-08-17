@@ -749,6 +749,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create student from application
+  app.post("/api/applications/:id/create-student", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const { classroomId } = req.body;
+      
+      if (!classroomId) {
+        return res.status(400).json({ message: "Classroom ID is required" });
+      }
+      
+      // Get the application
+      const application = await storage.getApplication(req.params.id);
+      if (!application) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+      
+      // Verify classroom exists and belongs to the same school
+      const classroom = await storage.getClassroom(classroomId);
+      if (!classroom || classroom.schoolId !== application.schoolId) {
+        return res.status(400).json({ message: "Invalid classroom" });
+      }
+      
+      // Create student record
+      const studentData = {
+        schoolId: application.schoolId,
+        name: `${application.firstName} ${application.lastName}`,
+        dateOfBirth: application.birthdate,
+        className: classroom.name,
+        gender: application.gender,
+        photoUrl: application.photoUrl || null,
+      };
+      
+      const student = await storage.createStudent(studentData);
+      
+      // Create parent record using application data
+      const parentData = {
+        studentId: student.id,
+        name: "Parent", // We'll extract from comments if available
+        email: application.parentEmail,
+        phone: application.parentPhone || "",
+        relationship: "Parent",
+        isActive: 1,
+      };
+      
+      // Try to extract parent name from comments
+      if (application.comments) {
+        const parentMatch = application.comments.match(/Parent 1: ([^-]+)/);
+        if (parentMatch) {
+          parentData.name = parentMatch[1].trim();
+        }
+      }
+      
+      const parent = await storage.createParent(parentData);
+      
+      // Update application status to indicate student was created
+      await storage.updateApplication(application.id, {
+        status: "Successful",
+        comments: `${application.comments || ""}\n\nStudent created: ${student.id}\nEnrolled in: ${classroom.name}`,
+        updatedAt: new Date()
+      });
+      
+      // Log activity
+      try {
+        await activityService.logActivity(
+          "student_enrolled",
+          application.schoolId,
+          "Student Enrolled from Application",
+          `${application.firstName} ${application.lastName} enrolled in ${classroom.name}`,
+          {
+            studentId: student.id,
+            applicationId: application.id,
+            classroomId: classroom.id,
+            classroomName: classroom.name,
+          }
+        );
+      } catch (activityError) {
+        console.log('Failed to log activity:', activityError);
+      }
+      
+      res.json({ 
+        message: "Student created and enrolled successfully",
+        student,
+        parent,
+        classroom: classroom.name
+      });
+    } catch (error) {
+      console.error('Create student from application error:', error);
+      res.status(500).json({ message: "Failed to create student record" });
+    }
+  });
+
+  // Get classrooms for dropdown selection  
+  app.get("/api/classrooms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      // School staff only see classrooms from their own school
+      const schoolId = currentUser.role === 'platform_admin' 
+        ? req.query.schoolId as string || currentUser.schoolId
+        : currentUser.schoolId;
+        
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const classrooms = await storage.getClassrooms(schoolId);
+      res.json(classrooms);
+    } catch (error) {
+      console.error('Get classrooms error:', error);
+      res.status(500).json({ message: "Failed to get classrooms" });
+    }
+  });
+
   app.get("/api/staff/:id", async (req, res) => {
     try {
       const staffMember = await storage.getStaffMember(req.params.id);

@@ -485,10 +485,67 @@ function ApplicationDetailsForm({
 }) {
   const [status, setStatus] = useState<"New" | "Waitlisted" | "Successful" | "Unsuccessful">(application.status);
   const [comments, setComments] = useState(application.comments || "");
+  const [selectedClassroom, setSelectedClassroom] = useState<string>("");
+  const [showClassroomPrompt, setShowClassroomPrompt] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch classrooms when status becomes "Successful"
+  const { data: classrooms } = useQuery({
+    queryKey: ['/api/classrooms'],
+    queryFn: () => apiRequest('/api/classrooms'),
+    enabled: status === "Successful",
+  });
+
+  const createStudentMutation = useMutation({
+    mutationFn: ({ applicationId, classroomId }: { applicationId: string; classroomId: string }) =>
+      apiRequest(`/api/applications/${applicationId}/create-student`, {
+        method: "POST",
+        body: JSON.stringify({ classroomId })
+      }),
+    onSuccess: () => {
+      toast({
+        title: "Student Created",
+        description: "Application converted to student record and enrolled in classroom.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/staff/applications'] });
+      onClose();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create student record.",
+        variant: "destructive",
+      });
+    }
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // If status is changing to "Successful" and no classroom is selected, show prompt
+    if (status === "Successful" && application.status !== "Successful" && !selectedClassroom) {
+      setShowClassroomPrompt(true);
+      return;
+    }
+    
     onStatusUpdate(application.id, status, comments);
+  };
+
+  const handleCreateStudent = () => {
+    if (!selectedClassroom) {
+      toast({
+        title: "Classroom Required",
+        description: "Please select a classroom for the student.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    createStudentMutation.mutate({
+      applicationId: application.id,
+      classroomId: selectedClassroom
+    });
   };
 
   return (
@@ -580,6 +637,57 @@ function ApplicationDetailsForm({
           </p>
         </div>
       </div>
+
+      {/* Classroom Assignment for Successful Applications */}
+      {showClassroomPrompt && (
+        <div className="space-y-4 p-4 border rounded-lg bg-green-50 dark:bg-green-900/20">
+          <h3 className="text-lg font-semibold text-green-800 dark:text-green-200">Enroll Student in Classroom</h3>
+          <p className="text-sm text-green-700 dark:text-green-300">
+            This application has been marked as successful. Would you like to create a student record and assign them to a classroom?
+          </p>
+          <div>
+            <Label htmlFor="classroom">Select Classroom</Label>
+            <Select value={selectedClassroom} onValueChange={setSelectedClassroom} data-testid="select-classroom">
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a classroom..." />
+              </SelectTrigger>
+              <SelectContent>
+                {classrooms?.map((classroom: any) => (
+                  <SelectItem key={classroom.id} value={classroom.id}>
+                    {classroom.name} {classroom.ageGroup && `(${classroom.ageGroup})`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              onClick={handleCreateStudent} 
+              disabled={createStudentMutation.isPending || !selectedClassroom}
+              data-testid="button-create-student"
+            >
+              {createStudentMutation.isPending ? "Creating..." : "Create Student & Enroll"}
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setShowClassroomPrompt(false);
+                onStatusUpdate(application.id, status, comments);
+              }}
+              data-testid="button-skip-enrollment"
+            >
+              Skip Enrollment
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => setShowClassroomPrompt(false)}
+              data-testid="button-cancel-enrollment"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Action Buttons */}
       <div className="flex gap-2 pt-4 border-t">

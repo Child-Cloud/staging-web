@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Users, Calendar, MessageSquare, GraduationCap, BarChart3, X, Menu } from "lucide-react";
+import { Home, Users, Calendar, MessageSquare, GraduationCap, BarChart3, X, Menu, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTheme, getThemeClasses } from "@/contexts/ThemeContext";
@@ -18,6 +18,7 @@ const navigation = [
   { name: 'Grades', href: '/grades', icon: GraduationCap },
   { name: 'Messages', href: '/messages', icon: MessageSquare },
   { name: 'Events', href: '/events', icon: Calendar },
+  { name: 'Terms', href: '/terms', icon: BookOpen },
 ];
 
 export default function ParentSidebar({

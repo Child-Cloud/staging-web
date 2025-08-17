@@ -263,7 +263,7 @@ export default function ParentDashboard() {
         {/* Quick Actions */}
         <div className="mt-8">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <Button variant="outline" className="h-20 flex-col">
               <Settings className="w-6 h-6 mb-2" />
               Profile Settings
@@ -271,6 +271,15 @@ export default function ParentDashboard() {
             <Button variant="outline" className="h-20 flex-col">
               <Bell className="w-6 h-6 mb-2" />
               Notifications
+            </Button>
+            <Button 
+              variant="outline" 
+              className="h-20 flex-col"
+              onClick={() => setLocation("/parent-terms")}
+              data-testid="button-terms"
+            >
+              <Calendar className="w-6 h-6 mb-2" />
+              School Terms
             </Button>
             <Button variant="outline" className="h-20 flex-col">
               <Calendar className="w-6 h-6 mb-2" />

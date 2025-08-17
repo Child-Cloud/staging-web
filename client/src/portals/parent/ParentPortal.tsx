@@ -12,6 +12,7 @@ import ChildGrades from "./pages/ChildGrades";
 import SchoolCommunication from "./pages/SchoolCommunication";
 import SchoolEvents from "./pages/SchoolEvents";
 import ParentProfile from "./pages/ParentProfile";
+import ParentTerms from "./pages/ParentTerms";
 import NotFound from "@/pages/not-found";
 
 interface User {
@@ -46,6 +47,7 @@ export default function ParentPortal({ user }: ParentPortalProps) {
         <Route path="/grades" component={ChildGrades} />
         <Route path="/messages" component={SchoolCommunication} />
         <Route path="/events" component={SchoolEvents} />
+        <Route path="/terms" component={ParentTerms} />
         <Route path="/profile" component={ParentProfile} />
         <Route component={NotFound} />
       </Switch>

@@ -796,11 +796,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const currentUser = req.session.user;
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
-        return res.status(403).json({ message: "Access denied - staff only" });
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'parent')) {
+        return res.status(403).json({ message: "Access denied - authorized users only" });
       }
       
-      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      let schoolId: string;
+      if (currentUser.role === 'platform_admin') {
+        schoolId = req.query.schoolId as string;
+      } else if (currentUser.role === 'parent') {
+        // For parents, get school ID from their child's enrollment
+        schoolId = currentUser.schoolId!; // Parents have schoolId from user record
+      } else {
+        schoolId = currentUser.schoolId!; // For staff members
+      }
       if (!schoolId) {
         return res.status(400).json({ message: "School ID required" });
       }
@@ -828,11 +837,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const currentUser = req.session.user;
-      if (!currentUser) {
-        return res.status(403).json({ message: "Access denied" });
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'parent')) {
+        return res.status(403).json({ message: "Access denied - authorized users only" });
       }
       
-      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      let schoolId: string;
+      if (currentUser.role === 'platform_admin') {
+        schoolId = req.query.schoolId as string;
+      } else if (currentUser.role === 'parent') {
+        schoolId = currentUser.schoolId!;
+      } else {
+        schoolId = currentUser.schoolId!;
+      }
       if (!schoolId) {
         return res.status(400).json({ message: "School ID required" });
       }

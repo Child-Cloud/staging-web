@@ -73,28 +73,43 @@ export class ActivityService {
     limit: number = 20, 
     offset: number = 0
   ): Promise<ActivityFeedItem[]> {
-    // Get parent's children
-    const parentRecord = await db.select()
-      .from(parents)
-      .innerJoin(users, eq(parents.userId, users.id))
-      .where(eq(users.id, parentUserId))
-      .limit(1);
+    console.log('ActivityService.getParentActivityFeed - parentUserId:', parentUserId);
     
-    if (!parentRecord.length) {
+    // Handle role-switched sessions - parentUserId might be the parent record ID
+    // First try to find parent records by parent.id (for role-switched sessions)
+    let parentRecords = await db.select()
+      .from(parents)
+      .where(eq(parents.id, parentUserId));
+    
+    // If not found, try by userId (for direct parent login)
+    if (!parentRecords.length) {
+      parentRecords = await db.select()
+        .from(parents)
+        .where(eq(parents.userId, parentUserId));
+    }
+    
+    console.log('Found parent records:', parentRecords.length);
+    
+    if (!parentRecords.length) {
+      console.log('No parent records found for userId:', parentUserId);
       return [];
     }
     
-    // Get all children for this parent
+    // Get all children for these parent records
+    const studentIds = parentRecords.map(p => p.studentId);
+    console.log('Student IDs to look up:', studentIds);
+    
     const children = await db.select()
       .from(students)
-      .innerJoin(parents, eq(students.id, parents.studentId))
-      .innerJoin(users, eq(parents.userId, users.id))
-      .where(eq(users.id, parentUserId));
+      .where(inArray(students.id, studentIds));
     
-    const studentIds = children.map(child => child.students.id);
-    const schoolId = children[0]?.students.schoolId;
+    const childStudentIds = children.map(child => child.id);
+    const schoolId = children[0]?.schoolId;
     
-    if (!schoolId || !studentIds.length) {
+    console.log('Children found:', children.length, 'School ID:', schoolId);
+    
+    if (!schoolId || !childStudentIds.length) {
+      console.log('No valid school or students found');
       return [];
     }
     
@@ -114,7 +129,7 @@ export class ActivityService {
       and(
         eq(activityFeed.audience, 'individual'),
         // Check if any of parent's children are in the target studentIds
-        or(...studentIds.map(studentId => 
+        or(...childStudentIds.map(studentId => 
           eq(activityFeed.studentIds, [studentId])
         ))
       )
@@ -130,6 +145,8 @@ export class ActivityService {
       .orderBy(desc(activityFeed.publishedAt))
       .limit(limit)
       .offset(offset);
+    
+    console.log('Activity feed query returned:', activities.length, 'activities');
     
     return activities.map(this.mapToActivityFeedItem);
   }

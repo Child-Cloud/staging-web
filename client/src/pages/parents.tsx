@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Edit, Mail, TrendingUp, Users, UserPlus } from "lucide-react";
+import { Plus, Search, Edit, Mail, Lock, Users, UserPlus } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddParentModal from "@/components/modals/add-parent-modal";
@@ -32,6 +32,8 @@ export default function Parents() {
     studentId: "",
     relationship: ""
   });
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [selectedParent, setSelectedParent] = useState<any>(null);
   const { toast } = useToast();
 
   const { data: parents = [], isLoading: parentsLoading } = useQuery<Parent[]>({
@@ -142,9 +144,9 @@ export default function Parents() {
     });
   };
 
-  const handleViewProgress = (parent: Parent) => {
-    // TODO: Implement progress view
-    toast({ title: `Progress view for ${parent.name} coming soon!` });
+  const handleViewPassword = (parent: any) => {
+    setSelectedParent(parent);
+    setShowPasswordModal(true);
   };
 
   const handleAddSibling = (parent: Parent) => {
@@ -465,10 +467,10 @@ export default function Parents() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => handleViewProgress(parent.allChildren ? parent.allChildren[0] : parent)}
-                            title="View progress"
+                            onClick={() => handleViewPassword(parent)}
+                            title="View password"
                           >
-                            <TrendingUp className="w-4 h-4" />
+                            <Lock className="w-4 h-4" />
                           </Button>
                         </div>
                       </TableCell>
@@ -682,6 +684,51 @@ export default function Parents() {
               disabled={createSiblingMutation.isPending || !siblingForm.studentId}
             >
               {createSiblingMutation.isPending ? "Adding..." : "Add Sibling"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Password View Dialog */}
+      <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Parent Portal Password</DialogTitle>
+            <DialogDescription>
+              Password for {selectedParent?.name} ({selectedParent?.email})
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-sm text-gray-600">Portal Password</Label>
+                  <div className="font-mono text-lg font-semibold text-gray-900 mt-1">
+                    {selectedParent?.email?.split('@')[0]}2024!
+                  </div>
+                </div>
+                <Lock className="w-6 h-6 text-gray-400" />
+              </div>
+            </div>
+            
+            <div className="text-sm text-gray-600">
+              <p>This is the password the parent uses to access their portal at the login page.</p>
+              <p className="mt-2 font-medium">Default format: [email-prefix]2024!</p>
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-2 mt-6">
+            <Button variant="outline" onClick={() => setShowPasswordModal(false)}>
+              Close
+            </Button>
+            <Button 
+              onClick={() => {
+                navigator.clipboard.writeText(`${selectedParent?.email?.split('@')[0]}2024!`);
+                toast({ title: "Password copied to clipboard!" });
+              }}
+            >
+              Copy Password
             </Button>
           </div>
         </DialogContent>

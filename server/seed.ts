@@ -1,10 +1,12 @@
 import { db } from "./db";
-import { schools, staff, students, parents } from "@shared/schema";
+import { schools, staff, students, parents, financeContacts, financeItems } from "@shared/schema";
 
 async function seedDatabase() {
   console.log("🌱 Seeding database...");
 
   // Clear existing data
+  await db.delete(financeItems);
+  await db.delete(financeContacts);
   await db.delete(parents);
   await db.delete(students);
   await db.delete(staff);
@@ -14,6 +16,7 @@ async function seedDatabase() {
   const insertedSchools = await db.insert(schools).values([
     {
       name: "Greenfield Primary School",
+      slug: "greenfield-primary",
       address: "123 Education Lane, London",
       country: "United Kingdom",
       timezone: "GMT+0",
@@ -22,6 +25,7 @@ async function seedDatabase() {
     },
     {
       name: "Sunshine Academy",
+      slug: "sunshine-academy",
       address: "456 Learning Ave, Sydney",
       country: "Australia",
       timezone: "AEST",
@@ -30,6 +34,7 @@ async function seedDatabase() {
     },
     {
       name: "River Valley School",
+      slug: "river-valley",
       address: "789 Valley Road, Toronto",
       country: "Canada",
       timezone: "EST",
@@ -137,6 +142,102 @@ async function seedDatabase() {
   ]).returning();
 
   console.log(`✅ Inserted ${insertedParents.length} parents`);
+
+  // Insert finance contacts
+  const insertedFinanceContacts = await db.insert(financeContacts).values([
+    {
+      schoolId: insertedSchools[0].id,
+      name: "ABC Educational Supplies Ltd",
+      email: "billing@abcedu.com",
+      phone: "+44 20 7123 4567",
+      billingAddress: "45 Education Street, London, E1 6AN",
+      defaultTermsDays: 30,
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[0].id,
+      name: "Johnson Family Trust",
+      email: "maria.martinez@email.com",
+      phone: "+44 7123 456789",
+      billingAddress: "123 Family Avenue, London, SW1 1AA",
+      defaultTermsDays: 7,
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[1].id,
+      name: "Learning Resources Australia",
+      email: "accounts@learningres.com.au",
+      phone: "+61 2 8765 4321",
+      billingAddress: "12 Supplier Boulevard, Sydney, NSW 2000",
+      defaultTermsDays: 14,
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[1].id,
+      name: "Kim Family",
+      email: "jennifer.kim@email.com",
+      phone: "+61 412 345 678",
+      billingAddress: "89 Parent Street, Sydney, NSW 2001",
+      defaultTermsDays: 30,
+      isActive: true,
+    },
+  ]).returning();
+
+  console.log(`✅ Inserted ${insertedFinanceContacts.length} finance contacts`);
+
+  // Insert finance items
+  const insertedFinanceItems = await db.insert(financeItems).values([
+    {
+      schoolId: insertedSchools[0].id,
+      code: "TUITION-TERM",
+      name: "Term Tuition Fee",
+      description: "Standard quarterly tuition fee",
+      unitPrice: 150000, // R1,500.00 in cents
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[0].id,
+      code: "LUNCH-MONTHLY",
+      name: "Monthly Lunch Plan",
+      description: "Monthly lunch package for students",
+      unitPrice: 25000, // R250.00 in cents
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[0].id,
+      code: "UNIFORM-SET",
+      name: "School Uniform Set",
+      description: "Complete school uniform package",
+      unitPrice: 75000, // R750.00 in cents
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[0].id,
+      code: "BOOKS-YEAR",
+      name: "Annual Textbook Package",
+      description: "Complete set of textbooks for the academic year",
+      unitPrice: 120000, // R1,200.00 in cents
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[1].id,
+      code: "FEES-TERM",
+      name: "Quarterly School Fee",
+      description: "Standard term fees",
+      unitPrice: 180000, // R1,800.00 in cents
+      isActive: true,
+    },
+    {
+      schoolId: insertedSchools[1].id,
+      code: "TRANSPORT",
+      name: "School Transport Service",
+      description: "Monthly school bus service",
+      unitPrice: 30000, // R300.00 in cents
+      isActive: true,
+    },
+  ]).returning();
+
+  console.log(`✅ Inserted ${insertedFinanceItems.length} finance items`);
   console.log("🎉 Database seeded successfully!");
 }
 

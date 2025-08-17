@@ -16,6 +16,7 @@ import {
   Building2
 } from "lucide-react";
 import { format } from "date-fns";
+import CreateInvoiceModal from "../components/CreateInvoiceModal";
 
 interface FinanceDashboardStats {
   totalOutstanding: number;
@@ -57,6 +58,7 @@ interface FinanceItem {
 
 export default function Finance() {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
 
   // Dashboard stats query
   const { data: dashboardStats, isLoading: statsLoading } = useQuery<FinanceDashboardStats>({
@@ -116,7 +118,7 @@ export default function Finance() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button data-testid="button-create-invoice">
+          <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-create-invoice">
             <Plus className="h-4 w-4 mr-2" />
             New Invoice
           </Button>
@@ -257,7 +259,11 @@ export default function Finance() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 gap-4">
-                  <Button variant="outline" className="h-20 flex flex-col items-center gap-2">
+                  <Button 
+                    variant="outline" 
+                    className="h-20 flex flex-col items-center gap-2"
+                    onClick={() => setCreateInvoiceOpen(true)}
+                  >
                     <FileText className="h-6 w-6" />
                     <span className="text-sm">Create Invoice</span>
                   </Button>
@@ -282,7 +288,7 @@ export default function Finance() {
         <TabsContent value="invoices" className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Invoices</h2>
-            <Button data-testid="button-new-invoice">
+            <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-new-invoice">
               <Plus className="h-4 w-4 mr-2" />
               New Invoice
             </Button>
@@ -332,7 +338,9 @@ export default function Finance() {
                     <div className="text-center py-8">
                       <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-500">No invoices found</p>
-                      <Button className="mt-4">Create your first invoice</Button>
+                      <Button className="mt-4" onClick={() => setCreateInvoiceOpen(true)}>
+                        Create your first invoice
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -498,6 +506,12 @@ export default function Finance() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Create Invoice Modal */}
+      <CreateInvoiceModal 
+        open={createInvoiceOpen}
+        onOpenChange={setCreateInvoiceOpen}
+      />
     </div>
   );
 }

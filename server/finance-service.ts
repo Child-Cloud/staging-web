@@ -101,21 +101,42 @@ export class FinanceService {
   }
 
   // INVOICES MANAGEMENT
-  async getInvoices(schoolId: string, status?: string): Promise<FinanceInvoice[]> {
+  async getInvoices(schoolId: string, status?: string): Promise<(FinanceInvoice & { contactName: string })[]> {
+    const query = db.select({
+      id: financeInvoices.id,
+      schoolId: financeInvoices.schoolId,
+      number: financeInvoices.number,
+      contactId: financeInvoices.contactId,
+      status: financeInvoices.status,
+      issueDate: financeInvoices.issueDate,
+      dueDate: financeInvoices.dueDate,
+      currency: financeInvoices.currency,
+      subtotal: financeInvoices.subtotal,
+      taxTotal: financeInvoices.taxTotal,
+      total: financeInvoices.total,
+      amountPaid: financeInvoices.amountPaid,
+      amountDue: financeInvoices.amountDue,
+      notes: financeInvoices.notes,
+      terms: financeInvoices.terms,
+      journalEntryId: financeInvoices.journalEntryId,
+      createdBy: financeInvoices.createdBy,
+      createdAt: financeInvoices.createdAt,
+      updatedAt: financeInvoices.updatedAt,
+      contactName: financeContacts.name
+    })
+    .from(financeInvoices)
+    .leftJoin(financeContacts, eq(financeInvoices.contactId, financeContacts.id))
+    .where(eq(financeInvoices.schoolId, schoolId))
+    .orderBy(desc(financeInvoices.createdAt));
+
     if (status) {
-      return await db.select()
-        .from(financeInvoices)
-        .where(and(
-          eq(financeInvoices.schoolId, schoolId),
-          eq(financeInvoices.status, status)
-        ))
-        .orderBy(desc(financeInvoices.createdAt));
+      return await query.where(and(
+        eq(financeInvoices.schoolId, schoolId),
+        eq(financeInvoices.status, status)
+      ));
     }
 
-    return await db.select()
-      .from(financeInvoices)
-      .where(eq(financeInvoices.schoolId, schoolId))
-      .orderBy(desc(financeInvoices.createdAt));
+    return await query;
   }
 
   async getInvoice(id: string): Promise<FinanceInvoice | null> {

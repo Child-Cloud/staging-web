@@ -30,6 +30,7 @@ interface FinanceInvoice {
   id: string;
   number: string;
   contactId: string;
+  contactName: string;
   status: string;
   issueDate: string;
   dueDate: string;
@@ -66,10 +67,10 @@ export default function Finance() {
     enabled: activeTab === "dashboard"
   });
 
-  // Invoices query
+  // Invoices query - load on both dashboard and invoices tabs
   const { data: invoices, isLoading: invoicesLoading } = useQuery<FinanceInvoice[]>({
     queryKey: ["/api/finance/invoices"],
-    enabled: activeTab === "invoices"
+    enabled: activeTab === "dashboard" || activeTab === "invoices"
   });
 
   // Contacts query
@@ -236,7 +237,7 @@ export default function Finance() {
                       <div>
                         <p className="font-medium">{invoice.number}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Due: {format(new Date(invoice.dueDate), 'MMM dd, yyyy')}
+                          {invoice.contactName} • Due: {format(new Date(invoice.dueDate), 'MMM dd, yyyy')}
                         </p>
                       </div>
                       <div className="text-right">
@@ -317,7 +318,7 @@ export default function Finance() {
                           <div>
                             <p className="font-medium">{invoice.number}</p>
                             <p className="text-sm text-gray-600 dark:text-gray-400">
-                              Issue: {format(new Date(invoice.issueDate), 'MMM dd, yyyy')} | 
+                              {invoice.contactName} • Issue: {format(new Date(invoice.issueDate), 'MMM dd, yyyy')} | 
                               Due: {format(new Date(invoice.dueDate), 'MMM dd, yyyy')}
                             </p>
                           </div>

@@ -72,7 +72,7 @@ export default function ParentSidebar({
           </Button>
         </div>
 
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto bg-[#000000]">
+        <nav className="flex-1 p-4 space-y-2 overflow-y-auto bg-[#241e1e]">
           {navigation.map((item) => {
             const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
             return (

@@ -478,6 +478,273 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Staff application management routes (must come before /api/staff/:id)
+  app.get("/api/staff/application-link", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const [schools, publicLinks] = await Promise.all([
+        storage.getSchools(),
+        storage.getApplicationPublicLinks()
+      ]);
+      
+      const school = schools.find(s => s.id === schoolId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const activeLink = publicLinks.find(link => 
+        link.schoolId === schoolId && link.isActive
+      );
+      
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      res.json({
+        school: { id: school.id, name: school.name, slug: school.slug },
+        link: activeLink ? {
+          id: activeLink.id,
+          token: activeLink.token,
+          url: `${baseUrl}/apply/${school.slug}/${activeLink.token}`,
+          isActive: activeLink.isActive,
+          createdAt: activeLink.createdAt
+        } : null
+      });
+    } catch (error) {
+      console.error('Get application link error:', error);
+      res.status(500).json({ message: "Failed to get application link" });
+    }
+  });
+
+  app.post("/api/staff/application-link/regenerate", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      // Generate new high-entropy token
+      const newToken = require('crypto').randomBytes(32).toString('hex');
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const existingLink = publicLinks.find(link => link.schoolId === schoolId);
+      
+      let link;
+      if (existingLink) {
+        // Update existing link with new token
+        link = await storage.updateApplicationPublicLink(existingLink.id, {
+          token: newToken,
+          isActive: true
+        });
+      } else {
+        // Create new link
+        link = await storage.createApplicationPublicLink({
+          schoolId,
+          token: newToken,
+          isActive: true
+        });
+      }
+      
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.id === schoolId);
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      if (link) {
+        res.json({
+          link: {
+            id: link.id,
+            token: link.token,
+            url: `${baseUrl}/apply/${school?.slug}/${link.token}`,
+            isActive: link.isActive,
+            createdAt: link.createdAt
+          }
+        });
+      } else {
+        res.status(500).json({ message: "Failed to create application link" });
+      }
+    } catch (error) {
+      console.error('Regenerate application link error:', error);
+      res.status(500).json({ message: "Failed to regenerate application link" });
+    }
+  });
+
+  app.post("/api/staff/application-link/toggle", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const existingLink = publicLinks.find(link => link.schoolId === schoolId);
+      
+      if (!existingLink) {
+        return res.status(404).json({ message: "Application link not found" });
+      }
+      
+      const updatedLink = await storage.updateApplicationPublicLink(existingLink.id, {
+        isActive: !existingLink.isActive
+      });
+      
+      res.json({
+        link: updatedLink
+      });
+    } catch (error) {
+      console.error('Toggle application link error:', error);
+      res.status(500).json({ message: "Failed to toggle application link" });
+    }
+  });
+
+  app.get("/api/staff/applications", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      const page = parseInt((req.query.page as string) || "1") || 1;
+      const limit = parseInt((req.query.limit as string) || "20") || 20;
+      const status = req.query.status as string;
+      const search = req.query.search as string;
+      
+      let applications = await storage.getApplicationsBySchool(schoolId);
+      
+      // Filter by status if specified
+      if (status && status !== 'all') {
+        applications = applications.filter(app => app.status === status);
+      }
+      
+      // Filter by search term
+      if (search) {
+        const searchLower = search.toLowerCase();
+        applications = applications.filter(app => 
+          app.firstName.toLowerCase().includes(searchLower) ||
+          app.lastName.toLowerCase().includes(searchLower) ||
+          app.parentEmail.toLowerCase().includes(searchLower)
+        );
+      }
+      
+      // Calculate status counts
+      const allApplications = await storage.getApplicationsBySchool(schoolId);
+      const statusCounts = {
+        all: allApplications.length,
+        New: allApplications.filter(app => app.status === 'New').length,
+        Waitlisted: allApplications.filter(app => app.status === 'Waitlisted').length,
+        Successful: allApplications.filter(app => app.status === 'Successful').length,
+        Unsuccessful: allApplications.filter(app => app.status === 'Unsuccessful').length,
+      };
+      
+      // Sort by date (most recent first)
+      applications.sort((a, b) => {
+        const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+        const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      
+      // Paginate
+      const offset = (page - 1) * limit;
+      const paginatedApplications = applications.slice(offset, offset + limit);
+      
+      res.json({
+        applications: paginatedApplications,
+        statusCounts,
+        pagination: {
+          page,
+          limit,
+          total: applications.length,
+          totalPages: Math.ceil(applications.length / limit)
+        }
+      });
+    } catch (error) {
+      console.error('Get applications error:', error);
+      res.status(500).json({ message: "Failed to get applications" });
+    }
+  });
+  
+  app.patch("/api/staff/applications/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      const applicationId = req.params.id;
+      const { status, comments } = req.body;
+      
+      // Validate status
+      if (status && !['New', 'Waitlisted', 'Successful', 'Unsuccessful'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      const updateData: any = {};
+      if (status) updateData.status = status;
+      if (comments !== undefined) updateData.comments = comments;
+      
+      const updatedApplication = await storage.updateApplication(applicationId, updateData);
+      if (!updatedApplication) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+      
+      // Check if user has access to this application's school
+      if (currentUser.role !== 'platform_admin' && 
+          currentUser.schoolId !== updatedApplication.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      res.json(updatedApplication);
+    } catch (error) {
+      console.error('Update application error:', error);
+      res.status(500).json({ message: "Failed to update application" });
+    }
+  });
+
   app.get("/api/staff/:id", async (req, res) => {
     try {
       const staffMember = await storage.getStaffMember(req.params.id);
@@ -2197,117 +2464,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Get public application link error:', error);
       res.status(500).json({ error: "Failed to get application link" });
-    }
-  });
-
-  // Staff routes for application management (authentication required)
-  
-  // Get current school's application link
-  app.get("/api/staff/application-link", async (req, res) => {
-    try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
-      const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
-        return res.status(403).json({ message: "Access denied - staff only" });
-      }
-      
-      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId : currentUser.schoolId;
-      if (!schoolId) {
-        return res.status(400).json({ message: "School ID required" });
-      }
-      
-      const [schools, publicLinks] = await Promise.all([
-        storage.getSchools(),
-        storage.getApplicationPublicLinks()
-      ]);
-      
-      const school = schools.find(s => s.id === schoolId);
-      if (!school) {
-        return res.status(404).json({ message: "School not found" });
-      }
-      
-      const activeLink = publicLinks.find(link => 
-        link.schoolId === schoolId && link.isActive
-      );
-      
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
-      
-      res.json({
-        school: { id: school.id, name: school.name, slug: school.slug },
-        link: activeLink ? {
-          id: activeLink.id,
-          token: activeLink.token,
-          url: `${baseUrl}/apply/${school.slug}/${activeLink.token}`,
-          isActive: activeLink.isActive,
-          createdAt: activeLink.createdAt
-        } : null
-      });
-    } catch (error) {
-      console.error('Get application link error:', error);
-      res.status(500).json({ message: "Failed to get application link" });
-    }
-  });
-  
-  // Generate new application link token
-  app.post("/api/staff/application-link/regenerate", async (req, res) => {
-    try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
-      const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
-        return res.status(403).json({ message: "Access denied - admin only" });
-      }
-      
-      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
-      if (!schoolId) {
-        return res.status(400).json({ message: "School ID required" });
-      }
-      
-      // Generate new high-entropy token
-      const newToken = require('crypto').randomBytes(32).toString('hex');
-      
-      const publicLinks = await storage.getApplicationPublicLinks();
-      const existingLink = publicLinks.find(link => link.schoolId === schoolId);
-      
-      let link;
-      if (existingLink) {
-        // Update existing link with new token
-        link = await storage.updateApplicationPublicLink(existingLink.id, {
-          token: newToken,
-          isActive: true
-        });
-      } else {
-        // Create new link
-        link = await storage.createApplicationPublicLink({
-          schoolId,
-          token: newToken,
-          isActive: true
-        });
-      }
-      
-      const schools = await storage.getSchools();
-      const school = schools.find(s => s.id === schoolId);
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
-      
-      res.json({
-        link: {
-          id: link.id,
-          token: link.token,
-          url: `${baseUrl}/apply/${school?.slug}/${link.token}`,
-          isActive: link.isActive,
-          createdAt: link.createdAt
-        }
-      });
-    } catch (error) {
-      console.error('Regenerate application link error:', error);
-      res.status(500).json({ message: "Failed to regenerate application link" });
     }
   });
 

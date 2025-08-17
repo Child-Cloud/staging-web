@@ -73,8 +73,6 @@ export class ActivityService {
     limit: number = 20, 
     offset: number = 0
   ): Promise<ActivityFeedItem[]> {
-    console.log('ActivityService.getParentActivityFeed - parentUserId:', parentUserId);
-    
     // Handle role-switched sessions - parentUserId might be the parent record ID
     // First try to find parent records by parent.id (for role-switched sessions)
     let parentRecords = await db.select()
@@ -88,16 +86,12 @@ export class ActivityService {
         .where(eq(parents.userId, parentUserId));
     }
     
-    console.log('Found parent records:', parentRecords.length);
-    
     if (!parentRecords.length) {
-      console.log('No parent records found for userId:', parentUserId);
       return [];
     }
     
     // Get all children for these parent records
     const studentIds = parentRecords.map(p => p.studentId);
-    console.log('Student IDs to look up:', studentIds);
     
     const children = await db.select()
       .from(students)
@@ -106,10 +100,7 @@ export class ActivityService {
     const childStudentIds = children.map(child => child.id);
     const schoolId = children[0]?.schoolId;
     
-    console.log('Children found:', children.length, 'School ID:', schoolId);
-    
     if (!schoolId || !childStudentIds.length) {
-      console.log('No valid school or students found');
       return [];
     }
     
@@ -316,6 +307,18 @@ export class ActivityService {
   }
   
   private mapToActivityFeedItem(activity: any): ActivityFeedItem {
+    // Parse PostgreSQL array format for attachments
+    let attachments: string[] = [];
+    if (activity.attachments) {
+      if (Array.isArray(activity.attachments)) {
+        attachments = activity.attachments;
+      } else if (typeof activity.attachments === 'string') {
+        // Handle PostgreSQL array format like {item1,item2,item3}
+        const cleaned = activity.attachments.replace(/[{}]/g, '');
+        attachments = cleaned ? cleaned.split(',') : [];
+      }
+    }
+
     return {
       id: activity.id,
       schoolId: activity.schoolId,
@@ -328,7 +331,7 @@ export class ActivityService {
       payload: activity.payload ? JSON.parse(activity.payload) : null,
       imageUrl: activity.imageUrl,
       thumbnailUrl: activity.thumbnailUrl,
-      attachments: activity.attachments || [],
+      attachments: attachments,
       createdBy: activity.createdBy,
       publishedAt: new Date(activity.publishedAt),
       priority: activity.priority,

@@ -89,7 +89,7 @@ export class AuthService {
         // Create a virtual parent user based on the parent record and existing authentication
         const baseUser = roles[0]; // Use first authenticated user as base
         const parentAsUser = {
-          id: parentRecord.id,
+          id: parentRecord.id, // Keep parent record ID for session consistency with existing data
           name: parentRecord.name,
           email: parentRecord.email,
           role: 'parent' as const,

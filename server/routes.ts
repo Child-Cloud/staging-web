@@ -2639,10 +2639,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ]);
       
       // Find all parent records for this user (a parent might have multiple children)
-      const userParents = parents.filter(p => p.userId === req.session.userId);
+      // Handle both direct user ID match and parent record ID match (for role-switched sessions)
+      const userParents = parents.filter(p => 
+        p.userId === req.session.userId || p.id === req.session.userId
+      );
       
       if (userParents.length === 0) {
-        return res.status(404).json({ message: "No children found for this parent" });
+        return res.status(404).json({ message: "Parent not found" });
       }
       
       // Get detailed children information

@@ -1,22 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
-  ArrowLeft,
   Calendar,
   Clock,
   BookOpen,
-  LogOut,
   GraduationCap
 } from "lucide-react";
-import { useLocation } from "wouter";
 import type { User, SchoolTerm } from "@shared/schema";
 
 export default function ParentTerms() {
-  const [, setLocation] = useLocation();
   const [selectedYear, setSelectedYear] = useState<string>("");
 
   const { data: currentUser } = useQuery<User>({
@@ -34,19 +28,6 @@ export default function ParentTerms() {
     queryKey: ["/api/school-terms", selectedYear],
     enabled: !!currentUser?.id,
   });
-
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-      window.location.href = "/parent-login";
-    } catch (error) {
-      console.error("Logout error:", error);
-      window.location.href = "/parent-login";
-    }
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -77,45 +58,6 @@ export default function ParentTerms() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setLocation("/parent-dashboard")}
-                className="text-gray-600 hover:text-gray-900"
-                data-testid="button-back"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Dashboard
-              </Button>
-              <h1 className="text-xl font-semibold text-gray-900">School Terms</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback>
-                  {currentUser.name.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-sm text-gray-700">{currentUser.name}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleLogout}
-                className="text-gray-500 hover:text-gray-700"
-                data-testid="button-logout"
-                title="Logout"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </header>
-
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="mb-8">
@@ -170,7 +112,7 @@ export default function ParentTerms() {
                   <CardHeader>
                     <div className="flex justify-between items-start">
                       <CardTitle className="text-lg font-semibold text-gray-900">
-                        {term.name}
+                        {term.termName}
                       </CardTitle>
                       <Badge className={termStatus.color}>
                         {termStatus.status}
@@ -196,9 +138,9 @@ export default function ParentTerms() {
                         </div>
                       </div>
 
-                      {term.description && (
+                      {term.notes && (
                         <div className="pt-2 border-t">
-                          <p className="text-sm text-gray-700">{term.description}</p>
+                          <p className="text-sm text-gray-700">{term.notes}</p>
                         </div>
                       )}
 

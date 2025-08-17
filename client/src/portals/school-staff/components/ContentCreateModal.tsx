@@ -268,7 +268,7 @@ export default function ContentCreateModal({
       {/* Modal container positioned above everything */}
       <div className="fixed inset-0 z-[101] flex items-center justify-center p-4 overflow-y-auto">
         <div 
-          className="w-full max-w-4xl bg-white rounded-lg shadow-xl overflow-hidden mx-auto my-8 max-h-[calc(100vh-64px)]"
+          className="w-full max-w-4xl bg-white rounded-lg shadow-xl mx-auto my-8 max-h-[calc(100vh-64px)] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header - Fixed */}
@@ -290,9 +290,10 @@ export default function ContentCreateModal({
           </div>
 
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto px-6 py-6">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="px-6 py-6">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 {/* Content Type Selection */}
                 <FormField
                   control={form.control}
@@ -564,8 +565,9 @@ export default function ContentCreateModal({
                     />
                   </div>
                 </div>
-              </form>
-            </Form>
+                </form>
+              </Form>
+            </div>
           </div>
 
           {/* Footer - Sticky */}

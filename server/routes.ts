@@ -3325,16 +3325,15 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       });
 
       // Create default account if needed
-      const defaultAccountId = "default-income-account"; // This should be created or looked up
+      const defaultAccountId = "default-income-account";
       
-      const validatedLines = lines.map((line: any) => 
-        insertFinanceInvoiceLineSchema.parse({
-          ...line,
-          accountId: line.accountId === "default-account" ? defaultAccountId : line.accountId,
-        })
-      );
+      // Prepare line data without validation (since invoiceId doesn't exist yet)
+      const lineData = lines.map((line: any) => ({
+        ...line,
+        accountId: line.accountId === "default-account" ? defaultAccountId : line.accountId,
+      }));
 
-      const invoice = await financeService.createInvoice(validatedInvoiceData, validatedLines);
+      const invoice = await financeService.createInvoice(validatedInvoiceData, lineData);
       res.status(201).json(invoice);
     } catch (error) {
       console.error('Create invoice error:', error);

@@ -10,7 +10,8 @@ import {
   type InsertFinanceContact, type InsertFinanceItem, type InsertGlAccount,
   type InsertBankAccount, type InsertFinanceInvoice, type InsertFinanceInvoiceLine,
   type InsertFinancePayment, type InsertCreditNote, type InsertJournalEntry,
-  type InsertJournalLine, type InsertFinanceSettings
+  type InsertJournalLine, type InsertFinanceSettings,
+  insertFinanceInvoiceLineSchema
 } from "@shared/schema";
 import { eq, desc, and, sql, gte, lte, sum, count } from "drizzle-orm";
 
@@ -131,7 +132,7 @@ export class FinanceService {
       .orderBy(financeInvoiceLines.sortOrder);
   }
 
-  async createInvoice(invoice: InsertFinanceInvoice, lines: InsertFinanceInvoiceLine[]): Promise<FinanceInvoice> {
+  async createInvoice(invoice: InsertFinanceInvoice, lines: any[]): Promise<FinanceInvoice> {
     return await db.transaction(async (tx) => {
       // Generate invoice number
       const invoiceNumber = await this.getNextNumber(invoice.schoolId, 'INVOICE');
@@ -141,12 +142,14 @@ export class FinanceService {
         .values({ ...invoice, number: invoiceNumber })
         .returning();
 
-      // Create invoice lines
-      const linesWithInvoiceId = lines.map((line, index) => ({
-        ...line,
-        invoiceId: createdInvoice.id,
-        sortOrder: index + 1
-      }));
+      // Create invoice lines with proper validation
+      const linesWithInvoiceId = lines.map((line, index) => 
+        insertFinanceInvoiceLineSchema.parse({
+          ...line,
+          invoiceId: createdInvoice.id,
+          sortOrder: index + 1
+        })
+      );
 
       await tx.insert(financeInvoiceLines).values(linesWithInvoiceId);
 

@@ -132,7 +132,15 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center gap-2">
-              <User className="w-4 h-4" />
+              {user?.photoUrl ? (
+                <img 
+                  src={user.photoUrl} 
+                  alt={user.name || 'Profile'} 
+                  className="w-6 h-6 rounded-full object-cover border border-gray-200"
+                />
+              ) : (
+                <User className="w-4 h-4" />
+              )}
               <span className="hidden sm:inline">{user.name}</span>
             </Button>
           </DropdownMenuTrigger>

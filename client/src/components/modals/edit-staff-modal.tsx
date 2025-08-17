@@ -10,6 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import { useState } from "react";
+import imageCompression from "browser-image-compression";
 
 interface EditStaffModalProps {
   open: boolean;
@@ -19,6 +22,7 @@ interface EditStaffModalProps {
 
 export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffModalProps) {
   const { toast } = useToast();
+  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string>(staff.photoUrl || "");
   
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
@@ -178,12 +182,74 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
               )}
             </div>
             <div className="md:col-span-2">
-              <Label htmlFor="photoUrl">Photo URL (optional)</Label>
-              <Input
-                {...form.register("photoUrl")}
-                placeholder="Enter photo URL"
-                className="mt-1"
-              />
+              <Label htmlFor="photoUrl">Profile Photo (optional)</Label>
+              <div className="mt-2 space-y-4">
+                {uploadedPhotoUrl && (
+                  <div className="flex items-center gap-4">
+                    <img 
+                      src={uploadedPhotoUrl} 
+                      alt="Profile preview" 
+                      className="w-16 h-16 rounded-full object-cover border-2 border-gray-200"
+                    />
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        setUploadedPhotoUrl("");
+                        form.setValue("photoUrl", "");
+                      }}
+                    >
+                      Remove Photo
+                    </Button>
+                  </div>
+                )}
+                <ObjectUploader
+                  maxNumberOfFiles={1}
+                  maxFileSize={5242880} // 5MB
+                  onGetUploadParameters={async () => {
+                    const response = await fetch('/api/objects/upload', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' }
+                    });
+                    if (!response.ok) throw new Error('Failed to get upload URL');
+                    const { uploadURL } = await response.json();
+                    return { method: 'PUT' as const, url: uploadURL };
+                  }}
+                  onComplete={async (result) => {
+                    if (result.successful && result.successful.length > 0) {
+                      const uploadedFile = result.successful[0];
+                      const imageUrl = uploadedFile.uploadURL;
+                      
+                      // Set the ACL policy for the staff photo
+                      try {
+                        const response = await fetch('/api/staff-photos', {
+                          method: 'PUT',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ photoURL: imageUrl })
+                        });
+                        
+                        if (response.ok) {
+                          const { objectPath } = await response.json();
+                          setUploadedPhotoUrl(imageUrl);
+                          form.setValue("photoUrl", objectPath);
+                        } else {
+                          console.error('Failed to process staff photo');
+                          setUploadedPhotoUrl(imageUrl);
+                          form.setValue("photoUrl", imageUrl);
+                        }
+                      } catch (error) {
+                        console.error('Error processing staff photo:', error);
+                        setUploadedPhotoUrl(imageUrl);
+                        form.setValue("photoUrl", imageUrl);
+                      }
+                    }
+                  }}
+                  buttonClassName="w-full"
+                >
+                  <span>Upload Profile Photo</span>
+                </ObjectUploader>
+              </div>
             </div>
           </div>
 

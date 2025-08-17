@@ -78,20 +78,7 @@ export default function ParentSidebar({
             return (
               <Link key={item.name} href={item.href}>
                 <div
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer",
-                    collapsed ? "justify-center" : "justify-start",
-                    isActive
-                      ? `${themeClasses.secondary} border ${settings.colorTheme === 'blue' ? 'border-blue-200' : 
-                          settings.colorTheme === 'purple' ? 'border-purple-200' :
-                          settings.colorTheme === 'green' ? 'border-green-200' :
-                          settings.colorTheme === 'orange' ? 'border-orange-200' :
-                          settings.colorTheme === 'red' ? 'border-red-200' :
-                          settings.colorTheme === 'pink' ? 'border-pink-200' :
-                          settings.colorTheme === 'indigo' ? 'border-indigo-200' :
-                          'border-teal-200'}`
-                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100"
-                  )}
+                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer justify-start dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 text-[#d4cdcd]"
                   onClick={() => setMobileOpen(false)}
                 >
                   <item.icon className="w-5 h-5 flex-shrink-0" />

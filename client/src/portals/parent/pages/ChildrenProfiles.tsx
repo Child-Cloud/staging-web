@@ -44,8 +44,8 @@ interface ChildrenResponse {
 }
 
 export default function ChildrenProfiles() {
-  const { data, isLoading, error } = useQuery<ChildrenResponse>({
-    queryKey: ['/api/parents/my-children'],
+  const { data: studentsData, isLoading, error } = useQuery<Student[]>({
+    queryKey: ['/api/students/my-children'],
   });
 
   if (isLoading) {
@@ -98,7 +98,7 @@ export default function ChildrenProfiles() {
     );
   }
 
-  if (!data?.children || data.children.length === 0) {
+  if (!studentsData || studentsData.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-96 space-y-4">
         <div className="text-center">
@@ -134,31 +134,31 @@ export default function ChildrenProfiles() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">My Children</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            {data.children.length} {data.children.length === 1 ? 'child' : 'children'} enrolled
+            {studentsData.length} {studentsData.length === 1 ? 'child' : 'children'} enrolled
           </p>
         </div>
       </div>
 
       {/* Children Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        {data.children.map((child) => {
-          const age = calculateAge(child.student.dateOfBirth);
+        {studentsData.map((student) => {
+          const age = calculateAge(student.dateOfBirth);
           
           return (
-            <Card key={child.student.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+            <Card key={student.id} className="overflow-hidden hover:shadow-lg transition-shadow">
               <CardHeader className="pb-4">
                 <div className="flex items-center space-x-4">
                   {/* Avatar */}
                   <div className="relative">
-                    {child.student.photoUrl ? (
+                    {student.photoUrl ? (
                       <img
-                        src={child.student.photoUrl}
-                        alt={child.student.name}
+                        src={student.photoUrl}
+                        alt={student.name}
                         className="w-16 h-16 rounded-full object-cover border-2 border-gray-200 dark:border-gray-700"
                       />
                     ) : (
                       <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-lg">
-                        {child.student.name.charAt(0).toUpperCase()}
+                        {student.name.charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white dark:border-gray-800 flex items-center justify-center">
@@ -169,11 +169,11 @@ export default function ChildrenProfiles() {
                   {/* Name and Basic Info */}
                   <div className="flex-1 min-w-0">
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
-                      {child.student.name}
+                      {student.name}
                     </CardTitle>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="secondary" className="text-xs">
-                        {child.student.className}
+                        {student.className}
                       </Badge>
                       <span className="text-sm text-gray-500 dark:text-gray-400">
                         Age {age}
@@ -190,7 +190,7 @@ export default function ChildrenProfiles() {
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <span className="text-gray-600 dark:text-gray-400">Born:</span>
                     <span className="font-medium text-gray-900 dark:text-gray-100">
-                      {format(new Date(child.student.dateOfBirth), 'MMM dd, yyyy')}
+                      {format(new Date(student.dateOfBirth), 'MMM dd, yyyy')}
                     </span>
                   </div>
                   
@@ -198,50 +198,27 @@ export default function ChildrenProfiles() {
                     <User className="w-4 h-4 text-gray-400" />
                     <span className="text-gray-600 dark:text-gray-400">Gender:</span>
                     <span className="font-medium text-gray-900 dark:text-gray-100 capitalize">
-                      {child.student.gender}
+                      {student.gender}
                     </span>
                   </div>
                 </div>
 
-                {/* School Information */}
+                {/* School Information - Using basic school info since full school data not available */}
                 <div className="border-t pt-3 space-y-2">
                   <div className="flex items-center gap-2 text-sm">
                     <School className="w-4 h-4 text-blue-500" />
                     <span className="font-medium text-blue-600 dark:text-blue-400">
-                      {child.school.name}
+                      School Enrolled
                     </span>
                   </div>
                   
-                  <div className="flex items-start gap-2 text-sm">
-                    <MapPin className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-600 dark:text-gray-400 leading-tight">
-                      {child.school.address}
+                  <div className="flex items-center gap-2 text-sm">
+                    <GraduationCap className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-600 dark:text-gray-400">Class:</span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                      {student.className}
                     </span>
                   </div>
-                  
-                  {child.school.phone && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Phone className="w-4 h-4 text-gray-400" />
-                      <a 
-                        href={`tel:${child.school.phone}`}
-                        className="text-blue-600 dark:text-blue-400 hover:underline"
-                      >
-                        {child.school.phone}
-                      </a>
-                    </div>
-                  )}
-                  
-                  {child.school.email && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Mail className="w-4 h-4 text-gray-400" />
-                      <a 
-                        href={`mailto:${child.school.email}`}
-                        className="text-blue-600 dark:text-blue-400 hover:underline"
-                      >
-                        {child.school.email}
-                      </a>
-                    </div>
-                  )}
                 </div>
 
                 {/* Parent Relationship */}
@@ -249,7 +226,7 @@ export default function ChildrenProfiles() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600 dark:text-gray-400">Relationship:</span>
                     <Badge variant="outline" className="capitalize">
-                      {child.parentRecord.relationship}
+                      Parent
                     </Badge>
                   </div>
                 </div>
@@ -272,7 +249,7 @@ export default function ChildrenProfiles() {
       </div>
 
       {/* Summary Card */}
-      {data.children.length > 1 && (
+      {studentsData.length > 1 && (
         <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700">
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
@@ -284,9 +261,9 @@ export default function ChildrenProfiles() {
                   Family Overview
                 </h3>
                 <p className="text-sm text-blue-700 dark:text-blue-300">
-                  You have {data.children.length} children enrolled across{' '}
-                  {new Set(data.children.map(c => c.school.id)).size === 1 ? 'one school' : 
-                   `${new Set(data.children.map(c => c.school.id)).size} schools`}.
+                  You have {studentsData.length} children enrolled across{' '}
+                  {new Set(studentsData.map(s => s.schoolId)).size === 1 ? 'one school' : 
+                   `${new Set(studentsData.map(s => s.schoolId)).size} schools`}.
                   Stay connected with their education journey through the parent portal.
                 </p>
               </div>

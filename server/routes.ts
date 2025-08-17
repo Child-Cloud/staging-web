@@ -2631,13 +2631,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      // Debug logging
-      console.log('My children request - Session:', {
-        userId: req.session.userId,
-        userRole: req.session.user?.role,
-        userEmail: req.session.user?.email
-      });
-
       // Get all data in parallel for performance
       const [parents, students, schools] = await Promise.all([
         storage.getParents(),
@@ -2645,21 +2638,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getSchools()
       ]);
       
-      // Debug parent records
-      console.log('All parents:', parents.map(p => ({ 
-        id: p.id, 
-        userId: p.userId, 
-        email: p.email, 
-        name: p.name 
-      })));
-      
       // Find all parent records for this user (a parent might have multiple children)
       // Handle both direct user ID match and parent record ID match (for role-switched sessions)
       const userParents = parents.filter(p => 
         p.userId === req.session.userId || p.id === req.session.userId
       );
-      
-      console.log('Found userParents:', userParents);
       
       if (userParents.length === 0) {
         return res.status(404).json({ message: "Parent not found" });

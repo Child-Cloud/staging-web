@@ -616,19 +616,38 @@ export class DatabaseStorage implements IStorage {
 
   // Classrooms
   async getClassrooms(schoolId?: string): Promise<(Classroom & { currentStudents: number })[]> {
-    let query = db.select().from(classrooms);
-    
-    if (schoolId) {
-      query = query.where(eq(classrooms.schoolId, schoolId)) as any;
+    try {
+      // First get all classrooms
+      let classroomQuery = db.select().from(classrooms).where(eq(classrooms.isActive, true));
+      
+      if (schoolId) {
+        classroomQuery = classroomQuery.where(eq(classrooms.schoolId, schoolId)) as any;
+      }
+      
+      const classroomResults = await classroomQuery.orderBy(classrooms.name);
+      
+      // For each classroom, count the students
+      const classroomsWithCounts = await Promise.all(
+        classroomResults.map(async (classroom) => {
+          const studentCount = await db.select({ count: sql<number>`count(*)` })
+            .from(students)
+            .where(and(
+              eq(students.className, classroom.name),
+              eq(students.schoolId, classroom.schoolId)
+            ));
+          
+          return {
+            ...classroom,
+            currentStudents: studentCount[0]?.count || 0
+          };
+        })
+      );
+      
+      return classroomsWithCounts;
+    } catch (error) {
+      console.error('Error fetching classrooms with student counts:', error);
+      throw new Error('Failed to fetch classrooms');
     }
-    
-    const results = await query.orderBy(classrooms.name);
-    
-    // Add currentStudents field - TODO: Calculate from students table when implemented
-    return results.map(classroom => ({
-      ...classroom,
-      currentStudents: 0
-    }));
   }
 
   async getClassroom(id: string): Promise<Classroom | undefined> {

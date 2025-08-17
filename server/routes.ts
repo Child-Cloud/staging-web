@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { randomBytes } from "crypto";
 import path from 'path';
 import fs from 'fs';
 import { storage } from "./storage";
@@ -546,7 +547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Generate new high-entropy token
-      const newToken = require('crypto').randomBytes(32).toString('hex');
+      const newToken = randomBytes(32).toString('hex');
       
       const publicLinks = await storage.getApplicationPublicLinks();
       const existingLink = publicLinks.find(link => link.schoolId === schoolId);

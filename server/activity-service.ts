@@ -272,6 +272,31 @@ export class ActivityService {
       });
     }
   }
+
+  // Log activity (for audit trail and activity tracking)
+  async logActivity(
+    action: string,
+    schoolId: string,
+    title: string,
+    description?: string,
+    metadata?: any
+  ): Promise<void> {
+    try {
+      // This could be expanded to write to an audit log table
+      // For now, we'll just log to console for debugging
+      console.log('Activity logged:', {
+        action,
+        schoolId,
+        title,
+        description,
+        metadata,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to log activity:', error);
+      // Don't throw - activity logging shouldn't break the main flow
+    }
+  }
   
   private mapToActivityFeedItem(activity: any): ActivityFeedItem {
     return {

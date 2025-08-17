@@ -640,7 +640,10 @@ export class DatabaseStorage implements IStorage {
       let classroomQuery = db.select().from(classrooms).where(eq(classrooms.isActive, true));
       
       if (schoolId) {
-        classroomQuery = classroomQuery.where(eq(classrooms.schoolId, schoolId)) as any;
+        classroomQuery = db.select().from(classrooms).where(and(
+          eq(classrooms.isActive, true),
+          eq(classrooms.schoolId, schoolId)
+        ));
       }
       
       const classroomResults = await classroomQuery.orderBy(classrooms.name);
@@ -897,9 +900,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createApplicationDraft(insertDraft: InsertApplicationDraft): Promise<ApplicationDraft> {
+    // Ensure expiresAt is set if not provided
+    const draftWithDefaults = {
+      ...insertDraft,
+      expiresAt: insertDraft.expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours from now
+    };
+    
     const [draft] = await db
       .insert(applicationDrafts)
-      .values([insertDraft])
+      .values(draftWithDefaults)
       .returning();
     return draft;
   }

@@ -1122,7 +1122,7 @@ export const glAccounts = pgTable("gl_accounts", {
   code: text("code").notNull(),
   name: text("name").notNull(),
   type: text("type").notNull(), // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
-  parentAccountId: varchar("parent_account_id").references(() => glAccounts.id),
+  parentAccountId: varchar("parent_account_id"),
   taxCodeDefault: text("tax_code_default"),
   isActive: boolean("is_active").default(true),
   isSystemAccount: boolean("is_system_account").default(false), // Cannot be deleted

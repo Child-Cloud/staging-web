@@ -129,7 +129,7 @@ export class HomeworkService {
     } catch (error) {
       console.error('Create assignment error:', error);
       console.error('Assignment data:', assignmentData);
-      console.error('Error details:', error.message);
+      console.error('Error details:', error instanceof Error ? error.message : 'Unknown error');
       throw new Error('Failed to create assignment');
     }
   }
@@ -162,6 +162,127 @@ export class HomeworkService {
     } catch (error) {
       console.error('Get submissions error:', error);
       return [];
+    }
+  }
+
+  // Update assignment
+  async updateAssignment(id: string, updateData: Partial<InsertHomeworkAssignment>): Promise<HomeworkAssignment | null> {
+    try {
+      const [assignment] = await db.update(homeworkAssignments)
+        .set({ ...updateData, updatedAt: new Date() })
+        .where(eq(homeworkAssignments.id, id))
+        .returning();
+      return assignment || null;
+    } catch (error) {
+      console.error('Update assignment error:', error);
+      return null;
+    }
+  }
+
+  // Delete assignment
+  async deleteAssignment(id: string): Promise<boolean> {
+    try {
+      const result = await db.update(homeworkAssignments)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(eq(homeworkAssignments.id, id));
+      return (result.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error('Delete assignment error:', error);
+      return false;
+    }
+  }
+
+  // Get recipients for an assignment
+  async getRecipients(assignmentId: string): Promise<any[]> {
+    try {
+      const recipients = await db.select()
+        .from(homeworkRecipients)
+        .where(eq(homeworkRecipients.homeworkId, assignmentId));
+      return recipients.map(recipient => ({
+        ...recipient,
+        studentName: "Student" // Simplified for now
+      }));
+    } catch (error) {
+      console.error('Get recipients error:', error);
+      return [];
+    }
+  }
+
+  // Get assignments for a student
+  async getAssignmentsForStudent(studentId: string): Promise<any[]> {
+    try {
+      const assignments = await db.select()
+        .from(homeworkAssignments)
+        .innerJoin(homeworkRecipients, eq(homeworkAssignments.id, homeworkRecipients.homeworkId))
+        .where(and(
+          eq(homeworkRecipients.studentId, studentId),
+          eq(homeworkAssignments.isActive, true)
+        ));
+      return assignments.map(result => result.homework_assignments);
+    } catch (error) {
+      console.error('Get student assignments error:', error);
+      return [];
+    }
+  }
+
+  // Get submissions by student
+  async getSubmissionsByStudent(studentId: string): Promise<any[]> {
+    try {
+      const submissions = await db.select()
+        .from(homeworkSubmissions)
+        .where(eq(homeworkSubmissions.studentId, studentId));
+      return submissions;
+    } catch (error) {
+      console.error('Get student submissions error:', error);
+      return [];
+    }
+  }
+
+  // Get students by class (simplified)
+  async getStudentsByClass(classId: string): Promise<any[]> {
+    try {
+      const classStudents = await db.select()
+        .from(students)
+        .where(eq(students.className, classId));
+      return classStudents;
+    } catch (error) {
+      console.error('Get students by class error:', error);
+      return [];
+    }
+  }
+
+  // Get comments for an assignment
+  async getComments(assignmentId: string): Promise<any[]> {
+    try {
+      const comments = await db.select()
+        .from(homeworkComments)
+        .where(eq(homeworkComments.submissionId, assignmentId));
+      return comments.map(comment => ({
+        ...comment,
+        authorName: "User" // Simplified for now
+      }));
+    } catch (error) {
+      console.error('Get comments error:', error);
+      return [];
+    }
+  }
+
+  // Add comment to assignment
+  async addComment(assignmentId: string, userId: string, content: string): Promise<any> {
+    try {
+      const [comment] = await db.insert(homeworkComments)
+        .values({
+          submissionId: assignmentId,
+          authorId: userId,
+          authorType: 'teacher',
+          comment: content,
+          createdAt: new Date()
+        })
+        .returning();
+      return comment;
+    } catch (error) {
+      console.error('Add comment error:', error);
+      throw new Error('Failed to add comment');
     }
   }
 

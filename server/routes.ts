@@ -691,7 +691,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const status = req.query.status as string;
       const search = req.query.search as string;
       
-      let applications = await storage.getApplicationsBySchool(schoolId);
+      let applications = await storage.getApplicationsBySchool(schoolId as string);
       
       // Filter by status if specified
       if (status && status !== 'all') {
@@ -709,7 +709,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Calculate status counts
-      const allApplications = await storage.getApplicationsBySchool(schoolId);
+      const allApplications = await storage.getApplicationsBySchool(schoolId as string);
       const statusCounts = {
         all: allApplications.length,
         New: allApplications.filter(app => app.status === 'New').length,
@@ -1266,8 +1266,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update application status to indicate student was created
       await storage.updateApplication(application.id, {
         status: "Successful",
-        comments: `${application.comments || ""}\n\nStudent created: ${student.id}\nEnrolled in: ${classroom.name}`,
-        updatedAt: new Date()
+        comments: `${application.comments || ""}\n\nStudent created: ${student.id}\nEnrolled in: ${classroom.name}`
       });
       
       // Log activity
@@ -3746,7 +3745,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Create invoice error:', error);
       // Log more detailed error information for debugging
-      if (error.issues) {
+      if (error && typeof error === 'object' && 'issues' in error) {
         console.error('Validation errors:', JSON.stringify(error.issues, null, 2));
         return res.status(400).json({ 
           message: "Validation failed", 
@@ -4144,10 +4143,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const students = await homeworkService.getStudentsByClass(
-        currentUser.schoolId, 
-        [req.params.className]
-      );
+      const students = await homeworkService.getStudentsByClass(req.params.className);
       res.json(students);
     } catch (error) {
       console.error('Get class students error:', error);
@@ -4182,14 +4178,11 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const comment = await homeworkService.addComment({
-        submissionId: req.params.id,
-        authorId: currentUser.id,
-        authorType: currentUser.role === 'teacher' ? 'teacher' : 'parent',
-        comment: req.body.comment,
-        attachments: req.body.attachments || [],
-        isPrivate: req.body.isPrivate || false
-      });
+      const comment = await homeworkService.addComment(
+        req.params.id,
+        currentUser.id,
+        req.body.comment
+      );
 
       res.status(201).json(comment);
     } catch (error) {

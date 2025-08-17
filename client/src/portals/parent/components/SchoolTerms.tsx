@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Calendar, Clock } from "lucide-react";
 import { format, parseISO, isAfter, isBefore, isToday } from "date-fns";
 
@@ -109,14 +109,7 @@ export default function SchoolTerms() {
 
   return (
     <Card className="w-full" data-testid="school-terms-card">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Calendar className="h-5 w-5" />
-          School Terms
-        </CardTitle>
-        <p className="text-sm text-gray-600">Academic year schedule and important dates</p>
-      </CardHeader>
-      <CardContent className="space-y-6">
+      <div className="space-y-6 p-6">
         {sortedYears.map(year => {
           const yearTerms = termsByYear[year].sort((a, b) => a.termNumber - b.termNumber);
           
@@ -177,7 +170,7 @@ export default function SchoolTerms() {
             </div>
           );
         })}
-      </CardContent>
+      </div>
     </Card>
   );
 }

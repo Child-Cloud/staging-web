@@ -265,10 +265,10 @@ export default function ContentCreateModal({
         aria-hidden="true"
       />
       
-      {/* Modal container positioned above everything */}
-      <div className="fixed inset-0 z-[101] flex items-center justify-center p-4 overflow-y-auto">
+      {/* Modal container positioned above everything - shifted right to avoid sidebar */}
+      <div className="fixed inset-y-0 right-0 left-0 lg:left-64 z-[101] flex items-center justify-center p-4 overflow-y-auto">
         <div 
-          className="w-full max-w-4xl bg-white rounded-lg shadow-xl mx-auto my-8 max-h-[calc(100vh-64px)] flex flex-col overflow-hidden"
+          className="w-full max-w-3xl bg-white rounded-lg shadow-xl mx-auto my-8 max-h-[calc(100vh-64px)] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header - Fixed */}

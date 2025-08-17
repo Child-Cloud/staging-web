@@ -13,6 +13,7 @@ import ParentLogin from "@/pages/parent-login";
 import ForgotPassword from "@/pages/forgot-password";
 import ResetPassword from "@/pages/reset-password";
 import NotFound from "@/pages/not-found";
+import PublicApplicationForm from "@/pages/PublicApplicationForm";
 
 // Portal router
 import PortalRouter from "@/portals/PortalRouter";
@@ -28,6 +29,7 @@ function AppContent() {
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/landing" component={Landing} />
+        <Route path="/apply/:schoolSlug/:token" component={PublicApplicationForm} />
         
         {/* Portal routes - authenticated users get routed to their appropriate portal */}
         <Route>

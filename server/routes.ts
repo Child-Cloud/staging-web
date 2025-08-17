@@ -2471,6 +2471,181 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public Application Form API endpoints
+  app.get("/api/public/application-link/validate/:schoolSlug/:token", async (req, res) => {
+    try {
+      const { schoolSlug, token } = req.params;
+      
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.slug === schoolSlug);
+      
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const link = publicLinks.find(l => l.token === token && l.schoolId === school.id && l.isActive);
+      
+      if (!link) {
+        return res.status(404).json({ message: "Invalid or expired application link" });
+      }
+      
+      res.json({
+        school: {
+          id: school.id,
+          name: school.name,
+          slug: school.slug,
+          address: school.address,
+          country: school.country,
+          phone: school.phone,
+          email: school.email,
+        },
+        link: {
+          id: link.id,
+          token: link.token,
+          isActive: link.isActive,
+        }
+      });
+    } catch (error) {
+      console.error('Application link validation error:', error);
+      res.status(500).json({ message: "Failed to validate application link" });
+    }
+  });
+
+  app.post("/api/public/applications/draft", async (req, res) => {
+    try {
+      const { schoolSlug, token, formData } = req.body;
+      
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.slug === schoolSlug);
+      
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const link = publicLinks.find(l => l.token === token && l.schoolId === school.id && l.isActive);
+      
+      if (!link) {
+        return res.status(404).json({ message: "Invalid or expired application link" });
+      }
+      
+      // Create or update draft
+      const draftData = {
+        schoolId: school.id,
+        token: token,
+        formData: JSON.stringify(formData),
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      };
+      
+      const existingDrafts = await storage.getApplicationDrafts();
+      const existingDraft = existingDrafts.find(d => d.token === token && d.schoolId === school.id);
+      
+      let draft;
+      if (existingDraft) {
+        draft = await storage.updateApplicationDraft(existingDraft.id, draftData);
+      } else {
+        draft = await storage.createApplicationDraft(draftData);
+      }
+      
+      res.json({ 
+        message: "Draft saved successfully",
+        draftId: draft?.id 
+      });
+    } catch (error) {
+      console.error('Save draft error:', error);
+      res.status(500).json({ message: "Failed to save draft" });
+    }
+  });
+
+  app.post("/api/public/applications/submit", async (req, res) => {
+    try {
+      const { schoolSlug, token, formData } = req.body;
+      
+      const schools = await storage.getSchools();
+      const school = schools.find(s => s.slug === schoolSlug);
+      
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const publicLinks = await storage.getApplicationPublicLinks();
+      const link = publicLinks.find(l => l.token === token && l.schoolId === school.id && l.isActive);
+      
+      if (!link) {
+        return res.status(404).json({ message: "Invalid or expired application link" });
+      }
+      
+      // Create the application
+      const applicationData = {
+        schoolId: school.id,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        dateOfBirth: formData.dateOfBirth,
+        gender: formData.gender,
+        nationality: formData.nationality,
+        languageSpokenAtHome: formData.languageSpokenAtHome,
+        medicalConditions: formData.medicalConditions || null,
+        allergies: formData.allergies || null,
+        emergencyContactName: formData.emergencyContactName,
+        emergencyContactPhone: formData.emergencyContactPhone,
+        previousSchoolName: formData.previousSchoolName || null,
+        previousSchoolAddress: formData.previousSchoolAddress || null,
+        reasonForLeaving: formData.reasonForLeaving || null,
+        parent1FirstName: formData.parent1FirstName,
+        parent1LastName: formData.parent1LastName,
+        parent1Email: formData.parent1Email,
+        parent1Phone: formData.parent1Phone,
+        parent1Occupation: formData.parent1Occupation,
+        parent1WorkAddress: formData.parent1WorkAddress || null,
+        parent1HomeAddress: formData.parent1HomeAddress,
+        parent2FirstName: formData.parent2FirstName || null,
+        parent2LastName: formData.parent2LastName || null,
+        parent2Email: formData.parent2Email || null,
+        parent2Phone: formData.parent2Phone || null,
+        parent2Occupation: formData.parent2Occupation || null,
+        parent2WorkAddress: formData.parent2WorkAddress || null,
+        parent2HomeAddress: formData.parent2HomeAddress || null,
+        additionalRequirements: formData.additionalRequirements || null,
+        hearAboutSchool: formData.hearAboutSchool || null,
+        termsAndConditions: formData.termsAndConditions,
+        marketingConsent: formData.marketingConsent || false,
+        status: "New" as const,
+        submittedAt: new Date(),
+      };
+      
+      const application = await storage.createApplication(applicationData);
+      
+      // Clean up any draft for this token
+      const existingDrafts = await storage.getApplicationDrafts();
+      const existingDraft = existingDrafts.find(d => d.token === token && d.schoolId === school.id);
+      if (existingDraft) {
+        await storage.deleteApplicationDraft(existingDraft.id);
+      }
+      
+      // Log activity
+      await activityService.logActivity({
+        type: "application_submitted",
+        schoolId: school.id,
+        title: "New Application Submitted",
+        description: `Application submitted for ${formData.firstName} ${formData.lastName}`,
+        metadata: {
+          applicationId: application.id,
+          studentName: `${formData.firstName} ${formData.lastName}`,
+          parentEmail: formData.parent1Email,
+        }
+      });
+      
+      res.json({ 
+        message: "Application submitted successfully",
+        applicationId: application.id 
+      });
+    } catch (error) {
+      console.error('Submit application error:', error);
+      res.status(500).json({ message: "Failed to submit application" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

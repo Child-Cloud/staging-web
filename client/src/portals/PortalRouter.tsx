@@ -60,7 +60,7 @@ export default function PortalRouter() {
         },
         'parent': {
           invalidPaths: ['/dashboard', '/staff', '/students', '/classrooms', '/content'],
-          defaultPath: '/parent'
+          defaultPath: '/'
         },
         'student': {
           invalidPaths: ['/dashboard', '/staff', '/students', '/classrooms', '/content', '/parent', '/activity-feed'],

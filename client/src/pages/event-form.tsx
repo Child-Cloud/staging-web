@@ -42,7 +42,7 @@ interface EventFormData {
 }
 
 const RECURRENCE_OPTIONS = [
-  { value: '', label: 'No recurrence', description: 'One-time event' },
+  { value: 'none', label: 'No recurrence', description: 'One-time event' },
   { value: 'weekly', label: 'Weekly', description: 'Repeat every week' },
   { value: 'monthly', label: 'Monthly', description: 'Repeat every month' },
   { value: 'yearly', label: 'Yearly', description: 'Repeat every year' }
@@ -268,6 +268,9 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
     
     const eventData = {
       ...formData,
+      // Convert "none" values back to empty strings for the API
+      classroomName: formData.classroomName === 'none' ? '' : formData.classroomName,
+      recurrencePattern: formData.recurrencePattern === 'none' ? '' : formData.recurrencePattern,
       schoolId: currentUser?.role === 'platform_admin' 
         ? formData.schoolId || schools[0]?.id 
         : currentUser?.schoolId || ""
@@ -552,7 +555,7 @@ function EventFormContent({
                 <SelectValue placeholder="Select location or classroom" />
               </SelectTrigger>
               <SelectContent className="z-[60]">
-                <SelectItem value="">No specific location</SelectItem>
+                <SelectItem value="none">No specific location</SelectItem>
                 {classrooms.map((classroom) => (
                   <SelectItem key={classroom.id} value={classroom.name}>
                     {classroom.name} {classroom.location && `(${classroom.location})`}
@@ -648,7 +651,7 @@ function EventFormContent({
                   </SelectTrigger>
                   <SelectContent className="z-[60]">
                     {RECURRENCE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
+                      <SelectItem key={option.value || 'none'} value={option.value || 'none'}>
                         {option.label}
                       </SelectItem>
                     ))}

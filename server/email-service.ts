@@ -266,7 +266,12 @@ IMPORTANT:
         .where(eq(emailAttachments.emailId, emailId));
 
       // Prepare attachments for SendGrid
-      const emailAttachmentsForSend = [];
+      const emailAttachmentsForSend: Array<{
+        filename: string;
+        content: string;
+        type: string;
+        disposition: string;
+      }> = [];
       for (const attachment of attachmentRecords) {
         try {
           // Fetch file content from the file path/URL

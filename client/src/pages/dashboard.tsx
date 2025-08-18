@@ -73,11 +73,7 @@ export default function Dashboard() {
               : 'School Management Portal - Your School Data Only'
             }
           </p>
-          {stats?.userRole !== 'platform_admin' && (
-            <div className="mt-3 px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full inline-block">
-              🔒 GDPR/POPIA Compliant - Data isolated to your school only
-            </div>
-          )}
+          
         </div>
 
         {/* Welcome Message */}

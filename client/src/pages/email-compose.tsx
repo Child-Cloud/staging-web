@@ -354,7 +354,7 @@ export default function EmailCompose() {
             <div>
               <h2 className="text-lg font-semibold ml-[14px] mr-[14px]">Compose Email</h2>
               {lastSaved && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground ml-[19px] mr-[19px]">
                   Draft saved: {lastSaved.toLocaleTimeString()}
                 </p>
               )}

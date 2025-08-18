@@ -2433,6 +2433,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email delivery tracking routes
+  app.get("/api/email-delivery/recipients/:emailId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const schoolId = currentUser?.schoolId;
+      
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+
+      const deliveryLogs = await EmailService.getDeliveryLogs(req.params.emailId, schoolId);
+      res.json(deliveryLogs);
+    } catch (error) {
+      console.error('Get delivery logs error:', error);
+      res.status(500).json({ message: "Failed to fetch delivery logs" });
+    }
+  });
+
+  app.get("/api/email-delivery/reports", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const schoolId = currentUser?.schoolId;
+      
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+
+      const reports = await EmailService.getEmailDeliveryReports(schoolId);
+      res.json(reports);
+    } catch (error) {
+      console.error('Get delivery reports error:', error);
+      res.status(500).json({ message: "Failed to fetch delivery reports" });
+    }
+  });
+
   // Object storage endpoints for email attachments
   app.post("/api/objects/upload", async (req, res) => {
     try {

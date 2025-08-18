@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -61,7 +62,7 @@ function EmailList({ filter = 'all' }: EmailListProps) {
                 <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
-                    {new Date(email.createdAt).toLocaleString()}
+                    {email.createdAt ? new Date(email.createdAt).toLocaleString() : 'Unknown'}
                   </span>
                   {email.status === 'sent' && email.sentAt && (
                     <span className="flex items-center gap-1">
@@ -205,44 +206,39 @@ function EmailTemplates() {
   );
 }
 
-// Mock delivery data for demonstration - in real app this would come from API
-function generateMockDeliveryData(): EmailDeliveryLog[] {
-  const recipients = [
-    { name: "Carmen Nielsen", email: "nomsa@childcloud.co.za", type: "Parent 1" },
-    { name: "Carmen Nielsen", email: "nomsa@childcloud.co.za", type: "Parent 1" },
-    { name: "Gia Law", email: "gia@childcloud.co.za", type: "Parent 1" },
-    { name: "Sean Hollers", email: "web@trimotion.co.za", type: "Parent 1" },
-    { name: "Dave Whitehead", email: "f2f@icloud.com", type: "Parent 1" },
-    { name: "X1", email: "f2f@me.com", type: "Parent 1" },
-    { name: "Sean Penn", email: "dummy_school@childcloud.co.za", type: "Parent 1" },
-    { name: "Ronewa Willis", email: "tbc@childcloud.co.za", type: "Parent 2" },
-    { name: "Ronewa Ellis", email: "ronex@childcloud.co.za", type: "Parent 2" },
-    { name: "Martin Baskin", email: "tbc4258@childcloud.co.za", type: "Parent 2" },
-  ];
+function DeliveryReportTable({ selectedEmailId }: { selectedEmailId?: string }) {
+  // Fetch delivery logs for the selected email
+  const { data: deliveryData = [], isLoading } = useQuery<EmailDeliveryLog[]>({
+    queryKey: ['/api/email-delivery/recipients', selectedEmailId],
+    enabled: !!selectedEmailId
+  });
 
-  return recipients.map((recipient, index) => ({
-    id: `dl_${index}`,
-    emailId: "test-email-1",
-    recipientEmail: recipient.email,
-    recipientName: recipient.name,
-    recipientType: recipient.type,
-    status: index < 7 ? "delivered" : "not_delivered",
-    opens: index < 7 ? 1 : 0,
-    clicks: 0,
-    deliveredAt: new Date(),
-    firstOpenedAt: index < 7 ? new Date() : null,
-    lastOpenedAt: index < 7 ? new Date() : null,
-    createdAt: new Date(),
-  }));
-}
-
-function DeliveryReportTable() {
-  const deliveryData = generateMockDeliveryData();
   const totalRecords = deliveryData.length;
   const recordsPerPage = 25;
   const currentPage = 1;
   const showingFrom = (currentPage - 1) * recordsPerPage + 1;
   const showingTo = Math.min(currentPage * recordsPerPage, totalRecords);
+
+  if (!selectedEmailId) {
+    return (
+      <div className="text-center py-8">
+        <Mail className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+        <h3 className="text-lg font-medium mb-2">Select an Email</h3>
+        <p className="text-muted-foreground">
+          Choose an email from the "Emails" tab to view its delivery details.
+        </p>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-muted-foreground">Loading delivery data...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -308,40 +304,43 @@ function DeliveryReportTable() {
   );
 }
 
-function DeliveryReportEmailList() {
-  const emailReports = [
-    {
-      id: "1",
-      sentOn: "11 August 2025",
-      sentBy: "Sean Penn", 
-      message: "71 parents were found",
-      recipients: "Whole School",
-      delivered: 24,
-      failed: 37
-    },
-    {
-      id: "2", 
-      sentOn: "11 August 2025",
-      sentBy: "Sean Penn",
-      message: "test whole school for errors",
-      recipients: "Whole School", 
-      status: "Still downloading"
-    },
-    {
-      id: "3",
-      sentOn: "03 June 2025",
-      sentBy: "Sean Penn", 
-      message: "Dear Parents\n\nWe would like to inform you that the PTM's will be starting on the 10th of June. I urge all parents to come and meet up with the teachers.",
-      recipients: "Whole School",
-      delivered: 18,
-      failed: 67
-    }
-  ];
+function DeliveryReportEmailList({ onSelectEmail }: { onSelectEmail: (emailId: string) => void }) {
+  // Fetch current user to get schoolId
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ['/api/auth/me']
+  });
+
+  // Fetch email delivery reports
+  const { data: emailReports = [], isLoading } = useQuery<any[]>({
+    queryKey: ['/api/email-delivery/reports'],
+    enabled: !!currentUser?.schoolId
+  });
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-muted-foreground">Loading email reports...</p>
+      </div>
+    );
+  }
+
+  if (emailReports.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <Send className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+        <h3 className="text-lg font-medium mb-2">No Sent Emails</h3>
+        <p className="text-muted-foreground">
+          Email delivery reports will appear here once you send emails through the system.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div className="text-sm text-muted-foreground mb-4">
-        192 records were found, showing 25 records from 1 to 25
+        {emailReports.length} records were found, showing {Math.min(emailReports.length, 25)} records from 1 to {Math.min(emailReports.length, 25)}
       </div>
 
       <div className="rounded-md border">
@@ -357,7 +356,7 @@ function DeliveryReportEmailList() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {emailReports.map((email) => (
+            {emailReports.slice(0, 25).map((email) => (
               <TableRow key={email.id}>
                 <TableCell className="text-sm">
                   {email.sentOn}
@@ -402,7 +401,12 @@ function DeliveryReportEmailList() {
                   )}
                 </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 p-0 h-auto">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-blue-600 hover:text-blue-700 p-0 h-auto"
+                    onClick={() => onSelectEmail(email.id)}
+                  >
                     View Report
                   </Button>
                 </TableCell>
@@ -416,6 +420,14 @@ function DeliveryReportEmailList() {
 }
 
 function DeliveryReportTabs() {
+  const [selectedEmailId, setSelectedEmailId] = useState<string>();
+  const [activeTab, setActiveTab] = useState("emails");
+
+  const handleSelectEmail = (emailId: string) => {
+    setSelectedEmailId(emailId);
+    setActiveTab("recipients"); // Switch to recipients view when an email is selected
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -428,18 +440,18 @@ function DeliveryReportTabs() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="recipients" className="space-y-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList>
-            <TabsTrigger value="recipients">Recipients</TabsTrigger>
             <TabsTrigger value="emails">Emails</TabsTrigger>
+            <TabsTrigger value="recipients">Recipients</TabsTrigger>
           </TabsList>
           
-          <TabsContent value="recipients">
-            <DeliveryReportTable />
+          <TabsContent value="emails">
+            <DeliveryReportEmailList onSelectEmail={handleSelectEmail} />
           </TabsContent>
           
-          <TabsContent value="emails">
-            <DeliveryReportEmailList />
+          <TabsContent value="recipients">
+            <DeliveryReportTable selectedEmailId={selectedEmailId} />
           </TabsContent>
         </Tabs>
       </CardContent>

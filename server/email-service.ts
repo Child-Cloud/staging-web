@@ -7,6 +7,7 @@ import {
   emailRecipients, 
   emailTemplates,
   emailAttachments,
+  emailDeliveryLogs,
   parents,
   students,
   staff,
@@ -14,9 +15,11 @@ import {
   schools,
   type InsertEmail,
   type InsertEmailRecipient,
+  type InsertEmailDeliveryLog,
   type Email,
   type EmailRecipient,
-  type EmailAttachment
+  type EmailAttachment,
+  type EmailDeliveryLog
 } from '@shared/schema';
 import { eq, and, inArray } from 'drizzle-orm';
 
@@ -420,6 +423,18 @@ ${school?.phone || 'Contact Number Not Available'}
             sentAt: new Date()
           });
 
+          // Also log delivery data
+          await db.insert(emailDeliveryLogs).values({
+            emailId: email.id,
+            recipientEmail: recipient.email,
+            recipientName: recipient.name,
+            recipientType: recipient.type,
+            status: 'delivered',
+            opens: 0,
+            clicks: 0,
+            deliveredAt: new Date()
+          });
+
         } catch (error) {
           console.error(`Failed to send email to ${recipient.email}:`, error);
           
@@ -431,6 +446,18 @@ ${school?.phone || 'Contact Number Not Available'}
             recipientType: recipient.type,
             recipientId: recipient.id,
             status: 'failed'
+          });
+
+          // Also log failed delivery
+          await db.insert(emailDeliveryLogs).values({
+            emailId: email.id,
+            recipientEmail: recipient.email,
+            recipientName: recipient.name,
+            recipientType: recipient.type,
+            status: 'not_delivered',
+            opens: 0,
+            clicks: 0,
+            deliveredAt: new Date()
           });
         }
       });
@@ -467,6 +494,55 @@ ${school?.phone || 'Contact Number Not Available'}
       : db.select().from(emails).where(eq(emails.schoolId, schoolId));
 
     return await query.orderBy(emails.createdAt);
+  }
+
+  // Get delivery logs for a specific email
+  static async getDeliveryLogs(emailId: string, schoolId: string): Promise<EmailDeliveryLog[]> {
+    // First verify the email belongs to the school for security
+    const [email] = await db.select().from(emails)
+      .where(and(eq(emails.id, emailId), eq(emails.schoolId, schoolId)));
+    
+    if (!email) {
+      throw new Error('Email not found or access denied');
+    }
+
+    return await db.select().from(emailDeliveryLogs)
+      .where(eq(emailDeliveryLogs.emailId, emailId))
+      .orderBy(emailDeliveryLogs.deliveredAt);
+  }
+
+  // Get email delivery reports for a school
+  static async getEmailDeliveryReports(schoolId: string): Promise<any[]> {
+    // Get all sent emails for the school
+    const sentEmails = await db.select().from(emails)
+      .where(and(eq(emails.schoolId, schoolId), eq(emails.status, 'sent')))
+      .orderBy(emails.sentAt);
+
+    // Get delivery stats for each email
+    const reports = [];
+    for (const email of sentEmails) {
+      const deliveryLogs = await db.select().from(emailDeliveryLogs)
+        .where(eq(emailDeliveryLogs.emailId, email.id));
+
+      const delivered = deliveryLogs.filter(log => log.status === 'delivered').length;
+      const failed = deliveryLogs.filter(log => log.status === 'not_delivered').length;
+
+      // Get sender info
+      const [sender] = await db.select().from(users).where(eq(users.id, email.senderId));
+
+      reports.push({
+        id: email.id,
+        sentOn: email.sentAt ? email.sentAt.toLocaleDateString() : 'Unknown',
+        sentBy: sender?.name || 'Unknown',
+        message: email.body || email.bodyHtml || 'No content',
+        recipients: email.recipientType === 'parents' ? 'Whole School' : email.recipientType,
+        delivered: delivered > 0 ? delivered : undefined,
+        failed: failed > 0 ? failed : undefined,
+        status: delivered === 0 && failed === 0 ? 'Still downloading' : undefined
+      });
+    }
+
+    return reports.reverse(); // Most recent first
   }
 
   // Get email templates

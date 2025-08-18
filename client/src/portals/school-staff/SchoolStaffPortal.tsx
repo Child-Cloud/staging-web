@@ -67,7 +67,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/applications" component={Applications} />
         <Route path="/terms" component={Terms} />
         <Route path="/finance" component={Finance} />
-        <Route path="/homework" component={Homework} />
+        <Route path="/homework" component={() => <Homework onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Profile} />
         <Route component={NotFound} />

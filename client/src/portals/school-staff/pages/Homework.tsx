@@ -36,7 +36,11 @@ interface HomeworkAssignment {
   createdAt: string;
 }
 
-export default function Homework() {
+interface HomeworkProps {
+  onModalOpen?: () => void;
+}
+
+export default function Homework({ onModalOpen }: HomeworkProps) {
   const [activeTab, setActiveTab] = useState("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
@@ -106,7 +110,10 @@ export default function Homework() {
           <p className="text-gray-600 dark:text-gray-400">Manage assignments and track student progress</p>
         </div>
         <Button 
-          onClick={() => setShowCreateModal(true)}
+          onClick={() => {
+            onModalOpen?.();
+            setShowCreateModal(true);
+          }}
           data-testid="button-create-homework"
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -247,7 +254,10 @@ export default function Homework() {
                       ? "Try adjusting your search or filters" 
                       : "Create your first homework assignment to get started"}
                   </p>
-                  <Button onClick={() => setShowCreateModal(true)}>
+                  <Button onClick={() => {
+                    onModalOpen?.();
+                    setShowCreateModal(true);
+                  }}>
                     <Plus className="h-4 w-4 mr-2" />
                     Create Assignment
                   </Button>

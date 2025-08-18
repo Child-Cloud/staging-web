@@ -36,7 +36,7 @@ ChildCloud Global Management System is a comprehensive school management platfor
 - **Parents Data Recovery**: Resolved critical data loss where parents table was completely emptied - restored 15 parent records with proper student relationships and authentication links
 - **Parent Activity Feed Fixed**: Resolved parent portal activity feed showing empty results - now properly displays news, reminders, gallery, events with correct school-student-parent relationship mapping
 - **AI-Powered Welcome Messages**: Implemented personalized dashboard greeting system with role-based messaging, time-aware greetings, and motivational touches for enhanced user experience
-- **Enhanced Event Modal UX**: Complete redesign of Create/Edit Event modals with higher z-index (prevents sidebar overlap), responsive design (desktop centered/mobile full-screen), form validation, sticky action buttons, focus trapping, keyboard shortcuts, unsaved changes protection, autofocus, and professional two-column layout with all-day event toggle
+- **Route-Based Event Management**: Replaced modal system with deep-linkable routes (/events/new, /events/:id/edit) featuring desktop full-width sheets (no backdrop, spans sidebar to screen edge) and mobile full-page views, with autosave every 5s, comprehensive form validation, focus management, ESC handling, and body scroll locking
 
 ## User Preferences
 

@@ -296,7 +296,7 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
     setLocation('/events');
   };
 
-  // Handle ESC key
+  // Handle ESC key and body scroll lock
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -304,8 +304,18 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
       }
     };
 
+    // Lock body scroll on desktop when sheet is open
+    if (window.innerWidth >= 1024) {
+      document.body.style.overflow = 'hidden';
+    }
+
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      // Restore body scroll
+      document.body.style.overflow = '';
+    };
   }, [hasUnsavedChanges]);
 
   const isFormValid = formData.eventName.trim() && formData.startDate && validateForm().length === 0;
@@ -313,30 +323,34 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Desktop: Slide-over sheet */}
+      {/* Desktop: Full-width sheet without backdrop */}
       <div className="hidden lg:block">
-        <div className="fixed inset-0 z-50">
-          <div className="fixed inset-0 bg-black/80" onClick={handleClose} />
-          <div className="fixed right-0 top-0 h-full w-[720px] bg-background shadow-xl flex flex-col">
-            {/* Sticky Header */}
-            <div className="flex items-center justify-between p-6 border-b bg-background">
-              <div>
-                <h2 className="text-lg font-semibold">
-                  {mode === 'edit' ? 'Edit Event' : 'Create New Event'}
-                </h2>
-                {lastSaved && (
-                  <p className="text-sm text-muted-foreground">
-                    Last saved: {lastSaved.toLocaleTimeString()}
-                  </p>
-                )}
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleClose}>
-                <X className="h-4 w-4" />
-              </Button>
+        {/* Invisible backdrop to prevent clicks on main content */}
+        <div className="fixed inset-0 z-40 bg-transparent pointer-events-auto" onClick={handleClose} />
+        
+        {/* Sheet positioned to fill content area to the right of sidebar */}
+        <div className="fixed top-0 bottom-0 right-0 z-50 bg-background border-l shadow-2xl flex flex-col" 
+             style={{ left: '240px', width: 'calc(100vw - 240px)' }}>
+          {/* Sticky Header */}
+          <div className="flex items-center justify-between p-6 border-b bg-background shrink-0">
+            <div>
+              <h2 className="text-lg font-semibold">
+                {mode === 'edit' ? 'Edit Event' : 'Create New Event'}
+              </h2>
+              {lastSaved && (
+                <p className="text-sm text-muted-foreground">
+                  Last saved: {lastSaved.toLocaleTimeString()}
+                </p>
+              )}
             </div>
+            <Button variant="ghost" size="sm" onClick={handleClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
 
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-6">
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="max-w-4xl mx-auto">
               <EventFormContent 
                 formData={formData}
                 onInputChange={handleInputChange}
@@ -347,9 +361,11 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
                 classrooms={classrooms}
               />
             </div>
+          </div>
 
-            {/* Sticky Footer */}
-            <div className="border-t bg-background p-6">
+          {/* Sticky Footer */}
+          <div className="border-t bg-background p-6 shrink-0">
+            <div className="max-w-4xl mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {hasUnsavedChanges && (

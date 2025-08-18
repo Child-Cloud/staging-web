@@ -306,9 +306,6 @@ export function RichTextEditor({
 
       {/* Accessibility and keyboard shortcuts info */}
       <div className="text-xs text-muted-foreground mt-2">
-        <p>
-          Keyboard shortcuts: Ctrl+B (Bold), Ctrl+I (Italic), Ctrl+U (Underline), Ctrl+Z (Undo), Ctrl+Y/Ctrl+Shift+Z (Redo)
-        </p>
       </div>
 
       {/* Custom styles for better mobile responsiveness */}

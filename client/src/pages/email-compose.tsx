@@ -525,8 +525,14 @@ function EmailComposeContent({
                 <SelectValue placeholder="Select sender" />
               </SelectTrigger>
               <SelectContent className="z-[60]">
-                <SelectItem value="school">{currentUser?.name} (School)</SelectItem>
-                <SelectItem value="admin">Administration</SelectItem>
+                <SelectItem value="school">
+                  {currentUser?.name} - {currentUser?.email}
+                  <span className="text-muted-foreground ml-1">(School)</span>
+                </SelectItem>
+                <SelectItem value="admin">
+                  Administration - noreply@child-cloud.com
+                  <span className="text-muted-foreground ml-1">(System)</span>
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>

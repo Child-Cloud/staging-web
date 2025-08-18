@@ -70,7 +70,11 @@ const formatRelativeDate = (dateString: string): string => {
   }
 };
 
-export default function ParentActivityFeed() {
+interface ParentActivityFeedProps {
+  onModalOpen?: () => void;
+}
+
+export default function ParentActivityFeed({ onModalOpen }: ParentActivityFeedProps) {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [galleryModal, setGalleryModal] = useState<{
@@ -240,7 +244,90 @@ export default function ParentActivityFeed() {
                       </div>
                     )}
 
-
+                    {/* Gallery Attachments */}
+                    {activity.attachments && activity.attachments.length > 0 && (
+                      <div className="mb-4">
+                        {activity.attachments.length === 1 ? (
+                          // Single image
+                          <div 
+                            className="cursor-pointer rounded-lg overflow-hidden hover:opacity-80 transition-opacity"
+                            onClick={() => {
+                              onModalOpen?.();
+                              setGalleryModal({
+                                isOpen: true,
+                                images: activity.attachments || [],
+                                currentIndex: 0,
+                                title: activity.title
+                              });
+                            }}
+                            data-testid={`gallery-single-${activity.id}`}
+                          >
+                            <img 
+                              src={activity.attachments[0]} 
+                              alt={activity.title}
+                              className="w-full h-64 object-cover rounded-lg"
+                            />
+                          </div>
+                        ) : activity.attachments.length === 2 ? (
+                          // Two images side by side
+                          <div className="grid grid-cols-2 gap-2">
+                            {activity.attachments.map((image, index) => (
+                              <div 
+                                key={index}
+                                className="cursor-pointer rounded-lg overflow-hidden hover:opacity-80 transition-opacity"
+                                onClick={() => {
+                                  onModalOpen?.();
+                                  setGalleryModal({
+                                    isOpen: true,
+                                    images: activity.attachments || [],
+                                    currentIndex: index,
+                                    title: activity.title
+                                  });
+                                }}
+                                data-testid={`gallery-pair-${activity.id}-${index}`}
+                              >
+                                <img 
+                                  src={image} 
+                                  alt={`${activity.title} ${index + 1}`}
+                                  className="w-full h-40 object-cover rounded-lg"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          // Grid layout for 3+ images
+                          <div className="grid grid-cols-3 gap-2">
+                            {(activity.attachments ?? []).slice(0, 6).map((image, index) => (
+                              <div 
+                                key={index}
+                                className="cursor-pointer rounded-lg overflow-hidden hover:opacity-80 transition-opacity relative"
+                                onClick={() => {
+                                  onModalOpen?.();
+                                  setGalleryModal({
+                                    isOpen: true,
+                                    images: activity.attachments || [],
+                                    currentIndex: index,
+                                    title: activity.title
+                                  });
+                                }}
+                                data-testid={`gallery-grid-${activity.id}-${index}`}
+                              >
+                                <img 
+                                  src={image} 
+                                  alt={`${activity.title} ${index + 1}`}
+                                  className="w-full h-24 object-cover rounded-lg"
+                                />
+                                {index === 5 && (activity.attachments?.length ?? 0) > 6 && (
+                                  <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg">
+                                    <span className="text-white font-medium">+{(activity.attachments?.length ?? 0) - 6}</span>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between text-sm text-gray-500">
                       <Badge variant={activity.audience === 'all' ? 'secondary' : 'outline'}>

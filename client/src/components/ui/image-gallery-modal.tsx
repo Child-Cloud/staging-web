@@ -71,10 +71,13 @@ export function ImageGalleryModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl w-[95vw] h-[95vh] p-0 bg-black/95 border-none">
+      <DialogContent className="max-w-7xl w-[95vw] h-[95vh] p-0 bg-black/95 border-none" aria-describedby="gallery-description">
         <VisuallyHidden>
           <DialogTitle>{title} - Image Gallery</DialogTitle>
         </VisuallyHidden>
+        <div id="gallery-description" className="sr-only">
+          Navigate through {images.length} images using arrow keys or click navigation buttons.
+        </div>
         <div className="relative w-full h-full flex items-center justify-center">
           {/* Close button */}
           <Button

@@ -41,9 +41,9 @@ export default function ParentPortal({ user }: ParentPortalProps) {
       setMobileMenuOpen={setMobileMenuOpen}
     >
       <Switch>
-        <Route path="/" component={ParentActivityFeed} />
+        <Route path="/" component={() => <ParentActivityFeed onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/dashboard" component={ParentDashboard} />
-        <Route path="/activity-feed" component={ParentActivityFeed} />
+        <Route path="/activity-feed" component={() => <ParentActivityFeed onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/children" component={ChildrenProfiles} />
         <Route path="/attendance" component={ChildAttendance} />
         <Route path="/grades" component={ChildGrades} />

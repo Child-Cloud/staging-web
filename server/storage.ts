@@ -394,13 +394,17 @@ export class DatabaseStorage implements IStorage {
   // Email system
   async getEmails(schoolId?: string, senderId?: string): Promise<Email[]> {
     if (schoolId && senderId) {
-      return await db.select().from(emails).where(and(eq(emails.schoolId, schoolId), eq(emails.senderId, senderId)));
+      return await db.select().from(emails)
+        .where(and(eq(emails.schoolId, schoolId), eq(emails.senderId, senderId)))
+        .orderBy(desc(emails.createdAt));
     }
     if (schoolId) {
-      return await db.select().from(emails).where(eq(emails.schoolId, schoolId));
+      return await db.select().from(emails)
+        .where(eq(emails.schoolId, schoolId))
+        .orderBy(desc(emails.createdAt));
     }
-    // Return all emails if no filters provided
-    return await db.select().from(emails);
+    // Return all emails if no filters provided, ordered by newest first
+    return await db.select().from(emails).orderBy(desc(emails.createdAt));
   }
 
   async getEmail(id: string): Promise<Email | undefined> {

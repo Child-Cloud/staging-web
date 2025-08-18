@@ -112,11 +112,38 @@ export function AttachmentUpload({
         formData.append('attachments', file);
       });
 
-      const response = await fetch('/api/email-attachments/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include'
+      // Track upload progress
+      const xhr = new XMLHttpRequest();
+      const responsePromise = new Promise<Response>((resolve, reject) => {
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable) {
+            const progress = Math.round((e.loaded / e.total) * 100);
+            setUploadProgress(progress);
+          }
+        });
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            const response = new Response(xhr.responseText, {
+              status: xhr.status,
+              statusText: xhr.statusText
+            });
+            resolve(response);
+          } else {
+            reject(new Error(`Upload failed: ${xhr.statusText}`));
+          }
+        };
+
+        xhr.onerror = () => {
+          reject(new Error('Upload failed: Network error'));
+        };
+
+        xhr.open('POST', '/api/email-attachments/upload');
+        xhr.withCredentials = true;
+        xhr.send(formData);
       });
+
+      const response = await responsePromise;
 
       if (!response.ok) {
         throw new Error(`Upload failed: ${response.statusText}`);
@@ -220,7 +247,11 @@ export function AttachmentUpload({
             <span>Uploading files...</span>
             <span>{Math.round(uploadProgress)}%</span>
           </div>
-          <Progress value={uploadProgress} className="w-full" />
+          <Progress value={uploadProgress} className="w-full" 
+            style={{
+              '--progress-background': 'rgb(34, 197, 94)', // green-500
+              '--progress-foreground': 'rgb(34, 197, 94)' // green-500
+            } as React.CSSProperties} />
         </div>
       )}
     </div>

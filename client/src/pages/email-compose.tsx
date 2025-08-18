@@ -196,7 +196,17 @@ export default function EmailCompose() {
   });
 
   const handleInputChange = (field: keyof EmailFormData, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData(prev => {
+      const newData = { ...prev, [field]: value };
+      
+      // Clear recipients when switching recipient types
+      if (field === 'recipientType') {
+        newData.recipients = [];
+        newData.selectedClasses = [];
+      }
+      
+      return newData;
+    });
     setHasUnsavedChanges(true);
   };
 
@@ -556,6 +566,54 @@ function EmailComposeContent({
                 />
                 <Label htmlFor="individual">Individual Parents</Label>
               </div>
+
+              {formData.recipientType === 'individual' && (
+                <div className="pl-6 space-y-3 border-l-2 border-muted">
+                  {parents.length > 0 && (
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onInputChange('recipients', parents.map(p => p.id))}
+                        disabled={formData.recipients.length === parents.length}
+                      >
+                        Select All
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onInputChange('recipients', [])}
+                        disabled={formData.recipients.length === 0}
+                      >
+                        Clear All
+                      </Button>
+                    </div>
+                  )}
+                  <div className="max-h-48 overflow-y-auto space-y-2">
+                    {parents.map((parent) => (
+                      <div key={parent.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`parent-${parent.id}`}
+                          checked={formData.recipients.includes(parent.id)}
+                          onCheckedChange={(checked) => {
+                            const newRecipients = checked
+                              ? [...formData.recipients, parent.id]
+                              : formData.recipients.filter(id => id !== parent.id);
+                            onInputChange('recipients', newRecipients);
+                          }}
+                        />
+                        <Label htmlFor={`parent-${parent.id}`} className="text-sm">
+                          {parent.firstName} {parent.lastName}
+                          <span className="text-muted-foreground ml-1">({parent.email})</span>
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                  {parents.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No parents found</p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="mt-2 text-sm text-muted-foreground">

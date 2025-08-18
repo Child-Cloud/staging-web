@@ -2045,13 +2045,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Email routes
   app.get("/api/emails", async (req, res) => {
     try {
-      const schoolId = req.query.schoolId as string;
-      const senderId = req.query.senderId as string;
-      
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      // Use school ID from query param if provided (for platform admins), otherwise use user's school
+      let schoolId = req.query.schoolId as string;
       if (!schoolId) {
-        return res.status(400).json({ message: "School ID is required" });
+        schoolId = currentUser.schoolId || '';
       }
       
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID not found" });
+      }
+      
+      const senderId = req.query.senderId as string;
       const emails = await storage.getEmails(schoolId, senderId);
       res.json(emails);
     } catch (error) {
@@ -2076,11 +2089,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertEmailSchema.parse(emailData);
       const email = await storage.createEmail(validatedData);
       
-      // If status is 'sending', attempt to actually send the email
-      if (email.status === 'sending') {
+      // If status is 'sent', attempt to actually send the email immediately
+      if (email.status === 'sent') {
         try {
+          console.log(`Attempting to send email: ${email.id} to recipients: ${email.recipientType}`);
           await EmailService.sendEmail(email.id);
           console.log(`Email sent successfully: ${email.id}`);
+          await storage.updateEmail(email.id, { status: 'sent', sentAt: new Date() });
         } catch (emailError) {
           console.error('Failed to send email:', emailError);
           await storage.updateEmail(email.id, { status: 'failed' });

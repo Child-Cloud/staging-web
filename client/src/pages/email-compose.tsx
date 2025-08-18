@@ -14,7 +14,7 @@ import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash
 import { apiRequest } from "@/lib/queryClient";
 import type { User, School, EmailTemplate } from "@shared/schema";
 import { AttachmentUpload, AttachmentList } from "@/components/email-attachment-upload";
-import { RichTextEditor, emailUtils } from "@/components/rich-text-editor";
+import { SimpleRichTextEditor, simpleEmailUtils } from "@/components/simple-rich-text-editor";
 // Import test utility in development
 if (import.meta.env.DEV) {
   import("@/utils/rich-text-test");
@@ -122,7 +122,7 @@ export default function EmailCompose() {
       const decodedBody = decodeURIComponent(body);
       updates.body = decodedBody;
       updates.bodyHtml = decodedBody;
-      updates.bodyText = emailUtils.convertToPlainText(decodedBody);
+      updates.bodyText = simpleEmailUtils.convertToPlainText(decodedBody);
     }
     
     if (Object.keys(updates).length > 0) {
@@ -334,7 +334,7 @@ export default function EmailCompose() {
     }
     
     // Validate HTML content is not empty after sanitization
-    if (emailUtils.isContentEmpty(formData.bodyHtml)) {
+    if (simpleEmailUtils.isContentEmpty(formData.bodyHtml)) {
       toast({ 
         title: "Message body is required", 
         description: "Please enter a message body",
@@ -344,7 +344,7 @@ export default function EmailCompose() {
     }
 
     // Check content stats for validation
-    const contentStats = emailUtils.getContentStats(formData.bodyHtml);
+    const contentStats = simpleEmailUtils.getContentStats(formData.bodyHtml);
     if (!contentStats.isValid) {
       toast({ 
         title: "Message too long", 
@@ -595,7 +595,7 @@ function EmailComposeContent({
     onInputChange('subject', template.subject);
     onInputChange('body', templateBody);
     onInputChange('bodyHtml', templateBody);
-    onInputChange('bodyText', emailUtils.convertToPlainText(templateBody));
+    onInputChange('bodyText', simpleEmailUtils.convertToPlainText(templateBody));
     setHasUnsavedChanges(true);
   };
 
@@ -793,7 +793,7 @@ function EmailComposeContent({
           <div>
             <Label htmlFor="body">Message Body *</Label>
             <div className="mt-1">
-              <RichTextEditor
+              <SimpleRichTextEditor
                 value={formData.bodyHtml || formData.body}
                 onChange={handleRichTextChange}
                 onBlur={onBlur}

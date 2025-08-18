@@ -290,6 +290,20 @@ export const emailTemplates = pgTable("email_templates", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Email attachments table for tracking uploaded files
+export const emailAttachments = pgTable("email_attachments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  emailId: varchar("email_id").references(() => emails.id),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  originalName: text("original_name").notNull(),
+  fileName: text("file_name").notNull(), // Sanitized filename
+  filePath: text("file_path").notNull(), // Object storage path
+  mimeType: text("mime_type").notNull(),
+  fileSize: integer("file_size").notNull(), // Size in bytes
+  isTemporary: boolean("is_temporary").default(true), // For draft attachments
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // School calendar events
 export const events = pgTable("events", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -556,6 +570,11 @@ export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit
   createdAt: true,
 });
 
+export const insertEmailAttachmentSchema = createInsertSchema(emailAttachments).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Insert schemas for activity feed system
 export const insertActivityFeedSchema = createInsertSchema(activityFeed).omit({
   id: true,
@@ -661,6 +680,7 @@ export const insertApplicationDraftSchema = createInsertSchema(applicationDrafts
 export type Email = typeof emails.$inferSelect;
 export type EmailRecipient = typeof emailRecipients.$inferSelect;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
+export type EmailAttachment = typeof emailAttachments.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type EventParticipant = typeof eventParticipants.$inferSelect;
 export type EventInstance = typeof eventInstances.$inferSelect;
@@ -672,6 +692,7 @@ export type Classroom = typeof classrooms.$inferSelect;
 export type InsertEmail = z.infer<typeof insertEmailSchema>;
 export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
 export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
+export type InsertEmailAttachment = z.infer<typeof insertEmailAttachmentSchema>;
 export type InsertEvent = z.infer<typeof insertEventSchema>;
 export type InsertEventParticipant = z.infer<typeof insertEventParticipantSchema>;
 export type InsertEventInstance = z.infer<typeof insertEventInstanceSchema>;

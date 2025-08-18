@@ -17,6 +17,7 @@ import {
   type Application,
   type ApplicationDraft,
   type SchoolTerm,
+  type EmailAttachment,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertStaff,
@@ -24,6 +25,7 @@ import {
   type InsertParent,
   type InsertEmail,
   type InsertEmailTemplate,
+  type InsertEmailAttachment,
   type InsertEvent,
   type InsertEventParticipant,
   type InsertEventInstance,
@@ -42,6 +44,7 @@ import {
   users,
   emails,
   emailTemplates,
+  emailAttachments,
   events,
   eventParticipants,
   eventInstances,
@@ -110,6 +113,14 @@ export interface IStorage {
   createEmailTemplate(template: InsertEmailTemplate): Promise<EmailTemplate>;
   updateEmailTemplate(id: string, template: Partial<InsertEmailTemplate>): Promise<EmailTemplate | undefined>;
   deleteEmailTemplate(id: string): Promise<boolean>;
+
+  // Email attachments
+  getEmailAttachments(emailId: string): Promise<EmailAttachment[]>;
+  getUserEmailAttachments(userId: string): Promise<EmailAttachment[]>;
+  getEmailAttachment(id: string): Promise<EmailAttachment | undefined>;
+  createEmailAttachment(attachment: InsertEmailAttachment): Promise<EmailAttachment>;
+  updateEmailAttachment(id: string, attachment: Partial<InsertEmailAttachment>): Promise<EmailAttachment | undefined>;
+  deleteEmailAttachment(id: string): Promise<boolean>;
 
   // Events
   getEvents(schoolId?: string, startDate?: string, endDate?: string): Promise<Event[]>;
@@ -448,6 +459,42 @@ export class DatabaseStorage implements IStorage {
 
   async deleteEmailTemplate(id: string): Promise<boolean> {
     const result = await db.delete(emailTemplates).where(eq(emailTemplates.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Email attachments
+  async getEmailAttachments(emailId: string): Promise<EmailAttachment[]> {
+    return await db.select().from(emailAttachments).where(eq(emailAttachments.emailId, emailId));
+  }
+
+  async getUserEmailAttachments(userId: string): Promise<EmailAttachment[]> {
+    return await db.select().from(emailAttachments).where(eq(emailAttachments.userId, userId));
+  }
+
+  async getEmailAttachment(id: string): Promise<EmailAttachment | undefined> {
+    const [attachment] = await db.select().from(emailAttachments).where(eq(emailAttachments.id, id));
+    return attachment || undefined;
+  }
+
+  async createEmailAttachment(insertAttachment: InsertEmailAttachment): Promise<EmailAttachment> {
+    const [attachment] = await db
+      .insert(emailAttachments)
+      .values(insertAttachment)
+      .returning();
+    return attachment;
+  }
+
+  async updateEmailAttachment(id: string, updateData: Partial<InsertEmailAttachment>): Promise<EmailAttachment | undefined> {
+    const [attachment] = await db
+      .update(emailAttachments)
+      .set(updateData)
+      .where(eq(emailAttachments.id, id))
+      .returning();
+    return attachment || undefined;
+  }
+
+  async deleteEmailAttachment(id: string): Promise<boolean> {
+    const result = await db.delete(emailAttachments).where(eq(emailAttachments.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 
@@ -900,15 +947,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createApplicationDraft(insertDraft: InsertApplicationDraft): Promise<ApplicationDraft> {
-    // Ensure expiresAt is set if not provided
-    const draftWithDefaults = {
-      ...insertDraft,
-      expiresAt: insertDraft.expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours from now
-    };
-    
     const [draft] = await db
       .insert(applicationDrafts)
-      .values(draftWithDefaults)
+      .values(insertDraft)
       .returning();
     return draft;
   }

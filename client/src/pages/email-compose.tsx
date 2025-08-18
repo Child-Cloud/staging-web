@@ -10,9 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText } from "lucide-react";
+import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText, Paperclip } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { User, School } from "@shared/schema";
+import { AttachmentUpload, AttachmentList } from "@/components/email-attachment-upload";
 
 interface EmailFormData {
   from: string;
@@ -21,12 +22,21 @@ interface EmailFormData {
   selectedClasses: string[];
   subject: string;
   body: string;
-  attachments: string[];
+  attachments: AttachedFile[];
   testEmail: string;
   scheduleDate: string;
   scheduleTime: string;
   isScheduled: boolean;
   schoolId: string;
+}
+
+interface AttachedFile {
+  id: string;
+  originalName: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  isTemporary?: boolean;
 }
 
 interface Classroom {
@@ -281,7 +291,9 @@ export default function EmailCompose() {
         ? formData.schoolId || schools[0]?.id 
         : currentUser?.schoolId || "",
       // Set status for sending
-      status: formData.isScheduled ? 'scheduled' : 'sent'
+      status: formData.isScheduled ? 'scheduled' : 'sent',
+      // Convert attachments to IDs for backend processing
+      attachments: formData.attachments.map(att => att.id)
     };
 
     if (formData.isScheduled) {
@@ -683,6 +695,41 @@ function EmailComposeContent({
               className="mt-1 min-h-[200px]"
             />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Attachments */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Paperclip className="h-5 w-5" />
+            Attachments
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <AttachmentUpload
+            onFilesUploaded={(uploadedFiles) => {
+              const newAttachments = [...formData.attachments, ...uploadedFiles.map(file => ({
+                ...file,
+                isTemporary: true
+              }))];
+              onInputChange('attachments', newAttachments);
+              setHasUnsavedChanges(true);
+            }}
+            maxFiles={10}
+            maxFileSize={parseInt(import.meta.env.VITE_MAX_ATTACH_MB_PER_FILE || "20")}
+            maxTotalSize={parseInt(import.meta.env.VITE_MAX_EMAIL_TOTAL_MB || "25")}
+            className="w-full"
+          />
+          
+          <AttachmentList
+            attachments={formData.attachments}
+            onRemove={(attachmentId) => {
+              const newAttachments = formData.attachments.filter(att => att.id !== attachmentId);
+              onInputChange('attachments', newAttachments);
+              setHasUnsavedChanges(true);
+            }}
+          />
         </CardContent>
       </Card>
 

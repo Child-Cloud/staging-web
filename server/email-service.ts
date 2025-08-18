@@ -5,6 +5,7 @@ import {
   emails, 
   emailRecipients, 
   emailTemplates,
+  emailAttachments,
   parents,
   students,
   staff,
@@ -13,7 +14,8 @@ import {
   type InsertEmail,
   type InsertEmailRecipient,
   type Email,
-  type EmailRecipient
+  type EmailRecipient,
+  type EmailAttachment
 } from '@shared/schema';
 import { eq, and, inArray } from 'drizzle-orm';
 
@@ -258,6 +260,35 @@ IMPORTANT:
         email.recipients
       );
 
+      // Get email attachments
+      const attachmentRecords = await db.select()
+        .from(emailAttachments)
+        .where(eq(emailAttachments.emailId, emailId));
+
+      // Prepare attachments for SendGrid
+      const emailAttachmentsForSend = [];
+      for (const attachment of attachmentRecords) {
+        try {
+          // Fetch file content from the file path/URL
+          const response = await fetch(attachment.filePath);
+          if (response.ok) {
+            const fileBuffer = await response.arrayBuffer();
+            const base64Content = Buffer.from(fileBuffer).toString('base64');
+            
+            emailAttachmentsForSend.push({
+              filename: attachment.originalName,
+              content: base64Content,
+              type: attachment.mimeType,
+              disposition: 'attachment'
+            });
+          } else {
+            console.warn(`Failed to fetch attachment ${attachment.originalName}: ${response.statusText}`);
+          }
+        } catch (attachmentError) {
+          console.error(`Error processing attachment ${attachment.originalName}:`, attachmentError);
+        }
+      }
+
       // Send email to each recipient
       const emailPromises = recipients.map(async (recipient) => {
         try {
@@ -270,12 +301,7 @@ IMPORTANT:
             subject: email.subject,
             html: email.body,
             text: email.bodyPlain,
-            // Skip attachments for now as they require file handling infrastructure
-            // attachments: email.attachments?.map(path => ({
-            //   filename: path.split('/').pop() || 'attachment',
-            //   content: path // This would need to be actual file content
-            // }))
-            attachments: [] // Temporarily disable attachments to ensure emails are sent
+            attachments: emailAttachmentsForSend
           });
 
           // Record successful send

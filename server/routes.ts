@@ -33,8 +33,34 @@ import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
 import { HomeworkService } from "./homework-service-simple";
 import { welcomeMessageService } from "./welcome-message-service";
+import multer from "multer";
+import mimeTypes from "mime-types";
+import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
 
 const homeworkService = new HomeworkService();
+
+// File upload configuration
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: (parseInt(process.env.MAX_ATTACH_MB_PER_FILE || "20") * 1024 * 1024), // Convert MB to bytes
+    files: 10 // Max 10 files per upload
+  },
+  fileFilter: (req, file, cb) => {
+    // Get file extension
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    // Block dangerous file types
+    const dangerousExtensions = ['.exe', '.msi', '.bat', '.cmd', '.sh', '.js', '.jar', '.app', '.deb', '.rpm'];
+    
+    if (dangerousExtensions.includes(ext)) {
+      return cb(new Error(`File type ${ext} is not allowed for security reasons`));
+    }
+    
+    // Allow all other file types
+    cb(null, true);
+  }
+});
 
 // Simple email sending function using SendGrid
 async function sendEmailNow(email: any): Promise<void> {
@@ -2089,6 +2115,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertEmailSchema.parse(emailData);
       const email = await storage.createEmail(validatedData);
       
+      // Link attachments to this email if any were provided
+      if (emailData.attachments && emailData.attachments.length > 0) {
+        try {
+          for (const attachmentId of emailData.attachments) {
+            // Update attachment to link it to this email and mark as permanent
+            await storage.updateEmailAttachment(attachmentId, {
+              emailId: email.id,
+              isTemporary: false
+            });
+          }
+          console.log(`Linked ${emailData.attachments.length} attachments to email ${email.id}`);
+        } catch (attachmentError) {
+          console.error('Failed to link attachments to email:', attachmentError);
+          // Don't fail email creation if attachment linking fails
+        }
+      }
+      
       // If status is 'sent', attempt to actually send the email immediately
       if (email.status === 'sent') {
         try {
@@ -2146,6 +2189,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete email" });
+    }
+  });
+
+  // Email attachment endpoints
+  app.post("/api/email-attachments/upload", upload.array('attachments', 10), async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No files uploaded" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check total size limit
+      const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+      const maxTotalSize = parseInt(process.env.MAX_EMAIL_TOTAL_MB || "25") * 1024 * 1024;
+      
+      if (totalSize > maxTotalSize) {
+        return res.status(413).json({ 
+          message: `Total file size exceeds limit of ${Math.round(maxTotalSize / 1024 / 1024)}MB` 
+        });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const uploadedAttachments = [];
+
+      for (const file of files) {
+        try {
+          // Generate unique filename
+          const timestamp = Date.now();
+          const sanitizedName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+          const fileName = `${timestamp}-${sanitizedName}`;
+          
+          // Get upload URL from object storage
+          const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+          
+          // Upload file to object storage
+          const uploadResponse = await fetch(uploadURL, {
+            method: 'PUT',
+            body: file.buffer,
+            headers: {
+              'Content-Type': file.mimetype,
+              'Content-Length': file.size.toString()
+            }
+          });
+
+          if (!uploadResponse.ok) {
+            throw new Error(`Failed to upload file: ${uploadResponse.statusText}`);
+          }
+
+          // Create attachment record in database
+          const attachmentData = {
+            userId: user.id,
+            originalName: file.originalname,
+            fileName: fileName,
+            filePath: uploadURL.split('?')[0], // Remove query parameters to get clean path
+            mimeType: file.mimetype,
+            fileSize: file.size,
+            isTemporary: true
+          };
+
+          const validatedAttachment = insertEmailAttachmentSchema.parse(attachmentData);
+          const attachment = await storage.createEmailAttachment(validatedAttachment);
+          
+          uploadedAttachments.push({
+            id: attachment.id,
+            originalName: attachment.originalName,
+            fileName: attachment.fileName,
+            fileSize: attachment.fileSize,
+            mimeType: attachment.mimeType
+          });
+        } catch (error) {
+          console.error(`Failed to process file ${file.originalname}:`, error);
+          return res.status(500).json({ 
+            message: `Failed to upload file: ${file.originalname}`,
+            error: error instanceof Error ? error.message : error
+          });
+        }
+      }
+
+      res.json({ 
+        message: `Successfully uploaded ${uploadedAttachments.length} file(s)`,
+        attachments: uploadedAttachments 
+      });
+    } catch (error) {
+      console.error('File upload error:', error);
+      res.status(500).json({ 
+        message: "Failed to upload attachments",
+        error: error instanceof Error ? error.message : error
+      });
+    }
+  });
+
+  app.get("/api/email-attachments/user", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const attachments = await storage.getUserEmailAttachments(req.session.userId);
+      res.json(attachments);
+    } catch (error) {
+      console.error('Get user attachments error:', error);
+      res.status(500).json({ message: "Failed to get attachments" });
+    }
+  });
+
+  app.delete("/api/email-attachments/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const attachment = await storage.getEmailAttachment(req.params.id);
+      if (!attachment) {
+        return res.status(404).json({ message: "Attachment not found" });
+      }
+
+      // Check if user owns this attachment
+      if (attachment.userId !== req.session.userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const deleted = await storage.deleteEmailAttachment(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Attachment not found" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      console.error('Delete attachment error:', error);
+      res.status(500).json({ message: "Failed to delete attachment" });
     }
   });
 

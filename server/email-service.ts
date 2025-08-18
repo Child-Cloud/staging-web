@@ -358,9 +358,45 @@ IMPORTANT:
         }
       }
 
+      // Create school signature
+      const signature = `
+<br><br>
+Kind Regards<br>
+${sender.name}<br>
+${school?.name || 'ChildCloud'}<br>
+${school?.phone || 'Contact Number Not Available'}
+      `.trim();
+
+      const signatureText = `
+
+Kind Regards
+${sender.name}
+${school?.name || 'ChildCloud'}
+${school?.phone || 'Contact Number Not Available'}
+      `.trim();
+
       // Send email to each recipient
       const emailPromises = recipients.map(async (recipient) => {
         try {
+          // Personalize email content - use bodyHtml if available, otherwise fall back to body
+          let personalizedHtml = email.bodyHtml || email.body || '';
+          let personalizedText = email.bodyPlain || '';
+
+          // Add personalized greeting if email doesn't already start with "Dear"
+          if (!personalizedHtml.toLowerCase().includes('dear ') && !personalizedHtml.toLowerCase().startsWith('dear ')) {
+            const greeting = `Dear ${recipient.name},<br><br>`;
+            personalizedHtml = greeting + personalizedHtml;
+          }
+
+          if (!personalizedText.toLowerCase().includes('dear ') && !personalizedText.toLowerCase().startsWith('dear ')) {
+            const greetingText = `Dear ${recipient.name},\n\n`;
+            personalizedText = greetingText + personalizedText;
+          }
+
+          // Add signature
+          personalizedHtml += signature;
+          personalizedText += signatureText;
+
           await mailService.send({
             to: recipient.email,
             from: {
@@ -368,8 +404,8 @@ IMPORTANT:
               name: `${sender.name} - ${school?.name || 'ChildCloud'}`
             },
             subject: email.subject,
-            html: email.body,
-            text: email.bodyPlain,
+            html: personalizedHtml,
+            text: personalizedText,
             attachments: emailAttachmentsForSend
           });
 

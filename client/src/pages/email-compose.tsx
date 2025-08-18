@@ -144,6 +144,12 @@ export default function EmailCompose() {
     queryKey: ['/api/auth/me']
   });
 
+  // Fetch staff members for from dropdown
+  const { data: staffMembers = [] } = useQuery<User[]>({
+    queryKey: ['/api/staff'],
+    enabled: !!currentUser?.schoolId
+  });
+
   // Fetch schools for platform admins
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ['/api/schools'],
@@ -160,16 +166,32 @@ export default function EmailCompose() {
     queryKey: ['/api/parents']
   });
 
-  // Set schoolId from user when available
+  // Set schoolId and default sender from user when available
   useEffect(() => {
     if (currentUser && currentUser.schoolId && !formData.schoolId) {
       setFormData(prev => ({
         ...prev,
         schoolId: currentUser.schoolId || '',
-        from: currentUser.email || ''
+        from: currentUser.id || '' // Use ID for from field, not email
       }));
     }
   }, [currentUser]);
+
+  // Set default sender when staff members are loaded
+  useEffect(() => {
+    if (staffMembers.length > 0 && !formData.from && currentUser) {
+      // Find current user in staff list or use first admin
+      const currentStaff = staffMembers.find(s => s.id === currentUser.id);
+      const defaultSender = currentStaff || staffMembers.find(s => s.role === 'Administrator') || staffMembers[0];
+      
+      if (defaultSender) {
+        setFormData(prev => ({
+          ...prev,
+          from: defaultSender.id
+        }));
+      }
+    }
+  }, [staffMembers, currentUser]);
 
   // Fetch email templates
   const { data: emailTemplates = [] } = useQuery<EmailTemplate[]>({
@@ -485,6 +507,7 @@ export default function EmailCompose() {
                 emailTemplates={emailTemplates}
                 getRecipientCount={getRecipientCount}
                 setHasUnsavedChanges={setHasUnsavedChanges}
+                staffMembers={staffMembers}
               />
             </div>
           </div>
@@ -556,6 +579,7 @@ export default function EmailCompose() {
             emailTemplates={emailTemplates}
             getRecipientCount={getRecipientCount}
             setHasUnsavedChanges={setHasUnsavedChanges}
+            staffMembers={staffMembers}
           />
         </div>
 
@@ -618,8 +642,9 @@ function EmailComposeContent({
   parents,
   emailTemplates,
   getRecipientCount,
-  setHasUnsavedChanges
-}: EmailComposeContentProps) {
+  setHasUnsavedChanges,
+  staffMembers = []
+}: EmailComposeContentProps & { staffMembers?: User[] }) {
   // Function to apply template
   const applyTemplate = (template: EmailTemplate) => {
     const templateBody = template.body || '';
@@ -655,14 +680,12 @@ function EmailComposeContent({
                 <SelectValue placeholder="Select sender" />
               </SelectTrigger>
               <SelectContent className="z-[60]">
-                <SelectItem value="school">
-                  {currentUser?.name} - {currentUser?.email}
-                  <span className="text-muted-foreground ml-1">(School)</span>
-                </SelectItem>
-                <SelectItem value="admin">
-                  Administration - noreply@child-cloud.com
-                  <span className="text-muted-foreground ml-1">(System)</span>
-                </SelectItem>
+                {staffMembers.map((staff) => (
+                  <SelectItem key={staff.id} value={staff.id}>
+                    {staff.name} - {staff.email}
+                    <span className="text-muted-foreground ml-1">({staff.role})</span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

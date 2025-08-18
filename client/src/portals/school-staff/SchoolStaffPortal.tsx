@@ -60,6 +60,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/classrooms" component={Classrooms} />
         <Route path="/emails" component={Emails} />
         <Route path="/email/compose" component={() => <EmailCompose />} />
+        <Route path="/email/report/:emailId" component={({ params }: { params: { emailId: string } }) => <Emails />} />
         <Route path="/whatsapp" component={WhatsApp} />
         <Route path="/events" component={() => <Events onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/events/new" component={() => <EventForm mode="create" />} />

@@ -58,7 +58,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/classrooms" component={Classrooms} />
         <Route path="/emails" component={Emails} />
         <Route path="/whatsapp" component={WhatsApp} />
-        <Route path="/events" component={Events} />
+        <Route path="/events" component={() => <Events onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/attendance" component={Attendance} />
         <Route path="/search" component={Search} />
         <Route path="/invoicing" component={XeroInvoicing} />

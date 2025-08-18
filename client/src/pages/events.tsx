@@ -408,7 +408,7 @@ function EventForm({ event, onClose, isEdit = false }: EventFormProps) {
   );
 }
 
-function EventCard({ event }: { event: Event }) {
+function EventCard({ event, onModalOpen }: { event: Event; onModalOpen?: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -500,7 +500,10 @@ function EventCard({ event }: { event: Event }) {
           )}
 
           <div className="flex justify-end space-x-2 mt-4">
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+            <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+              if (open) onModalOpen?.();
+              setIsEditDialogOpen(open);
+            }}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
                   <Edit className="mr-2 h-4 w-4" />
@@ -538,7 +541,11 @@ function EventCard({ event }: { event: Event }) {
   );
 }
 
-export default function EventsPage() {
+interface EventsPageProps {
+  onModalOpen?: () => void;
+}
+
+export default function EventsPage({ onModalOpen }: EventsPageProps) {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedSchoolFilter, setSelectedSchoolFilter] = useState<string>("");
 
@@ -581,7 +588,10 @@ export default function EventsPage() {
           </p>
         </div>
         {canCreateEvents && (
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
+            if (open) onModalOpen?.();
+            setIsCreateDialogOpen(open);
+          }}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
@@ -641,7 +651,7 @@ export default function EventsPage() {
           {events
             .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
             .map((event: any) => (
-              <EventCard key={event.id} event={event} />
+              <EventCard key={event.id} event={event} onModalOpen={onModalOpen} />
             ))}
         </div>
       )}

@@ -3,10 +3,8 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import DOMPurify from 'dompurify';
 import { convert } from 'html-to-text';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Eye, Code, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 interface RichTextEditorProps {
   value: string;
@@ -75,8 +73,6 @@ export function RichTextEditor({
   className = ""
 }: RichTextEditorProps) {
   const quillRef = useRef<ReactQuill>(null);
-  const [showPreview, setShowPreview] = useState(false);
-  const [showHtmlSource, setShowHtmlSource] = useState(false);
   const [htmlContent, setHtmlContent] = useState(value);
 
   // Custom toolbar configuration
@@ -197,80 +193,10 @@ export function RichTextEditor({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const previewHtml = sanitizeHTML(htmlContent);
-  const plainTextPreview = convertToPlainText(previewHtml);
-
   return (
     <div className={`rich-text-editor ${className}`}>
       {/* Editor Controls */}
       <div className="flex items-center gap-2 mb-2">
-        <Dialog open={showPreview} onOpenChange={setShowPreview}>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Eye className="mr-2 h-3 w-3" />
-              Preview
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Email Preview</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">HTML Preview</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div 
-                    className="prose prose-sm max-w-none p-4 border rounded-md bg-white"
-                    dangerouslySetInnerHTML={{ __html: previewHtml }}
-                    style={{ 
-                      fontFamily: 'Arial, sans-serif',
-                      lineHeight: '1.6',
-                      color: '#333'
-                    }}
-                  />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Plain Text Preview</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <pre className="whitespace-pre-wrap text-sm p-4 border rounded-md bg-gray-50">
-                    {plainTextPreview}
-                  </pre>
-                </CardContent>
-              </Card>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={showHtmlSource} onOpenChange={setShowHtmlSource}>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Code className="mr-2 h-3 w-3" />
-              HTML Source
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>HTML Source Code</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <textarea
-                readOnly
-                value={previewHtml}
-                className="w-full h-96 p-4 text-sm font-mono border rounded-md bg-gray-50 resize-none"
-                aria-label="HTML source code"
-              />
-              <p className="text-xs text-muted-foreground">
-                This is the sanitized HTML that will be sent in the email.
-              </p>
-            </div>
-          </DialogContent>
-        </Dialog>
-
         <div className="text-xs text-muted-foreground ml-auto">
           {htmlContent.length}/50,000 characters
         </div>

@@ -1,6 +1,7 @@
 import { MailService } from '@sendgrid/mail';
 import OpenAI from 'openai';
 import { db } from './db';
+import { objectStorageClient } from './objectStorage';
 import { 
   emails, 
   emailRecipients, 
@@ -272,13 +273,29 @@ IMPORTANT:
         type: string;
         disposition: string;
       }> = [];
+      
       for (const attachment of attachmentRecords) {
         try {
-          // Fetch file content from the file path/URL
-          const response = await fetch(attachment.filePath);
-          if (response.ok) {
-            const fileBuffer = await response.arrayBuffer();
-            const base64Content = Buffer.from(fileBuffer).toString('base64');
+          // Extract object path from the full URL
+          let objectPath = attachment.filePath;
+          if (objectPath.startsWith('https://storage.googleapis.com/')) {
+            const url = new URL(objectPath);
+            objectPath = url.pathname; // This gives us the path like /bucket-name/path/to/file
+          }
+          
+          // Parse the object path to get bucket and object name
+          const pathParts = objectPath.split('/');
+          if (pathParts.length >= 3) {
+            const bucketName = pathParts[1];
+            const objectName = pathParts.slice(2).join('/');
+            
+            // Get the file from object storage using the exported client
+            const bucket = objectStorageClient.bucket(bucketName);
+            const file = bucket.file(objectName);
+            
+            // Download the file content
+            const [fileBuffer] = await file.download();
+            const base64Content = fileBuffer.toString('base64');
             
             emailAttachmentsForSend.push({
               filename: attachment.originalName,
@@ -286,11 +303,14 @@ IMPORTANT:
               type: attachment.mimeType,
               disposition: 'attachment'
             });
+            
+            console.log(`Successfully prepared attachment: ${attachment.originalName}`);
           } else {
-            console.warn(`Failed to fetch attachment ${attachment.originalName}: ${response.statusText}`);
+            console.warn(`Invalid object path format: ${objectPath}`);
           }
         } catch (attachmentError) {
           console.error(`Error processing attachment ${attachment.originalName}:`, attachmentError);
+          // Continue processing other attachments even if one fails
         }
       }
 

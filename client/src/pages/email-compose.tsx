@@ -352,7 +352,7 @@ export default function EmailCompose() {
           {/* Sticky Header */}
           <div className="flex items-center justify-between p-6 border-b bg-background shrink-0">
             <div>
-              <h2 className="text-lg font-semibold">Compose Email</h2>
+              <h2 className="text-lg font-semibold ml-[14px] mr-[14px]">Compose Email</h2>
               {lastSaved && (
                 <p className="text-sm text-muted-foreground">
                   Draft saved: {lastSaved.toLocaleTimeString()}
@@ -417,7 +417,6 @@ export default function EmailCompose() {
           </div>
         </div>
       </div>
-
       {/* Mobile: Full page */}
       <div className="lg:hidden">
         <div className="sticky top-0 z-10 bg-background border-b p-4">

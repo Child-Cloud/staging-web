@@ -388,14 +388,14 @@ function DeliveryReportEmailList({ onSelectEmail }: { onSelectEmail: (emailId: s
                   ) : (
                     <div className="flex items-center gap-2">
                       {email.delivered && (
-                        <Badge variant="default" className="bg-green-500 text-white text-xs">
+                        <div className="flex items-center justify-center w-6 h-6 bg-green-500 text-white text-xs font-medium rounded-full">
                           {email.delivered}
-                        </Badge>
+                        </div>
                       )}
                       {email.failed && (
-                        <Badge variant="destructive" className="bg-red-500 text-white text-xs">
+                        <div className="flex items-center justify-center w-6 h-6 bg-red-500 text-white text-xs font-medium rounded-full">
                           {email.failed}
-                        </Badge>
+                        </div>
                       )}
                     </div>
                   )}

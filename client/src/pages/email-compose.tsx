@@ -797,7 +797,7 @@ function EmailComposeContent({
                 value={formData.bodyHtml || formData.body}
                 onChange={handleRichTextChange}
                 onBlur={onBlur}
-                placeholder="Enter your message here..."
+                placeholder="The parents names will be added to the email automatically. You DO NOT need to address the parent directly. Your auto signature will be sent with the email, you do not need to sign off at the bottom"
                 disabled={false}
               />
             </div>

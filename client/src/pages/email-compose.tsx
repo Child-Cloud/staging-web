@@ -10,10 +10,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText, Paperclip, BookOpen } from "lucide-react";
+import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText, Paperclip, BookOpen, Eye } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { User, School, EmailTemplate } from "@shared/schema";
 import { AttachmentUpload, AttachmentList } from "@/components/email-attachment-upload";
+import { RichTextEditor, emailUtils } from "@/components/rich-text-editor";
+// Import test utility in development
+if (import.meta.env.DEV) {
+  import("@/utils/rich-text-test");
+}
 
 interface EmailFormData {
   from: string;
@@ -22,6 +27,8 @@ interface EmailFormData {
   selectedClasses: string[];
   subject: string;
   body: string;
+  bodyHtml: string;
+  bodyText: string;
   attachments: AttachedFile[];
   testEmail: string;
   scheduleDate: string;
@@ -74,6 +81,8 @@ export default function EmailCompose() {
     selectedClasses: [],
     subject: "",
     body: "",
+    bodyHtml: "",
+    bodyText: "",
     attachments: [],
     testEmail: "",
     scheduleDate: "",
@@ -110,7 +119,10 @@ export default function EmailCompose() {
     }
     
     if (body) {
-      updates.body = decodeURIComponent(body);
+      const decodedBody = decodeURIComponent(body);
+      updates.body = decodedBody;
+      updates.bodyHtml = decodedBody;
+      updates.bodyText = emailUtils.convertToPlainText(decodedBody);
     }
     
     if (Object.keys(updates).length > 0) {
@@ -321,10 +333,33 @@ export default function EmailCompose() {
       return;
     }
     
+    // Validate HTML content is not empty after sanitization
+    if (emailUtils.isContentEmpty(formData.bodyHtml)) {
+      toast({ 
+        title: "Message body is required", 
+        description: "Please enter a message body",
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    // Check content stats for validation
+    const contentStats = emailUtils.getContentStats(formData.bodyHtml);
+    if (!contentStats.isValid) {
+      toast({ 
+        title: "Message too long", 
+        description: "Message must be under 50,000 characters",
+        variant: "destructive" 
+      });
+      return;
+    }
+
     const emailData = {
       ...formData,
-      // Generate bodyPlain from body content (strip HTML tags)
-      bodyPlain: formData.body.replace(/<[^>]*>/g, '').trim(),
+      // Use properly sanitized content
+      body: formData.bodyText || formData.body,
+      bodyHtml: formData.bodyHtml,
+      bodyPlain: formData.bodyText,
       // Ensure senderId is included
       senderId: currentUser?.id || '',
       schoolId: currentUser?.role === 'platform_admin' 
@@ -556,9 +591,19 @@ function EmailComposeContent({
 }: EmailComposeContentProps) {
   // Function to apply template
   const applyTemplate = (template: EmailTemplate) => {
+    const templateBody = template.body || '';
     onInputChange('subject', template.subject);
-    onInputChange('body', template.body || '');
+    onInputChange('body', templateBody);
+    onInputChange('bodyHtml', templateBody);
+    onInputChange('bodyText', emailUtils.convertToPlainText(templateBody));
     setHasUnsavedChanges(true);
+  };
+
+  // Handle rich text editor changes
+  const handleRichTextChange = (html: string, text: string) => {
+    onInputChange('body', html);
+    onInputChange('bodyHtml', html);
+    onInputChange('bodyText', text);
   };
   return (
     <div className="space-y-6">
@@ -739,7 +784,7 @@ function EmailComposeContent({
 
 
 
-      {/* Message Body */}
+      {/* Message Body with Rich Text Editor */}
       <Card>
         <CardHeader>
           <CardTitle>Message</CardTitle>
@@ -747,14 +792,15 @@ function EmailComposeContent({
         <CardContent>
           <div>
             <Label htmlFor="body">Message Body *</Label>
-            <Textarea
-              id="body"
-              value={formData.body}
-              onChange={(e) => onInputChange('body', e.target.value)}
-              onBlur={onBlur}
-              placeholder="Enter your message here..."
-              className="mt-1 min-h-[200px]"
-            />
+            <div className="mt-1">
+              <RichTextEditor
+                value={formData.bodyHtml || formData.body}
+                onChange={handleRichTextChange}
+                onBlur={onBlur}
+                placeholder="Enter your message here..."
+                disabled={false}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -251,6 +251,7 @@ export const emails = pgTable("emails", {
   senderId: varchar("sender_id").references(() => users.id).notNull(),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
+  bodyHtml: text("body_html"),
   bodyPlain: text("body_plain").notNull(),
   recipients: text("recipients").array().notNull(), // Array of email addresses
   recipientType: text("recipient_type").notNull(), // 'parents', 'students', 'staff', 'mixed'

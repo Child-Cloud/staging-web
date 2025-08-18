@@ -91,7 +91,7 @@ function EmailList({ filter = 'all' }: EmailListProps) {
                     className="bg-orange-500 text-white hover:bg-orange-600 border-orange-500"
                     onClick={() => {
                       // Navigate to delivery report for this specific email
-                      window.location.href = `/staff/emails?tab=delivery&email=${email.id}`;
+                      window.location.href = `/emails?tab=delivery&email=${email.id}`;
                     }}
                   >
                     Report

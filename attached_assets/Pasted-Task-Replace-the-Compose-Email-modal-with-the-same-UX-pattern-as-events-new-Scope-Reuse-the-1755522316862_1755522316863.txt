@@ -1,0 +1,55 @@
+Task: Replace the “Compose Email” modal with the same UX pattern as /events/new.
+
+Scope:
+- Reuse the exact shell/layout/behaviors from **/events/new**.
+- No modal. Use a **route + side sheet on desktop**, **full page on mobile**.
+
+Routing:
+- New route: **/email/compose** (and /email/compose?to=class:123, etc. for prefill).
+- When opened from anywhere, navigate to this route (do not open a modal).
+
+Layout (desktop ≥1024px):
+- Full-height **right-hand sheet** that occupies all space to the right of the sidebar (no dark backdrop).
+- Sticky **header**: “Compose Email” + close (X).
+- Scrollable **content** area.
+- Sticky **footer**: “Send”, “Schedule”, “Save draft”, “Cancel”.
+
+Layout (mobile/tablet <1024px):
+- Full page editor with the same header/footer and scrollable content.
+
+Form fields:
+- From (school/sender identity dropdown)
+- Recipients (chips + multi-select: All parents, By class, Individual parents; show counts)
+- Subject *
+- Message body (rich text editor with basic formatting + links)
+- Attachments (drag/drop, show upload progress, remove)
+- Optional: Send me a test (email input)
+- Optional: Schedule send (date/time)
+
+Behavior:
+- **Autosave draft** every 5s and on field blur; show “Draft saved hh:mm”.
+- Warn on close/navigation if unsent changes (“Discard / Keep editing”).
+- Validate Subject and at least one recipient before enabling Send.
+- Show live recipient count and estimated deliverability warnings (e.g., 0 recipients).
+- After Send: success toast and redirect back to /email (Sent tab).
+- Scheduling: store as pending job; show badge “Scheduled”.
+
+Accessibility:
+- Focus first field on open; trap focus within sheet/page.
+- Keyboard: ESC = close (with unsaved prompt).
+- ARIA: role="dialog" (sheet), aria-modal on desktop.
+
+Visual:
+- Match /events/new spacing, typography, and input styles.
+- No dark overlay on desktop; background is non-interactive while open.
+
+Cleanup:
+- Remove/deprecate the old Compose Email modal + references.
+- Update any buttons to navigate to **/email/compose**.
+
+Acceptance criteria:
+- Compose opens as a sheet/page (not a modal).
+- No black/dim gutter; uses full width to the right of the sidebar.
+- Sticky header/footer always visible; content scrolls inside.
+- Draft autosaves; unsaved-change warning works.
+- Send/Schedule only enabled when valid; success redirects to Sent.

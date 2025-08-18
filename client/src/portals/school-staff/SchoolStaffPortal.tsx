@@ -10,10 +10,11 @@ import Staff from "@/pages/staff";
 import Students from "@/pages/students";
 import Parents from "@/pages/parents";
 import Classrooms from "@/pages/classrooms";
-import Emails from "@/pages/emails";
+import Emails from "@/pages/emails-simple";
 import WhatsApp from "@/pages/whatsapp";
 import Events from "@/pages/events";
 import EventForm from "@/pages/event-form";
+import EmailCompose from "@/pages/email-compose";
 import Attendance from "@/pages/attendance";
 import Search from "@/pages/search";
 import XeroInvoicing from "@/pages/xero-invoicing";
@@ -58,6 +59,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/parents" component={Parents} />
         <Route path="/classrooms" component={Classrooms} />
         <Route path="/emails" component={Emails} />
+        <Route path="/email/compose" component={() => <EmailCompose />} />
         <Route path="/whatsapp" component={WhatsApp} />
         <Route path="/events" component={() => <Events onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/events/new" component={() => <EventForm mode="create" />} />

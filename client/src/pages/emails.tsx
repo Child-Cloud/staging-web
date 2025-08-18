@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -511,7 +512,7 @@ function EmailList() {
 }
 
 export default function EmailsPage() {
-  const [showComposer, setShowComposer] = useState(false);
+  const [, setLocation] = useLocation();
 
   return (
     <div className="container mx-auto p-6">
@@ -522,23 +523,10 @@ export default function EmailsPage() {
             Communicate with parents, students, and staff members
           </p>
         </div>
-        <Dialog open={showComposer} onOpenChange={setShowComposer}>
-          <DialogTrigger asChild>
-            <Button size="lg">
-              <Mail className="mr-2 h-4 w-4" />
-              Compose Email
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>New Email</DialogTitle>
-              <DialogDescription>
-                Create and send emails to school community members
-              </DialogDescription>
-            </DialogHeader>
-            <EmailComposer onClose={() => setShowComposer(false)} />
-          </DialogContent>
-        </Dialog>
+        <Button size="lg" onClick={() => setLocation('/email/compose')}>
+          <Mail className="mr-2 h-4 w-4" />
+          Compose Email
+        </Button>
       </div>
 
       <Tabs defaultValue="emails" className="space-y-4">

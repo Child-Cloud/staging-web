@@ -1,0 +1,684 @@
+import { useState, useEffect, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useRoute } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import type { User, School } from "@shared/schema";
+
+interface EmailFormData {
+  from: string;
+  recipients: string[];
+  recipientType: 'all_parents' | 'by_class' | 'individual';
+  selectedClasses: string[];
+  subject: string;
+  body: string;
+  attachments: string[];
+  testEmail: string;
+  scheduleDate: string;
+  scheduleTime: string;
+  isScheduled: boolean;
+  schoolId: string;
+}
+
+interface Classroom {
+  id: string;
+  name: string;
+  capacity: number;
+  location?: string;
+  ageGroup?: string;
+  currentStudents: number;
+}
+
+interface Parent {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  students: string[];
+}
+
+export default function EmailCompose() {
+  const [, setLocation] = useLocation();
+  const [match, params] = useRoute("/email/compose");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const subjectInputRef = useRef<HTMLInputElement>(null);
+  const autosaveTimeoutRef = useRef<NodeJS.Timeout>();
+
+  const [formData, setFormData] = useState<EmailFormData>({
+    from: "",
+    recipients: [],
+    recipientType: 'all_parents',
+    selectedClasses: [],
+    subject: "",
+    body: "",
+    attachments: [],
+    testEmail: "",
+    scheduleDate: "",
+    scheduleTime: "",
+    isScheduled: false,
+    schoolId: ""
+  });
+
+  // Focus subject field on mount
+  useEffect(() => {
+    subjectInputRef.current?.focus();
+  }, []);
+
+  // Parse URL parameters for prefill
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const to = urlParams.get('to');
+    
+    if (to) {
+      if (to.startsWith('class:')) {
+        const classId = to.replace('class:', '');
+        setFormData(prev => ({
+          ...prev,
+          recipientType: 'by_class',
+          selectedClasses: [classId]
+        }));
+      }
+    }
+  }, []);
+
+  // Fetch current user
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ['/api/auth/me']
+  });
+
+  // Fetch schools for platform admins
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ['/api/schools'],
+    enabled: currentUser?.role === 'platform_admin'
+  });
+
+  // Fetch classrooms
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ['/api/classrooms']
+  });
+
+  // Fetch parents
+  const { data: parents = [] } = useQuery<Parent[]>({
+    queryKey: ['/api/parents']
+  });
+
+  // Autosave functionality
+  const saveAsDraft = async () => {
+    if (!hasUnsavedChanges) return;
+    
+    try {
+      // Save to localStorage as draft
+      localStorage.setItem('email-draft-compose', JSON.stringify(formData));
+      setLastSaved(new Date());
+      setHasUnsavedChanges(false);
+    } catch (error) {
+      console.error('Failed to save draft:', error);
+    }
+  };
+
+  // Autosave every 5 seconds
+  useEffect(() => {
+    if (hasUnsavedChanges) {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current);
+      }
+      autosaveTimeoutRef.current = setTimeout(() => {
+        saveAsDraft();
+      }, 5000);
+    }
+
+    return () => {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current);
+      }
+    };
+  }, [hasUnsavedChanges, formData]);
+
+  // Load draft on mount
+  useEffect(() => {
+    const draft = localStorage.getItem('email-draft-compose');
+    if (draft) {
+      try {
+        const draftData = JSON.parse(draft);
+        setFormData(draftData);
+        setHasUnsavedChanges(true);
+      } catch (error) {
+        console.error('Failed to load draft:', error);
+      }
+    }
+  }, []);
+
+  const sendEmailMutation = useMutation({
+    mutationFn: (emailData: any) => apiRequest('/api/emails', 'POST', emailData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/emails'] });
+      localStorage.removeItem('email-draft-compose');
+      toast({ title: "Email sent successfully" });
+      setLocation('/emails');
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to send email", 
+        description: error.message || "Error sending email",
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const scheduleEmailMutation = useMutation({
+    mutationFn: (emailData: any) => apiRequest('/api/emails/schedule', 'POST', emailData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/emails'] });
+      localStorage.removeItem('email-draft-compose');
+      toast({ title: "Email scheduled successfully" });
+      setLocation('/emails');
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to schedule email", 
+        description: error.message || "Error scheduling email",
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const handleInputChange = (field: keyof EmailFormData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    setHasUnsavedChanges(true);
+  };
+
+  const handleBlur = () => {
+    if (hasUnsavedChanges) {
+      saveAsDraft();
+    }
+  };
+
+  const getRecipientCount = () => {
+    switch (formData.recipientType) {
+      case 'all_parents':
+        return parents.length;
+      case 'by_class':
+        return formData.selectedClasses.reduce((count, classId) => {
+          const classroom = classrooms.find(c => c.id === classId);
+          return count + (classroom?.currentStudents || 0);
+        }, 0);
+      case 'individual':
+        return formData.recipients.length;
+      default:
+        return 0;
+    }
+  };
+
+  const validateForm = () => {
+    const errors: string[] = [];
+    
+    if (!formData.subject.trim()) {
+      errors.push("Subject is required");
+    }
+    
+    const recipientCount = getRecipientCount();
+    if (recipientCount === 0) {
+      errors.push("At least one recipient is required");
+    }
+    
+    if (!formData.body.trim()) {
+      errors.push("Message body is required");
+    }
+    
+    if (formData.isScheduled) {
+      if (!formData.scheduleDate) {
+        errors.push("Schedule date is required");
+      }
+      if (!formData.scheduleTime) {
+        errors.push("Schedule time is required");
+      }
+    }
+    
+    return errors;
+  };
+
+  const handleSend = () => {
+    const errors = validateForm();
+    if (errors.length > 0) {
+      toast({
+        title: "Please fix the following errors:",
+        description: errors.join(", "),
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const emailData = {
+      ...formData,
+      schoolId: currentUser?.role === 'platform_admin' 
+        ? formData.schoolId || schools[0]?.id 
+        : currentUser?.schoolId || ""
+    };
+
+    if (formData.isScheduled) {
+      scheduleEmailMutation.mutate(emailData);
+    } else {
+      sendEmailMutation.mutate(emailData);
+    }
+  };
+
+  const handleClose = () => {
+    if (hasUnsavedChanges) {
+      const shouldDiscard = confirm("You have unsaved changes. Do you want to discard them?");
+      if (!shouldDiscard) return;
+      
+      localStorage.removeItem('email-draft-compose');
+    }
+    
+    setLocation('/emails');
+  };
+
+  // Handle ESC key and body scroll lock
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClose();
+      }
+    };
+
+    // Lock body scroll on desktop when sheet is open
+    if (window.innerWidth >= 1024) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      // Restore body scroll
+      document.body.style.overflow = '';
+    };
+  }, [hasUnsavedChanges]);
+
+  const isFormValid = formData.subject.trim() && getRecipientCount() > 0 && formData.body.trim() && validateForm().length === 0;
+  const isLoading = sendEmailMutation.isPending || scheduleEmailMutation.isPending;
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Desktop: Full-width sheet without backdrop */}
+      <div className="hidden lg:block">
+        {/* Invisible backdrop to prevent clicks on main content */}
+        <div className="fixed inset-0 z-40 bg-transparent pointer-events-auto" onClick={handleClose} />
+        
+        {/* Sheet positioned to fill content area to the right of sidebar */}
+        <div className="fixed top-0 bottom-0 right-0 z-50 bg-background border-l shadow-2xl flex flex-col" 
+             style={{ left: '240px', width: 'calc(100vw - 240px)' }}>
+          {/* Sticky Header */}
+          <div className="flex items-center justify-between p-6 border-b bg-background shrink-0">
+            <div>
+              <h2 className="text-lg font-semibold">Compose Email</h2>
+              {lastSaved && (
+                <p className="text-sm text-muted-foreground">
+                  Draft saved: {lastSaved.toLocaleTimeString()}
+                </p>
+              )}
+            </div>
+            <Button variant="ghost" size="sm" onClick={handleClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="max-w-4xl mx-auto">
+              <EmailComposeContent 
+                formData={formData}
+                onInputChange={handleInputChange}
+                onBlur={handleBlur}
+                subjectInputRef={subjectInputRef}
+                currentUser={currentUser}
+                schools={schools}
+                classrooms={classrooms}
+                parents={parents}
+                getRecipientCount={getRecipientCount}
+              />
+            </div>
+          </div>
+
+          {/* Sticky Footer */}
+          <div className="border-t bg-background p-6 shrink-0">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  {hasUnsavedChanges && (
+                    <div className="flex items-center gap-1 text-sm text-amber-600">
+                      <AlertTriangle className="h-4 w-4" />
+                      Unsaved changes
+                    </div>
+                  )}
+                  <div className="text-sm text-muted-foreground">
+                    Recipients: {getRecipientCount()}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={handleClose}>
+                    Cancel
+                  </Button>
+                  <Button variant="outline" onClick={saveAsDraft}>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Draft
+                  </Button>
+                  <Button 
+                    onClick={handleSend} 
+                    disabled={!isFormValid || isLoading}
+                  >
+                    <Send className="mr-2 h-4 w-4" />
+                    {formData.isScheduled ? 'Schedule' : 'Send'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile: Full page */}
+      <div className="lg:hidden">
+        <div className="sticky top-0 z-10 bg-background border-b p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-lg font-semibold">Compose Email</h1>
+              {lastSaved && (
+                <p className="text-sm text-muted-foreground">
+                  Draft saved: {lastSaved.toLocaleTimeString()}
+                </p>
+              )}
+            </div>
+            <Button variant="ghost" size="sm" onClick={handleClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="p-4 pb-24">
+          <EmailComposeContent 
+            formData={formData}
+            onInputChange={handleInputChange}
+            onBlur={handleBlur}
+            subjectInputRef={subjectInputRef}
+            currentUser={currentUser}
+            schools={schools}
+            classrooms={classrooms}
+            parents={parents}
+            getRecipientCount={getRecipientCount}
+          />
+        </div>
+
+        {/* Sticky Mobile Footer */}
+        <div className="fixed bottom-0 left-0 right-0 bg-background border-t p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              {hasUnsavedChanges && (
+                <div className="flex items-center gap-1 text-sm text-amber-600">
+                  <AlertTriangle className="h-4 w-4" />
+                  Unsaved
+                </div>
+              )}
+              <div className="text-sm text-muted-foreground">
+                {getRecipientCount()} recipients
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleClose} className="flex-1">
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSend} 
+              disabled={!isFormValid || isLoading}
+              className="flex-1"
+            >
+              <Send className="mr-2 h-4 w-4" />
+              {formData.isScheduled ? 'Schedule' : 'Send'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface EmailComposeContentProps {
+  formData: EmailFormData;
+  onInputChange: (field: keyof EmailFormData, value: any) => void;
+  onBlur: () => void;
+  subjectInputRef: React.RefObject<HTMLInputElement>;
+  currentUser?: User;
+  schools: School[];
+  classrooms: Classroom[];
+  parents: Parent[];
+  getRecipientCount: () => number;
+}
+
+function EmailComposeContent({ 
+  formData, 
+  onInputChange, 
+  onBlur, 
+  subjectInputRef, 
+  currentUser, 
+  schools, 
+  classrooms,
+  parents,
+  getRecipientCount
+}: EmailComposeContentProps) {
+  return (
+    <div className="space-y-6">
+      {/* From & Recipients */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5" />
+            Email Details
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* From Field */}
+          <div>
+            <Label htmlFor="from">From</Label>
+            <Select value={formData.from} onValueChange={(value) => onInputChange('from', value)}>
+              <SelectTrigger className="mt-1">
+                <SelectValue placeholder="Select sender" />
+              </SelectTrigger>
+              <SelectContent className="z-[60]">
+                <SelectItem value="school">{currentUser?.name} (School)</SelectItem>
+                <SelectItem value="admin">Administration</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Recipient Type */}
+          <div>
+            <Label>Recipients</Label>
+            <div className="mt-2 space-y-3">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="all_parents"
+                  checked={formData.recipientType === 'all_parents'}
+                  onCheckedChange={() => onInputChange('recipientType', 'all_parents')}
+                />
+                <Label htmlFor="all_parents">All Parents ({parents.length})</Label>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="by_class"
+                  checked={formData.recipientType === 'by_class'}
+                  onCheckedChange={() => onInputChange('recipientType', 'by_class')}
+                />
+                <Label htmlFor="by_class">By Class</Label>
+              </div>
+
+              {formData.recipientType === 'by_class' && (
+                <div className="pl-6 space-y-2">
+                  {classrooms.map((classroom) => (
+                    <div key={classroom.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`class-${classroom.id}`}
+                        checked={formData.selectedClasses.includes(classroom.id)}
+                        onCheckedChange={(checked) => {
+                          const newClasses = checked
+                            ? [...formData.selectedClasses, classroom.id]
+                            : formData.selectedClasses.filter(id => id !== classroom.id);
+                          onInputChange('selectedClasses', newClasses);
+                        }}
+                      />
+                      <Label htmlFor={`class-${classroom.id}`}>
+                        {classroom.name} ({classroom.currentStudents} students)
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="individual"
+                  checked={formData.recipientType === 'individual'}
+                  onCheckedChange={() => onInputChange('recipientType', 'individual')}
+                />
+                <Label htmlFor="individual">Individual Parents</Label>
+              </div>
+            </div>
+
+            <div className="mt-2 text-sm text-muted-foreground">
+              {getRecipientCount()} recipients selected
+            </div>
+          </div>
+
+          {/* Subject */}
+          <div>
+            <Label htmlFor="subject">Subject *</Label>
+            <Input
+              id="subject"
+              ref={subjectInputRef}
+              value={formData.subject}
+              onChange={(e) => onInputChange('subject', e.target.value)}
+              onBlur={onBlur}
+              placeholder="Enter email subject"
+              className="mt-1"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* School Selection for Platform Admins */}
+      {currentUser?.role === 'platform_admin' && schools.length > 0 && (
+        <Card>
+          <CardContent className="pt-6">
+            <div>
+              <Label htmlFor="schoolId">School</Label>
+              <Select value={formData.schoolId} onValueChange={(value) => onInputChange('schoolId', value)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select school" />
+                </SelectTrigger>
+                <SelectContent className="z-[60]">
+                  {schools.map((school) => (
+                    <SelectItem key={school.id} value={school.id}>
+                      {school.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Message Body */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Message</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div>
+            <Label htmlFor="body">Message Body *</Label>
+            <Textarea
+              id="body"
+              value={formData.body}
+              onChange={(e) => onInputChange('body', e.target.value)}
+              onBlur={onBlur}
+              placeholder="Enter your message here..."
+              className="mt-1 min-h-[200px]"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Advanced Options */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Options</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="testEmail">Send me a test (optional)</Label>
+            <Input
+              id="testEmail"
+              type="email"
+              value={formData.testEmail}
+              onChange={(e) => onInputChange('testEmail', e.target.value)}
+              onBlur={onBlur}
+              placeholder="your@email.com"
+              className="mt-1"
+            />
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="isScheduled"
+              checked={formData.isScheduled}
+              onCheckedChange={(checked) => onInputChange('isScheduled', !!checked)}
+            />
+            <Label htmlFor="isScheduled">Schedule for later</Label>
+          </div>
+
+          {formData.isScheduled && (
+            <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4 border-l-2 border-muted">
+              <div>
+                <Label htmlFor="scheduleDate">Date</Label>
+                <Input
+                  id="scheduleDate"
+                  type="date"
+                  value={formData.scheduleDate}
+                  onChange={(e) => onInputChange('scheduleDate', e.target.value)}
+                  onBlur={onBlur}
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="scheduleTime">Time</Label>
+                <Input
+                  id="scheduleTime"
+                  type="time"
+                  value={formData.scheduleTime}
+                  onChange={(e) => onInputChange('scheduleTime', e.target.value)}
+                  onBlur={onBlur}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

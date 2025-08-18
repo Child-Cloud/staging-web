@@ -125,6 +125,17 @@ export default function EmailCompose() {
     queryKey: ['/api/parents']
   });
 
+  // Set schoolId from user when available
+  useEffect(() => {
+    if (currentUser && currentUser.schoolId && !formData.schoolId) {
+      setFormData(prev => ({
+        ...prev,
+        schoolId: currentUser.schoolId || '',
+        from: currentUser.email || ''
+      }));
+    }
+  }, [currentUser]);
+
   // Fetch email templates
   const { data: emailTemplates = [] } = useQuery<EmailTemplate[]>({
     queryKey: ['/api/email-templates', formData.schoolId],
@@ -523,7 +534,7 @@ function EmailComposeContent({
   // Function to apply template
   const applyTemplate = (template: EmailTemplate) => {
     onInputChange('subject', template.subject);
-    onInputChange('body', template.body);
+    onInputChange('body', template.body || '');
     setHasUnsavedChanges(true);
   };
   return (

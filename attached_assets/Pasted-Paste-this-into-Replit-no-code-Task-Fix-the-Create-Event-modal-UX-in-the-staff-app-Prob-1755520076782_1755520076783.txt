@@ -1,0 +1,58 @@
+Paste this into Replit (no code):
+
+```
+Task: Fix the “Create Event” modal UX in the staff app.
+
+Problems seen:
+- Sidebar overlaps the modal.
+- Modal isn’t centered and the Save button can disappear off-screen.
+- Form feels cramped and inconsistent; hard to use on small screens.
+
+Do this:
+1) Modal layering & behavior
+   - Modal must appear ABOVE all layout elements (higher than sidebar). Set a very high z-index for the modal container and backdrop.
+   - Add a semi-transparent backdrop; clicking it or pressing ESC closes the modal (ask to confirm if there are unsaved changes).
+   - Trap keyboard focus inside the modal while open.
+   - Disable page scroll when modal is open; re-enable on close.
+
+2) Layout & sizing
+   - Desktop: center the modal; width ~720–840px; max-height 80vh; internal content scrolls if long.
+   - Mobile/tablet (<768px): use full-screen slide-over with a top bar (title + close “X”).
+   - Keep the close “X” always visible.
+
+3) Form structure (clean, two-column where space allows)
+   - Order: Event Title (required) → Date (required) → Start Time → End Time → Location (dropdown + “Custom” option) → Description (multiline).
+   - On desktop, show Date/Start/End in a 2-column grid: 
+     • Left: Date, Start Time 
+     • Right: (optional End Date if multi-day), End Time.
+   - Add an “All-day event” checkbox that hides time pickers when checked.
+   - Inline validation: 
+     • Title and Date are required.
+     • End time must be after start time (if provided).
+     • Show clear error text under the field.
+
+4) Actions (sticky)
+   - Add a sticky action bar inside the modal (always visible at bottom):
+     • Primary: “Save Event”
+     • Secondary: “Cancel”
+   - Disable “Save Event” until required fields are valid.
+
+5) Usability polish
+   - Autofocus the Title field on open.
+   - Use consistent spacing/padding and readable label text.
+   - Provide helpful placeholders (e.g., “Type event details…”).
+   - Show a success toast “Event created” on save; close the modal.
+   - On error, keep the modal open and highlight the problem fields.
+
+6) Sidebar interaction
+   - When the modal is open, the sidebar must not intercept clicks or hover states.
+   - Ensure the modal/backdrop z-index is higher than the sidebar so nothing peeks through.
+
+Acceptance criteria:
+- Modal is visually centered on desktop, full-screen slide-over on mobile.
+- Sidebar never overlaps the modal; backdrop dims the page.
+- Body doesn’t scroll when modal is open; modal content scrolls if long.
+- Title/Date required; validation prevents bad end times.
+- Sticky “Save/Cancel” are always visible; keyboard ESC closes (with confirm on unsaved).
+- Focus is trapped within the modal; tabbing cycles correctly.
+```

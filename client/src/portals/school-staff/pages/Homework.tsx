@@ -71,7 +71,7 @@ export default function Homework({ onModalOpen }: HomeworkProps) {
   }) || [];
 
   // Get unique subjects for filter
-  const subjects = [...new Set(assignments?.map(a => a.subject) || [])];
+  const subjects = Array.from(new Set(assignments?.map(a => a.subject) || []));
 
   const getStatusBadge = (assignment: HomeworkAssignment) => {
     const now = new Date();

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { EnhancedEventForm } from "@/components/forms/EnhancedEventForm";
 import { useToast } from "@/hooks/use-toast";
 import { Calendar, Clock, MapPin, Users, Plus, Edit, Trash2, FileText, Mail } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -500,30 +501,24 @@ function EventCard({ event, onModalOpen }: { event: Event; onModalOpen?: () => v
           )}
 
           <div className="flex justify-end space-x-2 mt-4">
-            <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
-              if (open) onModalOpen?.();
-              setIsEditDialogOpen(open);
-            }}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Edit Event</DialogTitle>
-                  <DialogDescription>
-                    Update the event details below
-                  </DialogDescription>
-                </DialogHeader>
-                <EventForm 
-                  event={event} 
-                  onClose={() => setIsEditDialogOpen(false)} 
-                  isEdit={true}
-                />
-              </DialogContent>
-            </Dialog>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                onModalOpen?.();
+                setIsEditDialogOpen(true);
+              }}
+              data-testid="button-edit-event"
+            >
+              <Edit className="mr-2 h-4 w-4" />
+              Edit
+            </Button>
+            <EnhancedEventForm 
+              event={event} 
+              isOpen={isEditDialogOpen}
+              onClose={() => setIsEditDialogOpen(false)} 
+              isEdit={true}
+            />
 
             <Button 
               variant="outline" 
@@ -588,26 +583,23 @@ export default function EventsPage({ onModalOpen }: EventsPageProps) {
           </p>
         </div>
         {canCreateEvents && (
-          <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
-            if (open) onModalOpen?.();
-            setIsCreateDialogOpen(open);
-          }}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Create Event
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Create New Event</DialogTitle>
-                <DialogDescription>
-                  Add a new event to the school calendar
-                </DialogDescription>
-              </DialogHeader>
-              <EventForm onClose={() => setIsCreateDialogOpen(false)} />
-            </DialogContent>
-          </Dialog>
+          <>
+            <Button 
+              onClick={() => {
+                onModalOpen?.();
+                setIsCreateDialogOpen(true);
+              }}
+              data-testid="button-create-event"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Create Event
+            </Button>
+            <EnhancedEventForm 
+              isOpen={isCreateDialogOpen}
+              onClose={() => setIsCreateDialogOpen(false)}
+              isEdit={false}
+            />
+          </>
         )}
       </div>
 

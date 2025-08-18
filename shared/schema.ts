@@ -567,6 +567,7 @@ export const insertEmailRecipientSchema = createInsertSchema(emailRecipients).om
 
 export const insertEmailTemplateSchema = createInsertSchema(emailTemplates).omit({
   id: true,
+  usageCount: true,
   createdAt: true,
 });
 
@@ -673,8 +674,10 @@ export const insertSchoolTermSchema = createInsertSchema(schoolTerms).omit({
 export const insertApplicationDraftSchema = createInsertSchema(applicationDrafts).omit({
   id: true,
   expiresAt: true,
-  updatedAt: true,
+  createdAt: true,
 });
+
+
 
 // Types for email system, events system, and Xero integration
 export type Email = typeof emails.$inferSelect;

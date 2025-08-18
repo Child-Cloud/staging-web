@@ -10,9 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText, Paperclip } from "lucide-react";
+import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText, Paperclip, BookOpen } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import type { User, School } from "@shared/schema";
+import type { User, School, EmailTemplate } from "@shared/schema";
 import { AttachmentUpload, AttachmentList } from "@/components/email-attachment-upload";
 
 interface EmailFormData {
@@ -123,6 +123,12 @@ export default function EmailCompose() {
   // Fetch parents
   const { data: parents = [] } = useQuery<Parent[]>({
     queryKey: ['/api/parents']
+  });
+
+  // Fetch email templates
+  const { data: emailTemplates = [] } = useQuery<EmailTemplate[]>({
+    queryKey: ['/api/email-templates', formData.schoolId],
+    enabled: !!formData.schoolId
   });
 
   // Autosave functionality
@@ -376,6 +382,7 @@ export default function EmailCompose() {
                 schools={schools}
                 classrooms={classrooms}
                 parents={parents}
+                emailTemplates={emailTemplates}
                 getRecipientCount={getRecipientCount}
                 setHasUnsavedChanges={setHasUnsavedChanges}
               />
@@ -446,6 +453,7 @@ export default function EmailCompose() {
             schools={schools}
             classrooms={classrooms}
             parents={parents}
+            emailTemplates={emailTemplates}
             getRecipientCount={getRecipientCount}
             setHasUnsavedChanges={setHasUnsavedChanges}
           />
@@ -494,6 +502,7 @@ interface EmailComposeContentProps {
   schools: School[];
   classrooms: Classroom[];
   parents: Parent[];
+  emailTemplates: EmailTemplate[];
   getRecipientCount: () => number;
   setHasUnsavedChanges: (value: boolean) => void;
 }
@@ -507,9 +516,16 @@ function EmailComposeContent({
   schools, 
   classrooms,
   parents,
+  emailTemplates,
   getRecipientCount,
   setHasUnsavedChanges
 }: EmailComposeContentProps) {
+  // Function to apply template
+  const applyTemplate = (template: EmailTemplate) => {
+    onInputChange('subject', template.subject);
+    onInputChange('body', template.body);
+    setHasUnsavedChanges(true);
+  };
   return (
     <div className="space-y-6">
       {/* From & Recipients */}
@@ -682,6 +698,61 @@ function EmailComposeContent({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Email Templates */}
+      {emailTemplates.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              Email Templates
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Choose from predefined templates to save time writing emails
+              </p>
+              <div className="grid gap-2 max-h-64 overflow-y-auto">
+                {emailTemplates.map((template) => (
+                  <div
+                    key={template.id}
+                    className="p-3 border rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
+                    onClick={() => applyTemplate(template)}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="font-medium text-sm">{template.name}</h4>
+                          <Badge variant="outline" className="text-xs">
+                            {template.category}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground line-clamp-2">
+                          {template.subject}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          applyTemplate(template);
+                        }}
+                      >
+                        Use
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Click on any template to automatically fill the subject and message fields
+              </div>
             </div>
           </CardContent>
         </Card>

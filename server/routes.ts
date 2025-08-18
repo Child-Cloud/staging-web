@@ -2069,6 +2069,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email routes
+  // Email templates endpoint
+  app.get("/api/email-templates/:schoolId?", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      let schoolId: string;
+      
+      // Platform admin can request templates for any school
+      if (currentUser.role === 'platform_admin') {
+        schoolId = req.params.schoolId || req.query.schoolId as string;
+        if (!schoolId) {
+          return res.status(400).json({ message: "School ID required for platform admin" });
+        }
+      } else {
+        // School staff can only see their own school's templates
+        schoolId = currentUser.schoolId;
+        if (!schoolId) {
+          return res.status(400).json({ message: "School ID not found" });
+        }
+      }
+
+      const templates = await storage.getEmailTemplates(schoolId);
+      res.json(templates);
+    } catch (error) {
+      console.error('Get email templates error:', error);
+      res.status(500).json({ message: "Failed to get email templates" });
+    }
+  });
+
   app.get("/api/emails", async (req, res) => {
     try {
       if (!req.session.userId) {

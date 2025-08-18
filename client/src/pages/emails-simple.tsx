@@ -4,8 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Users, Send, Calendar, Clock, CheckCircle2, AlertCircle, BookOpen } from "lucide-react";
-import type { Email, User, EmailTemplate } from "@shared/schema";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Mail, Users, Send, Calendar, Clock, CheckCircle2, AlertCircle, BookOpen, Eye, MousePointer } from "lucide-react";
+import type { Email, User, EmailTemplate, EmailDeliveryLog } from "@shared/schema";
 
 interface EmailListProps {
   filter?: 'all' | 'sent' | 'draft' | 'scheduled';
@@ -204,6 +205,248 @@ function EmailTemplates() {
   );
 }
 
+// Mock delivery data for demonstration - in real app this would come from API
+function generateMockDeliveryData(): EmailDeliveryLog[] {
+  const recipients = [
+    { name: "Carmen Nielsen", email: "nomsa@childcloud.co.za", type: "Parent 1" },
+    { name: "Carmen Nielsen", email: "nomsa@childcloud.co.za", type: "Parent 1" },
+    { name: "Gia Law", email: "gia@childcloud.co.za", type: "Parent 1" },
+    { name: "Sean Hollers", email: "web@trimotion.co.za", type: "Parent 1" },
+    { name: "Dave Whitehead", email: "f2f@icloud.com", type: "Parent 1" },
+    { name: "X1", email: "f2f@me.com", type: "Parent 1" },
+    { name: "Sean Penn", email: "dummy_school@childcloud.co.za", type: "Parent 1" },
+    { name: "Ronewa Willis", email: "tbc@childcloud.co.za", type: "Parent 2" },
+    { name: "Ronewa Ellis", email: "ronex@childcloud.co.za", type: "Parent 2" },
+    { name: "Martin Baskin", email: "tbc4258@childcloud.co.za", type: "Parent 2" },
+  ];
+
+  return recipients.map((recipient, index) => ({
+    id: `dl_${index}`,
+    emailId: "test-email-1",
+    recipientEmail: recipient.email,
+    recipientName: recipient.name,
+    recipientType: recipient.type,
+    status: index < 7 ? "delivered" : "not_delivered",
+    opens: index < 7 ? 1 : 0,
+    clicks: 0,
+    deliveredAt: new Date(),
+    firstOpenedAt: index < 7 ? new Date() : null,
+    lastOpenedAt: index < 7 ? new Date() : null,
+    createdAt: new Date(),
+  }));
+}
+
+function DeliveryReportTable() {
+  const deliveryData = generateMockDeliveryData();
+  const totalRecords = deliveryData.length;
+  const recordsPerPage = 25;
+  const currentPage = 1;
+  const showingFrom = (currentPage - 1) * recordsPerPage + 1;
+  const showingTo = Math.min(currentPage * recordsPerPage, totalRecords);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          {totalRecords} records were found, showing {recordsPerPage} records from {showingFrom} to {showingTo}
+        </p>
+        <Button variant="outline" size="sm" disabled>
+          Next
+        </Button>
+      </div>
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Recipient</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Opens</TableHead>
+              <TableHead>Clicks</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {deliveryData.slice(0, recordsPerPage).map((log) => (
+              <TableRow key={log.id}>
+                <TableCell>
+                  <div>
+                    <div className="text-sm font-medium text-blue-600 cursor-pointer hover:underline">
+                      {log.recipientName}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {log.recipientEmail}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {log.recipientType}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={log.status === "delivered" ? "default" : "destructive"}
+                    className={log.status === "delivered" 
+                      ? "bg-green-500 hover:bg-green-600 text-white" 
+                      : "bg-red-500 hover:bg-red-600 text-white"
+                    }
+                  >
+                    {log.status === "delivered" ? "Delivered" : "Not Delivered"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-sm">
+                  {log.opens}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {log.clicks}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+function DeliveryReportEmailList() {
+  const emailReports = [
+    {
+      id: "1",
+      sentOn: "11 August 2025",
+      sentBy: "Sean Penn", 
+      message: "71 parents were found",
+      recipients: "Whole School",
+      delivered: 24,
+      failed: 37
+    },
+    {
+      id: "2", 
+      sentOn: "11 August 2025",
+      sentBy: "Sean Penn",
+      message: "test whole school for errors",
+      recipients: "Whole School", 
+      status: "Still downloading"
+    },
+    {
+      id: "3",
+      sentOn: "03 June 2025",
+      sentBy: "Sean Penn", 
+      message: "Dear Parents\n\nWe would like to inform you that the PTM's will be starting on the 10th of June. I urge all parents to come and meet up with the teachers.",
+      recipients: "Whole School",
+      delivered: 18,
+      failed: 67
+    }
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="text-sm text-muted-foreground mb-4">
+        192 records were found, showing 25 records from 1 to 25
+      </div>
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Sent On</TableHead>
+              <TableHead>Sent by</TableHead>
+              <TableHead>Message</TableHead>
+              <TableHead>Recipients</TableHead>
+              <TableHead>Summary</TableHead>
+              <TableHead>View</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {emailReports.map((email) => (
+              <TableRow key={email.id}>
+                <TableCell className="text-sm">
+                  {email.sentOn}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {email.sentBy}
+                </TableCell>
+                <TableCell className="max-w-md">
+                  <div className="text-sm">
+                    {email.message.length > 50 
+                      ? email.message.substring(0, 50) + "..."
+                      : email.message
+                    }
+                  </div>
+                  {email.message.length > 50 && (
+                    <div className="text-sm text-muted-foreground mt-1">
+                      {email.message.substring(50, 120)}...
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {email.recipients}
+                </TableCell>
+                <TableCell>
+                  {email.status ? (
+                    <span className="text-sm text-muted-foreground">
+                      {email.status}
+                    </span>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      {email.delivered && (
+                        <Badge variant="default" className="bg-green-500 text-white text-xs">
+                          {email.delivered}
+                        </Badge>
+                      )}
+                      {email.failed && (
+                        <Badge variant="destructive" className="bg-red-500 text-white text-xs">
+                          {email.failed}
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 p-0 h-auto">
+                    View Report
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+function DeliveryReportTabs() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Eye className="h-5 w-5" />
+          Delivery Report
+        </CardTitle>
+        <CardDescription>
+          View email delivery status, opens, and clicks for sent emails
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="recipients" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="recipients">Recipients</TabsTrigger>
+            <TabsTrigger value="emails">Emails</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="recipients">
+            <DeliveryReportTable />
+          </TabsContent>
+          
+          <TabsContent value="emails">
+            <DeliveryReportEmailList />
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Emails() {
   const [, setLocation] = useLocation();
 
@@ -232,6 +475,10 @@ export default function Emails() {
             <BookOpen className="mr-2 h-4 w-4" />
             Templates
           </TabsTrigger>
+          <TabsTrigger value="delivery-report">
+            <Eye className="mr-2 h-4 w-4" />
+            Delivery Report
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="emails">
@@ -240,6 +487,10 @@ export default function Emails() {
 
         <TabsContent value="templates">
           <EmailTemplates />
+        </TabsContent>
+
+        <TabsContent value="delivery-report">
+          <DeliveryReportTabs />
         </TabsContent>
       </Tabs>
     </div>

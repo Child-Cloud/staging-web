@@ -275,6 +275,24 @@ export const emailRecipients = pgTable("email_recipients", {
   sentAt: timestamp("sent_at"),
   openedAt: timestamp("opened_at"),
   clickedAt: timestamp("clicked_at"),
+  openCount: integer("open_count").default(0),
+  clickCount: integer("click_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Email delivery tracking for detailed reports
+export const emailDeliveryLogs = pgTable("email_delivery_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  emailId: varchar("email_id").references(() => emails.id).notNull(),
+  recipientEmail: text("recipient_email").notNull(),
+  recipientName: text("recipient_name"),
+  recipientType: text("recipient_type").notNull(), // 'Parent 1', 'Parent 2', etc.
+  status: text("status").notNull().default("delivered"), // 'delivered', 'not_delivered', 'bounced', 'failed'
+  opens: integer("opens").default(0),
+  clicks: integer("clicks").default(0),
+  deliveredAt: timestamp("delivered_at").defaultNow(),
+  firstOpenedAt: timestamp("first_opened_at"),
+  lastOpenedAt: timestamp("last_opened_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -577,6 +595,11 @@ export const insertEmailAttachmentSchema = createInsertSchema(emailAttachments).
   createdAt: true,
 });
 
+export const insertEmailDeliveryLogSchema = createInsertSchema(emailDeliveryLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Insert schemas for activity feed system
 export const insertActivityFeedSchema = createInsertSchema(activityFeed).omit({
   id: true,
@@ -685,6 +708,7 @@ export type Email = typeof emails.$inferSelect;
 export type EmailRecipient = typeof emailRecipients.$inferSelect;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type EmailAttachment = typeof emailAttachments.$inferSelect;
+export type EmailDeliveryLog = typeof emailDeliveryLogs.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type EventParticipant = typeof eventParticipants.$inferSelect;
 export type EventInstance = typeof eventInstances.$inferSelect;
@@ -697,6 +721,7 @@ export type InsertEmail = z.infer<typeof insertEmailSchema>;
 export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
 export type InsertEmailTemplate = z.infer<typeof insertEmailTemplateSchema>;
 export type InsertEmailAttachment = z.infer<typeof insertEmailAttachmentSchema>;
+export type InsertEmailDeliveryLog = z.infer<typeof insertEmailDeliveryLogSchema>;
 export type InsertEvent = z.infer<typeof insertEventSchema>;
 export type InsertEventParticipant = z.infer<typeof insertEventParticipantSchema>;
 export type InsertEventInstance = z.infer<typeof insertEventInstanceSchema>;

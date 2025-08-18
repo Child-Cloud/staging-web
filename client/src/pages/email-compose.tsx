@@ -378,15 +378,46 @@ export default function EmailCompose() {
     }
   };
 
+  const resetForm = () => {
+    setFormData({
+      from: currentUser?.email || "",
+      recipients: [],
+      recipientType: 'all_parents',
+      selectedClasses: [],
+      subject: "",
+      body: "",
+      bodyHtml: "",
+      bodyText: "",
+      attachments: [],
+      testEmail: "",
+      scheduleDate: "",
+      scheduleTime: "",
+      isScheduled: false,
+      schoolId: currentUser?.schoolId || ""
+    });
+    localStorage.removeItem('email-draft-compose');
+    setHasUnsavedChanges(false);
+    setLastSaved(null);
+  };
+
   const handleClose = () => {
     if (hasUnsavedChanges) {
       const shouldDiscard = confirm("You have unsaved changes. Do you want to discard them?");
       if (!shouldDiscard) return;
-      
-      localStorage.removeItem('email-draft-compose');
     }
     
     setLocation('/emails');
+  };
+
+  const handleCancel = () => {
+    if (hasUnsavedChanges) {
+      const shouldReset = confirm("Do you want to reset the form to blank? This will clear all content, recipients, and templates.");
+      if (shouldReset) {
+        resetForm();
+      }
+    } else {
+      resetForm();
+    }
   };
 
   // Handle ESC key and body scroll lock
@@ -474,7 +505,7 @@ export default function EmailCompose() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={handleClose}>
+                  <Button variant="outline" onClick={handleCancel}>
                     Cancel
                   </Button>
                   <Button variant="outline" onClick={saveAsDraft}>
@@ -544,7 +575,7 @@ export default function EmailCompose() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleClose} className="flex-1">
+            <Button variant="outline" onClick={handleCancel} className="flex-1">
               Cancel
             </Button>
             <Button 

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EnhancedEventForm } from "@/components/forms/EnhancedEventForm";
 import { useToast } from "@/hooks/use-toast";
 import { Calendar, Clock, MapPin, Users, Plus, Edit, Trash2, FileText } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -14,7 +14,7 @@ import type { Event, User, School } from "@shared/schema";
 function EventCard({ event, onModalOpen }: { event: Event; onModalOpen?: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [, setLocation] = useLocation();
 
   const deleteEventMutation = useMutation({
     mutationFn: (id: string) => apiRequest(`/api/events/${id}`, 'DELETE'),
@@ -111,19 +111,13 @@ function EventCard({ event, onModalOpen }: { event: Event; onModalOpen?: () => v
               size="sm"
               onClick={() => {
                 onModalOpen?.();
-                setIsEditDialogOpen(true);
+                setLocation(`/events/${event.id}/edit`);
               }}
               data-testid="button-edit-event"
             >
               <Edit className="mr-2 h-4 w-4" />
               Edit
             </Button>
-            <EnhancedEventForm 
-              event={event} 
-              isOpen={isEditDialogOpen}
-              onClose={() => setIsEditDialogOpen(false)} 
-              isEdit={true}
-            />
 
             <Button 
               variant="outline" 
@@ -146,8 +140,8 @@ interface EventsPageProps {
 }
 
 export default function EventsPage({ onModalOpen }: EventsPageProps) {
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedSchoolFilter, setSelectedSchoolFilter] = useState<string>("");
+  const [, setLocation] = useLocation();
 
   // Fetch current user to determine permissions
   const { data: currentUser } = useQuery<User>({
@@ -188,23 +182,16 @@ export default function EventsPage({ onModalOpen }: EventsPageProps) {
           </p>
         </div>
         {canCreateEvents && (
-          <>
-            <Button 
-              onClick={() => {
-                onModalOpen?.();
-                setIsCreateDialogOpen(true);
-              }}
-              data-testid="button-create-event"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Create Event
-            </Button>
-            <EnhancedEventForm 
-              isOpen={isCreateDialogOpen}
-              onClose={() => setIsCreateDialogOpen(false)}
-              isEdit={false}
-            />
-          </>
+          <Button 
+            onClick={() => {
+              onModalOpen?.();
+              setLocation('/events/new');
+            }}
+            data-testid="button-create-event"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Create Event
+          </Button>
         )}
       </div>
 

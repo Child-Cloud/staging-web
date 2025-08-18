@@ -84,6 +84,19 @@ function EmailList({ filter = 'all' }: EmailListProps) {
                     </Button>
                   </div>
                 )}
+                {email.status === 'sent' && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="bg-orange-500 text-white hover:bg-orange-600 border-orange-500"
+                    onClick={() => {
+                      // Navigate to delivery report for this specific email
+                      window.location.href = `/staff/emails?tab=delivery&email=${email.id}`;
+                    }}
+                  >
+                    Report
+                  </Button>
+                )}
               </div>
             </div>
           </CardContent>
@@ -419,9 +432,9 @@ function DeliveryReportEmailList({ onSelectEmail }: { onSelectEmail: (emailId: s
   );
 }
 
-function DeliveryReportTabs() {
-  const [selectedEmailId, setSelectedEmailId] = useState<string>();
-  const [activeTab, setActiveTab] = useState("emails");
+function DeliveryReportTabs({ selectedEmailId: initialEmailId }: { selectedEmailId?: string }) {
+  const [selectedEmailId, setSelectedEmailId] = useState<string | undefined>(initialEmailId);
+  const [activeTab, setActiveTab] = useState(initialEmailId ? "recipients" : "emails");
 
   const handleSelectEmail = (emailId: string) => {
     setSelectedEmailId(emailId);
@@ -461,6 +474,11 @@ function DeliveryReportTabs() {
 
 export default function Emails() {
   const [, setLocation] = useLocation();
+  
+  // Get URL parameters to handle direct navigation
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialTab = urlParams.get('tab') === 'delivery' ? 'delivery-report' : 'emails';
+  const selectedEmailId = urlParams.get('email');
 
   return (
     <div className="container mx-auto p-6">
@@ -477,7 +495,7 @@ export default function Emails() {
         </Button>
       </div>
 
-      <Tabs defaultValue="emails" className="space-y-4">
+      <Tabs defaultValue={initialTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="emails">
             <Mail className="mr-2 h-4 w-4" />
@@ -502,7 +520,7 @@ export default function Emails() {
         </TabsContent>
 
         <TabsContent value="delivery-report">
-          <DeliveryReportTabs />
+          <DeliveryReportTabs selectedEmailId={selectedEmailId} />
         </TabsContent>
       </Tabs>
     </div>

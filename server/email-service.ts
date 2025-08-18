@@ -11,7 +11,7 @@ import {
   parents,
   students,
   staff,
-  users,
+
   schools,
   type InsertEmail,
   type InsertEmailRecipient,
@@ -527,8 +527,8 @@ ${school?.phone || 'Contact Number Not Available'}
       const delivered = deliveryLogs.filter(log => log.status === 'delivered').length;
       const failed = deliveryLogs.filter(log => log.status === 'not_delivered').length;
 
-      // Get sender info
-      const [sender] = await db.select().from(users).where(eq(users.id, email.senderId));
+      // Get sender info from staff table
+      const [sender] = await db.select().from(staff).where(eq(staff.id, email.senderId));
 
       reports.push({
         id: email.id,

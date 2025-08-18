@@ -287,7 +287,7 @@ IMPORTANT:
     }
 
     // Get sender information
-    const [sender] = await db.select().from(users).where(eq(users.id, email.senderId));
+    const [sender] = await db.select().from(staff).where(eq(staff.id, email.senderId));
     if (!sender) {
       throw new Error('Sender not found');
     }
@@ -423,13 +423,13 @@ ${school?.phone || 'Contact Number Not Available'}
             sentAt: new Date()
           });
 
-          // Also log delivery data
+          // Log initial delivery attempt as pending (will be updated by webhook)
           await db.insert(emailDeliveryLogs).values({
             emailId: email.id,
             recipientEmail: recipient.email,
             recipientName: recipient.name,
             recipientType: recipient.type,
-            status: 'delivered',
+            status: 'pending',
             opens: 0,
             clicks: 0,
             deliveredAt: new Date()
@@ -526,6 +526,7 @@ ${school?.phone || 'Contact Number Not Available'}
 
       const delivered = deliveryLogs.filter(log => log.status === 'delivered').length;
       const failed = deliveryLogs.filter(log => log.status === 'not_delivered').length;
+      const pending = deliveryLogs.filter(log => log.status === 'pending').length;
 
       // Get sender info from staff table
       const [sender] = await db.select().from(staff).where(eq(staff.id, email.senderId));
@@ -538,7 +539,7 @@ ${school?.phone || 'Contact Number Not Available'}
         recipients: email.recipientType === 'parents' ? 'Whole School' : email.recipientType,
         delivered: delivered > 0 ? delivered : undefined,
         failed: failed > 0 ? failed : undefined,
-        status: delivered === 0 && failed === 0 ? 'Still downloading' : undefined
+        status: pending > 0 ? 'Still downloading' : undefined
       });
     }
 
@@ -582,6 +583,83 @@ ${school?.phone || 'Contact Number Not Available'}
     }).returning();
 
     return template;
+  }
+
+  // Process SendGrid webhook events
+  static async processSendGridWebhook(event: any): Promise<void> {
+    try {
+      const { email, event: eventType, timestamp } = event;
+      
+      if (!email || !eventType) {
+        console.log('Invalid SendGrid webhook event:', event);
+        return;
+      }
+
+      // Map SendGrid events to our status
+      let status: string;
+      switch (eventType) {
+        case 'delivered':
+          status = 'delivered';
+          break;
+        case 'bounce':
+        case 'dropped':
+        case 'blocked':
+        case 'spam':
+          status = 'not_delivered';
+          break;
+        case 'open':
+          // Update opens count but keep status as delivered
+          await this.updateEmailOpenClick(email, 'open');
+          return;
+        case 'click':
+          // Update clicks count but keep status as delivered
+          await this.updateEmailOpenClick(email, 'click');
+          return;
+        default:
+          console.log('Unhandled SendGrid event type:', eventType);
+          return;
+      }
+
+      // Update the delivery log
+      await db.update(emailDeliveryLogs)
+        .set({ 
+          status,
+          deliveredAt: new Date(timestamp * 1000) // Convert Unix timestamp
+        })
+        .where(eq(emailDeliveryLogs.recipientEmail, email));
+
+      console.log(`Updated delivery status for ${email}: ${status}`);
+    } catch (error) {
+      console.error('Error processing SendGrid webhook:', error);
+    }
+  }
+
+  // Update email opens/clicks
+  static async updateEmailOpenClick(email: string, type: 'open' | 'click'): Promise<void> {
+    try {
+      const [existingLog] = await db.select()
+        .from(emailDeliveryLogs)
+        .where(eq(emailDeliveryLogs.recipientEmail, email));
+
+      if (existingLog) {
+        const updates: any = {};
+        if (type === 'open') {
+          updates.opens = (existingLog.opens || 0) + 1;
+          if (!existingLog.firstOpenedAt) {
+            updates.firstOpenedAt = new Date();
+          }
+          updates.lastOpenedAt = new Date();
+        } else if (type === 'click') {
+          updates.clicks = (existingLog.clicks || 0) + 1;
+        }
+
+        await db.update(emailDeliveryLogs)
+          .set(updates)
+          .where(eq(emailDeliveryLogs.recipientEmail, email));
+      }
+    } catch (error) {
+      console.error('Error updating email open/click:', error);
+    }
   }
 }
 

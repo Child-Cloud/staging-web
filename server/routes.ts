@@ -2476,6 +2476,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // SendGrid webhook endpoint for delivery status updates
+  app.post("/api/sendgrid/webhook", async (req, res) => {
+    try {
+      const events = req.body;
+      console.log('SendGrid webhook received:', JSON.stringify(events, null, 2));
+      
+      if (!Array.isArray(events)) {
+        return res.status(400).json({ message: "Invalid webhook payload" });
+      }
+
+      for (const event of events) {
+        await EmailService.processSendGridWebhook(event);
+      }
+
+      res.status(200).json({ message: "Webhook processed successfully" });
+    } catch (error) {
+      console.error('SendGrid webhook error:', error);
+      res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
   // Object storage endpoints for email attachments
   app.post("/api/objects/upload", async (req, res) => {
     try {

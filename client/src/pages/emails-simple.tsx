@@ -88,7 +88,7 @@ function EmailList({ filter = 'all' }: EmailListProps) {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="bg-orange-500 text-white hover:bg-orange-600 border-orange-500"
+                    className="text-white hover:bg-orange-600 border-orange-500 bg-[#ef4444]"
                     onClick={() => {
                       // Navigate to delivery report for this specific email
                       window.location.href = `/emails?tab=delivery&email=${email.id}`;

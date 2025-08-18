@@ -273,9 +273,15 @@ export default function EmailCompose() {
     
     const emailData = {
       ...formData,
+      // Generate bodyPlain from body content (strip HTML tags)
+      bodyPlain: formData.body.replace(/<[^>]*>/g, '').trim(),
+      // Ensure senderId is included
+      senderId: currentUser?.id || '',
       schoolId: currentUser?.role === 'platform_admin' 
         ? formData.schoolId || schools[0]?.id 
-        : currentUser?.schoolId || ""
+        : currentUser?.schoolId || "",
+      // Set status for sending
+      status: formData.isScheduled ? 'scheduled' : 'sent'
     };
 
     if (formData.isScheduled) {

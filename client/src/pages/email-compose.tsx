@@ -377,6 +377,7 @@ export default function EmailCompose() {
                 classrooms={classrooms}
                 parents={parents}
                 getRecipientCount={getRecipientCount}
+                setHasUnsavedChanges={setHasUnsavedChanges}
               />
             </div>
           </div>
@@ -446,6 +447,7 @@ export default function EmailCompose() {
             classrooms={classrooms}
             parents={parents}
             getRecipientCount={getRecipientCount}
+            setHasUnsavedChanges={setHasUnsavedChanges}
           />
         </div>
 
@@ -493,6 +495,7 @@ interface EmailComposeContentProps {
   classrooms: Classroom[];
   parents: Parent[];
   getRecipientCount: () => number;
+  setHasUnsavedChanges: (value: boolean) => void;
 }
 
 function EmailComposeContent({ 
@@ -504,7 +507,8 @@ function EmailComposeContent({
   schools, 
   classrooms,
   parents,
-  getRecipientCount
+  getRecipientCount,
+  setHasUnsavedChanges
 }: EmailComposeContentProps) {
   return (
     <div className="space-y-6">
@@ -716,7 +720,7 @@ function EmailComposeContent({
             onFilesUploaded={(uploadedFiles) => {
               const newAttachments = [...formData.attachments, ...uploadedFiles.map(file => ({
                 ...file,
-                isTemporary: true
+                isTemporary: false // Files are successfully uploaded and stored in database
               }))];
               onInputChange('attachments', newAttachments);
               setHasUnsavedChanges(true);

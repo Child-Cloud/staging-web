@@ -91,16 +91,39 @@ export default function EmailCompose() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const to = urlParams.get('to');
+    const subject = urlParams.get('subject');
+    const body = urlParams.get('body');
+    const templateId = urlParams.get('templateId');
+    
+    const updates: Partial<EmailFormData> = {};
     
     if (to) {
       if (to.startsWith('class:')) {
         const classId = to.replace('class:', '');
-        setFormData(prev => ({
-          ...prev,
-          recipientType: 'by_class',
-          selectedClasses: [classId]
-        }));
+        updates.recipientType = 'by_class';
+        updates.selectedClasses = [classId];
       }
+    }
+    
+    if (subject) {
+      updates.subject = decodeURIComponent(subject);
+    }
+    
+    if (body) {
+      updates.body = decodeURIComponent(body);
+    }
+    
+    if (Object.keys(updates).length > 0) {
+      setFormData(prev => ({
+        ...prev,
+        ...updates
+      }));
+      setHasUnsavedChanges(true);
+      
+      // Clear URL parameters after processing
+      const url = new URL(window.location.href);
+      url.search = '';
+      window.history.replaceState({}, '', url.toString());
     }
   }, []);
 
@@ -714,60 +737,7 @@ function EmailComposeContent({
         </Card>
       )}
 
-      {/* Email Templates */}
-      {emailTemplates.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5" />
-              Email Templates
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Choose from predefined templates to save time writing emails
-              </p>
-              <div className="grid gap-2 max-h-64 overflow-y-auto">
-                {emailTemplates.map((template) => (
-                  <div
-                    key={template.id}
-                    className="p-3 border rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
-                    onClick={() => applyTemplate(template)}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium text-sm">{template.name}</h4>
-                          <Badge variant="outline" className="text-xs">
-                            {template.category}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {template.subject}
-                        </p>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          applyTemplate(template);
-                        }}
-                      >
-                        Use
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Click on any template to automatically fill the subject and message fields
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+
 
       {/* Message Body */}
       <Card>

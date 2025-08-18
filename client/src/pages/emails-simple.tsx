@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Users, Send, Calendar, Clock, CheckCircle2, AlertCircle } from "lucide-react";
-import type { Email } from "@shared/schema";
+import { Mail, Users, Send, Calendar, Clock, CheckCircle2, AlertCircle, BookOpen } from "lucide-react";
+import type { Email, User, EmailTemplate } from "@shared/schema";
 
 interface EmailListProps {
   filter?: 'all' | 'sent' | 'draft' | 'scheduled';
@@ -91,6 +91,119 @@ function EmailList({ filter = 'all' }: EmailListProps) {
   );
 }
 
+function EmailTemplates() {
+  const [, setLocation] = useLocation();
+  
+  // Fetch current user to get schoolId
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ['/api/auth/me']
+  });
+
+  // Fetch email templates
+  const { data: emailTemplates = [] } = useQuery<EmailTemplate[]>({
+    queryKey: ['/api/email-templates', currentUser?.schoolId],
+    enabled: !!currentUser?.schoolId
+  });
+
+  const handleUseTemplate = (template: EmailTemplate) => {
+    // Navigate to compose with template data as URL parameters
+    const params = new URLSearchParams({
+      subject: template.subject,
+      body: template.body || '',
+      templateId: template.id
+    });
+    setLocation(`/email/compose?${params.toString()}`);
+  };
+
+  if (emailTemplates.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5" />
+            Email Templates
+          </CardTitle>
+          <CardDescription>
+            Save time with pre-written email templates for common communications
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <BookOpen className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium">No templates available</h3>
+            <p className="text-muted-foreground">
+              Email templates will appear here once they're set up for your school.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Group templates by category
+  const templatesByCategory = emailTemplates.reduce((acc, template) => {
+    const category = template.category || 'Other';
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(template);
+    return acc;
+  }, {} as Record<string, EmailTemplate[]>);
+
+  return (
+    <div className="space-y-6">
+      {Object.entries(templatesByCategory).map(([category, templates]) => (
+        <Card key={category}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              {category} Templates
+            </CardTitle>
+            <CardDescription>
+              {templates.length} template{templates.length !== 1 ? 's' : ''} available
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {templates.map((template) => (
+                <div
+                  key={template.id}
+                  className="p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-sm mb-1">{template.name}</h4>
+                        <Badge variant="outline" className="text-xs">
+                          {template.category}
+                        </Badge>
+                      </div>
+                    </div>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      {template.subject}
+                    </p>
+                    <p className="text-xs text-muted-foreground line-clamp-3">
+                      {template.body?.substring(0, 120)}...
+                    </p>
+                    <Button
+                      size="sm"
+                      className="w-full"
+                      onClick={() => handleUseTemplate(template)}
+                    >
+                      <Mail className="mr-2 h-3 w-3" />
+                      Use Template
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export default function Emails() {
   const [, setLocation] = useLocation();
 
@@ -116,7 +229,7 @@ export default function Emails() {
             Emails
           </TabsTrigger>
           <TabsTrigger value="templates">
-            <Users className="mr-2 h-4 w-4" />
+            <BookOpen className="mr-2 h-4 w-4" />
             Templates
           </TabsTrigger>
         </TabsList>
@@ -126,17 +239,7 @@ export default function Emails() {
         </TabsContent>
 
         <TabsContent value="templates">
-          <Card>
-            <CardHeader>
-              <CardTitle>Email Templates</CardTitle>
-              <CardDescription>
-                Save time with pre-written email templates for common communications
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Email templates feature coming soon...</p>
-            </CardContent>
-          </Card>
+          <EmailTemplates />
         </TabsContent>
       </Tabs>
     </div>

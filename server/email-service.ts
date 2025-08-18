@@ -142,7 +142,51 @@ IMPORTANT:
   }[]> {
     const recipients = [];
 
-    if (recipientType === 'parents' || recipientType === 'mixed') {
+    if (recipientType === 'individual') {
+      // For individual recipients, we need to determine the type based on the ID
+      if (recipientIds && recipientIds.length > 0) {
+        for (const id of recipientIds) {
+          // Try to find in parents first
+          const [parent] = await db.select().from(parents).where(eq(parents.id, id));
+          if (parent) {
+            recipients.push({
+              email: parent.email,
+              name: parent.name,
+              type: 'parent',
+              id: parent.id
+            });
+            continue;
+          }
+
+          // Try to find in staff
+          const [staffMember] = await db.select().from(staff).where(eq(staff.id, id));
+          if (staffMember) {
+            recipients.push({
+              email: staffMember.email,
+              name: staffMember.name,
+              type: 'staff',
+              id: staffMember.id
+            });
+            continue;
+          }
+
+          // Try to find in students (though students don't have email in current schema)
+          const [student] = await db.select().from(students).where(eq(students.id, id));
+          if (student) {
+            // For students, we might want to send to their parent's email instead
+            const parentResults = await db.select().from(parents).where(eq(parents.studentId, student.id));
+            for (const parent of parentResults) {
+              recipients.push({
+                email: parent.email,
+                name: `${parent.name} (Parent of ${student.name})`,
+                type: 'parent',
+                id: parent.id
+              });
+            }
+          }
+        }
+      }
+    } else if (recipientType === 'parents' || recipientType === 'mixed') {
       const parentsQuery = recipientIds && recipientIds.length > 0
         ? db.select().from(parents).where(and(
             eq(parents.isActive, 1),

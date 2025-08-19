@@ -166,7 +166,7 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
         mobileMenuOpen && "show"
       )}>
         {/* Scrollable navigation container */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="scrollable-nav p-4">
           <div className="space-y-1">
             {navigation.map((item) => renderNavigationItem(item))}
           </div>

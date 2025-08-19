@@ -47,11 +47,14 @@ export default function SchoolStaffLayout({
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <SchoolStaffNavbar 
-        user={user}
-        onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        onModalOpen={() => setMobileMenuOpen(false)}
-      />
+      {/* Mobile navbar */}
+      <div className="lg:hidden">
+        <SchoolStaffNavbar 
+          user={user}
+          onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          onModalOpen={() => setMobileMenuOpen(false)}
+        />
+      </div>
       
       <div className="flex">
         <Sidebar
@@ -61,9 +64,16 @@ export default function SchoolStaffLayout({
           onMobileToggle={() => setMobileMenuOpen(false)}
         />
         
-        <main className={`flex-1 transition-all duration-300 ${
-          sidebarCollapsed ? 'ml-0 lg:ml-16' : 'ml-0 lg:ml-64'
-        }`}>
+        <main className="main-content">
+          {/* Desktop navbar */}
+          <div className="hidden lg:block">
+            <SchoolStaffNavbar 
+              user={user}
+              onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onModalOpen={() => setMobileMenuOpen(false)}
+            />
+          </div>
+          
           <div className="p-4 lg:p-6">
             {children}
           </div>

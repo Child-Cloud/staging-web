@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +45,254 @@ const MOOD_OPTIONS = [
   { value: "anxious", label: "Anxious", emoji: "😰" },
   { value: "confused", label: "Confused", emoji: "😕" },
 ];
+
+// Analytics Modal Component
+function AnalyticsModal({ activities, students }: { activities: any[], students: any[] }) {
+  const [open, setOpen] = useState(false);
+
+  // Calculate analytics data
+  const analytics = useMemo(() => {
+    const now = new Date();
+    const last7Days = subDays(now, 7);
+    const last30Days = subDays(now, 30);
+    
+    // Filter recent activities
+    const recentActivities = activities.filter(activity => 
+      new Date(activity.datetime) >= last7Days
+    );
+    
+    const monthlyActivities = activities.filter(activity => 
+      new Date(activity.datetime) >= last30Days
+    );
+
+    // Activity type distribution
+    const typeStats = activities.reduce((acc, activity) => {
+      acc[activity.activityType] = (acc[activity.activityType] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    // Student participation
+    const studentStats = activities.reduce((acc, activity) => {
+      acc[activity.studentId] = (acc[activity.studentId] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    // Daily activity counts for the last 7 days
+    const dailyStats = eachDayOfInterval({ start: last7Days, end: now }).map(date => {
+      const dayActivities = activities.filter(activity => {
+        const activityDate = new Date(activity.datetime);
+        return activityDate.toDateString() === date.toDateString();
+      });
+      return {
+        date: format(date, 'MMM d'),
+        count: dayActivities.length
+      };
+    });
+
+    // Most active students
+    const topStudents = Object.entries(studentStats)
+      .sort(([,a], [,b]) => b - a)
+      .slice(0, 5)
+      .map(([studentId, count]) => {
+        const student = students.find(s => s.id === studentId);
+        return {
+          name: student?.name || 'Unknown',
+          count
+        };
+      });
+
+    // Activity trends
+    const avgDailyActivities = recentActivities.length / 7;
+    const previousWeekActivities = activities.filter(activity => {
+      const activityDate = new Date(activity.datetime);
+      return isWithinInterval(activityDate, {
+        start: subDays(last7Days, 7),
+        end: last7Days
+      });
+    }).length;
+    
+    const weeklyTrend = recentActivities.length - previousWeekActivities;
+    const trendPercentage = previousWeekActivities > 0 
+      ? ((weeklyTrend / previousWeekActivities) * 100).toFixed(1)
+      : '0';
+
+    return {
+      totalActivities: activities.length,
+      recentActivities: recentActivities.length,
+      monthlyActivities: monthlyActivities.length,
+      typeStats,
+      studentStats,
+      dailyStats,
+      topStudents,
+      avgDailyActivities: avgDailyActivities.toFixed(1),
+      weeklyTrend,
+      trendPercentage
+    };
+  }, [activities, students]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" data-testid="button-analytics">
+          <BarChart3 className="w-4 h-4 mr-2" />
+          Analytics
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <BarChart3 className="w-5 h-5" />
+            Activity Analytics & Insights
+          </DialogTitle>
+          <DialogDescription>
+            Comprehensive overview of student activity patterns and engagement metrics
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Key Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2">
+                  <ActivityIcon className="w-4 h-4 text-blue-600" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Activities</p>
+                    <p className="text-2xl font-bold">{analytics.totalActivities}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2">
+                  <Clock3 className="w-4 h-4 text-green-600" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Last 7 Days</p>
+                    <p className="text-2xl font-bold">{analytics.recentActivities}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-orange-600" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Daily Average</p>
+                    <p className="text-2xl font-bold">{analytics.avgDailyActivities}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-purple-600" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Weekly Trend</p>
+                    <p className={`text-2xl font-bold ${analytics.weeklyTrend >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {analytics.weeklyTrend >= 0 ? '+' : ''}{analytics.trendPercentage}%
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            {/* Activity Type Distribution */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Activity Types</CardTitle>
+                <CardDescription>Distribution of activity types</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {Object.entries(analytics.typeStats)
+                    .sort(([,a], [,b]) => b - a)
+                    .slice(0, 8)
+                    .map(([type, count]) => {
+                      const percentage = analytics.totalActivities > 0 ? ((count / analytics.totalActivities) * 100).toFixed(1) : '0';
+                      const activityType = ACTIVITY_TYPES.find(at => at.type === type);
+                      return (
+                        <div key={type} className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg">{activityType?.icon || '📊'}</span>
+                            <span className="text-sm font-medium capitalize">{type.replace('_', ' ')}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-20 bg-gray-200 rounded-full h-2">
+                              <div 
+                                className="bg-blue-600 h-2 rounded-full" 
+                                style={{ width: `${percentage}%` }}
+                              />
+                            </div>
+                            <span className="text-sm text-muted-foreground w-12 text-right">{count}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Top Students */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Most Active Students</CardTitle>
+                <CardDescription>Students with highest activity participation</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {analytics.topStudents.length > 0 ? analytics.topStudents.map((student, index) => (
+                    <div key={student.name} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-xs font-medium">
+                          {index + 1}
+                        </div>
+                        <span className="text-sm font-medium">{student.name}</span>
+                      </div>
+                      <span className="text-sm text-muted-foreground">{student.count} activities</span>
+                    </div>
+                  )) : (
+                    <p className="text-muted-foreground text-sm">No activity data available</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Daily Activity Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Daily Activity Trends</CardTitle>
+              <CardDescription>Activity count over the last 7 days</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64 flex items-end justify-between gap-2">
+                {analytics.dailyStats.map((day) => {
+                  const maxCount = Math.max(...analytics.dailyStats.map(d => d.count), 1);
+                  const height = Math.max((day.count / maxCount) * 200, 4);
+                  return (
+                    <div key={day.date} className="flex flex-col items-center gap-2 flex-1">
+                      <div className="text-xs text-muted-foreground">{day.count}</div>
+                      <div 
+                        className="bg-blue-600 rounded-t min-h-[4px] w-full max-w-8"
+                        style={{ height: `${height}px` }}
+                      />
+                      <div className="text-xs text-muted-foreground">{day.date}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function ActivityTypeSelector({ value, onValueChange, placeholder = "Select activity type" }: {
   value?: string;

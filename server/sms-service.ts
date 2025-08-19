@@ -165,12 +165,12 @@ export class SMSService {
           want_report: '1' // Request delivery report
         };
 
-        const response = await this.makeEAPIRequest('submission/send_sms/2/2.0', params);
+        const eapiResponse = await this.makeEAPIRequest('submission/send_sms/2/2.0', params);
         
         // Parse EAPI response (format: statusCode|statusDescription|messageId|creditsUsed)
-        const isSuccess = response.statusCode === '0'; // 0 = success in EAPI
-        const messageId = response.result ? response.result[0] : null;
-        const creditsUsed = response.result && response.result[1] ? parseInt(response.result[1]) : 1;
+        const isSuccess = eapiResponse.statusCode === '0'; // 0 = success in EAPI
+        const messageId = eapiResponse.result ? eapiResponse.result[0] : null;
+        const creditsUsed = eapiResponse.result && eapiResponse.result[1] ? parseInt(eapiResponse.result[1]) : 1;
         
         if (isSuccess) {
           totalCreditsUsed += creditsUsed;
@@ -187,7 +187,7 @@ export class SMSService {
           sentAt: isSuccess ? now : undefined,
           creditsUsed: creditsUsed,
           bulkSmsRecipientId: messageId || undefined,
-          failureReason: !isSuccess ? response.statusDescription : undefined,
+          failureReason: !isSuccess ? eapiResponse.statusDescription : undefined,
         };
 
         await db.insert(smsRecipients).values(smsRecipientData);
@@ -200,7 +200,7 @@ export class SMSService {
           recipientType: recipient.type,
           status: isSuccess ? "delivered" : "failed",
           creditsUsed: creditsUsed,
-          failureReason: !isSuccess ? response.statusDescription : undefined,
+          failureReason: !isSuccess ? eapiResponse.statusDescription : undefined,
         };
 
         await db.insert(smsDeliveryLogs).values(deliveryLogData);
@@ -213,7 +213,7 @@ export class SMSService {
           sentAt: now,
           totalCreditsUsed: totalCreditsUsed,
           deliveryStatus: "delivered",
-          bulkSmsMessageId: response[0]?.submission?.id,
+          bulkSmsMessageId: null, // Legacy EAPI doesn't provide bulk message ID
         })
         .where(eq(smsMessages.id, smsId));
 

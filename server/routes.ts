@@ -2628,18 +2628,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get account balance
+  // Get SMS credit balance for school
   app.get("/api/sms/balance", async (req, res) => {
     try {
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      const balance = await smsService.getAccountBalance();
-      res.json(balance);
+      const currentUser = req.session.user;
+      if (!currentUser?.schoolId) {
+        return res.status(400).json({ message: "School ID not found" });
+      }
+
+      // Get the school's SMS credit balance
+      const creditBalance = await storage.getSchoolSmsCreditsBalance(currentUser.schoolId);
+      res.json({
+        balance: creditBalance.remainingCredits,
+        currency: "Credits",
+        totalCredits: creditBalance.totalCredits,
+        usedCredits: creditBalance.usedCredits
+      });
     } catch (error) {
       console.error('Get SMS balance error:', error);
-      res.status(500).json({ message: "Failed to fetch account balance" });
+      res.status(500).json({ message: "Failed to fetch SMS credit balance" });
     }
   });
 

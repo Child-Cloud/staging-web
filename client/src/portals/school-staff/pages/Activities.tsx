@@ -11,10 +11,10 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download, Upload, Paperclip, Check, X } from "lucide-react";
+import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download, Upload, Paperclip, Check, X, TrendingUp, Users, Activity as ActivityIcon, Clock3 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { Checkbox } from "@/components/ui/checkbox";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, startOfWeek, endOfWeek, eachDayOfInterval, subDays, isWithinInterval } from "date-fns";
 import type { StudentActivity, Student } from "@shared/schema";
 
 // Activity types with icons and colors
@@ -766,10 +766,7 @@ export default function Activities() {
           <p className="text-muted-foreground">Track and manage daily student activities</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" data-testid="button-analytics">
-            <BarChart3 className="w-4 h-4 mr-2" />
-            Analytics
-          </Button>
+          <AnalyticsModal activities={activities} students={students} />
           <CreateActivityDialog onActivityCreated={handleActivityCreated} />
         </div>
       </div>

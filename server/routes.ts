@@ -9,11 +9,17 @@ import {
   staff,
   students,
   parents,
+  groups,
+  groupStudents,
+  groupStaff,
   insertSchoolGroupSchema,
   insertSchoolSchema,
   insertStaffSchema,
   insertStudentSchema,
   insertParentSchema,
+  insertGroupSchema,
+  insertGroupStudentSchema,
+  insertGroupStaffSchema,
   insertEmailSchema,
   insertEmailTemplateSchema,
   insertSmsMessageSchema,
@@ -5013,6 +5019,97 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error("Error creating activity:", error);
       res.status(500).json({ message: "Failed to create activity" });
+    }
+  });
+
+  // Groups API Routes
+  // Get all groups for a school
+  app.get("/api/groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || !currentUser.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const schoolGroups = await storage.getGroupsBySchoolId(currentUser.schoolId);
+      res.json(schoolGroups);
+    } catch (error) {
+      console.error("Error fetching groups:", error);
+      res.status(500).json({ message: "Failed to fetch groups" });
+    }
+  });
+
+  // Create a new group
+  app.post("/api/groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || !currentUser.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const validatedData = insertGroupSchema.parse({
+        ...req.body,
+        schoolId: currentUser.schoolId
+      });
+
+      const group = await storage.createGroup(validatedData, req.body.studentIds || [], req.body.staffIds || []);
+      res.status(201).json(group);
+    } catch (error) {
+      console.error("Error creating group:", error);
+      res.status(500).json({ message: "Failed to create group" });
+    }
+  });
+
+  // Update a group
+  app.put("/api/groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || !currentUser.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const validatedData = insertGroupSchema.parse({
+        ...req.body,
+        schoolId: currentUser.schoolId
+      });
+
+      const group = await storage.updateGroup(req.params.id, validatedData, req.body.studentIds || [], req.body.staffIds || []);
+      res.json(group);
+    } catch (error) {
+      console.error("Error updating group:", error);
+      res.status(500).json({ message: "Failed to update group" });
+    }
+  });
+
+  // Delete a group
+  app.delete("/api/groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || !currentUser.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      await storage.deleteGroup(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting group:", error);
+      res.status(500).json({ message: "Failed to delete group" });
     }
   });
 

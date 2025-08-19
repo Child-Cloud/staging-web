@@ -11,6 +11,9 @@ import {
   type EventParticipant,
   type EventInstance,
   type Classroom,
+  type Group,
+  type GroupStudent,
+  type GroupStaff,
   type AttendanceRecord,
   type AttendanceSettings,
   type ApplicationPublicLink,
@@ -30,6 +33,9 @@ import {
   type InsertEventParticipant,
   type InsertEventInstance,
   type InsertClassroom,
+  type InsertGroup,
+  type InsertGroupStudent,
+  type InsertGroupStaff,
   type InsertAttendanceRecord,
   type InsertAttendanceSettings,
   type InsertApplicationPublicLink,
@@ -51,6 +57,9 @@ import {
   eventParticipants,
   eventInstances,
   classrooms,
+  groups,
+  groupStudents,
+  groupStaff,
   attendanceRecords,
   attendanceSettings,
   applicationPublicLinks,
@@ -150,6 +159,14 @@ export interface IStorage {
   createClassroom(classroom: InsertClassroom): Promise<Classroom>;
   updateClassroom(id: string, classroom: Partial<InsertClassroom>): Promise<Classroom | undefined>;
   deleteClassroom(id: string): Promise<boolean>;
+
+  // Groups
+  getGroups(): Promise<Group[]>;
+  getGroup(id: string): Promise<Group | undefined>;
+  getGroupsBySchoolId(schoolId: string): Promise<Group[]>;
+  createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group>;
+  updateGroup(id: string, group: Partial<InsertGroup>, studentIds: string[], staffIds: string[]): Promise<Group | undefined>;
+  deleteGroup(id: string): Promise<boolean>;
 
   // Attendance
   getAttendanceRecords(): Promise<AttendanceRecord[]>;
@@ -766,6 +783,98 @@ export class DatabaseStorage implements IStorage {
   async deleteClassroom(id: string): Promise<boolean> {
     const result = await db.delete(classrooms).where(eq(classrooms.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Groups operations
+  async getGroups(): Promise<Group[]> {
+    const groupList = await db.select().from(groups).where(eq(groups.isActive, true)).orderBy(groups.name);
+    return groupList;
+  }
+
+  async getGroup(id: string): Promise<Group | undefined> {
+    const result = await db.select().from(groups).where(eq(groups.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getGroupsBySchoolId(schoolId: string): Promise<Group[]> {
+    const groupList = await db.select().from(groups)
+      .where(and(eq(groups.schoolId, schoolId), eq(groups.isActive, true)))
+      .orderBy(groups.name);
+    return groupList;
+  }
+
+  async createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group> {
+    return await db.transaction(async (tx) => {
+      const [newGroup] = await tx.insert(groups).values(group).returning();
+      
+      // Add students to group
+      if (studentIds.length > 0) {
+        const studentAssignments = studentIds.map(studentId => ({
+          groupId: newGroup.id,
+          studentId
+        }));
+        await tx.insert(groupStudents).values(studentAssignments);
+      }
+
+      // Add staff to group
+      if (staffIds.length > 0) {
+        const staffAssignments = staffIds.map(staffId => ({
+          groupId: newGroup.id,
+          staffId
+        }));
+        await tx.insert(groupStaff).values(staffAssignments);
+      }
+
+      return newGroup;
+    });
+  }
+
+  async updateGroup(id: string, group: Partial<InsertGroup>, studentIds: string[], staffIds: string[]): Promise<Group | undefined> {
+    return await db.transaction(async (tx) => {
+      const [updatedGroup] = await tx.update(groups).set(group).where(eq(groups.id, id)).returning();
+      
+      if (!updatedGroup) return undefined;
+
+      // Remove existing student assignments
+      await tx.delete(groupStudents).where(eq(groupStudents.groupId, id));
+      
+      // Remove existing staff assignments
+      await tx.delete(groupStaff).where(eq(groupStaff.groupId, id));
+
+      // Add new student assignments
+      if (studentIds.length > 0) {
+        const studentAssignments = studentIds.map(studentId => ({
+          groupId: id,
+          studentId
+        }));
+        await tx.insert(groupStudents).values(studentAssignments);
+      }
+
+      // Add new staff assignments
+      if (staffIds.length > 0) {
+        const staffAssignments = staffIds.map(staffId => ({
+          groupId: id,
+          staffId
+        }));
+        await tx.insert(groupStaff).values(staffAssignments);
+      }
+
+      return updatedGroup;
+    });
+  }
+
+  async deleteGroup(id: string): Promise<boolean> {
+    return await db.transaction(async (tx) => {
+      // Remove student assignments
+      await tx.delete(groupStudents).where(eq(groupStudents.groupId, id));
+      
+      // Remove staff assignments
+      await tx.delete(groupStaff).where(eq(groupStaff.groupId, id));
+      
+      // Delete the group
+      const result = await tx.delete(groups).where(eq(groups.id, id));
+      return (result.rowCount ?? 0) > 0;
+    });
   }
 
   // School Terms operations

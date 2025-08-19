@@ -22,7 +22,8 @@ import {
   DollarSign,
   BookOpen,
   Smartphone,
-  Activity
+  Activity,
+  UserPlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ const navigation: NavigationItem[] = [
       { name: "Students", href: "/students", icon: GraduationCap },
       { name: "Parents", href: "/parents", icon: Users },
       { name: "Classrooms", href: "/classrooms", icon: Building2 },
+      { name: "Groups", href: "/groups", icon: UserPlus },
     ]
   },
   { name: "Content", href: "/content", icon: FileText },

@@ -497,6 +497,34 @@ export const classrooms = pgTable("classrooms", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Groups for organizing students and staff
+export const groups = pgTable("groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  color: text("color").default("#3b82f6"), // Default blue color for visual distinction
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Junction table for group-student relationships
+export const groupStudents = pgTable("group_students", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  groupId: varchar("group_id").references(() => groups.id).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  addedAt: timestamp("added_at").defaultNow(),
+});
+
+// Junction table for group-staff relationships
+export const groupStaff = pgTable("group_staff", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  groupId: varchar("group_id").references(() => groups.id).notNull(),
+  staffId: varchar("staff_id").references(() => staff.id).notNull(),
+  addedAt: timestamp("added_at").defaultNow(),
+});
+
 // Application system tables
 export const applicationPublicLinks = pgTable("application_public_links", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -752,6 +780,22 @@ export const insertClassroomSchema = createInsertSchema(classrooms).omit({
   updatedAt: true,
 });
 
+export const insertGroupSchema = createInsertSchema(groups).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertGroupStudentSchema = createInsertSchema(groupStudents).omit({
+  id: true,
+  addedAt: true,
+});
+
+export const insertGroupStaffSchema = createInsertSchema(groupStaff).omit({
+  id: true,
+  addedAt: true,
+});
+
 // Application system insert schemas
 export const insertApplicationPublicLinkSchema = createInsertSchema(applicationPublicLinks).omit({
   id: true,
@@ -896,6 +940,9 @@ export type XeroSettings = typeof xeroSettings.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceLineItem = typeof invoiceLineItems.$inferSelect;
 export type Classroom = typeof classrooms.$inferSelect;
+export type Group = typeof groups.$inferSelect;
+export type GroupStudent = typeof groupStudents.$inferSelect;
+export type GroupStaff = typeof groupStaff.$inferSelect;
 
 export type InsertEmail = z.infer<typeof insertEmailSchema>;
 export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
@@ -909,6 +956,9 @@ export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
 export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
+export type InsertGroup = z.infer<typeof insertGroupSchema>;
+export type InsertGroupStudent = z.infer<typeof insertGroupStudentSchema>;
+export type InsertGroupStaff = z.infer<typeof insertGroupStaffSchema>;
 
 // Application system types
 export type ApplicationPublicLink = typeof applicationPublicLinks.$inferSelect;
@@ -2160,5 +2210,37 @@ export const financeSettingsRelations = relations(financeSettings, ({ one }) => 
   school: one(schools, {
     fields: [financeSettings.schoolId],
     references: [schools.id],
+  }),
+}));
+
+// Groups relations
+export const groupsRelations = relations(groups, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [groups.schoolId],
+    references: [schools.id],
+  }),
+  groupStudents: many(groupStudents),
+  groupStaff: many(groupStaff),
+}));
+
+export const groupStudentsRelations = relations(groupStudents, ({ one }) => ({
+  group: one(groups, {
+    fields: [groupStudents.groupId],
+    references: [groups.id],
+  }),
+  student: one(students, {
+    fields: [groupStudents.studentId],
+    references: [students.id],
+  }),
+}));
+
+export const groupStaffRelations = relations(groupStaff, ({ one }) => ({
+  group: one(groups, {
+    fields: [groupStaff.groupId],
+    references: [groups.id],
+  }),
+  staff: one(staff, {
+    fields: [groupStaff.staffId],
+    references: [staff.id],
   }),
 }));

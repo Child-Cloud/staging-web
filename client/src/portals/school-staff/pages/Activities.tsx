@@ -899,14 +899,35 @@ function ActivityCard({ activity }: { activity: StudentActivity & { studentName:
         )}
         
         {/* Display attachments/photos */}
-        {activity.attachments && (activity.attachments ? JSON.parse(activity.attachments).length : 0) > 0 && (
+        {activity.attachments && (() => {
+          try {
+            const parsed = typeof activity.attachments === 'string' ? JSON.parse(activity.attachments) : activity.attachments;
+            return Array.isArray(parsed) && parsed.length > 0;
+          } catch {
+            return false;
+          }
+        })() && (
           <div className="mt-3">
             <div className="text-sm font-medium mb-2 flex items-center gap-1">
               <Paperclip className="w-4 h-4" />
-              Attachments ({activity.attachments ? JSON.parse(activity.attachments).length : 0})
+              Attachments ({(() => {
+                try {
+                  const parsed = typeof activity.attachments === 'string' ? JSON.parse(activity.attachments) : activity.attachments;
+                  return Array.isArray(parsed) ? parsed.length : 0;
+                } catch {
+                  return 0;
+                }
+              })()})
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {(activity.attachments ? JSON.parse(activity.attachments) : []).map((url: string, index: number) => {
+              {(() => {
+                try {
+                  const parsed = typeof activity.attachments === 'string' ? JSON.parse(activity.attachments) : activity.attachments;
+                  return Array.isArray(parsed) ? parsed : [];
+                } catch {
+                  return [];
+                }
+              })().map((url: string, index: number) => {
                 // Check if it's an image based on common image extensions or content type
                 const isImage = url.toLowerCase().match(/\.(jpg|jpeg|png|gif|webp)$/i) || 
                                url.includes('image') || 

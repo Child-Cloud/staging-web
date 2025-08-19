@@ -38,6 +38,7 @@ ChildCloud Global Management System is a comprehensive school management platfor
 - **AI-Powered Welcome Messages**: Implemented personalized dashboard greeting system with role-based messaging, time-aware greetings, and motivational touches for enhanced user experience
 - **Route-Based Event Management**: Replaced modal system with deep-linkable routes (/events/new, /events/:id/edit) featuring desktop full-width sheets (no backdrop, spans sidebar to screen edge) and mobile full-page views, with autosave every 5s, comprehensive form validation, focus management, ESC handling, and body scroll locking
 - **Complete SMS Communication Module**: Built comprehensive SMS system with BulkSMS API integration featuring message composition with recipient selection, delivery tracking with credit monitoring, SMS templates support, comprehensive reporting dashboard, and seamless integration with school staff portal navigation for instant text messaging to parents and staff
+- **SMS Credit Allocation System**: Implemented platform admin SMS credit management system allowing credit allocation to individual schools with expiry dates, usage tracking, balance monitoring, FIFO credit deduction system, comprehensive dashboards with school overviews, and automated low-credit alerts
 
 ## User Preferences
 

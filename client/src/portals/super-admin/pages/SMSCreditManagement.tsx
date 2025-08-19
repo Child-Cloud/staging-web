@@ -109,6 +109,8 @@ function AllocateCreditsModal({ onSuccess }: { onSuccess: () => void }) {
         description: "SMS credits have been allocated to the selected school.",
       });
       queryClient.invalidateQueries({ queryKey: ['/api/sms-credits'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/sms-credits/allocations'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/schools'] });
       form.reset();
       setOpen(false);
       onSuccess();
@@ -342,6 +344,8 @@ export default function SMSCreditManagement() {
 
   const handleAllocationSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ['/api/sms-credits'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/sms-credits/allocations'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/schools'] });
   };
 
   if (isLoading) {

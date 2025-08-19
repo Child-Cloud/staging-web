@@ -110,8 +110,33 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
   // Filter students based on search and filters
   const filteredStudents = students.filter((student: any) => {
     const matchesSearch = student.name.toLowerCase().includes(studentSearch.toLowerCase());
-    const matchesClassroom = selectedClassroom === "all" || student.classroomId === selectedClassroom;
+    
+    // Match by classroom - students have className field, classrooms have name field
+    let matchesClassroom = selectedClassroom === "all";
+    if (selectedClassroom !== "all") {
+      const selectedClassroomData = classrooms.find((c: any) => c.id === selectedClassroom);
+      if (selectedClassroomData) {
+        // Debug logging
+        console.log('Filtering by classroom:', {
+          selectedClassroom,
+          selectedClassroomData: selectedClassroomData.name,
+          studentClassName: student.className,
+          match: student.className === selectedClassroomData.name
+        });
+        matchesClassroom = student.className === selectedClassroomData.name;
+      }
+    }
+    
     return matchesSearch && matchesClassroom;
+  });
+
+  // Debug logging
+  console.log('Filter state:', {
+    totalStudents: students.length,
+    filteredStudents: filteredStudents.length,
+    selectedClassroom,
+    studentSearch,
+    classrooms: classrooms.length
   });
 
   // Student selection handlers

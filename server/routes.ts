@@ -5,6 +5,10 @@ import path from 'path';
 import fs from 'fs';
 import { storage } from "./storage";
 import { 
+  schools,
+  staff,
+  students,
+  parents,
   insertSchoolGroupSchema,
   insertSchoolSchema,
   insertStaffSchema,
@@ -41,6 +45,8 @@ import { insertStudentActivitySchema, insertActivityCommentSchema, insertActivit
 import multer from "multer";
 import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
+import { db } from './db';
+import { eq } from 'drizzle-orm';
 
 const homeworkService = new HomeworkService();
 
@@ -4887,6 +4893,9 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // In-memory storage for activities (temporary - will be replaced with database)
+  const activitiesStorage: any[] = [];
+
   // Activities API endpoints
   app.get("/api/activities", async (req, res) => {
     try {
@@ -4910,9 +4919,44 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(400).json({ message: "School ID required" });
       }
 
-      // For now, return empty array - will implement full database query later
-      const activities: any[] = [];
-      res.json(activities);
+      // Filter activities by school and apply any query filters
+      let filteredActivities = activitiesStorage.filter(activity => activity.schoolId === schoolId);
+      
+      if (req.query.studentId) {
+        filteredActivities = filteredActivities.filter(activity => activity.studentId === req.query.studentId);
+      }
+      
+      if (req.query.activityType) {
+        filteredActivities = filteredActivities.filter(activity => activity.activityType === req.query.activityType);
+      }
+      
+      if (req.query.date) {
+        const queryDate = req.query.date as string;
+        filteredActivities = filteredActivities.filter(activity => {
+          const activityDate = new Date(activity.datetime).toISOString().split('T')[0];
+          return activityDate === queryDate;
+        });
+      }
+
+      // Get student and staff names for display
+      const activitiesWithNames = await Promise.all(filteredActivities.map(async (activity) => {
+        // Get student name
+        const student = await db.select().from(students).where(eq(students.id, activity.studentId)).limit(1);
+        const studentName = student[0]?.name || 'Unknown Student';
+        
+        // Get staff name  
+        const staffMember = await db.select().from(staff).where(eq(staff.id, activity.staffId)).limit(1);
+        const staffName = staffMember[0]?.name || 'Unknown Staff';
+        
+        return {
+          ...activity,
+          studentName,
+          staffName
+        };
+      }));
+
+      console.log(`Returning ${activitiesWithNames.length} activities for school ${schoolId}`);
+      res.json(activitiesWithNames);
     } catch (error) {
       console.error("Error fetching activities:", error);
       res.status(500).json({ message: "Failed to fetch activities" });
@@ -4938,7 +4982,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(400).json({ message: "Missing required fields: studentId, activityType, title, datetime" });
       }
 
-      // For now, simulate successful creation
+      // Create the activity object
       const activity = {
         id: `activity-${Date.now()}`,
         studentId,
@@ -4958,7 +5002,11 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         updatedAt: new Date().toISOString()
       };
 
-      console.log('Activity created:', activity);
+      // Store in memory (temporary - will be replaced with database)
+      activitiesStorage.push(activity);
+
+      console.log('Activity created and stored:', activity);
+      console.log(`Total activities in storage: ${activitiesStorage.length}`);
       res.status(201).json(activity);
     } catch (error) {
       console.error("Error creating activity:", error);

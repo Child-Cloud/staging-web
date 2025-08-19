@@ -36,6 +36,8 @@ import {
   type InsertApplication,
   type InsertApplicationDraft,
   type InsertSchoolTerm,
+  type SmsCreditAllocation,
+  type InsertSmsCreditAllocation,
   schoolGroups,
   schools,
   staff,
@@ -54,7 +56,8 @@ import {
   applicationPublicLinks,
   applications,
   applicationDrafts,
-  schoolTerms
+  schoolTerms,
+  smsCreditAllocations
 } from "@shared/schema";
 import { eq, and, sql, desc } from "drizzle-orm";
 import { db } from "./db";
@@ -190,6 +193,14 @@ export interface IStorage {
   createApplicationDraft(draft: InsertApplicationDraft): Promise<ApplicationDraft>;
   updateApplicationDraft(id: string, draft: Partial<InsertApplicationDraft>): Promise<ApplicationDraft | undefined>;
   deleteApplicationDraft(id: string): Promise<boolean>;
+
+  // SMS Credit Management
+  getSmsCreditAllocations(): Promise<SmsCreditAllocation[]>;
+  getSmsCreditAllocation(id: string): Promise<SmsCreditAllocation | undefined>;
+  createSmsCreditAllocation(allocation: InsertSmsCreditAllocation): Promise<SmsCreditAllocation>;
+  getSchoolSmsCreditsBalance(schoolId: string): Promise<{ totalCredits: number; usedCredits: number; remainingCredits: number }>;
+  updateSmsCreditsUsage(schoolId: string, creditsUsed: number): Promise<void>;
+  deactivateSmsCreditAllocation(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -970,6 +981,86 @@ export class DatabaseStorage implements IStorage {
   async deleteApplicationDraft(id: string): Promise<boolean> {
     const result = await db.delete(applicationDrafts).where(eq(applicationDrafts.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // SMS Credit Management
+  async getSmsCreditAllocations(): Promise<SmsCreditAllocation[]> {
+    return await db.select().from(smsCreditAllocations).orderBy(desc(smsCreditAllocations.allocationDate));
+  }
+
+  async getSmsCreditAllocation(id: string): Promise<SmsCreditAllocation | undefined> {
+    const [allocation] = await db.select().from(smsCreditAllocations).where(eq(smsCreditAllocations.id, id));
+    return allocation || undefined;
+  }
+
+  async createSmsCreditAllocation(insertAllocation: InsertSmsCreditAllocation): Promise<SmsCreditAllocation> {
+    const [allocation] = await db
+      .insert(smsCreditAllocations)
+      .values(insertAllocation)
+      .returning();
+    return allocation;
+  }
+
+  async getSchoolSmsCreditsBalance(schoolId: string): Promise<{ totalCredits: number; usedCredits: number; remainingCredits: number }> {
+    const allocations = await db
+      .select()
+      .from(smsCreditAllocations)
+      .where(and(
+        eq(smsCreditAllocations.schoolId, schoolId),
+        eq(smsCreditAllocations.isActive, true)
+      ));
+
+    const totalCredits = allocations.reduce((sum, a) => sum + a.creditsAllocated, 0);
+    const usedCredits = allocations.reduce((sum, a) => sum + (a.creditsUsed || 0), 0);
+    const remainingCredits = totalCredits - usedCredits;
+
+    return {
+      totalCredits,
+      usedCredits,
+      remainingCredits,
+    };
+  }
+
+  async updateSmsCreditsUsage(schoolId: string, creditsUsed: number): Promise<void> {
+    // Find active allocations for the school
+    const allocations = await db
+      .select()
+      .from(smsCreditAllocations)
+      .where(and(
+        eq(smsCreditAllocations.schoolId, schoolId),
+        eq(smsCreditAllocations.isActive, true)
+      ))
+      .orderBy(smsCreditAllocations.allocationDate);
+
+    let remainingCreditsToDeduct = creditsUsed;
+
+    // Deduct from oldest allocations first (FIFO)
+    for (const allocation of allocations) {
+      if (remainingCreditsToDeduct <= 0) break;
+
+      const availableCredits = allocation.creditsAllocated - (allocation.creditsUsed || 0);
+      const creditsToDeduct = Math.min(remainingCreditsToDeduct, availableCredits);
+
+      if (creditsToDeduct > 0) {
+        await db
+          .update(smsCreditAllocations)
+          .set({
+            creditsUsed: (allocation.creditsUsed || 0) + creditsToDeduct,
+          })
+          .where(eq(smsCreditAllocations.id, allocation.id));
+
+        remainingCreditsToDeduct -= creditsToDeduct;
+      }
+    }
+  }
+
+  async deactivateSmsCreditAllocation(id: string): Promise<boolean> {
+    const [allocation] = await db
+      .update(smsCreditAllocations)
+      .set({ isActive: false })
+      .where(eq(smsCreditAllocations.id, id))
+      .returning();
+    return !!allocation;
   }
 }
 

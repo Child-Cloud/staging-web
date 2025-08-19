@@ -633,6 +633,21 @@ export const smsDeliveryLogs = pgTable("sms_delivery_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// SMS credit allocations for schools
+export const smsCreditAllocations = pgTable("sms_credit_allocations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  allocatedBy: varchar("allocated_by").references(() => users.id).notNull(),
+  creditsAllocated: integer("credits_allocated").notNull(),
+  creditsUsed: integer("credits_used").default(0),
+  creditsRemaining: integer("credits_remaining").generatedAlwaysAs(sql`credits_allocated - credits_used`),
+  allocationDate: timestamp("allocation_date").defaultNow(),
+  expiryDate: timestamp("expiry_date"),
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas for email system
 export const insertEmailSchema = createInsertSchema(emails).omit({
   id: true,
@@ -783,6 +798,11 @@ export const insertSmsDeliveryLogSchema = createInsertSchema(smsDeliveryLogs).om
   createdAt: true,
 });
 
+export const insertSmsCreditAllocationSchema = createInsertSchema(smsCreditAllocations).omit({
+  id: true,
+  createdAt: true,
+});
+
 
 
 // Types for email system, events system, and Xero integration
@@ -833,6 +853,9 @@ export type InsertSmsMessage = z.infer<typeof insertSmsMessageSchema>;
 export type InsertSmsRecipient = z.infer<typeof insertSmsRecipientSchema>;
 export type InsertSmsTemplate = z.infer<typeof insertSmsTemplateSchema>;
 export type InsertSmsDeliveryLog = z.infer<typeof insertSmsDeliveryLogSchema>;
+
+export type SmsCreditAllocation = typeof smsCreditAllocations.$inferSelect;
+export type InsertSmsCreditAllocation = z.infer<typeof insertSmsCreditAllocationSchema>;
 
 export type ActivityFeed = typeof activityFeed.$inferSelect;
 export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;

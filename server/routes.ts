@@ -13,6 +13,7 @@ import {
   insertEmailSchema,
   insertEmailTemplateSchema,
   insertSmsMessageSchema,
+  insertSmsCreditAllocationSchema,
   insertEventSchema,
   insertClassroomSchema,
   createContentSchema,
@@ -2669,6 +2670,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Update SMS status error:', error);
       res.status(500).json({ message: "Failed to update status" });
+    }
+  });
+
+  // ===== SMS CREDIT MANAGEMENT ROUTES (Platform Admin Only) =====
+  
+  // Get all SMS credit allocations
+  app.get("/api/sms-credits/allocations", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const allocations = await storage.getSmsCreditAllocations();
+      res.json(allocations);
+    } catch (error) {
+      console.error('Get SMS credit allocations error:', error);
+      res.status(500).json({ message: "Failed to fetch SMS credit allocations" });
+    }
+  });
+
+  // Allocate SMS credits to a school
+  app.post("/api/sms-credits/allocate", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const allocationData = {
+        ...req.body,
+        allocatedBy: currentUser.id,
+        allocationDate: new Date(),
+      };
+
+      const validatedData = insertSmsCreditAllocationSchema.parse(allocationData);
+      const allocation = await storage.createSmsCreditAllocation(validatedData);
+      
+      res.status(201).json(allocation);
+    } catch (error) {
+      console.error('Allocate SMS credits error:', error);
+      res.status(500).json({ 
+        message: "Failed to allocate SMS credits",
+        error: error instanceof Error ? error.message : error
+      });
+    }
+  });
+
+  // Get SMS credit balance for a specific school
+  app.get("/api/sms-credits/balance/:schoolId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const schoolId = req.params.schoolId;
+
+      // Platform admin can check any school, school admin can only check their own
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const balance = await storage.getSchoolSmsCreditsBalance(schoolId);
+      res.json(balance);
+    } catch (error) {
+      console.error('Get SMS credit balance error:', error);
+      res.status(500).json({ message: "Failed to get SMS credit balance" });
+    }
+  });
+
+  // Update SMS credit usage (called when SMS is sent)
+  app.post("/api/sms-credits/usage", async (req, res) => {
+    try {
+      const { schoolId, creditsUsed } = req.body;
+      
+      if (!schoolId || !creditsUsed) {
+        return res.status(400).json({ message: "School ID and credits used are required" });
+      }
+
+      await storage.updateSmsCreditsUsage(schoolId, creditsUsed);
+      res.json({ message: "SMS credit usage updated successfully" });
+    } catch (error) {
+      console.error('Update SMS credit usage error:', error);
+      res.status(500).json({ message: "Failed to update SMS credit usage" });
+    }
+  });
+
+  // Deactivate SMS credit allocation
+  app.delete("/api/sms-credits/allocations/:allocationId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (currentUser?.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      await storage.deactivateSmsCreditAllocation(req.params.allocationId);
+      res.json({ message: "SMS credit allocation deactivated successfully" });
+    } catch (error) {
+      console.error('Deactivate SMS credit allocation error:', error);
+      res.status(500).json({ message: "Failed to deactivate allocation" });
     }
   });
 

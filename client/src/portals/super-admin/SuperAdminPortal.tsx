@@ -11,6 +11,7 @@ import SystemUsers from "./pages/SystemUsers";
 import PlatformSettings from "./pages/PlatformSettings";
 import SystemReports from "./pages/SystemReports";
 import ImpersonateUser from "./pages/ImpersonateUser";
+import SMSCreditManagement from "./pages/SMSCreditManagement";
 import NotFound from "@/pages/not-found";
 
 interface User {
@@ -44,6 +45,7 @@ export default function SuperAdminPortal({ user }: SuperAdminPortalProps) {
         <Route path="/users" component={SystemUsers} />
         <Route path="/settings" component={PlatformSettings} />
         <Route path="/reports" component={SystemReports} />
+        <Route path="/sms-credits" component={SMSCreditManagement} />
         <Route path="/impersonate" component={ImpersonateUser} />
         <Route component={NotFound} />
       </Switch>

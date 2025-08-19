@@ -2707,10 +2707,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Platform admin access required" });
       }
 
+      // Convert string date to Date object if provided
       const allocationData = {
         ...req.body,
         allocatedBy: currentUser.id,
         allocationDate: new Date(),
+        expiryDate: req.body.expiryDate ? new Date(req.body.expiryDate) : null,
       };
 
       const validatedData = insertSmsCreditAllocationSchema.parse(allocationData);

@@ -434,6 +434,49 @@ function ActivityCard({ activity }: { activity: StudentActivity & { studentName:
             <strong>Staff Notes:</strong> {activity.notes}
           </div>
         )}
+        
+        {/* Display attachments/photos */}
+        {activity.attachments && activity.attachments.length > 0 && (
+          <div className="mt-3">
+            <div className="text-sm font-medium mb-2 flex items-center gap-1">
+              <Paperclip className="w-4 h-4" />
+              Attachments ({activity.attachments.length})
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {activity.attachments.map((url: string, index: number) => {
+                // Check if it's an image based on common image extensions or content type
+                const isImage = url.toLowerCase().match(/\.(jpg|jpeg|png|gif|webp)$/i) || 
+                               url.includes('image') || 
+                               activity.activityType === 'photo';
+                
+                if (isImage) {
+                  return (
+                    <div key={index} className="relative group">
+                      <img
+                        src={`/objects/${url.split('/.private/')[1]}`}
+                        alt={`Attachment ${index + 1}`}
+                        className="w-full h-32 object-cover rounded-lg border cursor-pointer hover:opacity-90"
+                        onClick={() => window.open(`/objects/${url.split('/.private/')[1]}`, '_blank')}
+                      />
+                    </div>
+                  );
+                } else {
+                  return (
+                    <div 
+                      key={index} 
+                      className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-gray-50"
+                      onClick={() => window.open(`/objects/${url.split('/.private/')[1]}`, '_blank')}
+                    >
+                      <Paperclip className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm">File {index + 1}</span>
+                    </div>
+                  );
+                }
+              })}
+            </div>
+          </div>
+        )}
+        
         {activity.enableComments && (
           <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
             <MessageSquare className="w-3 h-3" />

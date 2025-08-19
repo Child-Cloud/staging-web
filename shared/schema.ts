@@ -573,6 +573,66 @@ export const applicationDrafts = pgTable("application_drafts", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// SMS system tables
+export const smsMessages = pgTable("sms_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  senderId: varchar("sender_id").references(() => users.id).notNull(),
+  message: text("message").notNull(),
+  recipients: text("recipients").array().notNull(), // Array of phone numbers
+  recipientType: text("recipient_type").notNull(), // 'parents', 'students', 'staff', 'mixed'
+  status: text("status").notNull().default("draft"), // 'draft', 'sending', 'sent', 'failed'
+  scheduledAt: timestamp("scheduled_at"),
+  sentAt: timestamp("sent_at"),
+  bulkSmsMessageId: text("bulk_sms_message_id"), // BulkSMS tracking ID
+  totalCreditsUsed: integer("total_credits_used").default(0),
+  deliveryStatus: text("delivery_status").default("pending"), // 'pending', 'delivered', 'failed', 'partial'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const smsRecipients = pgTable("sms_recipients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  smsId: varchar("sms_id").references(() => smsMessages.id).notNull(),
+  recipientPhone: text("recipient_phone").notNull(),
+  recipientName: text("recipient_name"),
+  recipientType: text("recipient_type").notNull(), // 'parent', 'student', 'staff'
+  recipientId: varchar("recipient_id"), // ID from parents, students, or users table
+  status: text("status").notNull().default("pending"), // 'pending', 'sent', 'delivered', 'failed', 'rejected'
+  sentAt: timestamp("sent_at"),
+  deliveredAt: timestamp("delivered_at"),
+  failureReason: text("failure_reason"),
+  creditsUsed: integer("credits_used").default(1),
+  bulkSmsRecipientId: text("bulk_sms_recipient_id"), // BulkSMS individual recipient tracking
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// SMS templates for common messages
+export const smsTemplates = pgTable("sms_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  name: text("name").notNull(),
+  message: text("message").notNull(),
+  category: text("category").notNull(), // 'announcement', 'reminder', 'emergency', 'attendance', etc.
+  isPublic: boolean("is_public").default(false), // Available to all staff in school
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// SMS delivery logs for detailed reports
+export const smsDeliveryLogs = pgTable("sms_delivery_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  smsId: varchar("sms_id").references(() => smsMessages.id).notNull(),
+  recipientPhone: text("recipient_phone").notNull(),
+  recipientName: text("recipient_name"),
+  recipientType: text("recipient_type").notNull(),
+  status: text("status").notNull().default("delivered"), // 'delivered', 'failed', 'rejected'
+  failureReason: text("failure_reason"),
+  creditsUsed: integer("credits_used").default(1),
+  deliveredAt: timestamp("delivered_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas for email system
 export const insertEmailSchema = createInsertSchema(emails).omit({
   id: true,
@@ -701,6 +761,28 @@ export const insertApplicationDraftSchema = createInsertSchema(applicationDrafts
   createdAt: true,
 });
 
+// Insert schemas for SMS system
+export const insertSmsMessageSchema = createInsertSchema(smsMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSmsRecipientSchema = createInsertSchema(smsRecipients).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSmsTemplateSchema = createInsertSchema(smsTemplates).omit({
+  id: true,
+  usageCount: true,
+  createdAt: true,
+});
+
+export const insertSmsDeliveryLogSchema = createInsertSchema(smsDeliveryLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 
 
 // Types for email system, events system, and Xero integration
@@ -740,6 +822,17 @@ export type InsertApplicationPublicLink = z.infer<typeof insertApplicationPublic
 export type InsertApplication = z.infer<typeof insertApplicationSchema>;
 export type InsertApplicationDraft = z.infer<typeof insertApplicationDraftSchema>;
 export type InsertSchoolTerm = z.infer<typeof insertSchoolTermSchema>;
+
+// SMS system types
+export type SmsMessage = typeof smsMessages.$inferSelect;
+export type SmsRecipient = typeof smsRecipients.$inferSelect;
+export type SmsTemplate = typeof smsTemplates.$inferSelect;
+export type SmsDeliveryLog = typeof smsDeliveryLogs.$inferSelect;
+
+export type InsertSmsMessage = z.infer<typeof insertSmsMessageSchema>;
+export type InsertSmsRecipient = z.infer<typeof insertSmsRecipientSchema>;
+export type InsertSmsTemplate = z.infer<typeof insertSmsTemplateSchema>;
+export type InsertSmsDeliveryLog = z.infer<typeof insertSmsDeliveryLogSchema>;
 
 export type ActivityFeed = typeof activityFeed.$inferSelect;
 export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;

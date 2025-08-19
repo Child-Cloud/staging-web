@@ -11,6 +11,8 @@ import Students from "@/pages/students";
 import Parents from "@/pages/parents";
 import Classrooms from "@/pages/classrooms";
 import Emails from "@/pages/emails-simple";
+import SMS from "@/pages/sms";
+import SMSCompose from "@/pages/sms-compose";
 import WhatsApp from "@/pages/whatsapp";
 import Events from "@/pages/events";
 import EventForm from "@/pages/event-form";
@@ -61,6 +63,8 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/emails" component={Emails} />
         <Route path="/email/compose" component={() => <EmailCompose />} />
         <Route path="/email/report/:emailId" component={({ params }: { params: { emailId: string } }) => <Emails />} />
+        <Route path="/sms" component={SMS} />
+        <Route path="/sms/compose" component={SMSCompose} />
         <Route path="/whatsapp" component={WhatsApp} />
         <Route path="/events" component={() => <Events onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/events/new" component={() => <EventForm mode="create" />} />

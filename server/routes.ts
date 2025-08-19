@@ -12,6 +12,7 @@ import {
   insertParentSchema,
   insertEmailSchema,
   insertEmailTemplateSchema,
+  insertSmsMessageSchema,
   insertEventSchema,
   insertClassroomSchema,
   createContentSchema,
@@ -28,6 +29,7 @@ import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
 import { activityService } from "./activity-service";
 import { EmailService } from "./email-service";
+import { smsService } from "./sms-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
@@ -2494,6 +2496,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('SendGrid webhook error:', error);
       res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
+  // ===== SMS ROUTES =====
+  
+  // Get SMS messages for a school
+  app.get("/api/sms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser?.schoolId) {
+        return res.status(400).json({ message: "School ID not found" });
+      }
+
+      const smsMessages = await smsService.getSMSMessages(currentUser.schoolId);
+      res.json(smsMessages);
+    } catch (error) {
+      console.error('Get SMS messages error:', error);
+      res.status(500).json({ message: "Failed to fetch SMS messages" });
+    }
+  });
+
+  // Create new SMS message
+  app.post("/api/sms", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser?.schoolId) {
+        return res.status(400).json({ message: "School ID not found" });
+      }
+
+      // Get recipients based on type and selection
+      const recipients = await smsService.getRecipients(
+        currentUser.schoolId,
+        req.body.recipientType,
+        req.body.recipients || []
+      );
+
+      if (recipients.length === 0) {
+        return res.status(400).json({ message: "No valid recipients found" });
+      }
+
+      // Create SMS message
+      const smsData = {
+        schoolId: currentUser.schoolId,
+        senderId: currentUser.id,
+        message: req.body.message,
+        recipients: recipients.map(r => r.phone),
+        recipientType: req.body.recipientType,
+        status: "sent", // Send immediately
+      };
+
+      const validatedData = insertSmsMessageSchema.parse(smsData);
+      const smsId = await smsService.createSMSMessage(validatedData);
+
+      // Send SMS immediately
+      try {
+        await smsService.sendSMS(smsId);
+        const smsMessage = await smsService.getSMSMessages(currentUser.schoolId);
+        const createdSms = smsMessage.find(s => s.id === smsId);
+        res.status(201).json(createdSms);
+      } catch (sendError) {
+        console.error('Failed to send SMS:', sendError);
+        res.status(500).json({ 
+          message: "SMS created but failed to send",
+          error: sendError instanceof Error ? sendError.message : sendError
+        });
+      }
+    } catch (error) {
+      console.error('Create SMS error:', error);
+      res.status(500).json({ 
+        message: "Failed to create SMS",
+        error: error instanceof Error ? error.message : error
+      });
+    }
+  });
+
+  // Get SMS delivery logs for a specific message
+  app.get("/api/sms-delivery/recipients/:smsId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const deliveryLogs = await smsService.getSMSDeliveryLogs(req.params.smsId);
+      res.json(deliveryLogs);
+    } catch (error) {
+      console.error('Get SMS delivery logs error:', error);
+      res.status(500).json({ message: "Failed to fetch delivery logs" });
+    }
+  });
+
+  // Get SMS delivery reports for a school
+  app.get("/api/sms-delivery/reports", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser?.schoolId) {
+        return res.status(400).json({ message: "School ID not found" });
+      }
+
+      const smsMessages = await smsService.getSMSMessages(currentUser.schoolId);
+      
+      // Format for delivery reports
+      const reports = smsMessages
+        .filter(sms => sms.status === 'sent')
+        .map(sms => ({
+          id: sms.id,
+          sentOn: sms.sentAt ? new Date(sms.sentAt).toLocaleDateString() : '',
+          sentBy: 'Staff Member', // Would need to join with users table
+          message: sms.message,
+          recipients: sms.recipients.length,
+          creditsUsed: sms.totalCreditsUsed || 0,
+        }));
+
+      res.json(reports);
+    } catch (error) {
+      console.error('Get SMS delivery reports error:', error);
+      res.status(500).json({ message: "Failed to fetch delivery reports" });
+    }
+  });
+
+  // Get account balance
+  app.get("/api/sms/balance", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const balance = await smsService.getAccountBalance();
+      res.json(balance);
+    } catch (error) {
+      console.error('Get SMS balance error:', error);
+      res.status(500).json({ message: "Failed to fetch account balance" });
+    }
+  });
+
+  // Get SMS templates
+  app.get("/api/sms-templates/:schoolId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // For now, return empty array since we don't have SMS templates implemented yet
+      res.json([]);
+    } catch (error) {
+      console.error('Get SMS templates error:', error);
+      res.status(500).json({ message: "Failed to fetch SMS templates" });
+    }
+  });
+
+  // Update SMS delivery status
+  app.post("/api/sms/:smsId/update-status", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      await smsService.updateDeliveryStatus(req.params.smsId);
+      res.json({ message: "Status updated successfully" });
+    } catch (error) {
+      console.error('Update SMS status error:', error);
+      res.status(500).json({ message: "Failed to update status" });
     }
   });
 

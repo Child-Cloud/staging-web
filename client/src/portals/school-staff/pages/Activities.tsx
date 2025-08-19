@@ -11,8 +11,9 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download, Upload, Paperclip } from "lucide-react";
+import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download, Upload, Paperclip, Check, X } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { Checkbox } from "@/components/ui/checkbox";
 import { format, parseISO } from "date-fns";
 import type { StudentActivity, Student } from "@shared/schema";
 
@@ -86,14 +87,51 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     enableComments: true,
     notifyParents: false,
     priority: "normal",
-    studentId: "",
+    studentIds: [] as string[], // Changed from studentId to support multiple students
     attachments: [] as string[], // Store uploaded file URLs
   });
+
+  // Student selection state
+  const [studentSearch, setStudentSearch] = useState("");
+  const [selectedClassroom, setSelectedClassroom] = useState("all");
+  const [selectedGroup, setSelectedGroup] = useState("all");
+  const [selectedProgram, setSelectedProgram] = useState("all");
 
   // Get students for selection
   const { data: students = [] } = useQuery({
     queryKey: ["/api/students"],
   });
+
+  // Get classrooms for filtering
+  const { data: classrooms = [] } = useQuery({
+    queryKey: ["/api/classrooms"],
+  });
+
+  // Filter students based on search and filters
+  const filteredStudents = students.filter((student: any) => {
+    const matchesSearch = student.name.toLowerCase().includes(studentSearch.toLowerCase());
+    const matchesClassroom = selectedClassroom === "all" || student.classroomId === selectedClassroom;
+    return matchesSearch && matchesClassroom;
+  });
+
+  // Student selection handlers
+  const toggleStudent = (studentId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      studentIds: prev.studentIds.includes(studentId)
+        ? prev.studentIds.filter(id => id !== studentId)
+        : [...prev.studentIds, studentId]
+    }));
+  };
+
+  const selectAllStudents = () => {
+    const allIds = filteredStudents.map((student: any) => student.id);
+    setFormData(prev => ({ ...prev, studentIds: allIds }));
+  };
+
+  const clearAllStudents = () => {
+    setFormData(prev => ({ ...prev, studentIds: [] }));
+  };
 
   const createActivityMutation = useMutation({
     mutationFn: (data: any) => apiRequest("/api/activities", "POST", data),
@@ -117,9 +155,13 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         enableComments: true,
         notifyParents: false,
         priority: "normal",
-        studentId: "",
+        studentIds: [],
         attachments: [],
       });
+      setStudentSearch("");
+      setSelectedClassroom("all");
+      setSelectedGroup("all");
+      setSelectedProgram("all");
     },
     onError: (error) => {
       console.error('Failed to create activity:', error);
@@ -128,7 +170,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.studentId || !formData.activityType || !formData.title) {
+    if (!formData.studentIds.length || !formData.activityType || !formData.title) {
       return;
     }
 
@@ -141,11 +183,46 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
       calculatedDuration = Math.round((endTime.getTime() - startTime.getTime()) / (1000 * 60)); // Convert to minutes
     }
 
-    createActivityMutation.mutate({
-      ...formData,
-      datetime: new Date(formData.datetime).toISOString(),
-      napEndTime: formData.napEndTime || undefined,
-      duration: calculatedDuration,
+    // Create activities for each selected student
+    const activityPromises = formData.studentIds.map(studentId => 
+      apiRequest("/api/activities", "POST", {
+        ...formData,
+        studentId, // Send individual studentId for each activity
+        datetime: new Date(formData.datetime).toISOString(),
+        napEndTime: formData.napEndTime || undefined,
+        duration: calculatedDuration,
+      })
+    );
+
+    Promise.all(activityPromises).then(() => {
+      console.log(`Created ${formData.studentIds.length} activities successfully`);
+      queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      setOpen(false);
+      onActivityCreated();
+      // Reset form
+      setFormData({
+        activityType: "",
+        subType: "",
+        title: "",
+        description: "",
+        notes: "",
+        datetime: new Date().toISOString().slice(0, 16),
+        napEndTime: "",
+        duration: "",
+        mood: "",
+        isPrivate: false,
+        enableComments: true,
+        notifyParents: false,
+        priority: "normal",
+        studentIds: [],
+        attachments: [],
+      });
+      setStudentSearch("");
+      setSelectedClassroom("all");
+      setSelectedGroup("all");
+      setSelectedProgram("all");
+    }).catch((error) => {
+      console.error('Failed to create activities:', error);
     });
   };
 
@@ -187,25 +264,97 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         <DialogHeader>
           <DialogTitle>Create New Activity</DialogTitle>
           <DialogDescription>
-            Record a new activity for a student. Activities help track progress and communication with parents.
+            Record a new activity for students. Activities help track progress and communication with parents.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="student">Student *</Label>
-              <Select value={formData.studentId} onValueChange={(value) => setFormData(prev => ({ ...prev, studentId: value }))}>
-                <SelectTrigger data-testid="select-student">
-                  <SelectValue placeholder="Select student" />
-                </SelectTrigger>
-                <SelectContent>
-                  {students.map((student: any) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.name}
-                    </SelectItem>
+              <Label>Select Students *</Label>
+              <div className="border rounded-lg p-3 space-y-3 max-h-60 overflow-y-auto">
+                {/* Filter Controls */}
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="All Classroom" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Classroom</SelectItem>
+                        {classrooms.map((classroom: any) => (
+                          <SelectItem key={classroom.id} value={classroom.id}>
+                            {classroom.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="All Group" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Group</SelectItem>
+                        <SelectItem value="checked-in">Checked-in</SelectItem>
+                        <SelectItem value="present">Present</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Select value={selectedProgram} onValueChange={setSelectedProgram}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="All Programs" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Programs</SelectItem>
+                      <SelectItem value="preschool">Preschool</SelectItem>
+                      <SelectItem value="kindergarten">Kindergarten</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="relative">
+                    <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by name"
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                      className="pl-8 h-8 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* Selection Summary */}
+                <div className="flex items-center justify-between text-sm">
+                  <span>{formData.studentIds.length} selected</span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    onClick={formData.studentIds.length === filteredStudents.length ? clearAllStudents : selectAllStudents}
+                    className="h-auto p-0"
+                  >
+                    {formData.studentIds.length === filteredStudents.length ? 'Clear All' : 'Select All'}
+                  </Button>
+                </div>
+
+                {/* Student List */}
+                <div className="space-y-1">
+                  {filteredStudents.map((student: any) => (
+                    <div key={student.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`student-${student.id}`}
+                        checked={formData.studentIds.includes(student.id)}
+                        onCheckedChange={() => toggleStudent(student.id)}
+                      />
+                      <div className="flex items-center space-x-2">
+                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                          <User className="w-4 h-4 text-blue-600" />
+                        </div>
+                        <Label htmlFor={`student-${student.id}`} className="text-sm cursor-pointer">
+                          {student.name}
+                        </Label>
+                      </div>
+                    </div>
                   ))}
-                </SelectContent>
-              </Select>
+                </div>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="activityType">Activity Type *</Label>
@@ -395,7 +544,10 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
               Cancel
             </Button>
             <Button type="submit" disabled={createActivityMutation.isPending} data-testid="button-save-activity">
-              {createActivityMutation.isPending ? "Creating..." : "Create Activity"}
+              {createActivityMutation.isPending ? "Creating..." : 
+                formData.studentIds.length > 1 ? 
+                  `Create Activity for ${formData.studentIds.length} Students` : 
+                  "Create Activity"}
             </Button>
           </div>
         </form>

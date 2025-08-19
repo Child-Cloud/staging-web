@@ -116,13 +116,13 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     if (selectedClassroom !== "all") {
       const selectedClassroomData = classrooms.find((c: any) => c.id === selectedClassroom);
       if (selectedClassroomData) {
-        // Debug logging
-        console.log('Filtering by classroom:', {
-          selectedClassroom,
-          selectedClassroomData: selectedClassroomData.name,
-          studentClassName: student.className,
-          match: student.className === selectedClassroomData.name
-        });
+        // Debug logging - remove in production
+        // console.log('Filtering by classroom:', {
+        //   selectedClassroom,
+        //   selectedClassroomData: selectedClassroomData.name,
+        //   studentClassName: student.className,
+        //   match: student.className === selectedClassroomData.name
+        // });
         matchesClassroom = student.className === selectedClassroomData.name;
       }
     }
@@ -130,14 +130,14 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     return matchesSearch && matchesClassroom;
   });
 
-  // Debug logging
-  console.log('Filter state:', {
-    totalStudents: students.length,
-    filteredStudents: filteredStudents.length,
-    selectedClassroom,
-    studentSearch,
-    classrooms: classrooms.length
-  });
+  // Debug logging - remove in production
+  // console.log('Filter state:', {
+  //   totalStudents: students.length,
+  //   filteredStudents: filteredStudents.length,
+  //   selectedClassroom,
+  //   studentSearch,
+  //   classrooms: classrooms.length
+  // });
 
   // Student selection handlers
   const toggleStudent = (studentId: string) => {
@@ -293,100 +293,101 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Select Students *</Label>
-              <div className="border rounded-lg p-3 space-y-3 max-h-60 overflow-y-auto">
-                {/* Filter Controls */}
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
-                      <SelectTrigger className="h-8 text-sm">
-                        <SelectValue placeholder="All Classroom" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Classroom</SelectItem>
-                        {classrooms.map((classroom: any) => (
-                          <SelectItem key={classroom.id} value={classroom.id}>
-                            {classroom.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-                      <SelectTrigger className="h-8 text-sm">
-                        <SelectValue placeholder="All Group" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Group</SelectItem>
-                        <SelectItem value="checked-in">Checked-in</SelectItem>
-                        <SelectItem value="present">Present</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Select value={selectedProgram} onValueChange={setSelectedProgram}>
+          {/* Activity Type Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="activityType">Activity Type *</Label>
+            <ActivityTypeSelector
+              value={formData.activityType}
+              onValueChange={(value) => setFormData(prev => ({ ...prev, activityType: value }))}
+            />
+          </div>
+
+          {/* Student Selection */}
+          <div className="space-y-2">
+            <Label>Select Students *</Label>
+            <div className="border rounded-lg p-3 space-y-3 max-h-60 overflow-y-auto">
+              {/* Filter Controls */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
                     <SelectTrigger className="h-8 text-sm">
-                      <SelectValue placeholder="All Programs" />
+                      <SelectValue placeholder="All Classroom" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Programs</SelectItem>
-                      <SelectItem value="preschool">Preschool</SelectItem>
-                      <SelectItem value="kindergarten">Kindergarten</SelectItem>
+                      <SelectItem value="all">All Classroom</SelectItem>
+                      {classrooms.map((classroom: any) => (
+                        <SelectItem key={classroom.id} value={classroom.id}>
+                          {classroom.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
-                  <div className="relative">
-                    <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Search by name"
-                      value={studentSearch}
-                      onChange={(e) => setStudentSearch(e.target.value)}
-                      className="pl-8 h-8 text-sm"
-                    />
-                  </div>
+                  <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="All Group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Group</SelectItem>
+                      <SelectItem value="checked-in">Checked-in</SelectItem>
+                      <SelectItem value="present">Present</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-
-                {/* Selection Summary */}
-                <div className="flex items-center justify-between text-sm">
-                  <span>{formData.studentIds.length} selected</span>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    onClick={formData.studentIds.length === filteredStudents.length ? clearAllStudents : selectAllStudents}
-                    className="h-auto p-0"
-                  >
-                    {formData.studentIds.length === filteredStudents.length ? 'Clear All' : 'Select All'}
-                  </Button>
-                </div>
-
-                {/* Student List */}
-                <div className="space-y-1">
-                  {filteredStudents.map((student: any) => (
-                    <div key={student.id} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`student-${student.id}`}
-                        checked={formData.studentIds.includes(student.id)}
-                        onCheckedChange={() => toggleStudent(student.id)}
-                      />
-                      <div className="flex items-center space-x-2">
-                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                          <User className="w-4 h-4 text-blue-600" />
-                        </div>
-                        <Label htmlFor={`student-${student.id}`} className="text-sm cursor-pointer">
-                          {student.name}
-                        </Label>
-                      </div>
-                    </div>
-                  ))}
+                <Select value={selectedProgram} onValueChange={setSelectedProgram}>
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue placeholder="All Programs" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Programs</SelectItem>
+                    <SelectItem value="preschool">Preschool</SelectItem>
+                    <SelectItem value="kindergarten">Kindergarten</SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="relative">
+                  <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by name"
+                    value={studentSearch}
+                    onChange={(e) => setStudentSearch(e.target.value)}
+                    className="pl-8 h-8 text-sm"
+                  />
                 </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="activityType">Activity Type *</Label>
-              <ActivityTypeSelector
-                value={formData.activityType}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, activityType: value }))}
-              />
+
+              {/* Selection Summary */}
+              <div className="flex items-center justify-between text-sm">
+                <span>{formData.studentIds.length} selected</span>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={formData.studentIds.length === filteredStudents.length ? clearAllStudents : selectAllStudents}
+                  className="h-auto p-0"
+                >
+                  {formData.studentIds.length === filteredStudents.length ? 'Clear All' : 'Select All'}
+                </Button>
+              </div>
+
+              {/* Student List */}
+              <div className="space-y-1">
+                {filteredStudents.map((student: any) => (
+                  <div key={student.id} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`student-${student.id}`}
+                      checked={formData.studentIds.includes(student.id)}
+                      onCheckedChange={() => toggleStudent(student.id)}
+                    />
+                    <div className="flex items-center space-x-2">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                        <User className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <Label htmlFor={`student-${student.id}`} className="text-sm cursor-pointer">
+                        {student.name}
+                      </Label>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 

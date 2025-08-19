@@ -21,7 +21,8 @@ import {
   ClipboardList,
   DollarSign,
   BookOpen,
-  Smartphone
+  Smartphone,
+  Activity
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ const navigation: NavigationItem[] = [
   { name: "Applications", href: "/applications", icon: ClipboardList },
   { name: "School Terms", href: "/terms", icon: Calendar },
   { name: "Homework", href: "/homework", icon: BookOpen },
+  { name: "Activities", href: "/activities", icon: Activity },
   { name: "Finance", href: "/finance", icon: DollarSign },
   { name: "Email", href: "/emails", icon: Mail },
   { name: "SMS", href: "/sms", icon: Smartphone },

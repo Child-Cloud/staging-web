@@ -803,6 +803,84 @@ export const insertSmsCreditAllocationSchema = createInsertSchema(smsCreditAlloc
   createdAt: true,
 });
 
+// Student Activities System
+export const studentActivities = pgTable("student_activities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  staffId: varchar("staff_id").references(() => users.id).notNull(), // Staff member who recorded the activity
+  activityType: text("activity_type").notNull(), // sleep, food, toilet, announcement, photo, diary, medical_log, mood, reminder, incident, kudos, observations, art, portfolio
+  subType: text("sub_type"), // Additional categorization (e.g., for food: breakfast/lunch/snack)
+  title: text("title").notNull(),
+  description: text("description"),
+  notes: text("notes"), // Staff notes
+  datetime: timestamp("datetime").notNull(), // When the activity occurred
+  duration: integer("duration"), // Duration in minutes (for sleep, activities, etc.)
+  value: text("value"), // Flexible field for storing activity-specific data (JSON string)
+  attachments: text("attachments"), // JSON array of file URLs/paths
+  tags: text("tags"), // JSON array of tags/labels
+  mood: text("mood"), // happy, sad, tired, excited, etc. (for mood tracking)
+  isPrivate: boolean("is_private").default(false), // Staff-only notes
+  enableComments: boolean("enable_comments").default(true),
+  notifyParents: boolean("notify_parents").default(false), // Whether to notify parents about this activity
+  notifiedStaff: text("notified_staff"), // JSON array of staff IDs who were notified
+  priority: text("priority").default("normal"), // low, normal, high, urgent
+  status: text("status").default("active"), // active, archived, flagged
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Activity Comments for parent-teacher communication
+export const activityComments = pgTable("activity_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  activityId: varchar("activity_id").references(() => studentActivities.id).notNull(),
+  authorId: varchar("author_id").references(() => users.id).notNull(), // Can be staff or parent
+  authorType: text("author_type").notNull(), // staff, parent
+  content: text("content").notNull(),
+  attachments: text("attachments"), // JSON array of file URLs
+  isPrivate: boolean("is_private").default(false), // Only visible to staff
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Activity Templates for quick activity creation
+export const activityTemplates = pgTable("activity_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  name: text("name").notNull(),
+  activityType: text("activity_type").notNull(),
+  subType: text("sub_type"),
+  title: text("title").notNull(),
+  description: text("description"),
+  defaultDuration: integer("default_duration"),
+  defaultTags: text("default_tags"), // JSON array
+  isGlobal: boolean("is_global").default(false), // Available to all staff in school
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas for Activities system
+export const insertStudentActivitySchema = createInsertSchema(studentActivities).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertActivityCommentSchema = createInsertSchema(activityComments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertActivityTemplateSchema = createInsertSchema(activityTemplates).omit({
+  id: true,
+  usageCount: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 
 
 // Types for email system, events system, and Xero integration
@@ -856,6 +934,15 @@ export type InsertSmsDeliveryLog = z.infer<typeof insertSmsDeliveryLogSchema>;
 
 export type SmsCreditAllocation = typeof smsCreditAllocations.$inferSelect;
 export type InsertSmsCreditAllocation = z.infer<typeof insertSmsCreditAllocationSchema>;
+
+// Student Activities types
+export type StudentActivity = typeof studentActivities.$inferSelect;
+export type ActivityComment = typeof activityComments.$inferSelect;
+export type ActivityTemplate = typeof activityTemplates.$inferSelect;
+
+export type InsertStudentActivity = z.infer<typeof insertStudentActivitySchema>;
+export type InsertActivityComment = z.infer<typeof insertActivityCommentSchema>;
+export type InsertActivityTemplate = z.infer<typeof insertActivityTemplateSchema>;
 
 export type ActivityFeed = typeof activityFeed.$inferSelect;
 export type InsertActivityFeed = z.infer<typeof insertActivityFeedSchema>;
@@ -917,6 +1004,45 @@ export const eventInstancesRelations = relations(eventInstances, ({ one }) => ({
   parentEvent: one(events, {
     fields: [eventInstances.parentEventId],
     references: [events.id],
+  }),
+}));
+
+// Student Activities relations
+export const studentActivitiesRelations = relations(studentActivities, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [studentActivities.schoolId],
+    references: [schools.id],
+  }),
+  student: one(students, {
+    fields: [studentActivities.studentId],
+    references: [students.id],
+  }),
+  staff: one(users, {
+    fields: [studentActivities.staffId],
+    references: [users.id],
+  }),
+  comments: many(activityComments),
+}));
+
+export const activityCommentsRelations = relations(activityComments, ({ one }) => ({
+  activity: one(studentActivities, {
+    fields: [activityComments.activityId],
+    references: [studentActivities.id],
+  }),
+  author: one(users, {
+    fields: [activityComments.authorId],
+    references: [users.id],
+  }),
+}));
+
+export const activityTemplatesRelations = relations(activityTemplates, ({ one }) => ({
+  school: one(schools, {
+    fields: [activityTemplates.schoolId],
+    references: [schools.id],
+  }),
+  creator: one(users, {
+    fields: [activityTemplates.createdBy],
+    references: [users.id],
   }),
 }));
 

@@ -36,6 +36,8 @@ import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
 import { HomeworkService } from "./homework-service-simple";
 import { welcomeMessageService } from "./welcome-message-service";
+import { ActivitiesService } from "./activities-service";
+import { insertStudentActivitySchema, insertActivityCommentSchema, insertActivityTemplateSchema } from "@shared/schema";
 import multer from "multer";
 import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
@@ -4886,5 +4888,6 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   });
 
   const httpServer = createServer(app);
+
   return httpServer;
 }

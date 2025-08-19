@@ -1,0 +1,584 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import type { StudentActivity, Student } from "@shared/schema";
+
+// Activity types with icons and colors
+const ACTIVITY_TYPES = [
+  { type: "sleep", label: "Sleep", icon: "😴", color: "bg-blue-100 text-blue-800" },
+  { type: "food", label: "Food", icon: "🍽️", color: "bg-green-100 text-green-800" },
+  { type: "toilet", label: "Toilet", icon: "🚽", color: "bg-gray-100 text-gray-800" },
+  { type: "announcement", label: "Announcement", icon: "📢", color: "bg-yellow-100 text-yellow-800" },
+  { type: "photo", label: "Photo", icon: "📸", color: "bg-purple-100 text-purple-800" },
+  { type: "diary", label: "Diary", icon: "📔", color: "bg-pink-100 text-pink-800" },
+  { type: "medical_log", label: "Medical Log", icon: "🏥", color: "bg-red-100 text-red-800" },
+  { type: "mood", label: "Today's Mood", icon: "😊", color: "bg-orange-100 text-orange-800" },
+  { type: "reminder", label: "Reminder", icon: "⏰", color: "bg-indigo-100 text-indigo-800" },
+  { type: "incident", label: "Incident", icon: "⚠️", color: "bg-red-100 text-red-800" },
+  { type: "kudos", label: "Kudos", icon: "⭐", color: "bg-yellow-100 text-yellow-800" },
+  { type: "observations", label: "Observations", icon: "👀", color: "bg-cyan-100 text-cyan-800" },
+  { type: "art", label: "Art", icon: "🎨", color: "bg-pink-100 text-pink-800" },
+  { type: "portfolio", label: "Portfolio", icon: "📁", color: "bg-gray-100 text-gray-800" },
+];
+
+const MOOD_OPTIONS = [
+  { value: "happy", label: "Happy", emoji: "😊" },
+  { value: "sad", label: "Sad", emoji: "😢" },
+  { value: "excited", label: "Excited", emoji: "🤩" },
+  { value: "tired", label: "Tired", emoji: "😴" },
+  { value: "angry", label: "Angry", emoji: "😠" },
+  { value: "calm", label: "Calm", emoji: "😌" },
+  { value: "anxious", label: "Anxious", emoji: "😰" },
+  { value: "confused", label: "Confused", emoji: "😕" },
+];
+
+function ActivityTypeSelector({ value, onValueChange, placeholder = "Select activity type" }: {
+  value?: string;
+  onValueChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={onValueChange}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {ACTIVITY_TYPES.map((activityType) => (
+          <SelectItem key={activityType.type} value={activityType.type}>
+            <div className="flex items-center gap-2">
+              <span>{activityType.icon}</span>
+              <span>{activityType.label}</span>
+            </div>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    activityType: "",
+    subType: "",
+    title: "",
+    description: "",
+    notes: "",
+    datetime: new Date().toISOString().slice(0, 16),
+    duration: "",
+    mood: "",
+    isPrivate: false,
+    enableComments: true,
+    notifyParents: false,
+    priority: "normal",
+    studentId: "",
+  });
+
+  const queryClient = useQueryClient();
+
+  // Get students for selection
+  const { data: students = [] } = useQuery({
+    queryKey: ["/api/students"],
+  });
+
+  const createActivityMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("/api/activities", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      setOpen(false);
+      onActivityCreated();
+      // Reset form
+      setFormData({
+        activityType: "",
+        subType: "",
+        title: "",
+        description: "",
+        notes: "",
+        datetime: new Date().toISOString().slice(0, 16),
+        duration: "",
+        mood: "",
+        isPrivate: false,
+        enableComments: true,
+        notifyParents: false,
+        priority: "normal",
+        studentId: "",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.studentId || !formData.activityType || !formData.title) {
+      return;
+    }
+
+    createActivityMutation.mutate({
+      ...formData,
+      datetime: new Date(formData.datetime).toISOString(),
+      duration: formData.duration ? parseInt(formData.duration) : null,
+    });
+  };
+
+  const selectedActivityType = ACTIVITY_TYPES.find(at => at.type === formData.activityType);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button data-testid="button-create-activity">
+          <Plus className="w-4 h-4 mr-2" />
+          New Activity
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Create New Activity</DialogTitle>
+          <DialogDescription>
+            Record a new activity for a student. Activities help track progress and communication with parents.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="student">Student *</Label>
+              <Select value={formData.studentId} onValueChange={(value) => setFormData(prev => ({ ...prev, studentId: value }))}>
+                <SelectTrigger data-testid="select-student">
+                  <SelectValue placeholder="Select student" />
+                </SelectTrigger>
+                <SelectContent>
+                  {students.map((student: Student) => (
+                    <SelectItem key={student.id} value={student.id}>
+                      {student.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="activityType">Activity Type *</Label>
+              <ActivityTypeSelector
+                value={formData.activityType}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, activityType: value }))}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="title">Title *</Label>
+            <Input
+              id="title"
+              data-testid="input-title"
+              value={formData.title}
+              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+              placeholder="Brief title for this activity"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              data-testid="textarea-description"
+              value={formData.description}
+              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              placeholder="Detailed description of the activity"
+              rows={3}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="datetime">Date & Time *</Label>
+              <Input
+                id="datetime"
+                type="datetime-local"
+                data-testid="input-datetime"
+                value={formData.datetime}
+                onChange={(e) => setFormData(prev => ({ ...prev, datetime: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="duration">Duration (minutes)</Label>
+              <Input
+                id="duration"
+                type="number"
+                data-testid="input-duration"
+                value={formData.duration}
+                onChange={(e) => setFormData(prev => ({ ...prev, duration: e.target.value }))}
+                placeholder="e.g., 30"
+              />
+            </div>
+          </div>
+
+          {formData.activityType === "mood" && (
+            <div className="space-y-2">
+              <Label htmlFor="mood">Mood</Label>
+              <Select value={formData.mood} onValueChange={(value) => setFormData(prev => ({ ...prev, mood: value }))}>
+                <SelectTrigger data-testid="select-mood">
+                  <SelectValue placeholder="Select mood" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MOOD_OPTIONS.map((mood) => (
+                    <SelectItem key={mood.value} value={mood.value}>
+                      <div className="flex items-center gap-2">
+                        <span>{mood.emoji}</span>
+                        <span>{mood.label}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="notes">Staff Notes</Label>
+            <Textarea
+              id="notes"
+              data-testid="textarea-notes"
+              value={formData.notes}
+              onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+              placeholder="Private notes for staff only"
+              rows={2}
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="isPrivate"
+                data-testid="switch-private"
+                checked={formData.isPrivate}
+                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, isPrivate: checked }))}
+              />
+              <Label htmlFor="isPrivate">Staff Only (Private)</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="enableComments"
+                data-testid="switch-comments"
+                checked={formData.enableComments}
+                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, enableComments: checked }))}
+              />
+              <Label htmlFor="enableComments">Enable Comments</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="notifyParents"
+                data-testid="switch-notify"
+                checked={formData.notifyParents}
+                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, notifyParents: checked }))}
+              />
+              <Label htmlFor="notifyParents">Notify Parents</Label>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-4">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={createActivityMutation.isPending} data-testid="button-save-activity">
+              {createActivityMutation.isPending ? "Creating..." : "Create Activity"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ActivityCard({ activity }: { activity: StudentActivity & { studentName: string; staffName: string } }) {
+  const activityType = ACTIVITY_TYPES.find(at => at.type === activity.activityType);
+
+  return (
+    <Card className="mb-4" data-testid={`activity-card-${activity.id}`}>
+      <CardHeader className="pb-2">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-2">
+            {activityType && (
+              <Badge className={activityType.color}>
+                <span className="mr-1">{activityType.icon}</span>
+                {activityType.label}
+              </Badge>
+            )}
+            {activity.priority !== "normal" && (
+              <Badge variant={activity.priority === "high" ? "destructive" : "secondary"}>
+                {activity.priority}
+              </Badge>
+            )}
+            {activity.isPrivate && (
+              <Badge variant="outline">Staff Only</Badge>
+            )}
+          </div>
+          <div className="text-sm text-muted-foreground flex items-center gap-1">
+            <Calendar className="w-3 h-3" />
+            {format(parseISO(activity.datetime.toString()), "MMM d, yyyy")}
+            <Clock className="w-3 h-3 ml-2" />
+            {format(parseISO(activity.datetime.toString()), "h:mm a")}
+          </div>
+        </div>
+        <CardTitle className="text-lg">{activity.title}</CardTitle>
+        <CardDescription className="flex items-center gap-4">
+          <span className="flex items-center gap-1">
+            <User className="w-3 h-3" />
+            {activity.studentName}
+          </span>
+          <span className="text-xs">by {activity.staffName}</span>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {activity.description && (
+          <p className="text-sm mb-2">{activity.description}</p>
+        )}
+        {activity.mood && (
+          <div className="flex items-center gap-2 mb-2">
+            <Badge variant="outline">
+              {MOOD_OPTIONS.find(m => m.value === activity.mood)?.emoji} {activity.mood}
+            </Badge>
+          </div>
+        )}
+        {activity.duration && (
+          <div className="text-xs text-muted-foreground mb-2">
+            Duration: {activity.duration} minutes
+          </div>
+        )}
+        {activity.notes && (
+          <div className="text-sm text-muted-foreground bg-gray-50 p-2 rounded">
+            <strong>Staff Notes:</strong> {activity.notes}
+          </div>
+        )}
+        {activity.enableComments && (
+          <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
+            <MessageSquare className="w-3 h-3" />
+            Comments enabled
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function Activities() {
+  const [filters, setFilters] = useState({
+    activityType: "",
+    studentId: "",
+    date: "",
+    search: "",
+  });
+
+  // Get activities
+  const { data: activities = [], isLoading } = useQuery({
+    queryKey: ["/api/activities", filters],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (filters.activityType) params.append("activityType", filters.activityType);
+      if (filters.studentId) params.append("studentId", filters.studentId);
+      if (filters.date) params.append("date", filters.date);
+      
+      return apiRequest(`/api/activities?${params.toString()}`);
+    },
+  });
+
+  // Get students for filter
+  const { data: students = [] } = useQuery({
+    queryKey: ["/api/students"],
+  });
+
+  const filteredActivities = activities.filter((activity: StudentActivity & { studentName: string; staffName: string }) => {
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      return activity.title.toLowerCase().includes(searchLower) ||
+             activity.description?.toLowerCase().includes(searchLower) ||
+             activity.studentName.toLowerCase().includes(searchLower);
+    }
+    return true;
+  });
+
+  // Group activities by date
+  const groupedActivities = filteredActivities.reduce((groups: Record<string, typeof filteredActivities>, activity: any) => {
+    const date = format(parseISO(activity.datetime.toString()), "yyyy-MM-dd");
+    if (!groups[date]) {
+      groups[date] = [];
+    }
+    groups[date].push(activity);
+    return groups;
+  }, {});
+
+  const handleActivityCreated = () => {
+    // Activities will be refetched automatically due to query invalidation
+  };
+
+  return (
+    <div className="container mx-auto p-6">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Student Activities</h1>
+          <p className="text-muted-foreground">Track and manage daily student activities</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" data-testid="button-analytics">
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Analytics
+          </Button>
+          <CreateActivityDialog onActivityCreated={handleActivityCreated} />
+        </div>
+      </div>
+
+      <Tabs defaultValue="activities" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="activities" data-testid="tab-activities">Activities</TabsTrigger>
+          <TabsTrigger value="templates" data-testid="tab-templates">Templates</TabsTrigger>
+          <TabsTrigger value="reports" data-testid="tab-reports">Reports</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="activities" className="space-y-4">
+          {/* Filters */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="w-4 h-4" />
+                Filters
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label>Search</Label>
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search activities..."
+                      value={filters.search}
+                      onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                      className="pl-10"
+                      data-testid="input-search"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Activity Type</Label>
+                  <ActivityTypeSelector
+                    value={filters.activityType}
+                    onValueChange={(value) => setFilters(prev => ({ ...prev, activityType: value }))}
+                    placeholder="All types"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Student</Label>
+                  <Select value={filters.studentId} onValueChange={(value) => setFilters(prev => ({ ...prev, studentId: value }))}>
+                    <SelectTrigger data-testid="select-filter-student">
+                      <SelectValue placeholder="All students" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All students</SelectItem>
+                      {students.map((student: Student) => (
+                        <SelectItem key={student.id} value={student.id}>
+                          {student.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Date</Label>
+                  <Input
+                    type="date"
+                    value={filters.date}
+                    onChange={(e) => setFilters(prev => ({ ...prev, date: e.target.value }))}
+                    data-testid="input-filter-date"
+                  />
+                </div>
+              </div>
+              {(filters.activityType || filters.studentId || filters.date || filters.search) && (
+                <div className="mt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFilters({ activityType: "", studentId: "", date: "", search: "" })}
+                    data-testid="button-clear-filters"
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Activities List */}
+          {isLoading ? (
+            <div className="text-center py-8">Loading activities...</div>
+          ) : Object.keys(groupedActivities).length === 0 ? (
+            <Card>
+              <CardContent className="text-center py-8">
+                <h3 className="text-lg font-medium mb-2">No activities found</h3>
+                <p className="text-muted-foreground mb-4">
+                  {filters.activityType || filters.studentId || filters.date || filters.search
+                    ? "Try adjusting your filters to see more activities."
+                    : "Start by creating your first student activity."}
+                </p>
+                <CreateActivityDialog onActivityCreated={handleActivityCreated} />
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-6">
+              {Object.entries(groupedActivities)
+                .sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
+                .map(([date, dateActivities]) => (
+                  <div key={date}>
+                    <h2 className="text-xl font-semibold mb-3 sticky top-0 bg-background/95 backdrop-blur py-2">
+                      {format(parseISO(date), "EEEE, MMMM d, yyyy")}
+                    </h2>
+                    <div className="space-y-3">
+                      {dateActivities
+                        .sort((a: any, b: any) => new Date(b.datetime).getTime() - new Date(a.datetime).getTime())
+                        .map((activity: any) => (
+                          <ActivityCard key={activity.id} activity={activity} />
+                        ))}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="templates">
+          <Card>
+            <CardContent className="text-center py-8">
+              <h3 className="text-lg font-medium mb-2">Activity Templates</h3>
+              <p className="text-muted-foreground">
+                Create reusable templates for common activities. Coming soon!
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="reports">
+          <Card>
+            <CardContent className="text-center py-8">
+              <h3 className="text-lg font-medium mb-2">Activity Reports</h3>
+              <p className="text-muted-foreground">
+                Generate detailed reports and analytics for student activities. Coming soon!
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

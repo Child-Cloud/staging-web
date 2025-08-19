@@ -59,7 +59,7 @@ import {
   schoolTerms,
   smsCreditAllocations
 } from "@shared/schema";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, sql, desc, ne } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {

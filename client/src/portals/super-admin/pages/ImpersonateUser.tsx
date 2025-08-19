@@ -72,8 +72,8 @@ export default function ImpersonateUser() {
                          member.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          member.schoolName.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesSchool = !selectedSchool || member.schoolId === selectedSchool;
-    const matchesRole = !selectedRole || member.role === selectedRole;
+    const matchesSchool = !selectedSchool || selectedSchool === 'all' || member.schoolId === selectedSchool;
+    const matchesRole = !selectedRole || selectedRole === 'all' || member.role === selectedRole;
     
     return matchesSearch && matchesSchool && matchesRole && member.isActive;
   });
@@ -128,7 +128,7 @@ export default function ImpersonateUser() {
                   <SelectValue placeholder="All schools" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All schools</SelectItem>
+                  <SelectItem value="all">All schools</SelectItem>
                   {schools.map((school) => (
                     <SelectItem key={school.id} value={school.id}>
                       {school.name}
@@ -145,7 +145,7 @@ export default function ImpersonateUser() {
                   <SelectValue placeholder="All roles" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All roles</SelectItem>
+                  <SelectItem value="all">All roles</SelectItem>
                   <SelectItem value="school_admin">School Admin</SelectItem>
                   <SelectItem value="teacher">Teacher</SelectItem>
                   <SelectItem value="staff">Staff</SelectItem>

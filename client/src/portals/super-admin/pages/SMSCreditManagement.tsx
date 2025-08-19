@@ -487,7 +487,11 @@ export default function SMSCreditManagement() {
               </TableHeader>
               <TableBody>
                 {allocations
-                  .sort((a, b) => new Date(b.allocationDate).getTime() - new Date(a.allocationDate).getTime())
+                  .sort((a, b) => {
+                    const dateA = a.allocationDate ? new Date(a.allocationDate).getTime() : 0;
+                    const dateB = b.allocationDate ? new Date(b.allocationDate).getTime() : 0;
+                    return dateB - dateA;
+                  })
                   .slice(0, 10)
                   .map((allocation) => {
                     const school = schools.find(s => s.id === allocation.schoolId);

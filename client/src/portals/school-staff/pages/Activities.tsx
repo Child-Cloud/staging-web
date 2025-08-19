@@ -160,7 +160,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                   <SelectValue placeholder="Select student" />
                 </SelectTrigger>
                 <SelectContent>
-                  {students.map((student: Student) => (
+                  {students.map((student: any) => (
                     <SelectItem key={student.id} value={student.id}>
                       {student.name}
                     </SelectItem>
@@ -377,18 +377,18 @@ function ActivityCard({ activity }: { activity: StudentActivity & { studentName:
 export default function Activities() {
   const [filters, setFilters] = useState({
     activityType: "",
-    studentId: "",
+    studentId: "all",
     date: "",
     search: "",
   });
 
   // Get activities
-  const { data: activities = [], isLoading } = useQuery({
+  const { data: activitiesData = [], isLoading } = useQuery({
     queryKey: ["/api/activities", filters],
     queryFn: () => {
       const params = new URLSearchParams();
       if (filters.activityType) params.append("activityType", filters.activityType);
-      if (filters.studentId) params.append("studentId", filters.studentId);
+      if (filters.studentId && filters.studentId !== "all") params.append("studentId", filters.studentId);
       if (filters.date) params.append("date", filters.date);
       
       return apiRequest(`/api/activities?${params.toString()}`);
@@ -396,9 +396,13 @@ export default function Activities() {
   });
 
   // Get students for filter
-  const { data: students = [] } = useQuery({
+  const { data: studentsData = [] } = useQuery({
     queryKey: ["/api/students"],
   });
+
+  // Ensure we have arrays
+  const activities = Array.isArray(activitiesData) ? activitiesData : [];
+  const students = Array.isArray(studentsData) ? studentsData : [];
 
   const filteredActivities = activities.filter((activity: StudentActivity & { studentName: string; staffName: string }) => {
     if (filters.search) {
@@ -486,8 +490,8 @@ export default function Activities() {
                       <SelectValue placeholder="All students" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All students</SelectItem>
-                      {students.map((student: Student) => (
+                      <SelectItem value="all">All students</SelectItem>
+                      {students.map((student: any) => (
                         <SelectItem key={student.id} value={student.id}>
                           {student.name}
                         </SelectItem>
@@ -505,12 +509,12 @@ export default function Activities() {
                   />
                 </div>
               </div>
-              {(filters.activityType || filters.studentId || filters.date || filters.search) && (
+              {(filters.activityType || (filters.studentId && filters.studentId !== "all") || filters.date || filters.search) && (
                 <div className="mt-4">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setFilters({ activityType: "", studentId: "", date: "", search: "" })}
+                    onClick={() => setFilters({ activityType: "", studentId: "all", date: "", search: "" })}
                     data-testid="button-clear-filters"
                   >
                     Clear Filters
@@ -539,7 +543,7 @@ export default function Activities() {
             <div className="space-y-6">
               {Object.entries(groupedActivities)
                 .sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
-                .map(([date, dateActivities]) => (
+                .map(([date, dateActivities]: [string, any]) => (
                   <div key={date}>
                     <h2 className="text-xl font-semibold mb-3 sticky top-0 bg-background/95 backdrop-blur py-2">
                       {format(parseISO(date), "EEEE, MMMM d, yyyy")}

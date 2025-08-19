@@ -4887,6 +4887,17 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Simple Activities API endpoint (temporary)
+  app.get("/api/activities", async (req, res) => {
+    try {
+      // Return empty array for now - will be replaced with proper implementation
+      res.json([]);
+    } catch (error) {
+      console.error("Error fetching activities:", error);
+      res.status(500).json({ message: "Failed to fetch activities" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

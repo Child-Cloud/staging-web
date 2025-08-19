@@ -15,7 +15,7 @@ import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, 
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { Checkbox } from "@/components/ui/checkbox";
 import { format, parseISO, startOfWeek, endOfWeek, eachDayOfInterval, subDays, isWithinInterval } from "date-fns";
-import type { StudentActivity, Student } from "@shared/schema";
+import type { StudentActivity, Student, Classroom } from "@shared/schema";
 
 // Activity types with icons and colors
 const ACTIVITY_TYPES = [
@@ -91,7 +91,7 @@ function AnalyticsModal({ activities, students }: { activities: any[], students:
 
     // Most active students
     const topStudents = Object.entries(studentStats)
-      .sort(([,a], [,b]) => b - a)
+      .sort(([,a], [,b]) => (b as number) - (a as number))
       .slice(0, 5)
       .map(([studentId, count]) => {
         const student = students.find(s => s.id === studentId);
@@ -210,10 +210,10 @@ function AnalyticsModal({ activities, students }: { activities: any[], students:
               <CardContent>
                 <div className="space-y-3">
                   {Object.entries(analytics.typeStats)
-                    .sort(([,a], [,b]) => b - a)
+                    .sort(([,a], [,b]) => (b as number) - (a as number))
                     .slice(0, 8)
                     .map(([type, count]) => {
-                      const percentage = analytics.totalActivities > 0 ? ((count / analytics.totalActivities) * 100).toFixed(1) : '0';
+                      const percentage = analytics.totalActivities > 0 ? (((count as number) / analytics.totalActivities) * 100).toFixed(1) : '0';
                       const activityType = ACTIVITY_TYPES.find(at => at.type === type);
                       return (
                         <div key={type} className="flex items-center justify-between">
@@ -228,7 +228,7 @@ function AnalyticsModal({ activities, students }: { activities: any[], students:
                                 style={{ width: `${percentage}%` }}
                               />
                             </div>
-                            <span className="text-sm text-muted-foreground w-12 text-right">{count}</span>
+                            <span className="text-sm text-muted-foreground w-12 text-right">{count as number}</span>
                           </div>
                         </div>
                       );
@@ -253,7 +253,7 @@ function AnalyticsModal({ activities, students }: { activities: any[], students:
                         </div>
                         <span className="text-sm font-medium">{student.name}</span>
                       </div>
-                      <span className="text-sm text-muted-foreground">{student.count} activities</span>
+                      <span className="text-sm text-muted-foreground">{student.count as number} activities</span>
                     </div>
                   )) : (
                     <p className="text-muted-foreground text-sm">No activity data available</p>
@@ -346,23 +346,23 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
   const [selectedProgram, setSelectedProgram] = useState("all");
 
   // Get students for selection
-  const { data: students = [] } = useQuery({
+  const { data: students = [] } = useQuery<Student[]>({
     queryKey: ["/api/students"],
   });
 
   // Get classrooms for filtering
-  const { data: classrooms = [] } = useQuery({
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
     queryKey: ["/api/classrooms"],
   });
 
   // Filter students based on search and filters
-  const filteredStudents = students.filter((student: any) => {
+  const filteredStudents = students.filter((student: Student) => {
     const matchesSearch = student.name.toLowerCase().includes(studentSearch.toLowerCase());
     
     // Match by classroom - students have className field, classrooms have name field
     let matchesClassroom = selectedClassroom === "all";
     if (selectedClassroom !== "all") {
-      const selectedClassroomData = classrooms.find((c: any) => c.id === selectedClassroom);
+      const selectedClassroomData = classrooms.find((c: Classroom) => c.id === selectedClassroom);
       if (selectedClassroomData) {
         // Debug logging - remove in production
         // console.log('Filtering by classroom:', {
@@ -398,7 +398,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
   };
 
   const selectAllStudents = () => {
-    const allIds = filteredStudents.map((student: any) => student.id);
+    const allIds = filteredStudents.map((student: Student) => student.id);
     setFormData(prev => ({ ...prev, studentIds: allIds }));
   };
 
@@ -563,7 +563,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Classroom</SelectItem>
-                      {classrooms.map((classroom: any) => (
+                      {classrooms.map((classroom: Classroom) => (
                         <SelectItem key={classroom.id} value={classroom.id}>
                           {classroom.name}
                         </SelectItem>
@@ -618,7 +618,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
 
               {/* Student List */}
               <div className="space-y-1">
-                {filteredStudents.map((student: any) => (
+                {filteredStudents.map((student: Student) => (
                   <div key={student.id} className="flex items-center space-x-2">
                     <Checkbox
                       id={`student-${student.id}`}
@@ -885,10 +885,9 @@ function ActivityCard({ activity }: { activity: StudentActivity & { studentName:
             {activity.activityType === "sleep" 
               ? `Nap Duration: ${activity.duration} minutes` 
               : `Duration: ${activity.duration} minutes`}
-            {activity.napEndTime && activity.activityType === "sleep" && (
+            {activity.activityType === "sleep" && (
               <div className="text-xs">
-                Started: {format(parseISO(activity.datetime.toString()), "h:mm a")} • 
-                Ended: {format(parseISO(activity.napEndTime), "h:mm a")}
+                Started: {format(parseISO(activity.datetime.toString()), "h:mm a")}
               </div>
             )}
           </div>
@@ -900,14 +899,14 @@ function ActivityCard({ activity }: { activity: StudentActivity & { studentName:
         )}
         
         {/* Display attachments/photos */}
-        {activity.attachments && activity.attachments.length > 0 && (
+        {activity.attachments && (activity.attachments ? JSON.parse(activity.attachments).length : 0) > 0 && (
           <div className="mt-3">
             <div className="text-sm font-medium mb-2 flex items-center gap-1">
               <Paperclip className="w-4 h-4" />
-              Attachments ({activity.attachments.length})
+              Attachments ({activity.attachments ? JSON.parse(activity.attachments).length : 0})
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {activity.attachments.map((url: string, index: number) => {
+              {(activity.attachments ? JSON.parse(activity.attachments) : []).map((url: string, index: number) => {
                 // Check if it's an image based on common image extensions or content type
                 const isImage = url.toLowerCase().match(/\.(jpg|jpeg|png|gif|webp)$/i) || 
                                url.includes('image') || 
@@ -961,7 +960,7 @@ export default function Activities() {
   });
 
   // Get activities
-  const { data: activitiesData = [], isLoading } = useQuery({
+  const { data: activitiesData = [], isLoading } = useQuery<StudentActivity[]>({
     queryKey: ["/api/activities", filters],
     queryFn: () => {
       const params = new URLSearchParams();
@@ -974,7 +973,7 @@ export default function Activities() {
   });
 
   // Get students for filter
-  const { data: studentsData = [] } = useQuery({
+  const { data: studentsData = [] } = useQuery<Student[]>({
     queryKey: ["/api/students"],
   });
 
@@ -982,12 +981,12 @@ export default function Activities() {
   const activities = Array.isArray(activitiesData) ? activitiesData : [];
   const students = Array.isArray(studentsData) ? studentsData : [];
 
-  const filteredActivities = activities.filter((activity: StudentActivity & { studentName: string; staffName: string }) => {
+  const filteredActivities = activities.filter((activity: StudentActivity) => {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       return activity.title.toLowerCase().includes(searchLower) ||
              activity.description?.toLowerCase().includes(searchLower) ||
-             activity.studentName.toLowerCase().includes(searchLower);
+             (activity as any).studentName?.toLowerCase().includes(searchLower);
     }
     return true;
   });
@@ -1066,7 +1065,7 @@ export default function Activities() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All students</SelectItem>
-                      {students.map((student: any) => (
+                      {students.map((student: Student) => (
                         <SelectItem key={student.id} value={student.id}>
                           {student.name}
                         </SelectItem>

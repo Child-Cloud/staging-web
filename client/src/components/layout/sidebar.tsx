@@ -165,25 +165,26 @@ export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileT
         isCollapsed && "sidebar-collapsed",
         mobileMenuOpen && "show"
       )}>
-        <div className="p-4">
-        
-        <div className="space-y-1">
-          {navigation.map((item) => renderNavigationItem(item))}
+        {/* Scrollable navigation container */}
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="space-y-1">
+            {navigation.map((item) => renderNavigationItem(item))}
+          </div>
         </div>
-      </div>
-      
-      <div className="mt-auto p-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onToggle}
-          className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white lg:flex hidden"
-        >
-          <ArrowLeftRight className="w-4 h-4" />
-          {!isCollapsed && <span className="ml-2">Toggle</span>}
-        </Button>
-      </div>
-    </nav>
+        
+        {/* Fixed bottom toggle button */}
+        <div className="flex-shrink-0 p-4 border-t border-white/10">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onToggle}
+            className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white lg:flex hidden"
+          >
+            <ArrowLeftRight className="w-4 h-4" />
+            {!isCollapsed && <span className="ml-2">Toggle</span>}
+          </Button>
+        </div>
+      </nav>
     </>
   );
 }

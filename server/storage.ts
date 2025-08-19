@@ -201,6 +201,17 @@ export interface IStorage {
   getSchoolSmsCreditsBalance(schoolId: string): Promise<{ totalCredits: number; usedCredits: number; remainingCredits: number }>;
   updateSmsCreditsUsage(schoolId: string, creditsUsed: number): Promise<void>;
   deactivateSmsCreditAllocation(id: string): Promise<boolean>;
+  
+  // Impersonation methods
+  getAllStaffForImpersonation(): Promise<Array<{
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    schoolId: string | null;
+    schoolName: string;
+    isActive: boolean;
+  }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1061,6 +1072,45 @@ export class DatabaseStorage implements IStorage {
       .where(eq(smsCreditAllocations.id, id))
       .returning();
     return !!allocation;
+  }
+
+  // Impersonation implementation
+  async getAllStaffForImpersonation(): Promise<Array<{
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    schoolId: string | null;
+    schoolName: string;
+    isActive: boolean;
+  }>> {
+    const staffResults = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        schoolId: users.schoolId,
+        schoolName: schools.name,
+        isActive: users.isActive,
+      })
+      .from(users)
+      .leftJoin(schools, eq(users.schoolId, schools.id))
+      .where(and(
+        ne(users.role, 'platform_admin'), // Exclude platform admins
+        ne(users.role, 'parent')          // Exclude parents
+      ))
+      .orderBy(schools.name, users.name);
+
+    return staffResults.map(result => ({
+      id: result.id,
+      name: result.name,
+      email: result.email,
+      role: result.role,
+      schoolId: result.schoolId,
+      schoolName: result.schoolName || 'No School',
+      isActive: result.isActive,
+    }));
   }
 }
 

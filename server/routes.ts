@@ -2684,6 +2684,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Super Admin - Impersonation API Routes
+  
+  // Get all staff members for impersonation
+  app.get("/api/super-admin/staff", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const staff = await storage.getAllStaffForImpersonation();
+      res.json(staff);
+    } catch (error) {
+      console.error('Get staff for impersonation error:', error);
+      res.status(500).json({ message: "Failed to fetch staff members" });
+    }
+  });
+
+  // Impersonate a staff member
+  app.post("/api/super-admin/impersonate/:staffId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const staffMember = await storage.getUser(req.params.staffId);
+      if (!staffMember || !staffMember.isActive) {
+        return res.status(404).json({ message: "Staff member not found or inactive" });
+      }
+
+      // Log the impersonation for audit purposes
+      console.log(`Platform admin ${currentUser.email} is impersonating staff ${staffMember.email}`);
+
+      // Create new session for the impersonated user
+      req.session.userId = staffMember.id;
+      req.session.user = {
+        id: staffMember.id,
+        name: staffMember.name,
+        email: staffMember.email,
+        role: staffMember.role,
+        schoolId: staffMember.schoolId,
+        isActive: staffMember.isActive,
+        originalAdminId: currentUser.id, // Store original admin ID for potential audit/revert
+      };
+
+      res.json({ 
+        message: "Impersonation successful", 
+        user: {
+          id: staffMember.id,
+          name: staffMember.name,
+          email: staffMember.email,
+          role: staffMember.role,
+          schoolId: staffMember.schoolId,
+        }
+      });
+    } catch (error) {
+      console.error('Impersonate staff error:', error);
+      res.status(500).json({ message: "Failed to impersonate staff member" });
+    }
+  });
+
   // ===== SMS CREDIT MANAGEMENT ROUTES (Platform Admin Only) =====
   
   // Get all SMS credit allocations

@@ -4976,7 +4976,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Basic validation
-      const { studentId, activityType, title, description, datetime, duration, mood, notes, isPrivate, enableComments, notifyParents, attachments } = req.body;
+      const { studentId, activityType, title, description, datetime, napEndTime, duration, mood, notes, isPrivate, enableComments, notifyParents, attachments } = req.body;
       
       if (!studentId || !activityType || !title || !datetime) {
         return res.status(400).json({ message: "Missing required fields: studentId, activityType, title, datetime" });
@@ -4990,6 +4990,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         title,
         description: description || "",
         datetime: new Date(datetime).toISOString(),
+        napEndTime: napEndTime ? new Date(napEndTime).toISOString() : null,
         duration: duration ? parseInt(duration) : null,
         mood: mood || null,
         notes: notes || "",

@@ -79,6 +79,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     description: "",
     notes: "",
     datetime: new Date().toISOString().slice(0, 16),
+    napEndTime: "", // For sleep activities
     duration: "",
     mood: "",
     isPrivate: false,
@@ -109,6 +110,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         description: "",
         notes: "",
         datetime: new Date().toISOString().slice(0, 16),
+        napEndTime: "",
         duration: "",
         mood: "",
         isPrivate: false,
@@ -130,10 +132,20 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
       return;
     }
 
+    // Calculate duration for sleep activities
+    let calculatedDuration = formData.duration ? parseInt(formData.duration) : null;
+    
+    if (formData.activityType === "sleep" && formData.napEndTime && formData.datetime) {
+      const startTime = new Date(formData.datetime);
+      const endTime = new Date(formData.napEndTime);
+      calculatedDuration = Math.round((endTime.getTime() - startTime.getTime()) / (1000 * 60)); // Convert to minutes
+    }
+
     createActivityMutation.mutate({
       ...formData,
       datetime: new Date(formData.datetime).toISOString(),
-      duration: formData.duration ? parseInt(formData.duration) : null,
+      napEndTime: formData.napEndTime || undefined,
+      duration: calculatedDuration,
     });
   };
 
@@ -230,7 +242,9 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="datetime">Date & Time *</Label>
+              <Label htmlFor="datetime">
+                {formData.activityType === "sleep" ? "Nap Start Time *" : "Date & Time *"}
+              </Label>
               <Input
                 id="datetime"
                 type="datetime-local"
@@ -241,15 +255,31 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="duration">Duration (minutes)</Label>
-              <Input
-                id="duration"
-                type="number"
-                data-testid="input-duration"
-                value={formData.duration}
-                onChange={(e) => setFormData(prev => ({ ...prev, duration: e.target.value }))}
-                placeholder="e.g., 30"
-              />
+              {formData.activityType === "sleep" ? (
+                <>
+                  <Label htmlFor="napEndTime">Nap End Time</Label>
+                  <Input
+                    id="napEndTime"
+                    type="datetime-local"
+                    data-testid="input-nap-end-time"
+                    value={formData.napEndTime || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, napEndTime: e.target.value }))}
+                    placeholder="When did the nap end?"
+                  />
+                </>
+              ) : (
+                <>
+                  <Label htmlFor="duration">Duration (minutes)</Label>
+                  <Input
+                    id="duration"
+                    type="number"
+                    data-testid="input-duration"
+                    value={formData.duration}
+                    onChange={(e) => setFormData(prev => ({ ...prev, duration: e.target.value }))}
+                    placeholder="e.g., 30"
+                  />
+                </>
+              )}
             </div>
           </div>
 
@@ -426,7 +456,15 @@ function ActivityCard({ activity }: { activity: StudentActivity & { studentName:
         )}
         {activity.duration && (
           <div className="text-xs text-muted-foreground mb-2">
-            Duration: {activity.duration} minutes
+            {activity.activityType === "sleep" 
+              ? `Nap Duration: ${activity.duration} minutes` 
+              : `Duration: ${activity.duration} minutes`}
+            {activity.napEndTime && activity.activityType === "sleep" && (
+              <div className="text-xs">
+                Started: {format(parseISO(activity.datetime.toString()), "h:mm a")} • 
+                Ended: {format(parseISO(activity.napEndTime), "h:mm a")}
+              </div>
+            )}
           </div>
         )}
         {activity.notes && (

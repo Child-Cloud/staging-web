@@ -11,7 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download } from "lucide-react";
+import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, Download, Upload, Paperclip } from "lucide-react";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import { format, parseISO } from "date-fns";
 import type { StudentActivity, Student } from "@shared/schema";
 
@@ -85,6 +86,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     notifyParents: false,
     priority: "normal",
     studentId: "",
+    attachments: [] as string[], // Store uploaded file URLs
   });
 
   // Get students for selection
@@ -114,6 +116,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         notifyParents: false,
         priority: "normal",
         studentId: "",
+        attachments: [],
       });
     },
     onError: (error) => {
@@ -135,6 +138,30 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
   };
 
   const selectedActivityType = ACTIVITY_TYPES.find(at => at.type === formData.activityType);
+
+  // File upload handlers
+  const handleGetUploadParameters = async () => {
+    const response = await apiRequest("/api/objects/upload", "POST", {});
+    return {
+      method: "PUT" as const,
+      url: response.uploadURL,
+    };
+  };
+
+  const handleFileUploadComplete = (result: any) => {
+    const uploadedFiles = result.successful?.map((file: any) => file.uploadURL) || [];
+    setFormData(prev => ({
+      ...prev,
+      attachments: [...prev.attachments, ...uploadedFiles]
+    }));
+  };
+
+  const removeAttachment = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      attachments: prev.attachments.filter((_, i) => i !== index)
+    }));
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -257,6 +284,50 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
               placeholder="Private notes for staff only"
               rows={2}
             />
+          </div>
+
+          {/* File Upload Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label>Attachments</Label>
+              <ObjectUploader
+                maxNumberOfFiles={5}
+                maxFileSize={10485760} // 10MB
+                onGetUploadParameters={handleGetUploadParameters}
+                onComplete={handleFileUploadComplete}
+                buttonClassName="text-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <Upload className="w-4 h-4" />
+                  Add Photo/File
+                </div>
+              </ObjectUploader>
+            </div>
+            
+            {formData.attachments.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-sm text-muted-foreground">
+                  {formData.attachments.length} file{formData.attachments.length > 1 ? 's' : ''} attached
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {formData.attachments.map((url, index) => (
+                    <div key={index} className="flex items-center gap-2 bg-secondary px-3 py-1 rounded-md text-sm">
+                      <Paperclip className="w-3 h-3" />
+                      <span>File {index + 1}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-0 text-destructive hover:text-destructive"
+                        onClick={() => removeAttachment(index)}
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">

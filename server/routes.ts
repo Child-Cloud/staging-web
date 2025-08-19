@@ -4976,7 +4976,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Basic validation
-      const { studentId, activityType, title, description, datetime, duration, mood, notes, isPrivate, enableComments, notifyParents } = req.body;
+      const { studentId, activityType, title, description, datetime, duration, mood, notes, isPrivate, enableComments, notifyParents, attachments } = req.body;
       
       if (!studentId || !activityType || !title || !datetime) {
         return res.status(400).json({ message: "Missing required fields: studentId, activityType, title, datetime" });
@@ -4996,6 +4996,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         isPrivate: isPrivate || false,
         enableComments: enableComments || false,
         notifyParents: notifyParents || false,
+        attachments: attachments || [],
         schoolId: currentUser.schoolId || req.body.schoolId,
         staffId: currentUser.id,
         createdAt: new Date().toISOString(),
@@ -5011,6 +5012,22 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error("Error creating activity:", error);
       res.status(500).json({ message: "Failed to create activity" });
+    }
+  });
+
+  // Object storage upload endpoint for activities
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ message: "Failed to get upload URL" });
     }
   });
 

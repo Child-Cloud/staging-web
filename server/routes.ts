@@ -2718,8 +2718,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied - platform admin required" });
       }
 
-      const staffMember = await storage.getUser(req.params.staffId);
-      if (!staffMember || !staffMember.isActive) {
+      // Try to get the user from users table first, then fall back to staff table
+      let staffMember = await storage.getUser(req.params.staffId);
+      
+      // If not found in users table, try staff table
+      if (!staffMember) {
+        const staffRecord = await storage.getStaffMember(req.params.staffId);
+        if (staffRecord) {
+          // Convert staff record to user-like format for session
+          staffMember = {
+            id: staffRecord.id,
+            name: staffRecord.name,
+            email: staffRecord.email,
+            role: staffRecord.role || 'staff',
+            schoolId: staffRecord.schoolId,
+            isActive: staffRecord.isActive ?? true, // Default to true if not specified
+            passwordHash: '', // Not needed for impersonation
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+        }
+      }
+      
+      // Handle isActive being null/undefined - default to true for existing users
+      if (!staffMember || (staffMember.isActive === false)) {
         return res.status(404).json({ message: "Staff member not found or inactive" });
       }
 
@@ -2735,7 +2757,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: staffMember.role,
         schoolId: staffMember.schoolId,
         isActive: staffMember.isActive,
-        originalAdminId: currentUser.id, // Store original admin ID for potential audit/revert
+        // originalAdminId: currentUser.id, // Store original admin ID for potential audit/revert
       };
 
       res.json({ 

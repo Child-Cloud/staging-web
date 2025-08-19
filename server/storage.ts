@@ -1109,7 +1109,7 @@ export class DatabaseStorage implements IStorage {
       role: result.role,
       schoolId: result.schoolId,
       schoolName: result.schoolName || 'No School',
-      isActive: result.isActive,
+      isActive: result.isActive ?? true, // Default to true if null
     }));
   }
 }

@@ -163,7 +163,7 @@ export interface IStorage {
   // Groups
   getGroups(): Promise<Group[]>;
   getGroup(id: string): Promise<Group | undefined>;
-  getGroupsBySchoolId(schoolId: string): Promise<Group[]>;
+  getGroupsBySchoolId(schoolId: string): Promise<any[]>;
   createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group>;
   updateGroup(id: string, group: Partial<InsertGroup>, studentIds: string[], staffIds: string[]): Promise<Group | undefined>;
   deleteGroup(id: string): Promise<boolean>;
@@ -796,11 +796,47 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async getGroupsBySchoolId(schoolId: string): Promise<Group[]> {
+  async getGroupsBySchoolId(schoolId: string): Promise<any[]> {
     const groupList = await db.select().from(groups)
       .where(and(eq(groups.schoolId, schoolId), eq(groups.isActive, true)))
       .orderBy(groups.name);
-    return groupList;
+
+    // For each group, fetch associated students and staff
+    const groupsWithMembers = await Promise.all(
+      groupList.map(async (group) => {
+        // Fetch students for this group
+        const groupStudentsList = await db
+          .select({
+            id: students.id,
+            name: students.name,
+            className: students.className,
+          })
+          .from(groupStudents)
+          .innerJoin(students, eq(groupStudents.studentId, students.id))
+          .where(eq(groupStudents.groupId, group.id));
+
+        // Fetch staff for this group
+        const groupStaffList = await db
+          .select({
+            id: staff.id,
+            name: staff.name,
+            role: staff.role,
+          })
+          .from(groupStaff)
+          .innerJoin(staff, eq(groupStaff.staffId, staff.id))
+          .where(eq(groupStaff.groupId, group.id));
+
+        return {
+          ...group,
+          students: groupStudentsList,
+          staff: groupStaffList,
+          studentCount: groupStudentsList.length,
+          staffCount: groupStaffList.length,
+        };
+      })
+    );
+
+    return groupsWithMembers;
   }
 
   async createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group> {

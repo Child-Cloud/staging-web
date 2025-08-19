@@ -70,6 +70,7 @@ function ActivityTypeSelector({ value, onValueChange, placeholder = "Select acti
 
 function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => void }) {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     activityType: "",
     subType: "",
@@ -86,19 +87,15 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     studentId: "",
   });
 
-  const queryClient = useQueryClient();
-
   // Get students for selection
   const { data: students = [] } = useQuery({
     queryKey: ["/api/students"],
   });
 
   const createActivityMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/activities", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-    onSuccess: () => {
+    mutationFn: (data: any) => apiRequest("/api/activities", "POST", data),
+    onSuccess: (data) => {
+      console.log('Activity created successfully:', data);
       queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
       setOpen(false);
       onActivityCreated();
@@ -118,6 +115,9 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         priority: "normal",
         studentId: "",
       });
+    },
+    onError: (error) => {
+      console.error('Failed to create activity:', error);
     },
   });
 

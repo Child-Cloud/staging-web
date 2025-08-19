@@ -4887,14 +4887,82 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
-  // Simple Activities API endpoint (temporary)
+  // Activities API endpoints
   app.get("/api/activities", async (req, res) => {
     try {
-      // Return empty array for now - will be replaced with proper implementation
-      res.json([]);
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      let schoolId = currentUser.schoolId;
+      
+      // Platform admin can specify schoolId
+      if (currentUser.role === 'platform_admin' && req.query.schoolId) {
+        schoolId = req.query.schoolId as string;
+      }
+
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+
+      // For now, return empty array - will implement full database query later
+      const activities: any[] = [];
+      res.json(activities);
     } catch (error) {
       console.error("Error fetching activities:", error);
       res.status(500).json({ message: "Failed to fetch activities" });
+    }
+  });
+
+  // Create new activity
+  app.post("/api/activities", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && currentUser.role !== 'platform_admin')) {
+        return res.status(403).json({ message: "Only school staff can create activities" });
+      }
+
+      // Basic validation
+      const { studentId, activityType, title, description, datetime, duration, mood, notes, isPrivate, enableComments, notifyParents } = req.body;
+      
+      if (!studentId || !activityType || !title || !datetime) {
+        return res.status(400).json({ message: "Missing required fields: studentId, activityType, title, datetime" });
+      }
+
+      // For now, simulate successful creation
+      const activity = {
+        id: `activity-${Date.now()}`,
+        studentId,
+        activityType,
+        title,
+        description: description || "",
+        datetime: new Date(datetime).toISOString(),
+        duration: duration ? parseInt(duration) : null,
+        mood: mood || null,
+        notes: notes || "",
+        isPrivate: isPrivate || false,
+        enableComments: enableComments || false,
+        notifyParents: notifyParents || false,
+        schoolId: currentUser.schoolId || req.body.schoolId,
+        staffId: currentUser.id,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      console.log('Activity created:', activity);
+      res.status(201).json(activity);
+    } catch (error) {
+      console.error("Error creating activity:", error);
+      res.status(500).json({ message: "Failed to create activity" });
     }
   });
 

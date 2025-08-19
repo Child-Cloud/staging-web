@@ -217,7 +217,11 @@ export class SMSService {
         })
         .where(eq(smsMessages.id, smsId));
 
-      console.log(`SMS sent successfully: ${smsId}, Credits used: ${totalCreditsUsed}`);
+      // Deduct credits from school's allocation using storage service
+      const { storage } = await import("./storage");
+      await storage.updateSmsCreditsUsage(smsMessage.schoolId, totalCreditsUsed);
+
+      console.log(`SMS sent successfully: ${smsId}, Credits used: ${totalCreditsUsed}, Credits deducted from school allocation`);
     } catch (error) {
       console.error("Error sending SMS:", error);
       

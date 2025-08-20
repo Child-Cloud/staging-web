@@ -311,13 +311,20 @@ export const insertStudentSchema = createInsertSchema(students).omit({
 });
 
 export const updateStudentSchema = insertStudentSchema.partial().transform((data) => {
-  // Convert empty strings to null for all date fields
-  return {
-    ...data,
-    transferDate: data.transferDate === "" ? null : data.transferDate,
-    visaExpiry: data.visaExpiry === "" ? null : data.visaExpiry,
-    dateOfBirth: data.dateOfBirth === "" ? null : data.dateOfBirth,
-  };
+  // Convert empty strings to undefined for all date fields to match PostgreSQL expectations
+  const cleanedData = { ...data };
+  
+  if (cleanedData.transferDate === "") {
+    cleanedData.transferDate = undefined;
+  }
+  if (cleanedData.visaExpiry === "") {
+    cleanedData.visaExpiry = undefined;
+  }
+  if (cleanedData.dateOfBirth === "") {
+    cleanedData.dateOfBirth = undefined;
+  }
+  
+  return cleanedData;
 });
 
 export const insertParentSchema = createInsertSchema(parents).omit({

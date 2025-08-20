@@ -210,12 +210,14 @@ export default function StudentEditProfile() {
 
   // Helper function to clean form data
   const cleanFormData = (formData: StudentEditFormData) => {
-    return {
-      ...formData,
-      transferDate: formData.transferDate === "" ? null : formData.transferDate,
-      visaExpiry: formData.visaExpiry === "" ? null : formData.visaExpiry,
-      dateOfBirth: formData.dateOfBirth === "" ? null : formData.dateOfBirth,
-    };
+    const cleaned = { ...formData };
+    
+    // Convert empty strings to undefined for date fields
+    if (cleaned.transferDate === "") cleaned.transferDate = undefined;
+    if (cleaned.visaExpiry === "") cleaned.visaExpiry = undefined;
+    if (cleaned.dateOfBirth === "") cleaned.dateOfBirth = undefined;
+    
+    return cleaned;
   };
 
   // Update mutation

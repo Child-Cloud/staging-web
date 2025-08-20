@@ -39,7 +39,7 @@ interface Chat {
 export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<'all' | 'unread' | 'groups'>('all');
-  const [showNewChatSearch, setShowNewChatSearch] = useState(false);
+  const [showAllContacts, setShowAllContacts] = useState(false);
 
   // Fetch real conversations from API
   const { data: conversations = [], isLoading } = useQuery<Chat[]>({
@@ -47,9 +47,24 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
     retry: false,
   });
 
+  // Fetch parent search results when searching
+  const { data: parentResults = [], isLoading: isSearchingParents } = useQuery<ParentSearchResult[]>({
+    queryKey: [`/api/parents/search?q=${encodeURIComponent(searchQuery)}&limit=10`],
+    enabled: searchQuery.length >= 2,
+    retry: false,
+  });
+
+  // Fetch all parents when showing all contacts
+  const { data: allParents = [], isLoading: isLoadingAllParents } = useQuery<ParentSearchResult[]>({
+    queryKey: [`/api/parents/search?q=&limit=100`],
+    enabled: showAllContacts,
+    retry: false,
+  });
+
   const filteredChats = conversations.filter((chat: Chat) => {
-    if (searchQuery && !chat.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
+    // When searching for parents, don't show chat results to avoid confusion
+    if (searchQuery.length >= 2) {
+      return false; 
     }
     if (filter === 'unread' && !chat.unreadCount) {
       return false;
@@ -93,13 +108,8 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Messages</h2>
           <div className="flex gap-2">
-            <Button 
-              variant={showNewChatSearch ? "default" : "ghost"} 
-              size="sm" 
-              onClick={() => setShowNewChatSearch(!showNewChatSearch)} 
-              data-testid="button-new-chat"
-            >
-              <MessageSquare className="h-4 w-4" />
+            <Button variant="ghost" size="sm" onClick={onNewChat} data-testid="button-new-chat">
+              <Plus className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="sm" data-testid="button-archive">
               <Archive className="h-4 w-4" />
@@ -110,39 +120,37 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
           </div>
         </div>
         
-        {/* New Chat Search */}
-        {showNewChatSearch && (
-          <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
-            <div className="flex items-center gap-2 mb-2">
-              <MessageSquare className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <span className="text-sm font-medium text-blue-900 dark:text-blue-100">Start New Conversation</span>
-            </div>
-            <ParentSearch
-              onRecipientSelect={(recipient) => {
-                console.log('Selected recipient:', recipient);
-                setShowNewChatSearch(false);
-                // TODO: Create new conversation with selected parent
-                onNewChat(); // For now, call the original handler
-              }}
-              onClose={() => setShowNewChatSearch(false)}
-              placeholder="Search parents to message..."
-            />
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <Input
+            placeholder="Search conversations or parents..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+            data-testid="input-search-conversations"
+          />
+          {/* Show/Hide all contacts link */}
+          <div className="absolute right-2 top-full mt-1">
+            {!showAllContacts ? (
+              <button
+                onClick={() => setShowAllContacts(true)}
+                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                data-testid="show-all-contacts"
+              >
+                Show all contacts
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowAllContacts(false)}
+                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                data-testid="hide-all-contacts"
+              >
+                Hide all contacts
+              </button>
+            )}
           </div>
-        )}
-        
-        {/* Search Conversations */}
-        {!showNewChatSearch && (
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              placeholder="Search conversations..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-              data-testid="input-search-conversations"
-            />
-          </div>
-        )}
+        </div>
 
         {/* Filters */}
         <div className="flex gap-2 mt-3">
@@ -176,6 +184,84 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
       {/* Chat List */}
       <ScrollArea className="flex-1">
         <div className="space-y-0">
+          {/* Show parent search results when searching */}
+          {searchQuery.length >= 2 && parentResults.length > 0 && (
+            <div className="p-2 bg-blue-50 dark:bg-blue-900/20 border-b">
+              <h3 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">Parents to message:</h3>
+              {parentResults.map((parent) => (
+                <div
+                  key={parent.id}
+                  className="flex items-center gap-3 p-3 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-800/40 rounded transition-colors"
+                  onClick={() => {
+                    console.log('Selected parent:', parent);
+                    setSearchQuery("");
+                    onNewChat(); // Call the new chat handler
+                  }}
+                  data-testid={`parent-result-${parent.id}`}
+                >
+                  <div className="flex-shrink-0">
+                    <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                      {parent.name.charAt(0)}
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-gray-900 dark:text-white">
+                      {parent.name}
+                    </div>
+                    <div className="text-sm text-gray-500 dark:text-gray-400">
+                      Parent of {parent.childName}
+                    </div>
+                    {parent.email && (
+                      <div className="text-xs text-gray-400 dark:text-gray-500">
+                        {parent.email}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Show all contacts when requested */}
+          {showAllContacts && (
+            <div className="p-2 bg-green-50 dark:bg-green-900/20 border-b">
+              <h3 className="text-sm font-medium text-green-900 dark:text-green-100 mb-2">All contacts:</h3>
+              {isLoadingAllParents ? (
+                <div className="text-center py-4 text-gray-500">Loading all contacts...</div>
+              ) : allParents.length > 0 ? (
+                allParents.map((parent) => (
+                  <div
+                    key={parent.id}
+                    className="flex items-center gap-3 p-3 cursor-pointer hover:bg-green-100 dark:hover:bg-green-800/40 rounded transition-colors"
+                    onClick={() => {
+                      console.log('Selected parent:', parent);
+                      setShowAllContacts(false);
+                      onNewChat();
+                    }}
+                    data-testid={`all-parent-${parent.id}`}
+                  >
+                    <div className="flex-shrink-0">
+                      <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                        {parent.name.charAt(0)}
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-gray-900 dark:text-white">
+                        {parent.name}
+                      </div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        Parent of {parent.childName}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-4 text-gray-500">No contacts found</div>
+              )}
+            </div>
+          )}
+
+          {/* Regular chat list */}
           {isLoading ? (
             <div className="flex items-center justify-center p-8">
               <div className="text-center text-gray-500 dark:text-gray-400">

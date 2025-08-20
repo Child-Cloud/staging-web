@@ -1865,6 +1865,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const query = req.query.q as string || "";
       const limit = parseInt(req.query.limit as string) || 10;
 
+      // For show all contacts, allow empty query
+      if (query.length === 0) {
+        // Return all parents for "show all contacts"
+        const allParents = await storage.getParents();
+        const allStudents = await storage.getStudents();
+        
+        const schoolParents = allParents.filter(parent => {
+          const student = allStudents.find(s => s.id === parent.studentId);
+          return student && student.schoolId === currentUser.schoolId;
+        });
+
+        const allResults = schoolParents
+          .map(parent => {
+            const student = allStudents.find(s => s.id === parent.studentId);
+            return {
+              id: parent.id,
+              name: parent.name || 'Unknown Parent',
+              childName: student ? student.name || 'Unknown Student' : 'Unknown Student',
+              email: parent.email || '',
+              phone: parent.phone || ''
+            };
+          })
+          .slice(0, limit);
+
+        return res.json(allResults);
+      }
+
       if (query.length < 2) {
         return res.json([]);
       }

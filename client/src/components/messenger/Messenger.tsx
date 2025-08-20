@@ -28,9 +28,22 @@ export function Messenger() {
     setSelectedChatId(null);
   };
 
-  const handleNewChat = () => {
-    // TODO: Implement new chat creation
-    console.log("New chat creation - to be implemented");
+  const handleNewChat = (parentInfo?: any) => {
+    if (parentInfo) {
+      // Create a temporary chat ID for the selected parent
+      const tempChatId = `parent-${parentInfo.id}`;
+      console.log("Starting chat with parent:", parentInfo);
+      
+      // Select this new chat immediately
+      setSelectedChatId(tempChatId);
+      
+      // On mobile, hide chat list when a chat is selected
+      if (window.innerWidth < 768) {
+        setShowChatList(false);
+      }
+    } else {
+      console.log("New chat creation - no parent selected");
+    }
   };
 
   return (

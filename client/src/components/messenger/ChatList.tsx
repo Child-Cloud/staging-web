@@ -12,7 +12,7 @@ import { ParentSearch } from "./ParentSearch";
 interface ChatListProps {
   selectedChatId?: string;
   onChatSelect: (chatId: string) => void;
-  onNewChat: () => void;
+  onNewChat: (parentInfo?: any) => void;
 }
 
 interface ParentSearchResult {
@@ -195,7 +195,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                   onClick={() => {
                     console.log('Selected parent:', parent);
                     setSearchQuery("");
-                    onNewChat(); // Call the new chat handler
+                    onNewChat(parent); // Pass parent info to handler
                   }}
                   data-testid={`parent-result-${parent.id}`}
                 >
@@ -236,7 +236,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                     onClick={() => {
                       console.log('Selected parent:', parent);
                       setShowAllContacts(false);
-                      onNewChat();
+                      onNewChat(parent); // Pass parent info to handler
                     }}
                     data-testid={`all-parent-${parent.id}`}
                   >

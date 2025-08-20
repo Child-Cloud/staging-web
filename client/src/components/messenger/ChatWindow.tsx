@@ -112,9 +112,21 @@ const mockMessages: Message[] = [
 
 export function ChatWindow({ chatId, onBack }: ChatWindowProps) {
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<Message[]>(mockMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Check if this is a parent-based chat
+  const isParentChat = chatId.startsWith('parent-');
+  const parentId = isParentChat ? chatId.replace('parent-', '') : null;
+  
+  // Set appropriate chat info based on type
+  const chatInfo: ChatInfo = isParentChat ? {
+    id: chatId,
+    name: 'New Conversation', // Will be updated when we have parent details
+    type: 'direct',
+    isOnline: false,
+  } : mockChatInfo;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -195,23 +207,23 @@ export function ChatWindow({ chatId, onBack }: ChatWindowProps) {
         <div className="flex items-center gap-3">
           <div className="relative">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={mockChatInfo.avatar} alt={mockChatInfo.name} />
+              <AvatarImage src={chatInfo.avatar} alt={chatInfo.name} />
               <AvatarFallback>
-                {mockChatInfo.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                {isParentChat ? '👤' : chatInfo.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
               </AvatarFallback>
             </Avatar>
-            {mockChatInfo.type !== 'direct' && (
+            {chatInfo.type !== 'direct' && (
               <div className="absolute -top-1 -right-1 text-xs">
-                {getTypeIcon(mockChatInfo.type)}
+                {getTypeIcon(chatInfo.type)}
               </div>
             )}
-            {mockChatInfo.isOnline && mockChatInfo.type === 'direct' && (
+            {chatInfo.isOnline && chatInfo.type === 'direct' && (
               <div className="absolute bottom-0 right-0 h-3 w-3 bg-green-500 rounded-full border-2 border-white dark:border-gray-900" />
             )}
           </div>
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              {mockChatInfo.name}
+              {isParentChat ? 'New Chat with Parent' : chatInfo.name}
             </h3>
             <p className="text-xs text-gray-500">
               {mockChatInfo.type === 'direct' 

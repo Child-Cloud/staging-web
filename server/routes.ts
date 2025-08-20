@@ -5544,6 +5544,34 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Broadcast notification to targets
+  app.post('/api/notifications/broadcast', isAuthenticated, async (req: any, res) => {
+    try {
+      const { title, body, target } = req.body;
+      const user = await storage.getUser(req.session.userId);
+      
+      if (!user?.schoolId && target.type !== 'user') {
+        return res.status(403).json({ error: 'School access required' });
+      }
+
+      await NotificationService.sendSystemNotification(
+        {
+          type: target.type,
+          id: target.id,
+          schoolId: user?.schoolId
+        },
+        title,
+        body,
+        { type: 'broadcast', senderId: req.session.userId }
+      );
+
+      res.json({ success: true, message: 'Broadcast notification sent' });
+    } catch (error) {
+      console.error('Error sending broadcast notification:', error);
+      res.status(500).json({ error: 'Failed to send broadcast notification' });
+    }
+  });
+
   // Get conversations
   app.get('/api/conversations', isAuthenticated, async (req: any, res) => {
     try {

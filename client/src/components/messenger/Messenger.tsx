@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { ChatList } from "./ChatList";
 import { ChatWindow } from "./ChatWindow";
+import { NotificationSettings } from "./NotificationSettings";
+import { MessageComposer } from "./MessageComposer";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowLeft, MessageSquare, Settings, Send } from "lucide-react";
 import { useNotifications } from "@/hooks/useNotifications";
 
 export function Messenger() {

@@ -389,9 +389,11 @@ export class DatabaseStorage implements IStorage {
 
   async removeInvalidFCMTokens(tokens: string[]): Promise<void> {
     if (tokens.length > 0) {
-      await db.update(fcmTokens)
-        .set({ isActive: false })
-        .where(inArray(fcmTokens.token, tokens));
+      for (const token of tokens) {
+        await db.update(fcmTokens)
+          .set({ isActive: false })
+          .where(eq(fcmTokens.token, token));
+      }
     }
   }
   constructor() {

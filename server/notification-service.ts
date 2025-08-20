@@ -20,21 +20,21 @@ export class NotificationService {
   static async sendToTokens(tokens: string[], payload: NotificationPayload): Promise<void> {
     if (tokens.length === 0) return;
 
-    const message = {
-      notification: {
-        title: payload.title,
-        body: payload.body,
-      },
-      data: payload.data || {},
-      webpush: {
-        fcmOptions: {
-          link: payload.clickAction || '/',
-        },
-      },
-      tokens,
-    };
-
     try {
+      const message = {
+        notification: {
+          title: payload.title,
+          body: payload.body,
+        },
+        data: payload.data || {},
+        webpush: {
+          fcmOptions: {
+            link: payload.clickAction || '/',
+          },
+        },
+        tokens,
+      };
+
       const response = await messaging.sendEachForMulticast(message);
       console.log(`Successfully sent ${response.successCount} notifications`);
       
@@ -54,6 +54,11 @@ export class NotificationService {
       }
     } catch (error) {
       console.error('Error sending notifications:', error);
+      // Don't throw error if Firebase is not properly configured
+      if (error.message?.includes('Project') || error.message?.includes('credential')) {
+        console.warn('Push notifications not available - Firebase not configured');
+        return;
+      }
       throw error;
     }
   }

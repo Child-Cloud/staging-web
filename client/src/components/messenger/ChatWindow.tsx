@@ -45,75 +45,7 @@ interface ChatInfo {
   lastSeen?: string;
 }
 
-const mockChatInfo: ChatInfo = {
-  id: '1',
-  name: 'Grade 5B Class Group',
-  type: 'class',
-  avatar: '/class-avatar.png',
-  participantCount: 28,
-  description: 'Grade 5B class discussion group for homework, announcements, and parent-teacher communication.',
-  isOnline: true,
-};
-
-const mockMessages: Message[] = [
-  {
-    id: '1',
-    senderId: 'teacher1',
-    senderName: 'Ms. Sarah Johnson',
-    senderAvatar: '/teacher-avatar.png',
-    content: 'Good morning everyone! Just a reminder that tomorrow is our field trip to the science museum. Please make sure your children bring their permission slips and lunch boxes.',
-    timestamp: '9:00 AM',
-    type: 'text',
-    isOwn: false,
-    status: 'read'
-  },
-  {
-    id: '2',
-    senderId: 'parent1',
-    senderName: 'John Smith',
-    senderAvatar: '/parent1-avatar.png',
-    content: 'Thank you for the reminder! Emma is very excited about the trip.',
-    timestamp: '9:15 AM',
-    type: 'text',
-    isOwn: false,
-    status: 'read'
-  },
-  {
-    id: '3',
-    senderId: 'current',
-    senderName: 'You',
-    content: 'What time should we drop the children off?',
-    timestamp: '9:30 AM',
-    type: 'text',
-    isOwn: true,
-    status: 'delivered'
-  },
-  {
-    id: '4',
-    senderId: 'teacher1',
-    senderName: 'Ms. Sarah Johnson',
-    senderAvatar: '/teacher-avatar.png',
-    content: 'Regular school time - 8:00 AM. The bus will leave at 8:30 AM sharp.',
-    timestamp: '9:32 AM',
-    type: 'text',
-    isOwn: false,
-    status: 'read',
-    replyTo: {
-      id: '3',
-      content: 'What time should we drop the children off?',
-      senderName: 'You'
-    }
-  },
-  {
-    id: '5',
-    senderId: 'system',
-    senderName: 'System',
-    content: 'Parent Maria Garcia joined the conversation',
-    timestamp: '10:00 AM',
-    type: 'system',
-    isOwn: false
-  }
-];
+// Removed mock data - using real API data only
 
 export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }: ChatWindowProps) {
   const [message, setMessage] = useState("");
@@ -131,46 +63,73 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   };
 
 
-  // Fetch real messages from API
-  const { data: apiMessages = [], isLoading: isLoadingMessages } = useQuery<any[]>({
+  // Fetch real messages from API for all existing conversations
+  const { data: apiMessages = [], isLoading: isLoadingMessages, refetch: refetchMessages } = useQuery<any[]>({
     queryKey: [`/api/conversations/${chatId}/messages`],
-    enabled: !!chatId && chatId !== 'new' && !chatId.startsWith('parent-'),
+    enabled: !!chatId && chatId !== 'new' && !chatId.startsWith('parent-') && !isParentChat,
     retry: false,
   });
 
-  // Convert API messages to UI format and combine with local messages
-  const apiMessagesFormatted: Message[] = apiMessages.map((msg: any) => ({
+  // For parent chats that have been converted to real conversations, fetch messages
+  const realConversationId = !chatId.startsWith('parent-') ? chatId : null;
+  const { data: parentMessages = [], refetch: refetchParentMessages } = useQuery<any[]>({
+    queryKey: [`/api/conversations/${realConversationId}/messages`],
+    enabled: !!realConversationId && !chatId.startsWith('parent-'),
+    retry: false,
+  });
+
+  // Convert API messages to UI format
+  const formatApiMessages = (msgs: any[]): Message[] => msgs.map((msg: any) => ({
     id: msg.id,
     senderId: msg.senderId,
     senderName: msg.senderName || 'User',
     content: msg.content,
     timestamp: new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     type: (msg.messageType || 'text') as Message['type'],
-    isOwn: msg.isOwn || false,
+    isOwn: msg.senderId === user?.id,
     status: 'delivered' as Message['status']
   }));
   
-  // Only show real messages when we have them, otherwise show local messages for new chats
-  const messages: Message[] = chatId.startsWith('parent-') ? localMessages : [...apiMessagesFormatted, ...localMessages];
+  const apiMessagesFormatted = formatApiMessages(apiMessages || []);
+  const parentMessagesFormatted = formatApiMessages(parentMessages || []);
+  
+  // Combine real messages with optimistic local messages
+  const messages: Message[] = chatId.startsWith('parent-') 
+    ? [...parentMessagesFormatted, ...localMessages]
+    : [...apiMessagesFormatted, ...localMessages];
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Check if this is a parent-based chat (either temp ID or has parentInfo)
   const isParentChat = chatId.startsWith('parent-') || !!parentInfo;
   const parentId = chatId.startsWith('parent-') ? chatId.replace('parent-', '') : null;
   
+  // Fetch conversation info from API
+  const { data: conversationData } = useQuery({
+    queryKey: [`/api/conversations/${chatId}`],
+    enabled: !!chatId && !chatId.startsWith('parent-') && chatId !== 'new',
+    retry: false,
+  });
+
   // Set appropriate chat info based on type
   const chatInfo: ChatInfo = parentInfo ? {
     id: chatId,
-    name: parentInfo.name || 'Unknown Parent',
+    name: isParent ? `${parentInfo.name} (${parentInfo.role || 'Staff Member'})` : parentInfo.name,
     type: 'direct',
     isOnline: false,
     description: `Parent of ${parentInfo.childName || 'Unknown Child'}`,
-  } : isParentChat ? {
+  } : conversationData ? {
+    id: conversationData.id,
+    name: conversationData.name || 'Conversation',
+    type: conversationData.type || 'direct',
+    isOnline: false,
+    description: conversationData.description,
+    participantCount: conversationData.participantCount,
+  } : {
     id: chatId,
     name: 'New Conversation',
     type: 'direct',
     isOnline: false,
-  } : mockChatInfo;
+  };
   
 
   const scrollToBottom = () => {
@@ -266,17 +225,56 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           )
         );
       }
-    } else {
-      // Simulate delivery for regular chats
-      setTimeout(() => {
+    } else if (chatId && !chatId.startsWith('parent-') && chatId !== 'new') {
+      // Send message to existing conversation
+      try {
+        const messageResponse = await fetch(`/api/conversations/${chatId}/messages`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            content: currentMessage.trim(),
+            messageType: 'text'
+          }),
+          credentials: 'include'
+        });
+
+        if (!messageResponse.ok) {
+          throw new Error('Failed to send message');
+        }
+
+        // Clear optimistic message and refresh data
+        setLocalMessages(prev => prev.filter(msg => msg.id !== newMessage.id));
+        
+        // Invalidate caches to refresh UI
+        queryClient.invalidateQueries({ queryKey: ['/api/conversations'] });
+        queryClient.invalidateQueries({ queryKey: [`/api/conversations/${chatId}/messages`] });
+        
+        // Refetch messages immediately
+        refetchMessages();
+
+        console.log('Message sent successfully to conversation:', chatId);
+      } catch (error) {
+        console.error('Error sending message:', error);
+        // Update message status to failed
         setLocalMessages(prev => 
           prev.map(msg => 
             msg.id === newMessage.id 
-              ? { ...msg, status: 'delivered' }
+              ? { ...msg, status: 'failed' }
               : msg
           )
         );
-      }, 1000);
+      }
+    } else {
+      // For unsupported scenarios, just mark as failed
+      setLocalMessages(prev => 
+        prev.map(msg => 
+          msg.id === newMessage.id 
+            ? { ...msg, status: 'failed' }
+            : msg
+        )
+      );
     }
   };
 

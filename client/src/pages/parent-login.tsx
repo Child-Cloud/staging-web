@@ -24,7 +24,7 @@ export default function ParentLogin() {
     onSuccess: (data) => {
       if (data.user.role === 'parent') {
         toast({ title: "Welcome back!", description: "You have successfully logged in." });
-        window.location.replace("/parent-dashboard");
+        window.location.replace("/");
       } else {
         setLoginError("This login page is for parents only. Please use the main login page.");
       }

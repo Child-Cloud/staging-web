@@ -1,3 +1,9 @@
+import { Messenger } from "@/components/messenger/Messenger";
+
 export default function SchoolCommunication() {
-  return <div>School Communication - Coming Soon</div>;
+  return (
+    <div className="h-full">
+      <Messenger />
+    </div>
+  );
 }

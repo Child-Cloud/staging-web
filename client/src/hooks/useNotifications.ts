@@ -10,7 +10,9 @@ export function useNotifications() {
     // Request notification permission and save FCM token
     const initializeNotifications = async () => {
       try {
+        console.log('Initializing notifications...');
         const token = await requestNotificationPermission();
+        console.log('Token received:', token ? 'yes' : 'no');
         if (token) {
           // Save token to backend
           await apiRequest('/api/fcm/token', {
@@ -18,6 +20,12 @@ export function useNotifications() {
             body: JSON.stringify({ token }),
           });
           console.log('FCM token saved successfully');
+          toast({
+            title: "Notifications Enabled",
+            description: "You'll receive important school updates!",
+          });
+        } else {
+          console.log('Notification permission denied or not supported');
         }
       } catch (error) {
         console.error('Error initializing notifications:', error);

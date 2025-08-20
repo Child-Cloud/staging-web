@@ -1,17 +1,26 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Plus, Archive, Settings } from "lucide-react";
+import { Search, Plus, Archive, Settings, MessageSquare } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { ParentSearch } from "./ParentSearch";
 
 interface ChatListProps {
   selectedChatId?: string;
   onChatSelect: (chatId: string) => void;
   onNewChat: () => void;
+}
+
+interface ParentSearchResult {
+  id: string;
+  name: string;
+  childName: string;
+  email: string;
+  phone: string;
 }
 
 interface Chat {
@@ -30,6 +39,7 @@ interface Chat {
 export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<'all' | 'unread' | 'groups'>('all');
+  const [showNewChatSearch, setShowNewChatSearch] = useState(false);
 
   // Fetch real conversations from API
   const { data: conversations = [], isLoading } = useQuery<Chat[]>({
@@ -83,8 +93,13 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Messages</h2>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={onNewChat} data-testid="button-new-chat">
-              <Plus className="h-4 w-4" />
+            <Button 
+              variant={showNewChatSearch ? "default" : "ghost"} 
+              size="sm" 
+              onClick={() => setShowNewChatSearch(!showNewChatSearch)} 
+              data-testid="button-new-chat"
+            >
+              <MessageSquare className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="sm" data-testid="button-archive">
               <Archive className="h-4 w-4" />
@@ -95,17 +110,39 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
           </div>
         </div>
         
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-          <Input
-            placeholder="Search conversations..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-            data-testid="input-search-conversations"
-          />
-        </div>
+        {/* New Chat Search */}
+        {showNewChatSearch && (
+          <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+            <div className="flex items-center gap-2 mb-2">
+              <MessageSquare className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <span className="text-sm font-medium text-blue-900 dark:text-blue-100">Start New Conversation</span>
+            </div>
+            <ParentSearch
+              onRecipientSelect={(recipient) => {
+                console.log('Selected recipient:', recipient);
+                setShowNewChatSearch(false);
+                // TODO: Create new conversation with selected parent
+                onNewChat(); // For now, call the original handler
+              }}
+              onClose={() => setShowNewChatSearch(false)}
+              placeholder="Search parents to message..."
+            />
+          </div>
+        )}
+        
+        {/* Search Conversations */}
+        {!showNewChatSearch && (
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              placeholder="Search conversations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+              data-testid="input-search-conversations"
+            />
+          </div>
+        )}
 
         {/* Filters */}
         <div className="flex gap-2 mt-3">

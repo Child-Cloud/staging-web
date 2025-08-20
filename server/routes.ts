@@ -1846,6 +1846,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Parent search API for autocomplete (Chat recipient search)
+  app.get("/api/parents/search", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      if (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher') {
+        return res.status(403).json({ message: "Access denied - only school staff can search parents" });
+      }
+
+      const query = req.query.q as string || "";
+      const limit = parseInt(req.query.limit as string) || 10;
+
+      if (query.length < 2) {
+        return res.json([]);
+      }
+
+      // Get all parents and students for the school
+      const allParents = await storage.getParents();
+      const allStudents = await storage.getStudents();
+
+      // Filter parents to only show those linked to students from the staff member's school
+      const schoolParents = allParents.filter(parent => {
+        const student = allStudents.find(s => s.id === parent.studentId);
+        return student && student.schoolId === currentUser.schoolId;
+      });
+
+      // Search and format results
+      const searchResults = schoolParents
+        .map(parent => {
+          const student = allStudents.find(s => s.id === parent.studentId);
+          return {
+            id: parent.id,
+            name: parent.name || 'Unknown Parent',
+            childName: student ? student.name || 'Unknown Student' : 'Unknown Student',
+            email: parent.email || '',
+            phone: parent.phone || ''
+          };
+        })
+        .filter(result => 
+          result.name.toLowerCase().includes(query.toLowerCase()) ||
+          result.childName.toLowerCase().includes(query.toLowerCase())
+        )
+        .slice(0, limit);
+
+      res.json(searchResults);
+    } catch (error) {
+      console.error("Parent search API error:", error);
+      res.status(500).json({ message: "Failed to search parents" });
+    }
+  });
+
   // Endpoint to consolidate duplicate parent records
   app.post("/api/parents/consolidate-duplicates", async (req, res) => {
     try {

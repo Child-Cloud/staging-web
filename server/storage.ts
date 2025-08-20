@@ -67,14 +67,6 @@ import {
   applicationDrafts,
   schoolTerms,
   smsCreditAllocations,
-  studentAttendance,
-  academicReports,
-  behaviorRecords,
-  healthRecords,
-  studentExtracurriculars,
-  studentDocuments,
-  studentFees,
-  studentActivities,
   homeworkSubmissions,
   contactStudents
 } from "@shared/schema";
@@ -412,36 +404,16 @@ export class DatabaseStorage implements IStorage {
     // Use database transaction to ensure all deletions succeed or all fail
     return await db.transaction(async (tx) => {
       try {
-        // Delete all related records that reference this student
+        // Delete all related records that reference this student (only from tables that actually exist)
+        
+        // Delete parent relationships
         await tx.delete(parents).where(eq(parents.studentId, id));
         
         // Delete attendance records
-        await tx.delete(studentAttendance).where(eq(studentAttendance.studentId, id));
         await tx.delete(attendanceRecords).where(eq(attendanceRecords.studentId, id));
-        
-        // Delete academic records
-        await tx.delete(academicReports).where(eq(academicReports.studentId, id));
-        
-        // Delete behavior records
-        await tx.delete(behaviorRecords).where(eq(behaviorRecords.studentId, id));
-        
-        // Delete health records
-        await tx.delete(healthRecords).where(eq(healthRecords.studentId, id));
-        
-        // Delete extracurricular records
-        await tx.delete(studentExtracurriculars).where(eq(studentExtracurriculars.studentId, id));
-        
-        // Delete document records
-        await tx.delete(studentDocuments).where(eq(studentDocuments.studentId, id));
-        
-        // Delete fee records
-        await tx.delete(studentFees).where(eq(studentFees.studentId, id));
         
         // Delete group memberships
         await tx.delete(groupStudents).where(eq(groupStudents.studentId, id));
-        
-        // Delete student activities
-        await tx.delete(studentActivities).where(eq(studentActivities.studentId, id));
         
         // Delete homework submissions
         await tx.delete(homeworkSubmissions).where(eq(homeworkSubmissions.studentId, id));

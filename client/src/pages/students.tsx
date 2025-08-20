@@ -226,7 +226,7 @@ export default function Students() {
                             />
                             <div>
                               <Link href={`/students/${student.id}`} className="hover:text-blue-600 transition-colors">
-                                <div className="font-semibold cursor-pointer">{student.name}</div>
+                                <div className="font-semibold cursor-pointer text-[#2374f5]">{student.name}</div>
                               </Link>
                               <small className="text-gray-500">ID: {student.id}</small>
                             </div>
@@ -292,12 +292,10 @@ export default function Students() {
           </div>
         )}
       </div>
-
       <AddStudentModal
         open={showAddModal}
         onOpenChange={setShowAddModal}
       />
-
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Search, Plus, Archive, Settings } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -26,55 +27,17 @@ interface Chat {
   participantCount?: number;
 }
 
-const mockChats: Chat[] = [
-  {
-    id: '1',
-    name: 'Grade 5B Class Group',
-    type: 'class',
-    avatar: '/class-avatar.png',
-    lastMessage: 'Reminder: Tomorrow is the school trip to the museum. Please ensure...',
-    lastMessageTime: '10:30 AM',
-    unreadCount: 3,
-    isPinned: true,
-    participantCount: 28
-  },
-  {
-    id: '2',
-    name: 'John Smith (Parent)',
-    type: 'direct',
-    avatar: '/parent-avatar.png',
-    lastMessage: 'Thank you for the update about Emma\'s progress.',
-    lastMessageTime: '9:45 AM',
-    unreadCount: 0,
-    isOnline: true
-  },
-  {
-    id: '3',
-    name: 'Soccer Team Parents',
-    type: 'group',
-    avatar: '/soccer-avatar.png',
-    lastMessage: 'Practice is moved to 4 PM tomorrow due to weather.',
-    lastMessageTime: 'Yesterday',
-    unreadCount: 1,
-    participantCount: 15
-  },
-  {
-    id: '4',
-    name: 'All Staff',
-    type: 'school_wide',
-    avatar: '/staff-avatar.png',
-    lastMessage: 'Weekly staff meeting agenda has been shared.',
-    lastMessageTime: 'Monday',
-    unreadCount: 0,
-    participantCount: 45
-  }
-];
-
 export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<'all' | 'unread' | 'groups'>('all');
 
-  const filteredChats = mockChats.filter(chat => {
+  // Fetch real conversations from API
+  const { data: conversations = [], isLoading } = useQuery<Chat[]>({
+    queryKey: ['/api/conversations'],
+    retry: false,
+  });
+
+  const filteredChats = conversations.filter((chat: Chat) => {
     if (searchQuery && !chat.name.toLowerCase().includes(searchQuery.toLowerCase())) {
       return false;
     }
@@ -85,7 +48,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
       return false;
     }
     return true;
-  }).sort((a, b) => {
+  }).sort((a: Chat, b: Chat) => {
     // Pinned chats first
     if (a.isPinned && !b.isPinned) return -1;
     if (!a.isPinned && b.isPinned) return 1;
@@ -176,7 +139,23 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
       {/* Chat List */}
       <ScrollArea className="flex-1">
         <div className="space-y-0">
-          {filteredChats.map((chat) => (
+          {isLoading ? (
+            <div className="flex items-center justify-center p-8">
+              <div className="text-center text-gray-500 dark:text-gray-400">
+                <div className="text-2xl mb-2">⏳</div>
+                <p>Loading conversations...</p>
+              </div>
+            </div>
+          ) : filteredChats.length === 0 ? (
+            <div className="flex items-center justify-center p-8">
+              <div className="text-center text-gray-500 dark:text-gray-400">
+                <div className="text-4xl mb-2">💬</div>
+                <p>No conversations yet</p>
+                <p className="text-sm mt-1">Start a new conversation to get started</p>
+              </div>
+            </div>
+          ) : (
+            filteredChats.map((chat) => (
             <div
               key={chat.id}
               className={cn(
@@ -191,7 +170,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                 <Avatar className="h-12 w-12">
                   <AvatarImage src={chat.avatar} alt={chat.name} />
                   <AvatarFallback>
-                    {chat.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                    {chat.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
                   </AvatarFallback>
                 </Avatar>
                 {chat.isOnline && (
@@ -245,7 +224,8 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                 )}
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </ScrollArea>
     </div>

@@ -34,50 +34,85 @@ export function Messenger() {
   };
 
   return (
-    <div className="h-full flex bg-gray-50 dark:bg-gray-900">
-      {/* Chat List - Always visible on desktop, toggleable on mobile */}
-      <div className={`
-        ${showChatList ? 'flex' : 'hidden md:flex'}
-        w-full md:w-80 lg:w-96 flex-shrink-0
-      `}>
-        <ChatList
-          selectedChatId={selectedChatId || undefined}
-          onChatSelect={handleChatSelect}
-          onNewChat={handleNewChat}
-        />
-      </div>
+    <div className="h-full bg-gray-50 dark:bg-gray-900">
+      <Tabs defaultValue="chat" className="h-full">
+        <div className="border-b bg-white dark:bg-gray-800 px-4">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="chat" className="flex items-center gap-2">
+              <MessageSquare className="h-4 w-4" />
+              <span className="hidden sm:inline">Chat</span>
+            </TabsTrigger>
+            <TabsTrigger value="broadcast" className="flex items-center gap-2">
+              <Send className="h-4 w-4" />
+              <span className="hidden sm:inline">Broadcast</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Settings</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-      {/* Chat Window */}
-      <div className={`
-        ${!showChatList || selectedChatId ? 'flex' : 'hidden md:flex'}
-        flex-1 relative
-      `}>
-        {selectedChatId ? (
-          <>
-            {/* Mobile back button */}
-            <div className="md:hidden absolute top-4 left-4 z-10">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleBack}
-                className="bg-white/80 backdrop-blur-sm shadow-sm"
-                data-testid="button-back-to-chats"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
+        <TabsContent value="chat" className="h-[calc(100%-48px)] m-0">
+          <div className="h-full flex">
+            {/* Chat List - Always visible on desktop, toggleable on mobile */}
+            <div className={`
+              ${showChatList ? 'flex' : 'hidden md:flex'}
+              w-full md:w-80 lg:w-96 flex-shrink-0
+            `}>
+              <ChatList
+                selectedChatId={selectedChatId || undefined}
+                onChatSelect={handleChatSelect}
+                onNewChat={handleNewChat}
+              />
             </div>
-            <ChatWindow chatId={selectedChatId} onBack={handleBack} />
-          </>
-        ) : (
-          <div className="hidden md:flex flex-1 items-center justify-center bg-white dark:bg-gray-900">
-            <div className="text-center text-gray-500 dark:text-gray-400">
-              <div className="text-6xl mb-4">💬</div>
-              <h2 className="text-xl font-semibold mb-2">Welcome to Messages</h2>
-              <p>Select a conversation to start messaging</p>
+
+            {/* Chat Window */}
+            <div className={`
+              ${!showChatList || selectedChatId ? 'flex' : 'hidden md:flex'}
+              flex-1 relative
+            `}>
+              {selectedChatId ? (
+                <>
+                  {/* Mobile back button */}
+                  <div className="md:hidden absolute top-4 left-4 z-10">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleBack}
+                      className="bg-white/80 backdrop-blur-sm shadow-sm"
+                      data-testid="button-back-to-chats"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <ChatWindow chatId={selectedChatId} onBack={handleBack} />
+                </>
+              ) : (
+                <div className="hidden md:flex flex-1 items-center justify-center bg-white dark:bg-gray-900">
+                  <div className="text-center text-gray-500 dark:text-gray-400">
+                    <div className="text-6xl mb-4">💬</div>
+                    <h2 className="text-xl font-semibold mb-2">Welcome to Messages</h2>
+                    <p>Select a conversation to start messaging</p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="broadcast" className="h-[calc(100%-48px)] m-0 p-6">
+          <div className="flex justify-center">
+            <MessageComposer />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="settings" className="h-[calc(100%-48px)] m-0 p-6">
+          <div className="flex justify-center">
+            <NotificationSettings />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

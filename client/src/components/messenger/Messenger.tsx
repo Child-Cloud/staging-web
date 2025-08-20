@@ -10,6 +10,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 
 export function Messenger() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
+  const [selectedParent, setSelectedParent] = useState<any>(null);
   const [showChatList, setShowChatList] = useState(true);
   
   // Initialize notifications
@@ -17,6 +18,7 @@ export function Messenger() {
 
   const handleChatSelect = (chatId: string) => {
     setSelectedChatId(chatId);
+    setSelectedParent(null); // Clear parent info for regular chats
     // On mobile, hide chat list when a chat is selected
     if (window.innerWidth < 768) {
       setShowChatList(false);
@@ -26,6 +28,7 @@ export function Messenger() {
   const handleBack = () => {
     setShowChatList(true);
     setSelectedChatId(null);
+    setSelectedParent(null);
   };
 
   const handleNewChat = (parentInfo?: any) => {
@@ -34,7 +37,8 @@ export function Messenger() {
       const tempChatId = `parent-${parentInfo.id}`;
       console.log("Starting chat with parent:", parentInfo);
       
-      // Select this new chat immediately
+      // Store parent info and select this new chat immediately
+      setSelectedParent(parentInfo);
       setSelectedChatId(tempChatId);
       
       // On mobile, hide chat list when a chat is selected
@@ -99,7 +103,7 @@ export function Messenger() {
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                   </div>
-                  <ChatWindow chatId={selectedChatId} onBack={handleBack} />
+                  <ChatWindow chatId={selectedChatId} parentInfo={selectedParent} onBack={handleBack} />
                 </>
               ) : (
                 <div className="hidden md:flex flex-1 items-center justify-center bg-white dark:bg-gray-900">

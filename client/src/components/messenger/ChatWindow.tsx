@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 interface ChatWindowProps {
   chatId: string;
+  parentInfo?: any;
   onBack?: () => void;
 }
 
@@ -110,7 +111,7 @@ const mockMessages: Message[] = [
   }
 ];
 
-export function ChatWindow({ chatId, onBack }: ChatWindowProps) {
+export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -121,9 +122,15 @@ export function ChatWindow({ chatId, onBack }: ChatWindowProps) {
   const parentId = isParentChat ? chatId.replace('parent-', '') : null;
   
   // Set appropriate chat info based on type
-  const chatInfo: ChatInfo = isParentChat ? {
+  const chatInfo: ChatInfo = isParentChat && parentInfo ? {
     id: chatId,
-    name: 'New Conversation', // Will be updated when we have parent details
+    name: parentInfo.name || 'Unknown Parent',
+    type: 'direct',
+    isOnline: false,
+    description: `Parent of ${parentInfo.childName || 'Unknown Child'}`,
+  } : isParentChat ? {
+    id: chatId,
+    name: 'New Conversation',
     type: 'direct',
     isOnline: false,
   } : mockChatInfo;
@@ -223,19 +230,23 @@ export function ChatWindow({ chatId, onBack }: ChatWindowProps) {
           </div>
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              {isParentChat ? 'New Chat with Parent' : chatInfo.name}
+              {isParentChat && parentInfo ? parentInfo.name : isParentChat ? 'New Chat with Parent' : chatInfo.name}
             </h3>
             <p className="text-xs text-gray-500">
-              {mockChatInfo.type === 'direct' 
-                ? (mockChatInfo.isOnline ? 'Online' : `Last seen ${mockChatInfo.lastSeen}`)
-                : `${mockChatInfo.participantCount} participants`
+              {isParentChat && parentInfo
+                ? `Parent of ${parentInfo.childName}`
+                : isParentChat 
+                  ? 'Start your conversation below'
+                  : chatInfo.type === 'direct' 
+                    ? (chatInfo.isOnline ? 'Online' : `Last seen ${chatInfo.lastSeen || '2 hours ago'}`)
+                    : `${chatInfo.participantCount || 0} participants`
               }
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {mockChatInfo.type === 'direct' && (
+          {(isParentChat || chatInfo.type === 'direct') && (
             <>
               <Button variant="ghost" size="sm" data-testid="button-voice-call">
                 <Phone className="h-4 w-4" />

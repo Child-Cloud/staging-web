@@ -275,7 +275,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                 <div className="text-4xl mb-2">💬</div>
                 <p>No conversations yet</p>
                 <p className="text-sm mt-1">Messages from staff will appear here</p>
-                <p className="text-xs mt-2 px-4">Staff can send you messages using the Broadcast feature</p>
+                
               </div>
             </div>
           ) : (

@@ -66,7 +66,17 @@ import {
   applications,
   applicationDrafts,
   schoolTerms,
-  smsCreditAllocations
+  smsCreditAllocations,
+  studentAttendance,
+  academicReports,
+  behaviorRecords,
+  healthRecords,
+  studentExtracurriculars,
+  studentDocuments,
+  studentFees,
+  studentActivities,
+  homeworkSubmissions,
+  contactStudents
 } from "@shared/schema";
 import { eq, and, sql, desc, ne } from "drizzle-orm";
 import { db } from "./db";
@@ -393,8 +403,61 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteStudent(id: string): Promise<boolean> {
-    const result = await db.delete(students).where(eq(students.id, id));
-    return (result.rowCount ?? 0) > 0;
+    // First, check if the student exists
+    const student = await this.getStudent(id);
+    if (!student) {
+      return false;
+    }
+
+    // Use database transaction to ensure all deletions succeed or all fail
+    return await db.transaction(async (tx) => {
+      try {
+        // Delete all related records that reference this student
+        await tx.delete(parents).where(eq(parents.studentId, id));
+        
+        // Delete attendance records
+        await tx.delete(studentAttendance).where(eq(studentAttendance.studentId, id));
+        await tx.delete(attendanceRecords).where(eq(attendanceRecords.studentId, id));
+        
+        // Delete academic records
+        await tx.delete(academicReports).where(eq(academicReports.studentId, id));
+        
+        // Delete behavior records
+        await tx.delete(behaviorRecords).where(eq(behaviorRecords.studentId, id));
+        
+        // Delete health records
+        await tx.delete(healthRecords).where(eq(healthRecords.studentId, id));
+        
+        // Delete extracurricular records
+        await tx.delete(studentExtracurriculars).where(eq(studentExtracurriculars.studentId, id));
+        
+        // Delete document records
+        await tx.delete(studentDocuments).where(eq(studentDocuments.studentId, id));
+        
+        // Delete fee records
+        await tx.delete(studentFees).where(eq(studentFees.studentId, id));
+        
+        // Delete group memberships
+        await tx.delete(groupStudents).where(eq(groupStudents.studentId, id));
+        
+        // Delete student activities
+        await tx.delete(studentActivities).where(eq(studentActivities.studentId, id));
+        
+        // Delete homework submissions
+        await tx.delete(homeworkSubmissions).where(eq(homeworkSubmissions.studentId, id));
+        
+        // Delete contact relationships
+        await tx.delete(contactStudents).where(eq(contactStudents.studentId, id));
+
+        // Finally, delete the student
+        const result = await tx.delete(students).where(eq(students.id, id));
+        return (result.rowCount ?? 0) > 0;
+        
+      } catch (error) {
+        console.error("Error in cascading delete for student:", error);
+        throw error;
+      }
+    });
   }
 
   // Parents

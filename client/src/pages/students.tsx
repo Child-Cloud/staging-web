@@ -38,19 +38,22 @@ export default function Students() {
       const response = await fetch(`/api/students/${id}`, {
         method: 'DELETE',
       });
-      if (!response.ok) throw new Error('Failed to delete student');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete student');
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
       toast({
         title: "Success",
-        description: "Student deleted successfully",
+        description: "Student and all related records deleted successfully",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: "Failed to delete student",
+        description: error.message || "Failed to delete student",
         variant: "destructive",
       });
     },

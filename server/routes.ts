@@ -1757,7 +1757,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete student" });
+      console.error("Error deleting student:", error);
+      
+      // Check if it's a foreign key constraint error
+      if (error instanceof Error && error.message.includes('violates foreign key constraint')) {
+        return res.status(409).json({ 
+          message: "Cannot delete student: There are related records (parents, attendance, grades, etc.) that must be removed first.",
+          error: "Foreign key constraint violation"
+        });
+      }
+      
+      res.status(500).json({ 
+        message: "Failed to delete student", 
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 

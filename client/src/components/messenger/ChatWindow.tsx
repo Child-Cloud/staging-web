@@ -22,7 +22,7 @@ interface Message {
   timestamp: string;
   type: 'text' | 'image' | 'file' | 'system';
   isOwn: boolean;
-  status?: 'sending' | 'sent' | 'delivered' | 'read';
+  status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
   replyTo?: {
     id: string;
     content: string;
@@ -143,7 +143,7 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
     scrollToBottom();
   }, [messages]);
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!message.trim()) return;
 
     const newMessage: Message = {
@@ -160,16 +160,77 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
     setMessages(prev => [...prev, newMessage]);
     setMessage("");
 
-    // Simulate message delivery
-    setTimeout(() => {
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === newMessage.id 
-            ? { ...msg, status: 'delivered' }
-            : msg
-        )
-      );
-    }, 1000);
+    if (isParentChat && parentInfo) {
+      try {
+        // First create or get conversation with parent
+        const conversationResponse = await fetch('/api/conversations/parent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            parentId: parentInfo.id,
+            parentName: parentInfo.name,
+            childName: parentInfo.childName
+          })
+        });
+
+        if (!conversationResponse.ok) {
+          throw new Error('Failed to create conversation');
+        }
+
+        const conversation = await conversationResponse.json();
+        console.log('Conversation created/found:', conversation);
+
+        // Now send the message
+        const messageResponse = await fetch(`/api/conversations/${conversation.id}/messages`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            content: message.trim(),
+            type: 'text'
+          })
+        });
+
+        if (!messageResponse.ok) {
+          throw new Error('Failed to send message');
+        }
+
+        // Update message status to delivered
+        setMessages(prev => 
+          prev.map(msg => 
+            msg.id === newMessage.id 
+              ? { ...msg, status: 'delivered' }
+              : msg
+          )
+        );
+
+        console.log('Message sent successfully to parent:', parentInfo.name);
+      } catch (error) {
+        console.error('Error sending message:', error);
+        // Update message status to failed
+        setMessages(prev => 
+          prev.map(msg => 
+            msg.id === newMessage.id 
+              ? { ...msg, status: 'failed' }
+              : msg
+          )
+        );
+      }
+    } else {
+      // Simulate delivery for regular chats
+      setTimeout(() => {
+        setMessages(prev => 
+          prev.map(msg => 
+            msg.id === newMessage.id 
+              ? { ...msg, status: 'delivered' }
+              : msg
+          )
+        );
+      }, 1000);
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {

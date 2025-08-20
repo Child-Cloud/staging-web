@@ -5660,14 +5660,14 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   // Get conversations
   app.get('/api/conversations', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
-      const schoolId = req.user?.schoolId;
+      const userId = req.session.userId;
+      const user = await storage.getUser(userId);
       
-      if (!userId || !schoolId) {
-        return res.status(400).json({ error: 'User not properly authenticated' });
+      if (!userId || !user?.schoolId) {
+        return res.status(400).json({ error: 'User not properly authenticated for messaging' });
       }
 
-      const conversations = await storage.getConversations(schoolId, userId);
+      const conversations = await storage.getConversations(user.schoolId, userId);
       res.json(conversations);
     } catch (error) {
       console.error('Error fetching conversations:', error);
@@ -5675,20 +5675,82 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Create conversation with parent
+  app.post('/api/conversations/parent', isAuthenticated, async (req: any, res) => {
+    try {
+      const { parentId, parentName, childName } = req.body;
+      const userId = req.session.userId;
+      const user = await storage.getUser(userId);
+      
+      if (!userId || !user?.schoolId || !parentId) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      // Check if conversation already exists between this staff and parent
+      const existingConversations = await storage.getConversations(user.schoolId, userId);
+      let existingConversation;
+      
+      for (const conv of existingConversations) {
+        if (conv.type === 'parent_staff') {
+          const participants = await storage.getConversationParticipants(conv.id);
+          if (participants.some((p: any) => p.userId === parentId)) {
+            existingConversation = conv;
+            break;
+          }
+        }
+      }
+
+      if (existingConversation) {
+        return res.json(existingConversation);
+      }
+
+      // Create new conversation with parent
+      const conversation = await storage.createConversation({
+        schoolId: user.schoolId,
+        type: 'parent_staff',
+        name: `Chat with ${parentName}`,
+        description: `Conversation about ${childName}`,
+        createdBy: userId
+      });
+
+      // Add staff member as admin participant
+      await storage.addConversationParticipant({
+        conversationId: conversation.id,
+        userId,
+        role: 'admin',
+        canSendMessages: true,
+        canAddParticipants: true
+      });
+
+      // Add parent as member participant
+      await storage.addConversationParticipant({
+        conversationId: conversation.id,
+        userId: parentId,
+        role: 'member',
+        canSendMessages: true
+      });
+
+      res.json(conversation);
+    } catch (error) {
+      console.error('Error creating conversation with parent:', error);
+      res.status(500).json({ error: 'Failed to create conversation' });
+    }
+  });
+
   // Create conversation
   app.post('/api/conversations', isAuthenticated, async (req: any, res) => {
     try {
       const { type, name, description, participantIds, classroomId, groupId } = req.body;
-      const userId = req.user?.id;
-      const schoolId = req.user?.schoolId;
+      const userId = req.session.userId;
+      const user = await storage.getUser(userId);
       
-      if (!userId || !schoolId || !type) {
+      if (!userId || !user?.schoolId || !type) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
       // Create conversation
       const conversation = await storage.createConversation({
-        schoolId,
+        schoolId: user.schoolId,
         type,
         name,
         description,
@@ -5730,7 +5792,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     try {
       const { conversationId } = req.params;
       const { limit = 50, offset = 0 } = req.query;
-      const userId = req.user?.id;
+      const userId = req.session.userId;
 
       if (!userId) {
         return res.status(400).json({ error: 'User not authenticated' });
@@ -5757,7 +5819,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     try {
       const { conversationId } = req.params;
       const { content, messageType = 'text', attachments, replyToMessageId } = req.body;
-      const userId = req.user?.id;
+      const userId = req.session.userId;
 
       if (!userId || !content) {
         return res.status(400).json({ error: 'Missing required fields' });
@@ -5794,7 +5856,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   app.post('/api/messages/:messageId/read', isAuthenticated, async (req: any, res) => {
     try {
       const { messageId } = req.params;
-      const userId = req.user?.id;
+      const userId = req.session.userId;
 
       if (!userId) {
         return res.status(400).json({ error: 'User not authenticated' });

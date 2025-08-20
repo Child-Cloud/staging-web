@@ -288,6 +288,112 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  // FCM Token methods
+  async saveFCMToken(userId: string, token: string): Promise<void> {
+    await db.insert(fcmTokens).values({
+      userId,
+      token,
+      deviceType: 'web',
+    }).onConflictDoUpdate({
+      target: [fcmTokens.userId, fcmTokens.token],
+      set: {
+        isActive: true,
+      },
+    });
+  }
+
+  async getFCMTokensByUserId(userId: string): Promise<string[]> {
+    const tokens = await db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .where(and(eq(fcmTokens.userId, userId), eq(fcmTokens.isActive, true)));
+    return tokens.map(t => t.token);
+  }
+
+  async getFCMTokensByRole(role: string, schoolId: string): Promise<string[]> {
+    // Get tokens for staff with specific role
+    const staffTokens = await db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .innerJoin(staff, eq(fcmTokens.userId, staff.id))
+      .where(and(
+        eq(staff.role, role),
+        eq(staff.schoolId, schoolId),
+        eq(fcmTokens.isActive, true)
+      ));
+
+    return staffTokens.map(t => t.token);
+  }
+
+  async getFCMTokensBySchool(schoolId: string): Promise<string[]> {
+    // Get tokens for all staff and parents in a school
+    const staffTokens = await db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .innerJoin(staff, eq(fcmTokens.userId, staff.id))
+      .where(and(eq(staff.schoolId, schoolId), eq(fcmTokens.isActive, true)));
+
+    const parentTokens = await db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .innerJoin(parents, eq(fcmTokens.userId, parents.id))
+      .innerJoin(students, eq(parents.studentId, students.id))
+      .where(and(eq(students.schoolId, schoolId), eq(fcmTokens.isActive, true)));
+
+    return [...staffTokens.map(t => t.token), ...parentTokens.map(t => t.token)];
+  }
+
+  async getFCMTokensByClass(classId: string, schoolId: string): Promise<string[]> {
+    // Get tokens for students and their parents in a class
+    const studentTokens = await db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .innerJoin(students, eq(fcmTokens.userId, students.id))
+      .where(and(
+        eq(students.className, classId),
+        eq(students.schoolId, schoolId),
+        eq(fcmTokens.isActive, true)
+      ));
+
+    const parentTokens = await db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .innerJoin(parents, eq(fcmTokens.userId, parents.id))
+      .innerJoin(students, eq(parents.studentId, students.id))
+      .where(and(
+        eq(students.className, classId),
+        eq(students.schoolId, schoolId),
+        eq(fcmTokens.isActive, true)
+      ));
+
+    return [...studentTokens.map(t => t.token), ...parentTokens.map(t => t.token)];
+  }
+
+  async getFCMTokensByConversation(conversationId: string, excludeUserId?: string): Promise<string[]> {
+    let query = db.select({ token: fcmTokens.token })
+      .from(fcmTokens)
+      .innerJoin(conversationParticipants, eq(fcmTokens.userId, conversationParticipants.userId))
+      .where(and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(fcmTokens.isActive, true)
+      ));
+
+    if (excludeUserId) {
+      query = db.select({ token: fcmTokens.token })
+        .from(fcmTokens)
+        .innerJoin(conversationParticipants, eq(fcmTokens.userId, conversationParticipants.userId))
+        .where(and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(fcmTokens.isActive, true),
+          ne(fcmTokens.userId, excludeUserId)
+        ));
+    }
+
+    const tokens = await query;
+    return tokens.map(t => t.token);
+  }
+
+  async removeInvalidFCMTokens(tokens: string[]): Promise<void> {
+    if (tokens.length > 0) {
+      await db.update(fcmTokens)
+        .set({ isActive: false })
+        .where(inArray(fcmTokens.token, tokens));
+    }
+  }
   constructor() {
     // Database storage - no initialization needed
   }

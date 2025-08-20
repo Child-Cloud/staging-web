@@ -3,10 +3,14 @@ import { ChatList } from "./ChatList";
 import { ChatWindow } from "./ChatWindow";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import { useNotifications } from "@/hooks/useNotifications";
 
 export function Messenger() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [showChatList, setShowChatList] = useState(true);
+  
+  // Initialize notifications
+  useNotifications();
 
   const handleChatSelect = (chatId: string) => {
     setSelectedChatId(chatId);

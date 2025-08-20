@@ -59,6 +59,7 @@ import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
 import { db } from './db';
 import { eq } from 'drizzle-orm';
+import { NotificationService } from './notification-service';
 
 const homeworkService = new HomeworkService();
 
@@ -5512,38 +5513,34 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   // FCM Token management
   app.post('/api/fcm/token', isAuthenticated, async (req: any, res) => {
     try {
-      const { token, deviceType, deviceId } = req.body;
-      const userId = req.user?.id;
+      const { token } = req.body;
+      const userId = req.session.userId;
       
-      if (!userId || !token || !deviceType) {
+      if (!userId || !token) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
-      // Check if token already exists for this user/device
-      const existingToken = await storage.getFcmToken(userId, deviceId);
-      
-      if (existingToken) {
-        // Update existing token
-        const updatedToken = await storage.updateFcmToken(existingToken.id, {
-          token,
-          isActive: true,
-          lastUsed: new Date()
-        });
-        return res.json(updatedToken);
-      } else {
-        // Create new token
-        const newToken = await storage.createFcmToken({
-          userId,
-          token,
-          deviceType,
-          deviceId,
-          isActive: true
-        });
-        return res.json(newToken);
-      }
+      await storage.saveFCMToken(userId, token);
+      res.json({ success: true });
     } catch (error) {
-      console.error('Error managing FCM token:', error);
-      res.status(500).json({ error: 'Failed to manage FCM token' });
+      console.error('Error saving FCM token:', error);
+      res.status(500).json({ error: 'Failed to save FCM token' });
+    }
+  });
+
+  // Send test notification
+  app.post('/api/notifications/test', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      await NotificationService.sendToUser(userId, {
+        title: 'Test Notification',
+        body: 'This is a test push notification from ChildCloud!',
+        data: { type: 'test' }
+      });
+      res.json({ success: true, message: 'Test notification sent' });
+    } catch (error) {
+      console.error('Error sending test notification:', error);
+      res.status(500).json({ error: 'Failed to send test notification' });
     }
   });
 

@@ -23,7 +23,8 @@ import {
   AlertTriangle,
   Clock,
   Users,
-  Edit
+  Edit,
+  Download
 } from "lucide-react";
 import type { 
   Student, 
@@ -53,7 +54,7 @@ interface StudentProfileData {
 
 export default function StudentProfile() {
   const { id } = useParams<{ id: string }>();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("student");
 
   const { data, isLoading, error } = useQuery<StudentProfileData>({
     queryKey: ["/api/students", id, "profile"],
@@ -153,20 +154,19 @@ export default function StudentProfile() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-8">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="contact">Contact & Family</TabsTrigger>
-          <TabsTrigger value="academic">Academic</TabsTrigger>
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="health">Health</TabsTrigger>
-          <TabsTrigger value="behavior">Behavior</TabsTrigger>
-          <TabsTrigger value="activities">Activities</TabsTrigger>
+          <TabsTrigger value="student">Student</TabsTrigger>
+          <TabsTrigger value="parents">Parents</TabsTrigger>
+          <TabsTrigger value="medical">Medical</TabsTrigger>
+          <TabsTrigger value="emergency">Emergency</TabsTrigger>
+          <TabsTrigger value="consents">Consents</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
+          <TabsTrigger value="admin">Admin</TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6">
+        {/* Student Tab */}
+        <TabsContent value="student" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Core Student Information */}
             <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -224,328 +224,118 @@ export default function StudentProfile() {
                     <p className="text-gray-700 ml-6">{student.classTeacher || 'Not assigned'}</p>
                   </div>
 
-                  {student.nationalId && (
-                    <div>
+                  {student.address && (
+                    <div className="md:col-span-2">
                       <div className="flex items-center gap-2 mb-2">
-                        <FileText className="w-4 h-4 text-gray-500" />
-                        <span className="font-medium">National ID</span>
+                        <MapPin className="w-4 h-4 text-gray-500" />
+                        <span className="font-medium">Address</span>
                       </div>
-                      <p className="text-gray-700 ml-6">{student.nationalId}</p>
+                      <p className="text-gray-700 ml-6">{student.address}</p>
                     </div>
-                  )}
-
-                  <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <MapPin className="w-4 h-4 text-gray-500" />
-                      <span className="font-medium">School</span>
-                    </div>
-                    <p className="text-gray-700 ml-6">{school.name}</p>
-                  </div>
-                </div>
-
-                {student.statusFlags && student.statusFlags.length > 0 && (
-                  <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <AlertTriangle className="w-4 h-4 text-gray-500" />
-                      <span className="font-medium">Status Flags</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2 ml-6">
-                      {student.statusFlags.map((flag, index) => (
-                        <Badge key={index} variant="outline" className="bg-yellow-50 text-yellow-800">
-                          {flag}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Quick Stats */}
-            <div className="space-y-4">
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-600">Attendance Rate</p>
-                      <p className="text-2xl font-bold text-green-600">95%</p>
-                    </div>
-                    <Clock className="w-8 h-8 text-green-600 opacity-50" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-600">Academic Reports</p>
-                      <p className="text-2xl font-bold text-blue-600">{academicReports.length}</p>
-                    </div>
-                    <BookOpen className="w-8 h-8 text-blue-600 opacity-50" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-600">Activities</p>
-                      <p className="text-2xl font-bold text-purple-600">{extracurriculars.length}</p>
-                    </div>
-                    <Activity className="w-8 h-8 text-purple-600 opacity-50" />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </TabsContent>
-
-        {/* Contact & Family Tab */}
-        <TabsContent value="contact" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Address Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="w-5 h-5" />
-                  Address Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <p className="font-medium text-gray-700">Home Address</p>
-                    <p className="text-gray-600">{student.address || 'Not provided'}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Emergency Contact */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Phone className="w-5 h-5" />
-                  Emergency Contact
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {student.emergencyContactName ? (
-                    <>
-                      <div>
-                        <p className="font-medium text-gray-700">Contact Name</p>
-                        <p className="text-gray-600">{student.emergencyContactName}</p>
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-700">Phone Number</p>
-                        <p className="text-gray-600">{student.emergencyContactPhone || 'Not provided'}</p>
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-700">Relationship</p>
-                        <p className="text-gray-600">{student.emergencyContactRelationship || 'Not specified'}</p>
-                      </div>
-                    </>
-                  ) : (
-                    <p className="text-gray-500">No emergency contact information provided</p>
                   )}
                 </div>
               </CardContent>
             </Card>
 
-            {/* Parents/Guardians */}
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  Parents/Guardians
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {parents.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {parents.map((parent) => (
-                      <div key={parent.id} className="border rounded-lg p-4">
-                        <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <h4 className="font-semibold text-gray-900">{parent.name}</h4>
-                            <Badge variant="outline" className="text-xs">
-                              {parent.relationship}
-                            </Badge>
-                          </div>
-                        </div>
-                        <div className="space-y-2 text-sm">
-                          <div className="flex items-center gap-2">
-                            <Mail className="w-4 h-4 text-gray-500" />
-                            <span className="text-gray-600">{parent.email}</span>
-                          </div>
-                          {parent.phone && (
-                            <div className="flex items-center gap-2">
-                              <Phone className="w-4 h-4 text-gray-500" />
-                              <span className="text-gray-600">{parent.phone}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-gray-500">No parent/guardian information available</p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Authorized Pickup Persons */}
-            {student.authorizedPickupPersons && student.authorizedPickupPersons.length > 0 && (
-              <Card className="lg:col-span-2">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Users className="w-5 h-5" />
-                    Authorized Pickup Persons
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2">
-                    {student.authorizedPickupPersons.map((person, index) => (
-                      <Badge key={index} variant="outline" className="bg-blue-50 text-blue-800">
-                        {person}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </TabsContent>
-
-        {/* Academic Tab */}
-        <TabsContent value="academic" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Enrolled Subjects */}
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="w-5 h-5" />
-                  Enrolled Subjects
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {student.enrolledSubjects && student.enrolledSubjects.length > 0 ? (
-                  <div className="space-y-2">
-                    {student.enrolledSubjects.map((subject, index) => (
-                      <div key={index} className="flex items-center p-2 bg-gray-50 rounded">
-                        <BookOpen className="w-4 h-4 text-gray-500 mr-2" />
-                        <span className="text-sm">{subject}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-gray-500">No subjects enrolled</p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Recent Reports */}
-            <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <GraduationCap className="w-5 h-5" />
-                  Recent Academic Reports
+                  School Information
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                {academicReports.length > 0 ? (
-                  <div className="space-y-4">
-                    {academicReports.slice(0, 5).map((report) => (
-                      <div key={report.id} className="border-l-4 border-blue-400 pl-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="font-medium">{report.subject}</h4>
-                            <p className="text-sm text-gray-600">{report.term} {report.year}</p>
-                          </div>
-                          <div className="text-right">
-                            <Badge className="bg-blue-100 text-blue-800">
-                              {report.grade || `${report.marks}/${report.totalMarks}`}
-                            </Badge>
-                          </div>
-                        </div>
-                        {report.teacherComments && (
-                          <p className="text-sm text-gray-600 mt-2">{report.teacherComments}</p>
-                        )}
-                      </div>
-                    ))}
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="font-medium text-gray-700">School</p>
+                  <p className="text-gray-600">{school.name}</p>
+                </div>
+                
+                <div>
+                  <p className="font-medium text-gray-700">Enrollment Status</p>
+                  {getStatusBadge(student.enrollmentStatus || 'active')}
+                </div>
+
+                {student.houseTeam && (
+                  <div>
+                    <p className="font-medium text-gray-700">House Team</p>
+                    <p className="text-gray-600">{student.houseTeam}</p>
                   </div>
-                ) : (
-                  <p className="text-gray-500">No academic reports available</p>
+                )}
+
+                {student.learningNotes && (
+                  <div>
+                    <p className="font-medium text-gray-700">Learning Notes</p>
+                    <p className="text-gray-600 text-sm">{student.learningNotes}</p>
+                  </div>
                 )}
               </CardContent>
             </Card>
-
-            {/* Learning Notes */}
-            {student.learningNotes && (
-              <Card className="lg:col-span-3">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="w-5 h-5" />
-                    Learning Progress Notes
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-700">{student.learningNotes}</p>
-                </CardContent>
-              </Card>
-            )}
           </div>
         </TabsContent>
 
-        {/* Attendance Tab */}
-        <TabsContent value="attendance" className="space-y-6">
+        {/* Parents Tab */}
+        <TabsContent value="parents" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="w-5 h-5" />
-                Attendance Records
+                <Users className="w-5 h-5" />
+                Parent & Guardian Information
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {attendance.length > 0 ? (
-                <div className="space-y-4">
-                  {attendance.slice(0, 10).map((record) => (
-                    <div key={record.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div>
-                        <p className="font-medium">{formatDate(record.date)}</p>
-                        {record.reason && (
-                          <p className="text-sm text-gray-600">{record.reason}</p>
-                        )}
+              {parents.length > 0 ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {parents.map((parent, index) => (
+                    <div key={parent.id} className="border rounded-lg p-4">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                          <User className="w-6 h-6 text-blue-600" />
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-gray-900">{parent.name}</h4>
+                          <Badge variant="outline" className="text-xs">
+                            {index === 0 ? 'Primary' : 'Secondary'} Guardian
+                          </Badge>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <Badge 
-                          className={
-                            record.status === 'present' ? 'bg-green-100 text-green-800' :
-                            record.status === 'absent' ? 'bg-red-100 text-red-800' :
-                            record.status === 'late' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-blue-100 text-blue-800'
-                          }
-                        >
-                          {record.status.charAt(0).toUpperCase() + record.status.slice(1)}
-                        </Badge>
+                      
+                      <div className="space-y-2">
+                        {parent.email && (
+                          <div className="flex items-center gap-2">
+                            <Mail className="w-4 h-4 text-gray-500" />
+                            <span className="text-sm text-gray-700">{parent.email}</span>
+                          </div>
+                        )}
+                        {parent.phone && (
+                          <div className="flex items-center gap-2">
+                            <Phone className="w-4 h-4 text-gray-500" />
+                            <span className="text-sm text-gray-700">{parent.phone}</span>
+                          </div>
+                        )}
+                        {parent.occupation && (
+                          <div className="flex items-center gap-2">
+                            <MessageCircle className="w-4 h-4 text-gray-500" />
+                            <span className="text-sm text-gray-700">{parent.occupation}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-center py-8">No attendance records available</p>
+                <div className="text-center py-8">
+                  <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">No parent information</h3>
+                  <p className="text-gray-500">Parent and guardian details will appear here.</p>
+                </div>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* Health Tab */}
-        <TabsContent value="health" className="space-y-6">
+        {/* Medical Tab */}
+        <TabsContent value="medical" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Medical Conditions */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -606,7 +396,6 @@ export default function StudentProfile() {
               </CardContent>
             </Card>
 
-            {/* Health Records */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -638,194 +427,309 @@ export default function StudentProfile() {
           </div>
         </TabsContent>
 
-        {/* Behavior Tab */}
-        <TabsContent value="behavior" className="space-y-6">
+        {/* Emergency Tab */}
+        <TabsContent value="emergency" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Award className="w-5 h-5" />
-                Behavior Records
+                <AlertTriangle className="w-5 h-5" />
+                Emergency Contacts
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              {behaviorRecords.length > 0 ? (
-                <div className="space-y-4">
-                  {behaviorRecords.map((record) => (
-                    <div key={record.id} className={`border-l-4 pl-4 ${
-                      record.type === 'positive' ? 'border-green-400' :
-                      record.type === 'disciplinary' ? 'border-red-400' :
-                      'border-yellow-400'
-                    }`}>
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                          <Badge 
-                            className={
-                              record.type === 'positive' ? 'bg-green-100 text-green-800' :
-                              record.type === 'disciplinary' ? 'bg-red-100 text-red-800' :
-                              'bg-yellow-100 text-yellow-800'
-                            }
-                          >
-                            {record.type.charAt(0).toUpperCase() + record.type.slice(1)}
-                          </Badge>
-                          {record.category && (
-                            <span className="text-sm text-gray-600">{record.category}</span>
-                          )}
-                        </div>
-                        <p className="text-sm text-gray-500">{formatDate(record.date)}</p>
-                      </div>
-                      <p className="text-sm text-gray-700">{record.description}</p>
-                      {record.action && (
-                        <p className="text-sm text-gray-600 mt-1">Action: {record.action}</p>
-                      )}
-                    </div>
-                  ))}
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Primary Emergency Contact</h4>
+                  <div className="space-y-2">
+                    <p><span className="font-medium">Name:</span> {student.emergencyContactName || 'Not provided'}</p>
+                    <p><span className="font-medium">Phone:</span> {student.emergencyContactPhone || 'Not provided'}</p>
+                    <p><span className="font-medium">Relationship:</span> {student.emergencyContactRelationship || 'Not provided'}</p>
+                  </div>
                 </div>
-              ) : (
-                <p className="text-gray-500 text-center py-8">No behavior records available</p>
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Secondary Emergency Contact</h4>
+                  <div className="space-y-2">
+                    <p><span className="font-medium">Name:</span> {student.emergencyContact2Name || 'Not provided'}</p>
+                    <p><span className="font-medium">Phone:</span> {student.emergencyContact2Phone || 'Not provided'}</p>
+                    <p><span className="font-medium">Relationship:</span> {student.emergencyContact2Relationship || 'Not provided'}</p>
+                  </div>
+                </div>
+              </div>
+              {student.pickupPin && (
+                <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <p><span className="font-medium">Pickup PIN:</span> {student.pickupPin}</p>
+                </div>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* Activities Tab */}
-        <TabsContent value="activities" className="space-y-6">
+        {/* Consents Tab */}
+        <TabsContent value="consents" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Activity className="w-5 h-5" />
-                Extracurricular Activities
+                <FileText className="w-5 h-5" />
+                Consents & Permissions
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {extracurriculars.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {extracurriculars.map((activity) => (
-                    <div key={activity.id} className="border rounded-lg p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <h4 className="font-semibold text-gray-900">{activity.activityName}</h4>
-                          <Badge variant="outline" className="text-xs">
-                            {activity.activityType}
-                          </Badge>
-                        </div>
-                        <Badge className={
-                          activity.status === 'active' ? 'bg-green-100 text-green-800' :
-                          activity.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                          'bg-gray-100 text-gray-800'
-                        }>
-                          {activity.status}
-                        </Badge>
-                      </div>
-                      <div className="text-sm text-gray-600 space-y-1">
-                        {activity.startDate && (
-                          <p>Started: {formatDate(activity.startDate)}</p>
-                        )}
-                        {activity.endDate && (
-                          <p>Ended: {formatDate(activity.endDate)}</p>
-                        )}
-                        {activity.participationLevel && (
-                          <p>Participation: {activity.participationLevel}</p>
-                        )}
-                      </div>
-                      {activity.achievements && activity.achievements.length > 0 && (
-                        <div className="mt-3">
-                          <p className="text-sm font-medium text-gray-700 mb-1">Achievements:</p>
-                          <div className="flex flex-wrap gap-1">
-                            {activity.achievements.map((achievement, index) => (
-                              <Badge key={index} variant="outline" className="text-xs bg-yellow-50 text-yellow-800">
-                                {achievement}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-gray-500 text-center py-8">No extracurricular activities recorded</p>
-              )}
+              <div className="text-center py-8">
+                <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-600 mb-2">No consent records</h3>
+                <p className="text-gray-500">Consent and permission records will appear here.</p>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Documents Tab */}
         <TabsContent value="documents" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Documents */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-5 h-5" />
-                  Documents
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {documents.length > 0 ? (
-                  <div className="space-y-3">
-                    {documents.map((document) => (
-                      <div key={document.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <FileText className="w-5 h-5 text-gray-500" />
-                          <div>
-                            <p className="font-medium text-sm">{document.documentName}</p>
-                            <p className="text-xs text-gray-500">{document.documentType.replace('_', ' ')}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {document.isConfidential && (
-                            <Badge variant="outline" className="text-xs bg-red-50 text-red-800">
-                              Confidential
-                            </Badge>
-                          )}
-                          <Button size="sm" variant="outline">
-                            View
-                          </Button>
-                        </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Documents
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {documents.length > 0 ? (
+                <div className="space-y-4">
+                  {documents.map((document) => (
+                    <div key={document.id} className="border rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium text-gray-900">{document.documentName}</h4>
+                        <Badge className="bg-gray-100 text-gray-800">
+                          {document.documentType}
+                        </Badge>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-gray-500">No documents uploaded</p>
-                )}
-              </CardContent>
-            </Card>
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs text-gray-500">
+                          Uploaded: {formatDate(document.uploadDate)}
+                        </p>
+                        {document.documentPath && (
+                          <Button variant="outline" size="sm">
+                            <Download className="w-4 h-4 mr-1" />
+                            Download
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">No documents</h3>
+                  <p className="text-gray-500">Student documents will appear here.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-            {/* Fees Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5" />
-                  Fees & Finance
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {fees.length > 0 ? (
-                  <div className="space-y-3">
-                    {fees.slice(0, 5).map((fee) => (
-                      <div key={fee.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div>
-                          <p className="font-medium text-sm">{fee.feeType.replace('_', ' ').toUpperCase()}</p>
-                          <p className="text-xs text-gray-500">
-                            {fee.term} {fee.year} - Due: {formatDate(fee.dueDate)}
-                          </p>
-                        </div>
+        {/* Billing Tab */}
+        <TabsContent value="billing" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="w-5 h-5" />
+                Fee Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {fees.length > 0 ? (
+                <div className="space-y-4">
+                  {fees.map((fee) => (
+                    <div key={fee.id} className="border rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium text-gray-900">{fee.feeType}</h4>
                         <div className="text-right">
-                          <p className="font-medium">${(fee.amount / 100).toFixed(2)}</p>
+                          <p className="font-bold text-lg">${fee.amount}</p>
                           <Badge className={
                             fee.status === 'paid' ? 'bg-green-100 text-green-800' :
-                            fee.status === 'overdue' ? 'bg-red-100 text-red-800' :
                             fee.status === 'partial' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-gray-100 text-gray-800'
+                            'bg-red-100 text-red-800'
                           }>
                             {fee.status}
                           </Badge>
                         </div>
                       </div>
+                      <div className="text-sm text-gray-600">
+                        <p>Due: {formatDate(fee.dueDate)}</p>
+                        {fee.paidDate && <p>Paid: {formatDate(fee.paidDate)}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <DollarSign className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">No fee records</h3>
+                  <p className="text-gray-500">Fee and payment information will appear here.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Admin Tab */}
+        <TabsContent value="admin" className="space-y-6">
+          <div className="grid grid-cols-1 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="w-5 h-5" />
+                  Academic Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {academicReports.length > 0 ? (
+                  <div className="space-y-4">
+                    {academicReports.slice(0, 3).map((report) => (
+                      <div key={report.id} className="border rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium">{report.subject}</h4>
+                          <div className="flex items-center gap-2">
+                            <Badge className={
+                              parseFloat(report.grade || '0') >= 80 ? 'bg-green-100 text-green-800' :
+                              parseFloat(report.grade || '0') >= 70 ? 'bg-blue-100 text-blue-800' :
+                              parseFloat(report.grade || '0') >= 60 ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-red-100 text-red-800'
+                            }>
+                              {report.grade || `${report.marks}/${report.totalMarks}`}
+                            </Badge>
+                            <span className="text-sm text-gray-500">{report.term}</span>
+                          </div>
+                        </div>
+                        {report.teacherComments && (
+                          <p className="text-sm text-gray-700">{report.teacherComments}</p>
+                        )}
+                      </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500">No fee records available</p>
+                  <p className="text-gray-500 text-center py-4">No academic reports available</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="w-5 h-5" />
+                  Attendance Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {attendance.length > 0 ? (
+                  <div className="grid grid-cols-4 gap-4 mb-4">
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-green-600">
+                        {attendance.filter(a => a.status === 'present').length}
+                      </p>
+                      <p className="text-sm text-gray-600">Present</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-red-600">
+                        {attendance.filter(a => a.status === 'absent').length}
+                      </p>
+                      <p className="text-sm text-gray-600">Absent</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-yellow-600">
+                        {attendance.filter(a => a.status === 'late').length}
+                      </p>
+                      <p className="text-sm text-gray-600">Late</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-blue-600">
+                        {Math.round((attendance.filter(a => a.status === 'present').length / attendance.length) * 100) || 0}%
+                      </p>
+                      <p className="text-sm text-gray-600">Rate</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No attendance records available</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Award className="w-5 h-5" />
+                  Behavior Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {behaviorRecords.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-4 mb-4">
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-green-600">
+                        {behaviorRecords.filter(b => b.type === 'positive').length}
+                      </p>
+                      <p className="text-sm text-gray-600">Positive</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-yellow-600">
+                        {behaviorRecords.filter(b => b.type === 'neutral').length}
+                      </p>
+                      <p className="text-sm text-gray-600">Neutral</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-red-600">
+                        {behaviorRecords.filter(b => b.type === 'disciplinary').length}
+                      </p>
+                      <p className="text-sm text-gray-600">Disciplinary</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No behavior records available</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Activity className="w-5 h-5" />
+                  Extracurricular Activities
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {extracurriculars.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {extracurriculars.map((activity) => (
+                      <div key={activity.id} className="border rounded-lg p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <h4 className="font-semibold text-gray-900">{activity.activityName}</h4>
+                            <Badge variant="outline" className="text-xs">
+                              {activity.activityType}
+                            </Badge>
+                          </div>
+                          <Badge className={
+                            activity.status === 'active' ? 'bg-green-100 text-green-800' :
+                            activity.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                            'bg-gray-100 text-gray-800'
+                          }>
+                            {activity.status}
+                          </Badge>
+                        </div>
+                        <div className="text-sm text-gray-600 space-y-1">
+                          {activity.startDate && (
+                            <p>Started: {formatDate(activity.startDate)}</p>
+                          )}
+                          {activity.endDate && (
+                            <p>Ended: {formatDate(activity.endDate)}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No activities recorded</p>
                 )}
               </CardContent>
             </Card>

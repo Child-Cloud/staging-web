@@ -1575,6 +1575,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(students);
     } catch (error) {
+      console.error("Students API error:", error);
       res.status(500).json({ message: "Failed to fetch students" });
     }
   });
@@ -1797,6 +1798,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(parents);
     } catch (error) {
+      console.error("Parents API error:", error);
       res.status(500).json({ message: "Failed to fetch parents" });
     }
   });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Plus, Archive, Settings, MessageSquare } from "lucide-react";
+import { Search, Plus, Archive, Settings, MessageSquare, MoreVertical, Pin, Trash, VolumeX, Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { ParentSearch } from "./ParentSearch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { format, isToday, isYesterday, isThisWeek, parseISO } from "date-fns";
 
 interface ChatListProps {
   selectedChatId?: string;
@@ -37,6 +39,9 @@ interface Chat {
   participantCount?: number;
   createdBy?: string;
   description?: string;
+  updatedAt?: string;
+  isArchived?: boolean;
+  isMuted?: boolean;
 }
 
 export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = false }: ChatListProps) {
@@ -80,9 +85,16 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
     // Pinned chats first
     if (a.isPinned && !b.isPinned) return -1;
     if (!a.isPinned && b.isPinned) return 1;
+    
+    // Then by most recent activity (lastMessageTime or updatedAt)
+    const aTime = new Date(a.lastMessageTime || a.updatedAt || 0).getTime();
+    const bTime = new Date(b.lastMessageTime || b.updatedAt || 0).getTime();
+    if (aTime !== bTime) return bTime - aTime; // Most recent first
+    
     // Then by unread count
     if (a.unreadCount && !b.unreadCount) return -1;
     if (!a.unreadCount && b.unreadCount) return 1;
+    
     return 0;
   });
 
@@ -99,9 +111,28 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
     }
   };
 
-  const formatTime = (time: string) => {
-    // Simple time formatting - could be enhanced with actual date parsing
-    return time;
+  const formatTime = (dateString: string | undefined) => {
+    if (!dateString) return '';
+    
+    try {
+      const date = typeof dateString === 'string' ? parseISO(dateString) : new Date(dateString);
+      
+      if (isToday(date)) {
+        // Show time if today (e.g., "19:37")
+        return format(date, 'HH:mm');
+      } else if (isYesterday(date)) {
+        // Show "Yesterday" if yesterday
+        return 'Yesterday';
+      } else if (isThisWeek(date)) {
+        // Show day name if this week (e.g., "Monday")
+        return format(date, 'EEEE');
+      } else {
+        // Show date for older messages (e.g., "2025/08/12")
+        return format(date, 'yyyy/MM/dd');
+      }
+    } catch (error) {
+      return '';
+    }
   };
 
   // Fetch staff information for parent conversations
@@ -127,6 +158,34 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
     
     // Fallback - extract from existing conversation data
     return chat.name.replace('Chat with ', '') + ' (Staff Member)';
+  };
+
+  // Handle chat actions
+  const handleChatAction = (action: string, chat: Chat, event: React.MouseEvent) => {
+    event.stopPropagation(); // Prevent chat selection
+    
+    switch (action) {
+      case 'pin':
+        console.log('Pin chat:', chat.name);
+        // TODO: Implement pin functionality
+        break;
+      case 'archive':
+        console.log('Archive chat:', chat.name);
+        // TODO: Implement archive functionality
+        break;
+      case 'mute':
+        console.log('Mute chat:', chat.name);
+        // TODO: Implement mute functionality
+        break;
+      case 'delete':
+        console.log('Delete chat:', chat.name);
+        // TODO: Implement delete functionality
+        break;
+      case 'mark-unread':
+        console.log('Mark as unread:', chat.name);
+        // TODO: Implement mark as unread functionality
+        break;
+    }
   };
 
   return (
@@ -315,7 +374,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
             <div
               key={chat.id}
               className={cn(
-                "flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors",
+                "group flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors",
                 selectedChatId === chat.id && "bg-blue-50 dark:bg-blue-900/20 border-r-2 border-blue-500",
                 chat.isPinned && "bg-yellow-50 dark:bg-yellow-900/10"
               )}
@@ -359,14 +418,57 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    {chat.lastMessageTime && (
-                      <span className={cn(
-                        "text-xs",
-                        chat.unreadCount ? "text-blue-600 dark:text-blue-400 font-medium" : "text-gray-500"
-                      )}>
-                        {formatTime(chat.lastMessageTime)}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {chat.lastMessageTime && (
+                        <span className={cn(
+                          "text-xs",
+                          chat.unreadCount ? "text-blue-600 dark:text-blue-400 font-medium" : "text-gray-500"
+                        )}>
+                          {formatTime(chat.lastMessageTime)}
+                        </span>
+                      )}
+                      
+                      {/* Chat Actions Dropdown */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => e.stopPropagation()}
+                            data-testid={`chat-actions-${chat.id}`}
+                          >
+                            <MoreVertical className="h-3 w-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem onClick={(e) => handleChatAction('mark-unread', chat, e)}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            Mark as unread
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => handleChatAction('pin', chat, e)}>
+                            <Pin className="mr-2 h-4 w-4" />
+                            {chat.isPinned ? 'Unpin' : 'Pin'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => handleChatAction('mute', chat, e)}>
+                            <VolumeX className="mr-2 h-4 w-4" />
+                            {chat.isMuted ? 'Unmute' : 'Mute'}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={(e) => handleChatAction('archive', chat, e)}>
+                            <Archive className="mr-2 h-4 w-4" />
+                            Archive
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={(e) => handleChatAction('delete', chat, e)}
+                            className="text-red-600 focus:text-red-600"
+                          >
+                            <Trash className="mr-2 h-4 w-4" />
+                            Delete chat
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                     {chat.unreadCount && (
                       <Badge variant="destructive" className="h-5 min-w-5 flex items-center justify-center text-xs">
                         {chat.unreadCount > 99 ? '99+' : chat.unreadCount}

@@ -16,6 +16,9 @@ import ParentProfile from "./pages/ParentProfile";
 import ParentTerms from "./pages/ParentTerms";
 import NotFound from "@/pages/not-found";
 
+// Notifications
+import { useNotifications } from "@/hooks/useNotifications";
+
 interface User {
   id: string;
   name: string;
@@ -31,6 +34,9 @@ interface ParentPortalProps {
 export default function ParentPortal({ user }: ParentPortalProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Initialize notifications for all parents when they access the portal
+  useNotifications();
 
   return (
     <ParentLayout

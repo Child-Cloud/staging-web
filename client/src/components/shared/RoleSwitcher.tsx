@@ -109,11 +109,11 @@ export function RoleSwitcher({ onRoleSwitch }: RoleSwitcherProps) {
       <div className="px-3 py-2 text-sm text-gray-500 border-b">
         Current: <span className="font-medium text-gray-900">{getRoleLabel(user.role)}</span>
       </div>
-      {availableRoles.map((role) => {
+      {availableRoles.map((role, index) => {
         const Icon = getRoleIcon(role.role);
         return (
           <DropdownMenuItem
-            key={role.id}
+            key={`${role.role}-${role.id}-${index}`}
             onClick={() => handleRoleSwitch(role.role)}
             disabled={isLoading}
             className="flex items-center cursor-pointer"

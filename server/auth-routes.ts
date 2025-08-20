@@ -360,9 +360,18 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'A user with this email already exists' });
     }
 
+    // Create a URL-friendly slug from the school name
+    const slug = signupData.schoolName
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+      .replace(/\s+/g, '-') // Replace spaces with hyphens
+      .replace(/-+/g, '-') // Replace multiple hyphens with single
+      .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+
     // Create the school first
     const [newSchool] = await db.insert(schools).values({
       name: signupData.schoolName,
+      slug: slug,
       address: signupData.schoolAddress,
       country: signupData.country,
       timezone: signupData.timezone,

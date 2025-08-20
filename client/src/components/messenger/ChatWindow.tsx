@@ -119,6 +119,9 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Debug logging
+  console.log('ChatWindow rendered with:', { chatId, parentInfo, hasParentInfo: !!parentInfo });
+
   // Fetch real messages from API
   const { data: apiMessages = [], isLoading: isLoadingMessages } = useQuery<any[]>({
     queryKey: [`/api/conversations/${chatId}/messages`],
@@ -305,7 +308,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   return (
     <div className="flex flex-col h-full bg-white dark:bg-gray-900">
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b bg-white dark:bg-gray-900">
+      <div className="flex items-center justify-between p-4 border-b bg-white dark:bg-gray-900 flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="relative">
             <Avatar className="h-10 w-10">
@@ -367,8 +370,8 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
       </div>
 
       {/* Messages */}
-      <ScrollArea className="flex-1 p-4">
-        <div className="space-y-4">
+      <ScrollArea className="flex-1 p-4 min-h-0">
+        <div className="space-y-4 pb-4">
           {messages.map((msg, index) => {
             const showAvatar = !msg.isOwn && (index === 0 || messages[index - 1].senderId !== msg.senderId);
             const isLastFromSender = index === messages.length - 1 || messages[index + 1].senderId !== msg.senderId;

@@ -114,15 +114,20 @@ export function Messenger() {
                     parentInfo={selectedParent} 
                     onBack={handleBack}
                     onConversationCreated={(tempId: string, realId: string) => {
+                      console.log('Conversation created:', { tempId, realId, selectedParent });
                       setConversationMap(prev => ({ ...prev, [tempId]: realId }));
-                      // Transfer parent info from temp ID to real ID
-                      const parentInfo = parentInfoMap[tempId];
+                      // Transfer parent info from temp ID to real ID and update selectedParent
+                      const parentInfo = parentInfoMap[tempId] || selectedParent;
                       if (parentInfo) {
                         setParentInfoMap(prev => ({ 
                           ...prev, 
                           [realId]: parentInfo,
                           [tempId]: undefined 
                         }));
+                        // Update selectedParent to ensure it's maintained
+                        setSelectedParent(parentInfo);
+                        // Update selectedChatId to the real ID
+                        setSelectedChatId(realId);
                       }
                     }}
                   />

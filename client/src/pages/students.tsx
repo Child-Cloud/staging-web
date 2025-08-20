@@ -222,7 +222,9 @@ export default function Students() {
                               className="rounded-full w-10 h-10 object-cover"
                             />
                             <div>
-                              <div className="font-semibold">{student.name}</div>
+                              <Link href={`/students/${student.id}`} className="hover:text-blue-600 transition-colors">
+                                <div className="font-semibold cursor-pointer">{student.name}</div>
+                              </Link>
                               <small className="text-gray-500">ID: {student.id}</small>
                             </div>
                           </div>

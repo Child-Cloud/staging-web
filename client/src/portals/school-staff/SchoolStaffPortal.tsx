@@ -10,6 +10,8 @@ import Staff from "@/pages/staff";
 import Students from "@/pages/students";
 import StudentProfile from "@/pages/student-profile";
 import StudentEditProfile from "@/pages/student-edit-profile";
+import StaffProfile from "@/pages/staff-profile";
+import ParentProfile from "@/pages/parent-profile";
 import Parents from "@/pages/parents";
 import Classrooms from "@/pages/classrooms";
 import Emails from "@/pages/emails-simple";
@@ -64,7 +66,9 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/students" component={Students} />
         <Route path="/students/:id" component={({ params }: { params: { id: string } }) => <StudentProfile />} />
         <Route path="/students/:id/edit" component={({ params }: { params: { id: string } }) => <StudentEditProfile />} />
+        <Route path="/staff/:id" component={({ params }: { params: { id: string } }) => <StaffProfile />} />
         <Route path="/parents" component={Parents} />
+        <Route path="/parents/:id" component={({ params }: { params: { id: string } }) => <ParentProfile />} />
         <Route path="/classrooms" component={Classrooms} />
         <Route path="/emails" component={Emails} />
         <Route path="/email/compose" component={() => <EmailCompose />} />

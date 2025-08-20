@@ -1,0 +1,206 @@
+import { useQuery } from "@tanstack/react-query";
+import { useParams, Link } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  ArrowLeft, 
+  User, 
+  Phone, 
+  Mail, 
+  MapPin, 
+  Users,
+  AlertTriangle,
+  Edit
+} from "lucide-react";
+import type { Parent, Student, School } from "@shared/schema";
+
+interface ParentProfileData {
+  parent: Parent;
+  children: Student[];
+  schools: School[];
+}
+
+export default function ParentProfile() {
+  const { id } = useParams<{ id: string }>();
+
+  const { data, isLoading, error } = useQuery<ParentProfileData>({
+    queryKey: ["/api/parents", id, "profile"],
+    enabled: !!id,
+  });
+
+  const getStatusBadge = (isActive: number) => {
+    return isActive === 1 ? (
+      <Badge className="bg-green-100 text-green-800">Active</Badge>
+    ) : isActive === 0 ? (
+      <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>
+    ) : (
+      <Badge className="bg-red-100 text-red-800">Inactive</Badge>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-300 rounded w-48"></div>
+          <div className="h-64 bg-gray-300 rounded"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="p-6">
+        <div className="text-center py-12">
+          <AlertTriangle className="w-16 h-16 text-red-400 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">Parent profile not found</h3>
+          <p className="text-gray-500 mb-4">The parent profile you're looking for doesn't exist.</p>
+          <Link href="/parents">
+            <Button>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Parents
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { parent, children, schools } = data;
+
+  // Get school name for a student
+  const getSchoolName = (schoolId: string) => {
+    const school = schools.find(s => s.id === schoolId);
+    return school?.name || 'Unknown School';
+  };
+
+  return (
+    <div className="p-6">
+      <div className="mb-6">
+        <Link href="/parents">
+          <Button variant="outline" className="mb-4">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Parents
+          </Button>
+        </Link>
+        
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">{parent.name}</h1>
+            <p className="text-gray-600 mt-1">Parent/Guardian</p>
+          </div>
+          <div className="flex gap-2">
+            {getStatusBadge(parent.isActive || 0)}
+            <Button>
+              <Edit className="w-4 h-4 mr-2" />
+              Edit Profile
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Profile Card */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="w-5 h-5" />
+              Contact Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center space-x-4">
+              <img 
+                src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parent.name)}&background=3b82f6&color=fff&size=120`}
+                alt={parent.name}
+                className="rounded-full w-20 h-20 object-cover"
+              />
+              <div className="flex-1">
+                <h2 className="text-2xl font-bold text-gray-900">{parent.name}</h2>
+                <div className="flex items-center gap-4 mt-2">
+                  {getStatusBadge(parent.isActive || 0)}
+                  <Badge variant="outline">{parent.relationship || 'Guardian'}</Badge>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Mail className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Email</span>
+                </div>
+                <p className="text-gray-700 ml-6">{parent.email}</p>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Phone className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Phone</span>
+                </div>
+                <p className="text-gray-700 ml-6">{parent.phone || 'Not provided'}</p>
+              </div>
+
+
+              {parent.relationship && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Users className="w-4 h-4 text-gray-500" />
+                    <span className="font-medium">Relationship</span>
+                  </div>
+                  <p className="text-gray-700 ml-6">{parent.relationship}</p>
+                </div>
+              )}
+
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Children Information Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Children
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {children.length > 0 ? (
+              <div className="space-y-4">
+                {children.map((child) => (
+                  <div key={child.id} className="border rounded-lg p-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <img 
+                        src={child.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(child.name)}&background=random&size=40`}
+                        alt={child.name}
+                        className="rounded-full w-10 h-10 object-cover"
+                      />
+                      <div>
+                        <Link href={`/students/${child.id}`} className="hover:text-blue-600 transition-colors">
+                          <h4 className="font-semibold text-gray-900 cursor-pointer">{child.name}</h4>
+                        </Link>
+                        <p className="text-sm text-gray-500">{child.className} • {getSchoolName(child.schoolId)}</p>
+                      </div>
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      <p>Age: {child.dateOfBirth ? Math.floor((new Date().getTime() - new Date(child.dateOfBirth).getTime()) / (1000 * 3600 * 24 * 365.25)) : 'N/A'} years</p>
+                      <p>Gender: {child.gender}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-600 mb-2">No children found</h3>
+                <p className="text-gray-500">This parent has no associated children records.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

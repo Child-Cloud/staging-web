@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -385,7 +386,9 @@ export default function Parents() {
                           />
                           <div>
                             <div className="flex items-center space-x-2">
-                              <div className="font-semibold">{parent.name}</div>
+                              <Link href={`/parents/${parent.id}`} className="hover:text-blue-600 transition-colors">
+                                <div className="font-semibold cursor-pointer">{parent.name}</div>
+                              </Link>
                               {hasTrueDuplicates(parent) && (
                                 <Badge variant="destructive" className="text-xs">
                                   DUPLICATE

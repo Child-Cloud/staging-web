@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -190,7 +191,9 @@ export default function StaffPage() {
                   alt={`${member.name} - ${member.role}`}
                   className="rounded-full mb-4 mx-auto w-20 h-20 object-cover"
                 />
-                <h5 className="font-semibold text-lg mb-1">{member.name}</h5>
+                <Link href={`/staff/${member.id}`} className="hover:text-blue-600 transition-colors">
+                  <h5 className="font-semibold text-lg mb-1 cursor-pointer">{member.name}</h5>
+                </Link>
                 <p className="text-gray-600 mb-2">{member.role}</p>
                 {getStatusBadge(member.isActive || 0)}
                 

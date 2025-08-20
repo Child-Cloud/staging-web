@@ -2109,7 +2109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       } else {
         // School staff can only see their own school's templates
-        schoolId = currentUser.schoolId;
+        schoolId = currentUser.schoolId || '';
         if (!schoolId) {
           return res.status(400).json({ message: "School ID not found" });
         }
@@ -2772,6 +2772,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: staffMember.role,
         schoolId: staffMember.schoolId,
         isActive: staffMember.isActive,
+        createdAt: staffMember.createdAt || new Date(),
+        passwordHash: staffMember.passwordHash || '',
+        photoUrl: staffMember.photoUrl || null,
+        twoFAEnabled: staffMember.twoFAEnabled || null,
+        twoFASecret: staffMember.twoFASecret || null,
+        lastLoginAt: staffMember.lastLoginAt || null,
         // originalAdminId: currentUser.id, // Store original admin ID for potential audit/revert
       };
 
@@ -4613,6 +4619,9 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const schoolId = currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
       const teacherId = currentUser.role === 'teacher' ? currentUser.id : undefined;
       
       const stats = await homeworkService.getHomeworkStats(schoolId);
@@ -4636,6 +4645,9 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const schoolId = currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
       const teacherId = currentUser.role === 'teacher' ? currentUser.id : undefined;
       
       const assignments = await homeworkService.getAssignments(schoolId, teacherId);
@@ -5146,15 +5158,15 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Platform admin access required" });
       }
 
-      const staffMember = await storage.getStaff(req.params.staffId);
+      const staffMember = await storage.getStaffMember(req.params.staffId);
       if (!staffMember) {
         return res.status(404).json({ message: "Staff member not found" });
       }
 
       // Store the original user ID for fallback and audit logging
-      req.session.originalUserId = req.session.userId;
+      (req.session as any).originalUserId = req.session.userId;
       req.session.userId = staffMember.id;
-      req.session.isImpersonating = true;
+      (req.session as any).isImpersonating = true;
 
       // Log the impersonation for audit
       console.log(`Platform admin ${currentUser.name} is impersonating staff ${staffMember.name} (${staffMember.id})`);
@@ -5220,7 +5232,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Platform admin access required" });
       }
 
-      const staffMember = await storage.getStaff(req.params.staffId);
+      const staffMember = await storage.getStaffMember(req.params.staffId);
       if (!staffMember) {
         return res.status(404).json({ message: "Staff member not found" });
       }

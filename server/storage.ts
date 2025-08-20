@@ -1273,9 +1273,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createApplicationDraft(insertDraft: InsertApplicationDraft): Promise<ApplicationDraft> {
+    // Set draft expiration to 30 days from now
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 30);
+    
     const [draft] = await db
       .insert(applicationDrafts)
-      .values(insertDraft)
+      .values({
+        ...insertDraft,
+        expiresAt
+      })
       .returning();
     return draft;
   }

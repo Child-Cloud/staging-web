@@ -116,10 +116,10 @@ export default function ParentProfile() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 border rounded-lg">
-            <div className="flex items-center gap-3">
-              <Bell className="h-5 w-5 text-blue-600" />
-              <div>
+          <div className="p-4 border rounded-lg space-y-4">
+            <div className="flex items-start gap-3">
+              <Bell className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
+              <div className="flex-1">
                 <h3 className="font-medium">Push Notifications</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Receive instant school updates and messages
@@ -130,14 +130,15 @@ export default function ParentProfile() {
               onClick={handleEnableNotifications}
               disabled={enableNotificationsMutation.isPending || notificationEnabled}
               variant={notificationEnabled ? "outline" : "default"}
-              className={notificationEnabled ? "text-green-600 border-green-600" : ""}
+              className={`w-full ${notificationEnabled ? "text-green-600 border-green-600" : ""}`}
+              size="lg"
             >
               {enableNotificationsMutation.isPending ? (
                 "Setting up..."
               ) : notificationEnabled ? (
                 <>
                   <Bell className="h-4 w-4 mr-2" />
-                  Enabled
+                  Notifications Enabled
                 </>
               ) : (
                 <>

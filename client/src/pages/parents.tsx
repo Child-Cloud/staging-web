@@ -387,7 +387,7 @@ export default function Parents() {
                           <div>
                             <div className="flex items-center space-x-2">
                               <Link href={`/parents/${parent.id}`} className="hover:text-blue-600 transition-colors">
-                                <div className="font-semibold cursor-pointer">{parent.name}</div>
+                                <div className="font-semibold cursor-pointer text-[#1f71f5]">{parent.name}</div>
                               </Link>
                               {hasTrueDuplicates(parent) && (
                                 <Badge variant="destructive" className="text-xs">
@@ -493,12 +493,10 @@ export default function Parents() {
           </div>
         )}
       </div>
-
       <AddParentModal
         open={showAddModal}
         onOpenChange={setShowAddModal}
       />
-
       {/* Edit Parent Dialog */}
       <Dialog open={!!editingParent} onOpenChange={() => setEditingParent(null)}>
         <DialogContent className="sm:max-w-md">
@@ -611,7 +609,6 @@ export default function Parents() {
           </div>
         </DialogContent>
       </Dialog>
-
       {/* Add Sibling Dialog */}
       <Dialog open={showSiblingModal} onOpenChange={(open) => {
         setShowSiblingModal(open);
@@ -691,7 +688,6 @@ export default function Parents() {
           </div>
         </DialogContent>
       </Dialog>
-
       {/* Password View Dialog */}
       <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
         <DialogContent className="sm:max-w-md">

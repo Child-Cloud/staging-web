@@ -141,12 +141,12 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   const messages: Message[] = [...apiMessagesFormatted, ...localMessages];
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Check if this is a parent-based chat
-  const isParentChat = chatId.startsWith('parent-');
-  const parentId = isParentChat ? chatId.replace('parent-', '') : null;
+  // Check if this is a parent-based chat (either temp ID or has parentInfo)
+  const isParentChat = chatId.startsWith('parent-') || !!parentInfo;
+  const parentId = chatId.startsWith('parent-') ? chatId.replace('parent-', '') : null;
   
   // Set appropriate chat info based on type
-  const chatInfo: ChatInfo = isParentChat && parentInfo ? {
+  const chatInfo: ChatInfo = parentInfo ? {
     id: chatId,
     name: parentInfo.name || 'Unknown Parent',
     type: 'direct',
@@ -305,7 +305,13 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
             <Avatar className="h-10 w-10">
               <AvatarImage src={chatInfo.avatar} alt={chatInfo.name} />
               <AvatarFallback>
-                {isParentChat ? '👤' : chatInfo.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                {parentInfo ? (
+                  <img 
+                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parentInfo.name)}&background=random&size=40`}
+                    alt={`${parentInfo.name} - Parent`}
+                    className="rounded-full w-full h-full"
+                  />
+                ) : isParentChat ? '👤' : chatInfo.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
               </AvatarFallback>
             </Avatar>
             {chatInfo.type !== 'direct' && (
@@ -319,10 +325,10 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           </div>
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              {isParentChat && parentInfo ? parentInfo.name : isParentChat ? 'New Chat with Parent' : chatInfo.name}
+              {parentInfo ? parentInfo.name : isParentChat ? 'New Chat with Parent' : chatInfo.name}
             </h3>
             <p className="text-xs text-gray-500">
-              {isParentChat && parentInfo
+              {parentInfo
                 ? `Parent of ${parentInfo.childName}`
                 : isParentChat 
                   ? 'Start your conversation below'

@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { queryClient } from "@/lib/queryClient";
+import { useUser } from "@/hooks/useUser";
 
 interface ChatWindowProps {
   chatId: string;
@@ -118,6 +119,16 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   const [message, setMessage] = useState("");
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Get current user to determine portal context
+  const { user } = useUser();
+  const isParent = user?.role === 'parent';
+
+  // Helper function for parent view to show staff info
+  const getStaffDisplayForParent = (conversationName: string, childName: string) => {
+    // For now, show generic staff info - this will be enhanced with actual staff data
+    return conversationName.replace('Chat with ', '') + ' (Staff Member)';
+  };
 
 
   // Fetch real messages from API
@@ -333,7 +344,12 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           </div>
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              {parentInfo ? parentInfo.name.replace('Chat with ', '') : isParentChat ? 'New Chat with Parent' : chatInfo.name}
+              {isParent && parentInfo ? 
+                getStaffDisplayForParent(parentInfo.name, parentInfo.childName) :
+                parentInfo ? parentInfo.name.replace('Chat with ', '') : 
+                isParentChat ? 'New Chat with Parent' : 
+                chatInfo.name
+              }
             </h3>
             <p className="text-xs text-gray-500">
               {parentInfo

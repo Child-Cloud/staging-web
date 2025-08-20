@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, MessageSquare, Settings, Send } from "lucide-react";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useUser } from "@/hooks/useUser";
 
 export function Messenger() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
@@ -14,6 +15,10 @@ export function Messenger() {
   const [conversationMap, setConversationMap] = useState<Record<string, string>>({}); // Map parent-IDs to real conversation IDs
   const [parentInfoMap, setParentInfoMap] = useState<Record<string, any>>({}); // Map conversation IDs to parent info
   const [showChatList, setShowChatList] = useState(true);
+  
+  // Get current user to determine portal context
+  const { user } = useUser();
+  const isParent = user?.role === 'parent';
   
   // Initialize notifications
   useNotifications();
@@ -64,15 +69,17 @@ export function Messenger() {
     <div className="h-full bg-gray-50 dark:bg-gray-900">
       <Tabs defaultValue="chat" className="h-full">
         <div className="border-b bg-white dark:bg-gray-800 px-4">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className={`grid w-full ${isParent ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <TabsTrigger value="chat" className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4" />
               <span className="hidden sm:inline">Chat</span>
             </TabsTrigger>
-            <TabsTrigger value="broadcast" className="flex items-center gap-2">
-              <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">Broadcast</span>
-            </TabsTrigger>
+            {!isParent && (
+              <TabsTrigger value="broadcast" className="flex items-center gap-2">
+                <Send className="h-4 w-4" />
+                <span className="hidden sm:inline">Broadcast</span>
+              </TabsTrigger>
+            )}
             <TabsTrigger value="settings" className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">Settings</span>
@@ -91,6 +98,7 @@ export function Messenger() {
                 selectedChatId={selectedChatId || undefined}
                 onChatSelect={handleChatSelect}
                 onNewChat={handleNewChat}
+                isParent={isParent}
               />
             </div>
 

@@ -5692,7 +5692,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       
       const cleanParentName = parentName.replace('Chat with ', '');
       for (const conv of existingConversations) {
-        if (conv.type === 'parent_staff') {
+        if (conv.type === 'parent_staff' && conv.name) {
           // Check if conversation is with the same parent (by name)
           const convParentName = conv.name.replace('Chat with ', '');
           if (convParentName === cleanParentName) {
@@ -5813,6 +5813,45 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Error fetching messages:', error);
       res.status(500).json({ error: 'Failed to fetch messages' });
+    }
+  });
+
+  // Get staff information for parent conversations
+  app.get('/api/conversations/staff-info', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      const user = await storage.getUser(userId);
+      
+      if (!userId || !user || user.role !== 'parent') {
+        return res.status(403).json({ error: 'Only parents can access staff info' });
+      }
+
+      // Get all conversations for this parent
+      const conversations = await storage.getConversations(user.schoolId, userId);
+      const parentStaffConvs = conversations.filter(c => c.type === 'parent_staff');
+      
+      // Get unique staff IDs
+      const staffIdSet = new Set(parentStaffConvs.map(c => c.createdBy).filter(Boolean));
+      const staffIds = Array.from(staffIdSet);
+      
+      // Fetch staff information
+      const staffInfo: Record<string, any> = {};
+      for (const staffId of staffIds) {
+        const staff = await storage.getUser(staffId);
+        if (staff) {
+          staffInfo[staffId] = {
+            id: staff.id,
+            name: staff.name,
+            role: staff.role === 'school_admin' ? 'Administrator' : 
+                  staff.role === 'teacher' ? 'Teacher' : 'Staff Member'
+          };
+        }
+      }
+      
+      res.json(staffInfo);
+    } catch (error) {
+      console.error('Error fetching staff info:', error);
+      res.status(500).json({ error: 'Failed to fetch staff information' });
     }
   });
 

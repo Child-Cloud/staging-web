@@ -13,6 +13,7 @@ interface ChatListProps {
   selectedChatId?: string;
   onChatSelect: (chatId: string, conversationInfo?: any) => void;
   onNewChat: (parentInfo?: any) => void;
+  isParent?: boolean;
 }
 
 interface ParentSearchResult {
@@ -26,7 +27,7 @@ interface ParentSearchResult {
 interface Chat {
   id: string;
   name: string;
-  type: 'direct' | 'group' | 'class' | 'school_wide';
+  type: 'direct' | 'group' | 'class' | 'school_wide' | 'parent_staff';
   avatar?: string;
   lastMessage?: string;
   lastMessageTime?: string;
@@ -34,9 +35,11 @@ interface Chat {
   isOnline?: boolean;
   isPinned?: boolean;
   participantCount?: number;
+  createdBy?: string;
+  description?: string;
 }
 
-export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListProps) {
+export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = false }: ChatListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<'all' | 'unread' | 'groups'>('all');
   const [showAllContacts, setShowAllContacts] = useState(false);
@@ -99,6 +102,31 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
   const formatTime = (time: string) => {
     // Simple time formatting - could be enhanced with actual date parsing
     return time;
+  };
+
+  // Fetch staff information for parent conversations
+  const { data: staffInfo = {} } = useQuery<Record<string, any>>({
+    queryKey: ['/api/conversations/staff-info'],
+    enabled: isParent && conversations.some(c => c.type === 'parent_staff'),
+    retry: false,
+  });
+
+  // Helper function to get staff display name for parent view
+  const getStaffDisplayName = (chat: Chat) => {
+    if (!isParent || chat.type !== 'parent_staff') {
+      return chat.name;
+    }
+    
+    // Get staff info from the staffInfo lookup
+    if (chat.createdBy && staffInfo[chat.createdBy]) {
+      const staff = staffInfo[chat.createdBy];
+      const roleDisplay = staff.role === 'Administrator' ? 'Administrator Staff' :
+                         staff.role === 'Teacher' ? 'Teacher' : 'Staff Member';
+      return `${staff.name} (${roleDisplay})`;
+    }
+    
+    // Fallback - extract from existing conversation data
+    return chat.name.replace('Chat with ', '') + ' (Staff Member)';
   };
 
   return (
@@ -322,7 +350,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                       "font-medium truncate",
                       chat.unreadCount ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300"
                     )}>
-                      {chat.name}
+                      {getStaffDisplayName(chat)}
                     </h3>
                     {chat.participantCount && (
                       <span className="text-xs text-gray-500">

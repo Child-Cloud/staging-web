@@ -251,7 +251,16 @@ export default function StudentEditProfile() {
 
   const handleSave = () => {
     const formData = form.getValues();
-    updateMutation.mutate(formData);
+    
+    // Convert empty strings to null for date fields before sending
+    const cleanedData = {
+      ...formData,
+      transferDate: formData.transferDate === "" ? null : formData.transferDate,
+      visaExpiry: formData.visaExpiry === "" ? null : formData.visaExpiry,
+      dateOfBirth: formData.dateOfBirth === "" ? null : formData.dateOfBirth,
+    };
+    
+    updateMutation.mutate(cleanedData);
   };
 
   // Handle navigation with unsaved changes warning

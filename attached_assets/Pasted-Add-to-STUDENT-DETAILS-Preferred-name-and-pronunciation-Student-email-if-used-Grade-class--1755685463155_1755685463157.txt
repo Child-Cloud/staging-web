@@ -1,0 +1,174 @@
+Add to STUDENT DETAILS
+
+Preferred name (and pronunciation)
+
+Student email (if used)
+
+Grade / class / homeroom teacher
+
+School year of enrolment (start term/year) + expected graduation year
+
+Previous school + transfer date
+
+House/team (if your school uses one)
+
+Language of communication (parent comms)
+
+Disability / accessibility needs (brief)
+
+Immigration/visa type + expiry (if non-citizen)
+
+Transport: mode (parent, bus, walk), route/bus stop, aftercare provider
+
+Siblings at school (link to student records)
+
+PARENT / GUARDIAN DETAILS (both P1 & P2)
+
+Relationship type (mother/father/guardian/other)
+
+Lives with child (Y/N) and custody/parental responsibility status
+
+Court orders / protection orders (Y/N) + upload
+
+Preferred communication channel (email/SMS/WhatsApp/app) + language
+
+Alternate email (often used)
+
+Billing contact? (Y/N) → if yes, capture billing fields below
+
+Emergency pickup permission (Y/N) for each guardian
+
+Photo ID upload (helps reception verify)
+
+BILLING / ACCOUNTS (can be same as P1/P2 or separate)
+
+Billing contact name
+
+Billing email & phone
+
+Company name (if employer pays)
+
+Billing address
+
+Tax/VAT number
+
+PO/Reference (if needed)
+
+MEDICAL (consolidate & make action-able)
+
+(You’ve duplicated “Medical Conditions”; keep one.)
+
+Doctor name and practice/clinic + phone
+
+Preferred hospital/ER
+
+Medical aid / insurer + plan + membership number
+
+Primary member name + relationship to child
+
+Allergies (list) + severity (mild/moderate/anaphylaxis)
+
+Medication (name, dose, when to administer, storage)
+
+Action plan on file (Y/N) + upload (e.g., anaphylaxis/asthma plan)
+
+EpiPen/inhaler kept at school (Y/N) + location
+
+Dietary requirements (vegetarian/halal/kosher/no pork/etc.)
+
+Chronic conditions / diagnoses (concise)
+
+Learning/behavioral supports (IEP/ISP on file? Y/N + upload)
+
+“Other concerns” (emotional/psych/social) – one free-text field, not three
+
+EMERGENCY CONTACTS & PICKUP
+
+Emergency contact 1: name, relationship, phone(s)
+
+Emergency contact 2: name, relationship, phone(s)
+
+Authorized pickup list (repeatable rows, not just two):
+name, relationship, phone, ID/passport, photo upload, notes, days allowed, expiry date (optional)
+
+Pickup PIN / safeword (optional but useful)
+
+CONSENTS (separate, timestamp each)
+
+Media/photos: granular checkboxes (Website, Social media, Newsletter, Internal only, Class photos only, No external publicity)
+
+Local outings/field trips (blanket consent)
+
+First aid & medication administration
+
+Internet/ICT acceptable use
+
+Transport (school bus/charter)
+
+Sunscreen & swimming
+
+Data processing/privacy consent
+
+Each consent: Granted/Denied, signer name, role (P1/P2/guardian), date/time, IP/user agent (for audit)
+
+SUPPORTING DOCUMENTS (add expiries where relevant)
+
+Birth certificate
+
+Immunization record
+
+Student ID/passport (+ expiry)
+
+Visa/permit (+ expiry)
+
+Proof of address (recent)
+
+Medical aid card/letter
+
+Court/custody orders
+
+Previous school report / transfer card
+
+Action plans (anaphylaxis/asthma/IEP)
+
+Any other policy consents (PDF)
+
+SYSTEM / ADMIN (staff-only)
+
+Student system ID (read-only)
+
+Status (Active/On hold/Transferred/Graduated) + status date
+
+Reason for status change
+
+Created by / last edited by (audit)
+
+Last updated timestamp
+
+Notes (internal)
+
+CLEANUPS / TWEAKS
+
+Remove duplicate Medical Conditions section.
+
+“Right or Left Handed” → move to Learning profile subsection (optional).
+
+“Race” & “Religion” are sensitive; make them optional and restrict viewing.
+
+For every phone/email field, enforce validation and allow multiple numbers where useful.
+
+Make Approved Pickup a repeatable list, not fixed two entries.
+
+UX IMPLEMENTATION (edit page)
+
+New full page (not modal) with tabs/sections: Student • Parents/Guardians • Medical • Emergency & Pickup • Consents • Documents • Billing • Admin.
+
+Autosave draft + dirty-form warning on navigate away.
+
+Role-based visibility (finance sees Billing; nurse sees Medical; teachers don’t).
+
+Photo upload with client-side compression and max size.
+
+Document uploads: show filename, uploaded by, date, expiry reminders.
+
+Every consent/document row: who signed/uploaded + when.

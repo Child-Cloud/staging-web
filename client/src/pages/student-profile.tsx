@@ -142,10 +142,12 @@ export default function StudentProfile() {
             <h1 className="text-3xl font-bold text-gray-900">{student.name}</h1>
             <p className="text-gray-600 mt-1">Student ID: {student.studentId || student.id}</p>
           </div>
-          <Button>
-            <Edit className="w-4 h-4 mr-2" />
-            Edit Profile
-          </Button>
+          <Link href={`/students/${id}/edit`}>
+            <Button>
+              <Edit className="w-4 h-4 mr-2" />
+              Edit Profile
+            </Button>
+          </Link>
         </div>
       </div>
 

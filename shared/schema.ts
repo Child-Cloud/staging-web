@@ -91,12 +91,35 @@ export const students = pgTable("students", {
   studentId: text("student_id"), // Admission/Student ID number
   nationalId: text("national_id"), // National ID/Passport number
   enrollmentStatus: text("enrollment_status").default("active"), // active, graduated, transferred, etc.
+  preferredName: text("preferred_name"),
+  pronunciation: text("pronunciation"),
+  studentEmail: text("student_email"),
+  
+  // Enrollment information
+  enrollmentYear: text("enrollment_year"),
+  expectedGraduationYear: text("expected_graduation_year"),
+  previousSchool: text("previous_school"),
+  transferDate: date("transfer_date"),
+  houseTeam: text("house_team"),
+  languageOfCommunication: text("language_of_communication"),
+  
+  // Immigration & Transport
+  immigrationVisaType: text("immigration_visa_type"),
+  visaExpiry: date("visa_expiry"),
+  disabilityNeeds: text("disability_needs"),
+  transportMode: text("transport_mode"),
+  transportRoute: text("transport_route"),
+  aftercareProvider: text("aftercare_provider"),
   
   // Contact information
   address: text("address"),
   emergencyContactName: text("emergency_contact_name"),
   emergencyContactPhone: text("emergency_contact_phone"),
   emergencyContactRelationship: text("emergency_contact_relationship"),
+  emergencyContact2Name: text("emergency_contact_2_name"),
+  emergencyContact2Phone: text("emergency_contact_2_phone"),
+  emergencyContact2Relationship: text("emergency_contact_2_relationship"),
+  pickupPin: text("pickup_pin"),
   authorizedPickupPersons: text("authorized_pickup_persons").array(),
   
   // Academic information  
@@ -104,12 +127,25 @@ export const students = pgTable("students", {
   classTeacher: text("class_teacher"),
   enrolledSubjects: text("enrolled_subjects").array(),
   learningNotes: text("learning_notes"), // Learning progress notes
+  learningSupports: text("learning_supports"),
   
   // Health & Medical
+  doctorName: text("doctor_name"),
+  doctorClinic: text("doctor_clinic"),
+  doctorPhone: text("doctor_phone"),
+  preferredHospital: text("preferred_hospital"),
+  medicalAidProvider: text("medical_aid_provider"),
+  medicalAidPlan: text("medical_aid_plan"),
+  medicalAidNumber: text("medical_aid_number"),
+  primaryMemberName: text("primary_member_name"),
+  primaryMemberRelation: text("primary_member_relation"),
   medicalConditions: text("medical_conditions").array(),
   allergies: text("allergies").array(),
   medications: text("medications").array(),
+  chronicConditions: text("chronic_conditions"),
+  dietaryRequirements: text("dietary_requirements"),
   immunizationStatus: text("immunization_status"),
+  otherConcerns: text("other_concerns"),
   
   // System flags
   statusFlags: text("status_flags").array(), // "Needs Support", "Scholarship", "Transport Required", etc.

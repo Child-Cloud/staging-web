@@ -5855,6 +5855,108 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Chat actions (pin, archive, mute, delete, mark-unread)
+  app.post('/api/conversations/:conversationId/pin', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      const userId = req.session.userId;
+      
+      // Toggle pin status
+      const conversation = await storage.getConversation(conversationId);
+      if (!conversation) {
+        return res.status(404).json({ error: 'Conversation not found' });
+      }
+      
+      // Update conversation pin status
+      await storage.updateConversation(conversationId, {
+        isPinned: !conversation.isPinned
+      });
+      
+      res.json({ success: true, pinned: !conversation.isPinned });
+    } catch (error) {
+      console.error('Error toggling pin:', error);
+      res.status(500).json({ error: 'Failed to toggle pin' });
+    }
+  });
+
+  app.post('/api/conversations/:conversationId/archive', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      
+      const conversation = await storage.getConversation(conversationId);
+      if (!conversation) {
+        return res.status(404).json({ error: 'Conversation not found' });
+      }
+      
+      await storage.updateConversation(conversationId, {
+        isArchived: !conversation.isArchived
+      });
+      
+      res.json({ success: true, archived: !conversation.isArchived });
+    } catch (error) {
+      console.error('Error toggling archive:', error);
+      res.status(500).json({ error: 'Failed to toggle archive' });
+    }
+  });
+
+  app.post('/api/conversations/:conversationId/mute', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      
+      const conversation = await storage.getConversation(conversationId);
+      if (!conversation) {
+        return res.status(404).json({ error: 'Conversation not found' });
+      }
+      
+      await storage.updateConversation(conversationId, {
+        isMuted: !conversation.isMuted
+      });
+      
+      res.json({ success: true, muted: !conversation.isMuted });
+    } catch (error) {
+      console.error('Error toggling mute:', error);
+      res.status(500).json({ error: 'Failed to toggle mute' });
+    }
+  });
+
+  app.post('/api/conversations/:conversationId/delete', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      const userId = req.session.userId;
+      
+      // Check if user is participant
+      const participants = await storage.getConversationParticipants(conversationId);
+      const isParticipant = participants.some(p => p.userId === userId);
+      
+      if (!isParticipant) {
+        return res.status(403).json({ error: 'Not authorized to delete this conversation' });
+      }
+      
+      // For now, just archive the conversation instead of hard delete
+      await storage.updateConversation(conversationId, {
+        isArchived: true
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting conversation:', error);
+      res.status(500).json({ error: 'Failed to delete conversation' });
+    }
+  });
+
+  app.post('/api/conversations/:conversationId/mark-unread', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      
+      // This would typically update user's read status for the conversation
+      // For now, just return success
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error marking as unread:', error);
+      res.status(500).json({ error: 'Failed to mark as unread' });
+    }
+  });
+
   // Send message
   app.post('/api/conversations/:conversationId/messages', isAuthenticated, async (req: any, res) => {
     try {

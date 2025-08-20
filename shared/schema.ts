@@ -2038,6 +2038,7 @@ export const conversations = pgTable("conversations", {
   groupId: varchar("group_id").references(() => groups.id),
   
   // Conversation settings
+  isPinned: boolean("is_pinned").default(false),
   isArchived: boolean("is_archived").default(false),
   isMuted: boolean("is_muted").default(false),
   allowParentMessages: boolean("allow_parent_messages").default(true),

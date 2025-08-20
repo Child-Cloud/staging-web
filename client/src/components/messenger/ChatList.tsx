@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ParentSearch } from "./ParentSearch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format, isToday, isYesterday, isThisWeek, parseISO } from "date-fns";
+import { queryClient } from "@/lib/queryClient";
 
 interface ChatListProps {
   selectedChatId?: string;
@@ -33,6 +34,7 @@ interface Chat {
   avatar?: string;
   lastMessage?: string;
   lastMessageTime?: string;
+  lastMessageAt?: string;
   unreadCount?: number;
   isOnline?: boolean;
   isPinned?: boolean;
@@ -40,6 +42,7 @@ interface Chat {
   createdBy?: string;
   description?: string;
   updatedAt?: string;
+  createdAt?: string;
   isArchived?: boolean;
   isMuted?: boolean;
 }
@@ -86,9 +89,9 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
     if (a.isPinned && !b.isPinned) return -1;
     if (!a.isPinned && b.isPinned) return 1;
     
-    // Then by most recent activity (lastMessageTime or updatedAt)
-    const aTime = new Date(a.lastMessageTime || a.updatedAt || 0).getTime();
-    const bTime = new Date(b.lastMessageTime || b.updatedAt || 0).getTime();
+    // Then by most recent activity (lastMessageAt, lastMessageTime, or updatedAt)
+    const aTime = new Date(a.lastMessageAt || a.lastMessageTime || a.updatedAt || 0).getTime();
+    const bTime = new Date(b.lastMessageAt || b.lastMessageTime || b.updatedAt || 0).getTime();
     if (aTime !== bTime) return bTime - aTime; // Most recent first
     
     // Then by unread count
@@ -160,31 +163,26 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
     return chat.name.replace('Chat with ', '') + ' (Staff Member)';
   };
 
-  // Handle chat actions
-  const handleChatAction = (action: string, chat: Chat, event: React.MouseEvent) => {
+  // Handle chat actions with API calls
+  const handleChatAction = async (action: string, chat: Chat, event: React.MouseEvent) => {
     event.stopPropagation(); // Prevent chat selection
     
-    switch (action) {
-      case 'pin':
-        console.log('Pin chat:', chat.name);
-        // TODO: Implement pin functionality
-        break;
-      case 'archive':
-        console.log('Archive chat:', chat.name);
-        // TODO: Implement archive functionality
-        break;
-      case 'mute':
-        console.log('Mute chat:', chat.name);
-        // TODO: Implement mute functionality
-        break;
-      case 'delete':
-        console.log('Delete chat:', chat.name);
-        // TODO: Implement delete functionality
-        break;
-      case 'mark-unread':
-        console.log('Mark as unread:', chat.name);
-        // TODO: Implement mark as unread functionality
-        break;
+    try {
+      const response = await fetch(`/api/conversations/${chat.id}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        // Refresh conversations list
+        queryClient.invalidateQueries({ queryKey: ['/api/conversations'] });
+        console.log(`Successfully ${action}ed chat:`, chat.name);
+      } else {
+        console.error(`Failed to ${action} chat:`, await response.text());
+      }
+    } catch (error) {
+      console.error(`Error ${action}ing chat:`, error);
     }
   };
 
@@ -419,12 +417,12 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1">
-                      {chat.lastMessageTime && (
+                      {(chat.lastMessageAt || chat.lastMessageTime || chat.updatedAt) && (
                         <span className={cn(
                           "text-xs",
                           chat.unreadCount ? "text-blue-600 dark:text-blue-400 font-medium" : "text-gray-500"
                         )}>
-                          {formatTime(chat.lastMessageTime)}
+                          {formatTime(chat.lastMessageAt || chat.lastMessageTime || chat.updatedAt)}
                         </span>
                       )}
                       

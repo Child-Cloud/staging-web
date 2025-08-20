@@ -68,7 +68,24 @@ import {
   schoolTerms,
   smsCreditAllocations,
   homeworkSubmissions,
-  contactStudents
+  contactStudents,
+  // Messaging tables
+  fcmTokens,
+  conversations,
+  conversationParticipants,
+  messages,
+  messageReceipts,
+  // Messaging types
+  type FcmToken,
+  type Conversation,
+  type ConversationParticipant,
+  type Message,
+  type MessageReceipt,
+  type InsertFcmToken,
+  type InsertConversation,
+  type InsertConversationParticipant,
+  type InsertMessage,
+  type InsertMessageReceipt,
 } from "@shared/schema";
 import { eq, and, sql, desc, ne } from "drizzle-orm";
 import { db } from "./db";
@@ -235,6 +252,39 @@ export interface IStorage {
     schoolName: string;
     isActive: boolean;
   }>>;
+
+  // Messaging System
+  // FCM Tokens
+  getFcmToken(userId: string, deviceId?: string): Promise<FcmToken | undefined>;
+  createFcmToken(token: InsertFcmToken): Promise<FcmToken>;
+  updateFcmToken(id: string, token: Partial<InsertFcmToken>): Promise<FcmToken | undefined>;
+  deleteFcmToken(id: string): Promise<boolean>;
+  getUserFcmTokens(userId: string): Promise<FcmToken[]>;
+
+  // Conversations
+  getConversations(schoolId: string, userId?: string): Promise<Conversation[]>;
+  getConversation(id: string): Promise<Conversation | undefined>;
+  createConversation(conversation: InsertConversation): Promise<Conversation>;
+  updateConversation(id: string, conversation: Partial<InsertConversation>): Promise<Conversation | undefined>;
+  deleteConversation(id: string): Promise<boolean>;
+
+  // Conversation Participants
+  getConversationParticipants(conversationId: string): Promise<ConversationParticipant[]>;
+  addConversationParticipant(participant: InsertConversationParticipant): Promise<ConversationParticipant>;
+  removeConversationParticipant(conversationId: string, userId: string): Promise<boolean>;
+  updateParticipantRole(conversationId: string, userId: string, role: string): Promise<boolean>;
+
+  // Messages
+  getMessages(conversationId: string, limit?: number, offset?: number): Promise<Message[]>;
+  getMessage(id: string): Promise<Message | undefined>;
+  createMessage(message: InsertMessage): Promise<Message>;
+  updateMessage(id: string, message: Partial<InsertMessage>): Promise<Message | undefined>;
+  deleteMessage(id: string): Promise<boolean>;
+
+  // Message Receipts
+  getMessageReceipts(messageId: string): Promise<MessageReceipt[]>;
+  createMessageReceipt(receipt: InsertMessageReceipt): Promise<MessageReceipt>;
+  markMessageAsRead(messageId: string, userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1477,6 +1527,194 @@ export class DatabaseStorage implements IStorage {
       schoolName: result.schoolName || 'No School',
       isActive: result.isActive ?? true, // Default to true if null
     }));
+  }
+
+  // Messaging System Implementation
+  
+  // FCM Tokens
+  async getFcmToken(userId: string, deviceId?: string): Promise<FcmToken | undefined> {
+    const conditions = [eq(fcmTokens.userId, userId)];
+    if (deviceId) {
+      conditions.push(eq(fcmTokens.deviceId, deviceId));
+    }
+    
+    const [token] = await db.select().from(fcmTokens).where(and(...conditions));
+    return token || undefined;
+  }
+
+  async createFcmToken(insertToken: InsertFcmToken): Promise<FcmToken> {
+    const [token] = await db
+      .insert(fcmTokens)
+      .values(insertToken)
+      .returning();
+    return token;
+  }
+
+  async updateFcmToken(id: string, updateData: Partial<InsertFcmToken>): Promise<FcmToken | undefined> {
+    const [token] = await db
+      .update(fcmTokens)
+      .set(updateData)
+      .where(eq(fcmTokens.id, id))
+      .returning();
+    return token || undefined;
+  }
+
+  async deleteFcmToken(id: string): Promise<boolean> {
+    const result = await db.delete(fcmTokens).where(eq(fcmTokens.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async getUserFcmTokens(userId: string): Promise<FcmToken[]> {
+    return await db.select().from(fcmTokens)
+      .where(and(eq(fcmTokens.userId, userId), eq(fcmTokens.isActive, true)));
+  }
+
+  // Conversations
+  async getConversations(schoolId: string, userId?: string): Promise<Conversation[]> {
+    if (userId) {
+      // Get conversations where user is a participant
+      const participantConversations = await db
+        .select()
+        .from(conversations)
+        .innerJoin(conversationParticipants, eq(conversations.id, conversationParticipants.conversationId))
+        .where(and(
+          eq(conversations.schoolId, schoolId),
+          eq(conversationParticipants.userId, userId)
+        ));
+      
+      return participantConversations.map(row => row.conversations);
+    }
+    
+    return await db.select().from(conversations).where(eq(conversations.schoolId, schoolId));
+  }
+
+  async getConversation(id: string): Promise<Conversation | undefined> {
+    const [conversation] = await db.select().from(conversations).where(eq(conversations.id, id));
+    return conversation || undefined;
+  }
+
+  async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
+    const [conversation] = await db
+      .insert(conversations)
+      .values(insertConversation)
+      .returning();
+    return conversation;
+  }
+
+  async updateConversation(id: string, updateData: Partial<InsertConversation>): Promise<Conversation | undefined> {
+    const [conversation] = await db
+      .update(conversations)
+      .set(updateData)
+      .where(eq(conversations.id, id))
+      .returning();
+    return conversation || undefined;
+  }
+
+  async deleteConversation(id: string): Promise<boolean> {
+    const result = await db.delete(conversations).where(eq(conversations.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Conversation Participants
+  async getConversationParticipants(conversationId: string): Promise<ConversationParticipant[]> {
+    return await db.select().from(conversationParticipants)
+      .where(eq(conversationParticipants.conversationId, conversationId));
+  }
+
+  async addConversationParticipant(insertParticipant: InsertConversationParticipant): Promise<ConversationParticipant> {
+    const [participant] = await db
+      .insert(conversationParticipants)
+      .values(insertParticipant)
+      .returning();
+    return participant;
+  }
+
+  async removeConversationParticipant(conversationId: string, userId: string): Promise<boolean> {
+    const result = await db.delete(conversationParticipants)
+      .where(and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.userId, userId)
+      ));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async updateParticipantRole(conversationId: string, userId: string, role: string): Promise<boolean> {
+    const result = await db.update(conversationParticipants)
+      .set({ role })
+      .where(and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.userId, userId)
+      ));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Messages
+  async getMessages(conversationId: string, limit: number = 50, offset: number = 0): Promise<Message[]> {
+    return await db.select().from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(desc(messages.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getMessage(id: string): Promise<Message | undefined> {
+    const [message] = await db.select().from(messages).where(eq(messages.id, id));
+    return message || undefined;
+  }
+
+  async createMessage(insertMessage: InsertMessage): Promise<Message> {
+    const [message] = await db
+      .insert(messages)
+      .values(insertMessage)
+      .returning();
+    
+    // Update conversation's lastMessageAt
+    await this.updateConversation(insertMessage.conversationId, {
+      lastMessageAt: new Date()
+    });
+    
+    return message;
+  }
+
+  async updateMessage(id: string, updateData: Partial<InsertMessage>): Promise<Message | undefined> {
+    const [message] = await db
+      .update(messages)
+      .set(updateData)
+      .where(eq(messages.id, id))
+      .returning();
+    return message || undefined;
+  }
+
+  async deleteMessage(id: string): Promise<boolean> {
+    const result = await db.delete(messages).where(eq(messages.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Message Receipts
+  async getMessageReceipts(messageId: string): Promise<MessageReceipt[]> {
+    return await db.select().from(messageReceipts)
+      .where(eq(messageReceipts.messageId, messageId));
+  }
+
+  async createMessageReceipt(insertReceipt: InsertMessageReceipt): Promise<MessageReceipt> {
+    const [receipt] = await db
+      .insert(messageReceipts)
+      .values(insertReceipt)
+      .returning();
+    return receipt;
+  }
+
+  async markMessageAsRead(messageId: string, userId: string): Promise<boolean> {
+    const [receipt] = await db
+      .update(messageReceipts)
+      .set({ readAt: new Date() })
+      .where(and(
+        eq(messageReceipts.messageId, messageId),
+        eq(messageReceipts.userId, userId)
+      ))
+      .returning();
+    
+    return !!receipt;
   }
 }
 

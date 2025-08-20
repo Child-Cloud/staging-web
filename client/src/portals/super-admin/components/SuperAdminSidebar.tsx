@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Building2, Users, Settings, BarChart3, Eye, X, Menu, Crown, Shield, Cloud, CreditCard } from "lucide-react";
+import { Building2, Users, Settings, BarChart3, Eye, X, Menu, Crown, Shield, Cloud, CreditCard, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ const navigation = [
   { name: 'Dashboard', href: '/', icon: BarChart3, badge: null },
   { name: 'Schools', href: '/schools', icon: Building2, badge: 'New' },
   { name: 'System Users', href: '/users', icon: Users, badge: null },
+  { name: 'Messages', href: '/messages', icon: MessageCircle, badge: null },
   { name: 'SMS Credits', href: '/sms-credits', icon: CreditCard, badge: null },
   { name: 'Impersonate', href: '/impersonate', icon: Eye, badge: null },
   { name: 'Platform Reports', href: '/reports', icon: BarChart3, badge: null },

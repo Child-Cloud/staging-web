@@ -11,6 +11,7 @@ import MyGrades from "./pages/MyGrades";
 import MyAttendance from "./pages/MyAttendance";
 import MySchedule from "./pages/MySchedule";
 import SchoolEvents from "./pages/SchoolEvents";
+import StudentMessages from "./pages/StudentMessages";
 import NotFound from "@/pages/not-found";
 
 interface User {
@@ -44,6 +45,7 @@ export default function StudentPortal({ user }: StudentPortalProps) {
         <Route path="/grades" component={MyGrades} />
         <Route path="/attendance" component={MyAttendance} />
         <Route path="/schedule" component={MySchedule} />
+        <Route path="/messages" component={StudentMessages} />
         <Route path="/events" component={SchoolEvents} />
         <Route component={NotFound} />
       </Switch>

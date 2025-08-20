@@ -2008,6 +2008,140 @@ export const financeSettings = pgTable("finance_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Messaging System Tables for Firebase Cloud Messaging with WhatsApp-like functionality
+
+// FCM (Firebase Cloud Messaging) tokens for push notifications
+export const fcmTokens = pgTable("fcm_tokens", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  token: text("token").notNull().unique(),
+  deviceType: text("device_type").notNull(), // ios, android, web
+  deviceId: text("device_id"),
+  isActive: boolean("is_active").default(true),
+  lastUsed: timestamp("last_used").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Conversations/Chats (groups, 1-on-1, class chats, etc.)
+export const conversations = pgTable("conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  type: text("type").notNull(), // direct, class, group, school_wide, staff_only
+  name: text("name"), // conversation name (for groups, classes, etc.)
+  description: text("description"),
+  avatar: text("avatar"), // conversation avatar/image URL
+  
+  // For class-based conversations
+  classroomId: varchar("classroom_id").references(() => classrooms.id),
+  
+  // For group-based conversations
+  groupId: varchar("group_id").references(() => groups.id),
+  
+  // Conversation settings
+  isArchived: boolean("is_archived").default(false),
+  isMuted: boolean("is_muted").default(false),
+  allowParentMessages: boolean("allow_parent_messages").default(true),
+  allowStudentMessages: boolean("allow_student_messages").default(false),
+  
+  // Metadata
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  lastMessageAt: timestamp("last_message_at"),
+  participantCount: integer("participant_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Conversation participants (who's in each conversation)
+export const conversationParticipants = pgTable("conversation_participants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").references(() => conversations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  
+  // Participant settings
+  role: text("role").default("member"), // admin, moderator, member
+  canSendMessages: boolean("can_send_messages").default(true),
+  canAddParticipants: boolean("can_add_participants").default(false),
+  
+  // Notification settings
+  isMuted: boolean("is_muted").default(false),
+  lastReadAt: timestamp("last_read_at"),
+  
+  joinedAt: timestamp("joined_at").defaultNow(),
+  leftAt: timestamp("left_at"),
+});
+
+// Messages
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").references(() => conversations.id).notNull(),
+  senderId: varchar("sender_id").references(() => users.id).notNull(),
+  
+  // Message content
+  content: text("content").notNull(),
+  messageType: text("message_type").default("text"), // text, image, file, system
+  attachments: text("attachments").array(), // URLs to attached files/images
+  
+  // Message metadata
+  isEdited: boolean("is_edited").default(false),
+  editedAt: timestamp("edited_at"),
+  isDeleted: boolean("is_deleted").default(false),
+  deletedAt: timestamp("deleted_at"),
+  
+  // Reply functionality
+  replyToMessageId: varchar("reply_to_message_id"),
+  
+  // System message info (for automated messages)
+  isSystemMessage: boolean("is_system_message").default(false),
+  systemMessageType: text("system_message_type"), // user_joined, user_left, conversation_created, etc.
+  
+  // Push notification tracking
+  fcmMessageId: text("fcm_message_id"), // Firebase message ID for tracking
+  deliveryStatus: text("delivery_status").default("pending"), // pending, sent, delivered, failed
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Message delivery and read receipts (WhatsApp-like functionality)
+export const messageReceipts = pgTable("message_receipts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").references(() => messages.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  
+  // Receipt status
+  deliveredAt: timestamp("delivered_at"),
+  readAt: timestamp("read_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Messaging insert schemas
+export const insertFcmTokenSchema = createInsertSchema(fcmTokens).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertConversationSchema = createInsertSchema(conversations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertConversationParticipantSchema = createInsertSchema(conversationParticipants).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMessageReceiptSchema = createInsertSchema(messageReceipts).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Finance module insert schemas
 export const insertFinanceContactSchema = createInsertSchema(financeContacts).omit({
   id: true,
@@ -2148,6 +2282,19 @@ export type NumberSequence = typeof numberSequences.$inferSelect;
 export type PeriodLock = typeof periodLocks.$inferSelect;
 export type FinanceAuditLog = typeof financeAuditLogs.$inferSelect;
 export type FinanceSettings = typeof financeSettings.$inferSelect;
+
+// Messaging types
+export type FcmToken = typeof fcmTokens.$inferSelect;
+export type Conversation = typeof conversations.$inferSelect;
+export type ConversationParticipant = typeof conversationParticipants.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+export type MessageReceipt = typeof messageReceipts.$inferSelect;
+
+export type InsertFcmToken = z.infer<typeof insertFcmTokenSchema>;
+export type InsertConversation = z.infer<typeof insertConversationSchema>;
+export type InsertConversationParticipant = z.infer<typeof insertConversationParticipantSchema>;
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type InsertMessageReceipt = z.infer<typeof insertMessageReceiptSchema>;
 
 export type InsertFinanceContact = z.infer<typeof insertFinanceContactSchema>;
 export type InsertContactStudent = z.infer<typeof insertContactStudentSchema>;
@@ -2455,6 +2602,74 @@ export const financeSettingsRelations = relations(financeSettings, ({ one }) => 
   school: one(schools, {
     fields: [financeSettings.schoolId],
     references: [schools.id],
+  }),
+}));
+
+// Messaging relations
+export const fcmTokensRelations = relations(fcmTokens, ({ one }) => ({
+  user: one(users, {
+    fields: [fcmTokens.userId],
+    references: [users.id],
+  }),
+}));
+
+export const conversationsRelations = relations(conversations, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [conversations.schoolId],
+    references: [schools.id],
+  }),
+  classroom: one(classrooms, {
+    fields: [conversations.classroomId],
+    references: [classrooms.id],
+  }),
+  group: one(groups, {
+    fields: [conversations.groupId],
+    references: [groups.id],
+  }),
+  createdBy: one(users, {
+    fields: [conversations.createdBy],
+    references: [users.id],
+  }),
+  participants: many(conversationParticipants),
+  messages: many(messages),
+}));
+
+export const conversationParticipantsRelations = relations(conversationParticipants, ({ one }) => ({
+  conversation: one(conversations, {
+    fields: [conversationParticipants.conversationId],
+    references: [conversations.id],
+  }),
+  user: one(users, {
+    fields: [conversationParticipants.userId],
+    references: [users.id],
+  }),
+}));
+
+export const messagesRelations = relations(messages, ({ one, many }) => ({
+  conversation: one(conversations, {
+    fields: [messages.conversationId],
+    references: [conversations.id],
+  }),
+  sender: one(users, {
+    fields: [messages.senderId],
+    references: [users.id],
+  }),
+  replyToMessage: one(messages, {
+    fields: [messages.replyToMessageId],
+    references: [messages.id],
+    relationName: "messageReplies"
+  }),
+  receipts: many(messageReceipts),
+}));
+
+export const messageReceiptsRelations = relations(messageReceipts, ({ one }) => ({
+  message: one(messages, {
+    fields: [messageReceipts.messageId],
+    references: [messages.id],
+  }),
+  user: one(users, {
+    fields: [messageReceipts.userId],
+    references: [users.id],
   }),
 }));
 

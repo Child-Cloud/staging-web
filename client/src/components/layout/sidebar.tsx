@@ -23,7 +23,8 @@ import {
   BookOpen,
   Smartphone,
   Activity,
-  UserPlus
+  UserPlus,
+  MessageCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,7 @@ const navigation: NavigationItem[] = [
   { name: "Finance", href: "/finance", icon: DollarSign },
   { name: "Email", href: "/emails", icon: Mail },
   { name: "SMS", href: "/sms", icon: Smartphone },
+  { name: "Messages", href: "/messages", icon: MessageCircle },
   { name: "WhatsApp", href: "/whatsapp", icon: MessageSquare },
   { name: "Events", href: "/events", icon: Calendar },
   { name: "Attendance", href: "/attendance", icon: UserCheck },

@@ -1,0 +1,379 @@
+import { useState, useRef, useEffect } from "react";
+import { Send, Paperclip, Smile, MoreVertical, Phone, Video, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+interface ChatWindowProps {
+  chatId: string;
+  onBack?: () => void;
+}
+
+interface Message {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar?: string;
+  content: string;
+  timestamp: string;
+  type: 'text' | 'image' | 'file' | 'system';
+  isOwn: boolean;
+  status?: 'sending' | 'sent' | 'delivered' | 'read';
+  replyTo?: {
+    id: string;
+    content: string;
+    senderName: string;
+  };
+}
+
+interface ChatInfo {
+  id: string;
+  name: string;
+  type: 'direct' | 'group' | 'class' | 'school_wide';
+  avatar?: string;
+  participantCount?: number;
+  description?: string;
+  isOnline?: boolean;
+  lastSeen?: string;
+}
+
+const mockChatInfo: ChatInfo = {
+  id: '1',
+  name: 'Grade 5B Class Group',
+  type: 'class',
+  avatar: '/class-avatar.png',
+  participantCount: 28,
+  description: 'Grade 5B class discussion group for homework, announcements, and parent-teacher communication.',
+  isOnline: true,
+};
+
+const mockMessages: Message[] = [
+  {
+    id: '1',
+    senderId: 'teacher1',
+    senderName: 'Ms. Sarah Johnson',
+    senderAvatar: '/teacher-avatar.png',
+    content: 'Good morning everyone! Just a reminder that tomorrow is our field trip to the science museum. Please make sure your children bring their permission slips and lunch boxes.',
+    timestamp: '9:00 AM',
+    type: 'text',
+    isOwn: false,
+    status: 'read'
+  },
+  {
+    id: '2',
+    senderId: 'parent1',
+    senderName: 'John Smith',
+    senderAvatar: '/parent1-avatar.png',
+    content: 'Thank you for the reminder! Emma is very excited about the trip.',
+    timestamp: '9:15 AM',
+    type: 'text',
+    isOwn: false,
+    status: 'read'
+  },
+  {
+    id: '3',
+    senderId: 'current',
+    senderName: 'You',
+    content: 'What time should we drop the children off?',
+    timestamp: '9:30 AM',
+    type: 'text',
+    isOwn: true,
+    status: 'delivered'
+  },
+  {
+    id: '4',
+    senderId: 'teacher1',
+    senderName: 'Ms. Sarah Johnson',
+    senderAvatar: '/teacher-avatar.png',
+    content: 'Regular school time - 8:00 AM. The bus will leave at 8:30 AM sharp.',
+    timestamp: '9:32 AM',
+    type: 'text',
+    isOwn: false,
+    status: 'read',
+    replyTo: {
+      id: '3',
+      content: 'What time should we drop the children off?',
+      senderName: 'You'
+    }
+  },
+  {
+    id: '5',
+    senderId: 'system',
+    senderName: 'System',
+    content: 'Parent Maria Garcia joined the conversation',
+    timestamp: '10:00 AM',
+    type: 'system',
+    isOwn: false
+  }
+];
+
+export function ChatWindow({ chatId, onBack }: ChatWindowProps) {
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState<Message[]>(mockMessages);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSendMessage = () => {
+    if (!message.trim()) return;
+
+    const newMessage: Message = {
+      id: Date.now().toString(),
+      senderId: 'current',
+      senderName: 'You',
+      content: message,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      type: 'text',
+      isOwn: true,
+      status: 'sending'
+    };
+
+    setMessages(prev => [...prev, newMessage]);
+    setMessage("");
+
+    // Simulate message delivery
+    setTimeout(() => {
+      setMessages(prev => 
+        prev.map(msg => 
+          msg.id === newMessage.id 
+            ? { ...msg, status: 'delivered' }
+            : msg
+        )
+      );
+    }, 1000);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  const getStatusIcon = (status?: Message['status']) => {
+    switch (status) {
+      case 'sending':
+        return '🕐';
+      case 'sent':
+        return '✓';
+      case 'delivered':
+        return '✓✓';
+      case 'read':
+        return '✓✓';
+      default:
+        return '';
+    }
+  };
+
+  const getTypeIcon = (type: ChatInfo['type']) => {
+    switch (type) {
+      case 'class':
+        return '🎓';
+      case 'group':
+        return '👥';
+      case 'school_wide':
+        return '🏫';
+      default:
+        return '';
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-white dark:bg-gray-900">
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b bg-white dark:bg-gray-900">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={mockChatInfo.avatar} alt={mockChatInfo.name} />
+              <AvatarFallback>
+                {mockChatInfo.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+              </AvatarFallback>
+            </Avatar>
+            {mockChatInfo.type !== 'direct' && (
+              <div className="absolute -top-1 -right-1 text-xs">
+                {getTypeIcon(mockChatInfo.type)}
+              </div>
+            )}
+            {mockChatInfo.isOnline && mockChatInfo.type === 'direct' && (
+              <div className="absolute bottom-0 right-0 h-3 w-3 bg-green-500 rounded-full border-2 border-white dark:border-gray-900" />
+            )}
+          </div>
+          <div>
+            <h3 className="font-semibold text-gray-900 dark:text-white">
+              {mockChatInfo.name}
+            </h3>
+            <p className="text-xs text-gray-500">
+              {mockChatInfo.type === 'direct' 
+                ? (mockChatInfo.isOnline ? 'Online' : `Last seen ${mockChatInfo.lastSeen}`)
+                : `${mockChatInfo.participantCount} participants`
+              }
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {mockChatInfo.type === 'direct' && (
+            <>
+              <Button variant="ghost" size="sm" data-testid="button-voice-call">
+                <Phone className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" data-testid="button-video-call">
+                <Video className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+          <Button variant="ghost" size="sm" data-testid="button-chat-info">
+            <Info className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="sm" data-testid="button-chat-options">
+            <MoreVertical className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <ScrollArea className="flex-1 p-4">
+        <div className="space-y-4">
+          {messages.map((msg, index) => {
+            const showAvatar = !msg.isOwn && (index === 0 || messages[index - 1].senderId !== msg.senderId);
+            const isLastFromSender = index === messages.length - 1 || messages[index + 1].senderId !== msg.senderId;
+
+            if (msg.type === 'system') {
+              return (
+                <div key={msg.id} className="flex justify-center">
+                  <Badge variant="secondary" className="text-xs">
+                    {msg.content}
+                  </Badge>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={msg.id}
+                className={cn(
+                  "flex gap-3",
+                  msg.isOwn ? "justify-end" : "justify-start"
+                )}
+                data-testid={`message-${msg.id}`}
+              >
+                {!msg.isOwn && showAvatar && (
+                  <Avatar className="h-8 w-8 mt-auto">
+                    <AvatarImage src={msg.senderAvatar} alt={msg.senderName} />
+                    <AvatarFallback className="text-xs">
+                      {msg.senderName.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+                {!msg.isOwn && !showAvatar && (
+                  <div className="w-8" />
+                )}
+
+                <div className={cn(
+                  "max-w-[70%] space-y-1",
+                  msg.isOwn ? "items-end" : "items-start"
+                )}>
+                  {!msg.isOwn && showAvatar && (
+                    <p className="text-xs font-medium text-gray-600 dark:text-gray-400 ml-3">
+                      {msg.senderName}
+                    </p>
+                  )}
+                  
+                  {msg.replyTo && (
+                    <div className="ml-3 mb-2">
+                      <div className="bg-gray-100 dark:bg-gray-800 border-l-4 border-blue-500 p-2 rounded text-xs">
+                        <p className="font-medium text-gray-600 dark:text-gray-400">
+                          {msg.replyTo.senderName}
+                        </p>
+                        <p className="text-gray-500 truncate">
+                          {msg.replyTo.content}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    className={cn(
+                      "px-4 py-2 rounded-2xl",
+                      msg.isOwn
+                        ? "bg-blue-500 text-white rounded-br-md"
+                        : "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-bl-md",
+                      isLastFromSender && "mb-1"
+                    )}
+                  >
+                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                  </div>
+
+                  <div className={cn(
+                    "flex items-center gap-1 text-xs text-gray-500 px-1",
+                    msg.isOwn ? "justify-end" : "justify-start"
+                  )}>
+                    <span>{msg.timestamp}</span>
+                    {msg.isOwn && (
+                      <span className={cn(
+                        "ml-1",
+                        msg.status === 'read' && "text-blue-500"
+                      )}>
+                        {getStatusIcon(msg.status)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
+      </ScrollArea>
+
+      {/* Message Input */}
+      <div className="p-4 border-t bg-white dark:bg-gray-900">
+        <div className="flex items-end gap-3">
+          <Button variant="ghost" size="sm" data-testid="button-attach-file">
+            <Paperclip className="h-4 w-4" />
+          </Button>
+          
+          <div className="flex-1 relative">
+            <Input
+              ref={inputRef}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Type a message..."
+              className="pr-10 resize-none"
+              data-testid="input-message"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="absolute right-2 top-1/2 transform -translate-y-1/2"
+              data-testid="button-emoji"
+            >
+              <Smile className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <Button
+            onClick={handleSendMessage}
+            disabled={!message.trim()}
+            className="rounded-full w-10 h-10 p-0"
+            data-testid="button-send-message"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

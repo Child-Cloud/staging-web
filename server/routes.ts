@@ -36,7 +36,11 @@ import {
   insertFinanceInvoiceSchema,
   insertFinanceInvoiceLineSchema,
   insertFinancePaymentSchema,
-  insertFinanceSettingsSchema
+  insertFinanceSettingsSchema,
+  // Messaging schemas
+  insertFcmTokenSchema,
+  insertConversationSchema,
+  insertMessageSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -57,6 +61,14 @@ import { db } from './db';
 import { eq } from 'drizzle-orm';
 
 const homeworkService = new HomeworkService();
+
+// Simple authentication middleware
+const isAuthenticated = (req: any, res: any, next: any) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  next();
+};
 
 // File upload configuration
 const upload = multer({
@@ -5492,6 +5504,202 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.sendStatus(404);
       }
       return res.sendStatus(500);
+    }
+  });
+
+  // Messaging API Routes
+  
+  // FCM Token management
+  app.post('/api/fcm/token', isAuthenticated, async (req: any, res) => {
+    try {
+      const { token, deviceType, deviceId } = req.body;
+      const userId = req.user?.id;
+      
+      if (!userId || !token || !deviceType) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      // Check if token already exists for this user/device
+      const existingToken = await storage.getFcmToken(userId, deviceId);
+      
+      if (existingToken) {
+        // Update existing token
+        const updatedToken = await storage.updateFcmToken(existingToken.id, {
+          token,
+          isActive: true,
+          lastUsed: new Date()
+        });
+        return res.json(updatedToken);
+      } else {
+        // Create new token
+        const newToken = await storage.createFcmToken({
+          userId,
+          token,
+          deviceType,
+          deviceId,
+          isActive: true
+        });
+        return res.json(newToken);
+      }
+    } catch (error) {
+      console.error('Error managing FCM token:', error);
+      res.status(500).json({ error: 'Failed to manage FCM token' });
+    }
+  });
+
+  // Get conversations
+  app.get('/api/conversations', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.id;
+      const schoolId = req.user?.schoolId;
+      
+      if (!userId || !schoolId) {
+        return res.status(400).json({ error: 'User not properly authenticated' });
+      }
+
+      const conversations = await storage.getConversations(schoolId, userId);
+      res.json(conversations);
+    } catch (error) {
+      console.error('Error fetching conversations:', error);
+      res.status(500).json({ error: 'Failed to fetch conversations' });
+    }
+  });
+
+  // Create conversation
+  app.post('/api/conversations', isAuthenticated, async (req: any, res) => {
+    try {
+      const { type, name, description, participantIds, classroomId, groupId } = req.body;
+      const userId = req.user?.id;
+      const schoolId = req.user?.schoolId;
+      
+      if (!userId || !schoolId || !type) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      // Create conversation
+      const conversation = await storage.createConversation({
+        schoolId,
+        type,
+        name,
+        description,
+        classroomId,
+        groupId,
+        createdBy: userId
+      });
+
+      // Add creator as admin participant
+      await storage.addConversationParticipant({
+        conversationId: conversation.id,
+        userId,
+        role: 'admin',
+        canSendMessages: true,
+        canAddParticipants: true
+      });
+
+      // Add other participants
+      if (participantIds && participantIds.length > 0) {
+        for (const participantId of participantIds) {
+          await storage.addConversationParticipant({
+            conversationId: conversation.id,
+            userId: participantId,
+            role: 'member',
+            canSendMessages: true
+          });
+        }
+      }
+
+      res.json(conversation);
+    } catch (error) {
+      console.error('Error creating conversation:', error);
+      res.status(500).json({ error: 'Failed to create conversation' });
+    }
+  });
+
+  // Get messages for a conversation
+  app.get('/api/conversations/:conversationId/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      const { limit = 50, offset = 0 } = req.query;
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(400).json({ error: 'User not authenticated' });
+      }
+
+      // Check if user is participant in the conversation
+      const participants = await storage.getConversationParticipants(conversationId);
+      const isParticipant = participants.some(p => p.userId === userId);
+      
+      if (!isParticipant) {
+        return res.status(403).json({ error: 'Not authorized to view this conversation' });
+      }
+
+      const messages = await storage.getMessages(conversationId, parseInt(limit), parseInt(offset));
+      res.json(messages.reverse()); // Reverse to show oldest first
+    } catch (error) {
+      console.error('Error fetching messages:', error);
+      res.status(500).json({ error: 'Failed to fetch messages' });
+    }
+  });
+
+  // Send message
+  app.post('/api/conversations/:conversationId/messages', isAuthenticated, async (req: any, res) => {
+    try {
+      const { conversationId } = req.params;
+      const { content, messageType = 'text', attachments, replyToMessageId } = req.body;
+      const userId = req.user?.id;
+
+      if (!userId || !content) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      // Check if user can send messages in this conversation
+      const participants = await storage.getConversationParticipants(conversationId);
+      const userParticipant = participants.find(p => p.userId === userId);
+      
+      if (!userParticipant || !userParticipant.canSendMessages) {
+        return res.status(403).json({ error: 'Not authorized to send messages in this conversation' });
+      }
+
+      // Create message
+      const message = await storage.createMessage({
+        conversationId,
+        senderId: userId,
+        content,
+        messageType,
+        attachments,
+        replyToMessageId
+      });
+
+      // TODO: Send push notifications to other participants
+      
+      res.json(message);
+    } catch (error) {
+      console.error('Error sending message:', error);
+      res.status(500).json({ error: 'Failed to send message' });
+    }
+  });
+
+  // Mark message as read
+  app.post('/api/messages/:messageId/read', isAuthenticated, async (req: any, res) => {
+    try {
+      const { messageId } = req.params;
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(400).json({ error: 'User not authenticated' });
+      }
+
+      const success = await storage.markMessageAsRead(messageId, userId);
+      
+      if (success) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: 'Message not found or already read' });
+      }
+    } catch (error) {
+      console.error('Error marking message as read:', error);
+      res.status(500).json({ error: 'Failed to mark message as read' });
     }
   });
 

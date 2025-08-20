@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, User, GraduationCap, BarChart3, Calendar, Clock, X, Menu } from "lucide-react";
+import { Home, User, GraduationCap, BarChart3, Calendar, Clock, X, Menu, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,7 @@ const navigation = [
   { name: 'My Grades', href: '/grades', icon: GraduationCap },
   { name: 'My Attendance', href: '/attendance', icon: BarChart3 },
   { name: 'My Schedule', href: '/schedule', icon: Clock },
+  { name: 'Messages', href: '/messages', icon: MessageCircle },
   { name: 'Events', href: '/events', icon: Calendar },
 ];
 

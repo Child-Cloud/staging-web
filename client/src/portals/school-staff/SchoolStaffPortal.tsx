@@ -34,6 +34,7 @@ import Finance from "./pages/Finance";
 import Homework from "./pages/Homework";
 import Activities from "./pages/Activities";
 import Groups from "./pages/Groups";
+import Messages from "./pages/Messages";
 
 interface User {
   id: string;
@@ -90,6 +91,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/terms" component={Terms} />
         <Route path="/finance" component={Finance} />
         <Route path="/homework" component={() => <Homework onModalOpen={() => setMobileMenuOpen(false)} />} />
+        <Route path="/messages" component={Messages} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Profile} />
         <Route component={NotFound} />

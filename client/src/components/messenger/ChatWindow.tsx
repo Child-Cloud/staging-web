@@ -333,7 +333,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           </div>
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              {parentInfo ? parentInfo.name : isParentChat ? 'New Chat with Parent' : chatInfo.name}
+              {parentInfo ? parentInfo.name.replace('Chat with ', '') : isParentChat ? 'New Chat with Parent' : chatInfo.name}
             </h3>
             <p className="text-xs text-gray-500">
               {parentInfo
@@ -476,7 +476,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={`Message ${parentInfo ? parentInfo.name : chatInfo.name}...`}
+              placeholder={`Message ${parentInfo ? parentInfo.name.replace('Chat with ', '') : chatInfo.name}...`}
               className="pr-12 resize-none"
               data-testid="input-message"
             />

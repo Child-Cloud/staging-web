@@ -23,7 +23,7 @@ export function Messenger() {
     // Check if this chat has associated parent info or is a parent conversation
     const parentInfo = parentInfoMap[chatId] || (conversationInfo?.type === 'parent_staff' ? {
       id: 'unknown',
-      name: conversationInfo.name,
+      name: conversationInfo.name.replace('Chat with ', ''),
       childName: conversationInfo.description?.replace('Conversation about ', '') || 'Unknown Child'
     } : null);
     setSelectedParent(parentInfo);

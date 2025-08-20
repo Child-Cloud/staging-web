@@ -5686,14 +5686,16 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
-      // Check if conversation already exists between this staff and parent
+      // Check if conversation already exists between this staff and parent (by parent name, not child)
       const existingConversations = await storage.getConversations(user.schoolId, userId);
       let existingConversation;
       
+      const cleanParentName = parentName.replace('Chat with ', '');
       for (const conv of existingConversations) {
         if (conv.type === 'parent_staff') {
-          const participants = await storage.getConversationParticipants(conv.id);
-          if (participants.some((p: any) => p.userId === parentId)) {
+          // Check if conversation is with the same parent (by name)
+          const convParentName = conv.name.replace('Chat with ', '');
+          if (convParentName === cleanParentName) {
             existingConversation = conv;
             break;
           }
@@ -5704,11 +5706,11 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.json(existingConversation);
       }
 
-      // Create new conversation with parent
+      // Create new conversation with parent (remove "Chat with" prefix)
       const conversation = await storage.createConversation({
         schoolId: user.schoolId,
         type: 'parent_staff',
-        name: parentName,
+        name: parentName.replace('Chat with ', ''),
         description: `Conversation about ${childName}`,
         createdBy: userId
       });

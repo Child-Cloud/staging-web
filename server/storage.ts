@@ -933,8 +933,15 @@ export class DatabaseStorage implements IStorage {
       const studentsList = await db.select().from(students).where(eq(students.schoolId, schoolId));
       const totalStudents = studentsList.length;
 
-      // 4. Parent overview
-      const parentsList = await db.select().from(parents).where(eq(parents.schoolId, schoolId));
+      // 4. Parent overview (need to join with students to get school)
+      const parentsList = await db.select({ 
+        id: parents.id,
+        name: parents.name,
+        email: parents.email 
+      })
+        .from(parents)
+        .innerJoin(students, eq(parents.studentId, students.id))
+        .where(eq(students.schoolId, schoolId));
       const totalParents = parentsList.length;
 
       // 5. Classrooms
@@ -990,7 +997,7 @@ export class DatabaseStorage implements IStorage {
             name: member.name,
             role: member.role,
             email: member.email,
-            lastLogin: member.lastLogin || null,
+            lastLogin: null, // Field not available in staff table
           })),
           pendingInvitations: [], // Mock data - could implement invitation system
         },
@@ -1026,7 +1033,7 @@ export class DatabaseStorage implements IStorage {
 
         // Usage & Activity Metrics
         activity: {
-          lastAdminLogin: staffList.find(s => s.role.toLowerCase().includes('admin'))?.lastLogin || null,
+          lastAdminLogin: null, // Field not available in staff table
           activeFeatures: [
             "Attendance Tracking",
             "Email Communication",

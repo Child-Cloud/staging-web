@@ -113,11 +113,11 @@ export function RoleSwitcher({ onRoleSwitch }: RoleSwitcherProps) {
         const Icon = getRoleIcon(role.role);
         return (
           <DropdownMenuItem
-            key={`${role.role}-${role.id}-${index}`}
+            key={`${role.role}-${role.id}-${role.email}-${index}`}
             onClick={() => handleRoleSwitch(role.role)}
             disabled={isLoading}
             className="flex items-center cursor-pointer"
-            data-testid={`switch-to-${role.role}`}
+            data-testid={`switch-to-${role.role}-${index}`}
           >
             <Icon className="w-4 h-4 mr-2" />
             <div className="flex flex-col">

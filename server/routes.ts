@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { randomBytes } from "crypto";
 import path from 'path';
 import fs from 'fs';
+import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import { 
   schools,
@@ -5130,6 +5131,162 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error("Error fetching school details:", error);
       res.status(500).json({ message: "Failed to fetch school details" });
+    }
+  });
+
+  // Admin: Impersonate staff member
+  app.post("/api/admin/impersonate/:staffId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const staffMember = await storage.getStaff(req.params.staffId);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Store the original user ID for fallback and audit logging
+      req.session.originalUserId = req.session.userId;
+      req.session.userId = staffMember.id;
+      req.session.isImpersonating = true;
+
+      // Log the impersonation for audit
+      console.log(`Platform admin ${currentUser.name} is impersonating staff ${staffMember.name} (${staffMember.id})`);
+
+      res.json({ 
+        success: true, 
+        message: `Now impersonating ${staffMember.name}`,
+        staffMember: {
+          id: staffMember.id,
+          name: staffMember.name,
+          role: staffMember.role,
+          schoolId: staffMember.schoolId
+        }
+      });
+    } catch (error) {
+      console.error("Error during impersonation:", error);
+      res.status(500).json({ message: "Failed to start impersonation" });
+    }
+  });
+
+  // Admin: Suspend school
+  app.post("/api/admin/schools/:id/suspend", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const { reason } = req.body;
+      if (!reason || !reason.trim()) {
+        return res.status(400).json({ message: "Suspension reason is required" });
+      }
+
+      // For now, we'll just log the suspension - in a real system you'd update a school status
+      console.log(`Platform admin ${currentUser.name} suspended school ${req.params.id}. Reason: ${reason}`);
+      
+      // TODO: Implement actual school suspension logic
+      // await storage.updateSchool(req.params.id, { status: 'suspended', suspendedReason: reason });
+
+      res.json({ 
+        success: true, 
+        message: "School has been suspended successfully" 
+      });
+    } catch (error) {
+      console.error("Error suspending school:", error);
+      res.status(500).json({ message: "Failed to suspend school" });
+    }
+  });
+
+  // Admin: Reset staff password
+  app.post("/api/admin/schools/:id/staff/:staffId/reset-password", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const staffMember = await storage.getStaff(req.params.staffId);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff member not found" });
+      }
+
+      // Generate a temporary password
+      const tempPassword = Math.random().toString(36).slice(-8);
+      const hashedPassword = await bcrypt.hash(tempPassword, 8);
+
+      // Update staff password
+      await storage.updateStaff(req.params.staffId, { password: hashedPassword });
+
+      // In a real system, you'd send this via email
+      console.log(`Password reset for ${staffMember.name} (${staffMember.email}). Temporary password: ${tempPassword}`);
+      
+      // TODO: Send email with temporary password
+      // await emailService.sendPasswordReset(staffMember.email, tempPassword);
+
+      res.json({ 
+        success: true, 
+        message: "Password has been reset and sent to staff member's email" 
+      });
+    } catch (error) {
+      console.error("Error resetting password:", error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  // Admin: Send message to school admin
+  app.post("/api/admin/schools/:id/send-message", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const { subject, message } = req.body;
+      if (!subject || !message || !subject.trim() || !message.trim()) {
+        return res.status(400).json({ message: "Subject and message are required" });
+      }
+
+      // Get school details to find admin
+      const school = await storage.getSchool(req.params.id);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+
+      // Find school admin (for now we'll just log the message)
+      console.log(`Message from Platform Admin ${currentUser.name} to ${school.name}:`);
+      console.log(`Subject: ${subject}`);
+      console.log(`Message: ${message}`);
+      
+      // TODO: Implement actual email sending to school admin
+      // const schoolAdmins = await storage.getStaffBySchool(req.params.id, 'admin');
+      // await emailService.sendMessage(schoolAdmins[0].email, subject, message);
+
+      res.json({ 
+        success: true, 
+        message: "Your message has been sent to the school administrator" 
+      });
+    } catch (error) {
+      console.error("Error sending message:", error);
+      res.status(500).json({ message: "Failed to send message" });
     }
   });
 

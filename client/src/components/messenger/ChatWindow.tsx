@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Send, Paperclip, Smile, MoreVertical, Phone, Video, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,11 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { queryClient } from "@/lib/queryClient";
 
 interface ChatWindowProps {
   chatId: string;
   parentInfo?: any;
   onBack?: () => void;
+  onConversationCreated?: (tempId: string, realId: string) => void;
 }
 
 interface Message {
@@ -111,10 +114,31 @@ const mockMessages: Message[] = [
   }
 ];
 
-export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
+export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }: ChatWindowProps) {
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Fetch real messages from API
+  const { data: apiMessages = [], isLoading: isLoadingMessages } = useQuery<any[]>({
+    queryKey: [`/api/conversations/${chatId}/messages`],
+    enabled: !!chatId && chatId !== 'new',
+    retry: false,
+  });
+
+  // Convert API messages to UI format and combine with local messages
+  const apiMessagesFormatted: Message[] = apiMessages.map((msg: any) => ({
+    id: msg.id,
+    senderId: msg.senderId,
+    senderName: msg.senderName || 'User',
+    content: msg.content,
+    timestamp: new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    type: (msg.messageType || 'text') as Message['type'],
+    isOwn: msg.isOwn || false,
+    status: 'delivered' as Message['status']
+  }));
+  
+  const messages: Message[] = [...apiMessagesFormatted, ...localMessages];
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Check if this is a parent-based chat
@@ -157,7 +181,8 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
       status: 'sending'
     };
 
-    setMessages(prev => [...prev, newMessage]);
+    setLocalMessages(prev => [...prev, newMessage]);
+    const currentMessage = message;
     setMessage("");
 
     if (isParentChat && parentInfo) {
@@ -182,6 +207,11 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
         const conversation = await conversationResponse.json();
         console.log('Conversation created/found:', conversation);
 
+        // Update the conversation mapping if this was a parent-based chat
+        if (isParentChat && onConversationCreated) {
+          onConversationCreated(chatId, conversation.id);
+        }
+
         // Now send the message
         const messageResponse = await fetch(`/api/conversations/${conversation.id}/messages`, {
           method: 'POST',
@@ -189,7 +219,7 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            content: message.trim(),
+            content: currentMessage.trim(),
             type: 'text'
           })
         });
@@ -198,20 +228,18 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
           throw new Error('Failed to send message');
         }
 
-        // Update message status to delivered
-        setMessages(prev => 
-          prev.map(msg => 
-            msg.id === newMessage.id 
-              ? { ...msg, status: 'delivered' }
-              : msg
-          )
-        );
+        // Clear optimistic message and invalidate cache to fetch real messages
+        setLocalMessages(prev => prev.filter(msg => msg.id !== newMessage.id));
+        
+        // Invalidate conversation list and message list to refresh UI
+        queryClient.invalidateQueries({ queryKey: ['/api/conversations'] });
+        queryClient.invalidateQueries({ queryKey: [`/api/conversations/${conversation.id}/messages`] });
 
         console.log('Message sent successfully to parent:', parentInfo.name);
       } catch (error) {
         console.error('Error sending message:', error);
         // Update message status to failed
-        setMessages(prev => 
+        setLocalMessages(prev => 
           prev.map(msg => 
             msg.id === newMessage.id 
               ? { ...msg, status: 'failed' }
@@ -222,7 +250,7 @@ export function ChatWindow({ chatId, parentInfo, onBack }: ChatWindowProps) {
     } else {
       // Simulate delivery for regular chats
       setTimeout(() => {
-        setMessages(prev => 
+        setLocalMessages(prev => 
           prev.map(msg => 
             msg.id === newMessage.id 
               ? { ...msg, status: 'delivered' }

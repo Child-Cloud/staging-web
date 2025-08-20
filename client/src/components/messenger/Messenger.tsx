@@ -11,6 +11,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 export function Messenger() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [selectedParent, setSelectedParent] = useState<any>(null);
+  const [conversationMap, setConversationMap] = useState<Record<string, string>>({}); // Map parent-IDs to real conversation IDs
   const [showChatList, setShowChatList] = useState(true);
   
   // Initialize notifications
@@ -103,7 +104,14 @@ export function Messenger() {
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                   </div>
-                  <ChatWindow chatId={selectedChatId} parentInfo={selectedParent} onBack={handleBack} />
+                  <ChatWindow 
+                    chatId={conversationMap[selectedChatId] || selectedChatId} 
+                    parentInfo={selectedParent} 
+                    onBack={handleBack}
+                    onConversationCreated={(tempId: string, realId: string) => {
+                      setConversationMap(prev => ({ ...prev, [tempId]: realId }));
+                    }}
+                  />
                 </>
               ) : (
                 <div className="hidden md:flex flex-1 items-center justify-center bg-white dark:bg-gray-900">

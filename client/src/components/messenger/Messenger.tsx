@@ -18,11 +18,15 @@ export function Messenger() {
   // Initialize notifications
   useNotifications();
 
-  const handleChatSelect = (chatId: string) => {
+  const handleChatSelect = (chatId: string, conversationInfo?: any) => {
     setSelectedChatId(chatId);
-    // Check if this chat has associated parent info
-    const parentInfo = parentInfoMap[chatId];
-    setSelectedParent(parentInfo || null);
+    // Check if this chat has associated parent info or is a parent conversation
+    const parentInfo = parentInfoMap[chatId] || (conversationInfo?.type === 'parent_staff' ? {
+      id: 'unknown',
+      name: conversationInfo.name,
+      childName: conversationInfo.description?.replace('Conversation about ', '') || 'Unknown Child'
+    } : null);
+    setSelectedParent(parentInfo);
     // On mobile, hide chat list when a chat is selected
     if (window.innerWidth < 768) {
       setShowChatList(false);
@@ -114,7 +118,6 @@ export function Messenger() {
                     parentInfo={selectedParent} 
                     onBack={handleBack}
                     onConversationCreated={(tempId: string, realId: string) => {
-                      console.log('Conversation created:', { tempId, realId, selectedParent });
                       setConversationMap(prev => ({ ...prev, [tempId]: realId }));
                       // Transfer parent info from temp ID to real ID and update selectedParent
                       const parentInfo = parentInfoMap[tempId] || selectedParent;

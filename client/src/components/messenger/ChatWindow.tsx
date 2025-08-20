@@ -119,8 +119,6 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   const [localMessages, setLocalMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Debug logging
-  console.log('ChatWindow rendered with:', { chatId, parentInfo, hasParentInfo: !!parentInfo });
 
   // Fetch real messages from API
   const { data: apiMessages = [], isLoading: isLoadingMessages } = useQuery<any[]>({
@@ -162,6 +160,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
     type: 'direct',
     isOnline: false,
   } : mockChatInfo;
+  
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -465,26 +464,26 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
       </ScrollArea>
 
       {/* Message Input */}
-      <div className="p-4 border-t bg-white dark:bg-gray-900">
-        <div className="flex items-end gap-3">
-          <Button variant="ghost" size="sm" data-testid="button-attach-file">
+      <div className="p-4 border-t bg-white dark:bg-gray-900 flex-shrink-0">
+        <div className="flex items-end gap-3 max-w-4xl mx-auto">
+          <Button variant="ghost" size="sm" data-testid="button-attach-file" className="shrink-0">
             <Paperclip className="h-4 w-4" />
           </Button>
           
-          <div className="flex-1 relative">
+          <div className="flex-1 relative min-w-0">
             <Input
               ref={inputRef}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder="Type a message..."
-              className="pr-10 resize-none"
+              placeholder={`Message ${parentInfo ? parentInfo.name : chatInfo.name}...`}
+              className="pr-12 resize-none"
               data-testid="input-message"
             />
             <Button
               variant="ghost"
               size="sm"
-              className="absolute right-2 top-1/2 transform -translate-y-1/2"
+              className="absolute right-12 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0"
               data-testid="button-emoji"
             >
               <Smile className="h-4 w-4" />
@@ -494,7 +493,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           <Button
             onClick={handleSendMessage}
             disabled={!message.trim()}
-            className="rounded-full w-10 h-10 p-0"
+            className="rounded-full w-10 h-10 p-0 shrink-0"
             data-testid="button-send-message"
           >
             <Send className="h-4 w-4" />

@@ -11,7 +11,7 @@ import { ParentSearch } from "./ParentSearch";
 
 interface ChatListProps {
   selectedChatId?: string;
-  onChatSelect: (chatId: string) => void;
+  onChatSelect: (chatId: string, conversationInfo?: any) => void;
   onNewChat: (parentInfo?: any) => void;
 }
 
@@ -291,7 +291,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                 selectedChatId === chat.id && "bg-blue-50 dark:bg-blue-900/20 border-r-2 border-blue-500",
                 chat.isPinned && "bg-yellow-50 dark:bg-yellow-900/10"
               )}
-              onClick={() => onChatSelect(chat.id)}
+              onClick={() => onChatSelect(chat.id, chat)}
               data-testid={`chat-item-${chat.id}`}
             >
               <div className="relative">

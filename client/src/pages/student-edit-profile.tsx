@@ -31,7 +31,7 @@ import {
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Student, Parent, School } from "@shared/schema";
+import type { Student, Parent, School, Group } from "@shared/schema";
 
 // Form validation schema based on comprehensive student profile requirements
 const studentEditSchema = z.object({
@@ -107,6 +107,7 @@ interface StudentProfileData {
   student: Student;
   parents: Parent[];
   school: School;
+  groups: Group[];
 }
 
 export default function StudentEditProfile() {

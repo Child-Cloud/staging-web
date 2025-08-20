@@ -166,6 +166,7 @@ export interface IStorage {
   getGroups(): Promise<Group[]>;
   getGroup(id: string): Promise<Group | undefined>;
   getGroupsBySchoolId(schoolId: string): Promise<any[]>;
+  getGroupsByStudent(studentId: string): Promise<Group[]>;
   createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group>;
   updateGroup(id: string, group: Partial<InsertGroup>, studentIds: string[], staffIds: string[]): Promise<Group | undefined>;
   deleteGroup(id: string): Promise<boolean>;
@@ -832,6 +833,29 @@ export class DatabaseStorage implements IStorage {
   async getGroup(id: string): Promise<Group | undefined> {
     const result = await db.select().from(groups).where(eq(groups.id, id)).limit(1);
     return result[0];
+  }
+
+  async getGroupsByStudent(studentId: string): Promise<Group[]> {
+    const result = await db
+      .select({
+        id: groups.id,
+        schoolId: groups.schoolId,
+        name: groups.name,
+        description: groups.description,
+        color: groups.color,
+        isActive: groups.isActive,
+        createdAt: groups.createdAt,
+        updatedAt: groups.updatedAt,
+      })
+      .from(groups)
+      .innerJoin(groupStudents, eq(groups.id, groupStudents.groupId))
+      .where(and(
+        eq(groupStudents.studentId, studentId),
+        eq(groups.isActive, true)
+      ))
+      .orderBy(groups.name);
+    
+    return result;
   }
 
   async getGroupsBySchoolId(schoolId: string): Promise<any[]> {

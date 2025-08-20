@@ -1628,6 +1628,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get related data (with fallback to empty arrays if tables don't exist yet)
       let parents: any[] = [];
       let school: any = null;
+      let groups: any[] = [];
       let attendance: any[] = [];
       let academicReports: any[] = [];
       let behaviorRecords: any[] = [];
@@ -1648,6 +1649,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         school = await storage.getSchool(student.schoolId);
       } catch (error) {
         console.log("School data not accessible");
+      }
+
+      try {
+        // Get student groups
+        groups = await storage.getGroupsByStudent(studentId);
+      } catch (error) {
+        console.log("Groups data not accessible, using empty array");
       }
 
       try {
@@ -1703,6 +1711,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         student,
         parents,
         school,
+        groups,
         attendance,
         academicReports,
         behaviorRecords,

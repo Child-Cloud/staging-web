@@ -36,13 +36,15 @@ import type {
   StudentExtracurricular, 
   StudentDocument,
   StudentFee,
-  School
+  School,
+  Group
 } from "@shared/schema";
 
 interface StudentProfileData {
   student: Student;
   parents: Parent[];
   school: School;
+  groups: Group[];
   attendance: StudentAttendance[];
   academicReports: AcademicReport[];
   behaviorRecords: BehaviorRecord[];
@@ -222,6 +224,34 @@ export default function StudentProfile() {
                       <span className="font-medium">Class Teacher</span>
                     </div>
                     <p className="text-gray-700 ml-6">{student.classTeacher || 'Not assigned'}</p>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Users className="w-4 h-4 text-gray-500" />
+                      <span className="font-medium">Groups</span>
+                    </div>
+                    <div className="ml-6">
+                      {data?.groups && data.groups.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {data.groups.map((group) => (
+                            <Badge 
+                              key={group.id} 
+                              variant="outline"
+                              className="text-xs"
+                              style={{ 
+                                borderColor: group.color || '#3b82f6',
+                                color: group.color || '#3b82f6'
+                              }}
+                            >
+                              {group.name}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-gray-700">No groups assigned</p>
+                      )}
+                    </div>
                   </div>
 
                   {student.address && (

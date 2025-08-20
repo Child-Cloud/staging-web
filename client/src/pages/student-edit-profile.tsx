@@ -208,13 +208,24 @@ export default function StudentEditProfile() {
     setHasUnsavedChanges(true);
   }, [watchedValues]);
 
+  // Helper function to clean form data
+  const cleanFormData = (formData: StudentEditFormData) => {
+    return {
+      ...formData,
+      transferDate: formData.transferDate === "" ? null : formData.transferDate,
+      visaExpiry: formData.visaExpiry === "" ? null : formData.visaExpiry,
+      dateOfBirth: formData.dateOfBirth === "" ? null : formData.dateOfBirth,
+    };
+  };
+
   // Update mutation
   const updateMutation = useMutation({
     mutationFn: async (formData: StudentEditFormData) => {
+      const cleanedData = cleanFormData(formData);
       return await apiRequest(`/api/students/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(cleanedData),
       });
     },
     onSuccess: () => {
@@ -251,16 +262,7 @@ export default function StudentEditProfile() {
 
   const handleSave = () => {
     const formData = form.getValues();
-    
-    // Convert empty strings to null for date fields before sending
-    const cleanedData = {
-      ...formData,
-      transferDate: formData.transferDate === "" ? null : formData.transferDate,
-      visaExpiry: formData.visaExpiry === "" ? null : formData.visaExpiry,
-      dateOfBirth: formData.dateOfBirth === "" ? null : formData.dateOfBirth,
-    };
-    
-    updateMutation.mutate(cleanedData);
+    updateMutation.mutate(formData);
   };
 
   // Handle navigation with unsaved changes warning

@@ -1730,14 +1730,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/students/:id", async (req, res) => {
     try {
+      console.log("PUT /api/students/:id - Request body:", JSON.stringify(req.body, null, 2));
       const validatedData = insertStudentSchema.partial().parse(req.body);
+      console.log("PUT /api/students/:id - Validated data:", JSON.stringify(validatedData, null, 2));
       const student = await storage.updateStudent(req.params.id, validatedData);
       if (!student) {
         return res.status(404).json({ message: "Student not found" });
       }
       res.json(student);
     } catch (error) {
-      res.status(400).json({ message: "Invalid student data", error });
+      console.error("PUT /api/students/:id - Validation error:", error);
+      if (error instanceof Error) {
+        console.error("Error message:", error.message);
+        console.error("Error stack:", error.stack);
+      }
+      res.status(400).json({ message: "Invalid student data", error: error instanceof Error ? error.message : error });
     }
   });
 

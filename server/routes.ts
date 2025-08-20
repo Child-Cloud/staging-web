@@ -1591,6 +1591,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Comprehensive student profile endpoint with all related data
+  app.get("/api/students/:id/profile", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      const studentId = req.params.id;
+      
+      // Get basic student information
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Check access permissions
+      if (currentUser.role !== 'platform_admin') {
+        if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+          // School staff can only access students from their school
+          if (!currentUser.schoolId || student.schoolId !== currentUser.schoolId) {
+            return res.status(403).json({ message: "Access denied - student not in your school" });
+          }
+        } else {
+          return res.status(403).json({ message: "Access denied - insufficient permissions" });
+        }
+      }
+
+      // Get related data (with fallback to empty arrays if tables don't exist yet)
+      let parents: any[] = [];
+      let school: any = null;
+      let attendance: any[] = [];
+      let academicReports: any[] = [];
+      let behaviorRecords: any[] = [];
+      let healthRecords: any[] = [];
+      let extracurriculars: any[] = [];
+      let documents: any[] = [];
+      let fees: any[] = [];
+
+      try {
+        // Get parents
+        parents = await storage.getParentsByStudent(studentId);
+      } catch (error) {
+        console.log("Parents table not accessible, using empty array");
+      }
+
+      try {
+        // Get school information
+        school = await storage.getSchool(student.schoolId);
+      } catch (error) {
+        console.log("School data not accessible");
+      }
+
+      try {
+        // Get attendance records (placeholder - these methods don't exist yet)
+        // attendance = await storage.getStudentAttendance(studentId);
+      } catch (error) {
+        console.log("Attendance table not accessible");
+      }
+
+      try {
+        // Get academic reports (placeholder)
+        // academicReports = await storage.getAcademicReports(studentId);
+      } catch (error) {
+        console.log("Academic reports table not accessible");
+      }
+
+      try {
+        // Get behavior records (placeholder)
+        // behaviorRecords = await storage.getBehaviorRecords(studentId);
+      } catch (error) {
+        console.log("Behavior records table not accessible");
+      }
+
+      try {
+        // Get health records (placeholder)
+        // healthRecords = await storage.getHealthRecords(studentId);
+      } catch (error) {
+        console.log("Health records table not accessible");
+      }
+
+      try {
+        // Get extracurriculars (placeholder)
+        // extracurriculars = await storage.getStudentExtracurriculars(studentId);
+      } catch (error) {
+        console.log("Extracurriculars table not accessible");
+      }
+
+      try {
+        // Get documents (placeholder)
+        // documents = await storage.getStudentDocuments(studentId);
+      } catch (error) {
+        console.log("Documents table not accessible");
+      }
+
+      try {
+        // Get fees (placeholder)
+        // fees = await storage.getStudentFees(studentId);
+      } catch (error) {
+        console.log("Fees table not accessible");
+      }
+
+      const profileData = {
+        student,
+        parents,
+        school,
+        attendance,
+        academicReports,
+        behaviorRecords,
+        healthRecords,
+        extracurriculars,
+        documents,
+        fees
+      };
+
+      res.json(profileData);
+    } catch (error) {
+      console.error("Failed to fetch student profile:", error);
+      res.status(500).json({ message: "Failed to fetch student profile" });
+    }
+  });
+
   app.post("/api/students", async (req, res) => {
     try {
       const validatedData = insertStudentSchema.parse(req.body);

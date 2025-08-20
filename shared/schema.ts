@@ -86,7 +86,36 @@ export const students = pgTable("students", {
   className: text("class_name").notNull(),
   gender: text("gender").notNull(),
   photoUrl: text("photo_url"),
+  
+  // Core student information
+  studentId: text("student_id"), // Admission/Student ID number
+  nationalId: text("national_id"), // National ID/Passport number
+  enrollmentStatus: text("enrollment_status").default("active"), // active, graduated, transferred, etc.
+  
+  // Contact information
+  address: text("address"),
+  emergencyContactName: text("emergency_contact_name"),
+  emergencyContactPhone: text("emergency_contact_phone"),
+  emergencyContactRelationship: text("emergency_contact_relationship"),
+  authorizedPickupPersons: text("authorized_pickup_persons").array(),
+  
+  // Academic information  
+  currentGrade: text("current_grade"),
+  classTeacher: text("class_teacher"),
+  enrolledSubjects: text("enrolled_subjects").array(),
+  learningNotes: text("learning_notes"), // Learning progress notes
+  
+  // Health & Medical
+  medicalConditions: text("medical_conditions").array(),
+  allergies: text("allergies").array(),
+  medications: text("medications").array(),
+  immunizationStatus: text("immunization_status"),
+  
+  // System flags
+  statusFlags: text("status_flags").array(), // "Needs Support", "Scholarship", "Transport Required", etc.
+  
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const parents = pgTable("parents", {
@@ -98,6 +127,114 @@ export const parents = pgTable("parents", {
   phone: text("phone"),
   relationship: text("relationship").notNull(), // Mother, Father, Guardian, etc.
   isActive: integer("is_active").default(1),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student attendance records
+export const studentAttendance = pgTable("student_attendance", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  date: date("date").notNull(),
+  status: text("status").notNull(), // present, absent, late, excused
+  reason: text("reason"), // reason for absence or lateness
+  notes: text("notes"),
+  recordedBy: varchar("recorded_by").references(() => staff.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Academic reports and grades
+export const academicReports = pgTable("academic_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  term: text("term").notNull(), // Term/Semester identifier
+  year: integer("year").notNull(),
+  subject: text("subject").notNull(),
+  grade: text("grade"), // Letter grade or numerical score
+  marks: integer("marks"), // Numerical marks
+  totalMarks: integer("total_marks"),
+  teacherComments: text("teacher_comments"),
+  teacherId: varchar("teacher_id").references(() => staff.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Behavior and discipline records
+export const behaviorRecords = pgTable("behavior_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  date: date("date").notNull(),
+  type: text("type").notNull(), // positive, negative, disciplinary
+  category: text("category"), // achievement, misconduct, warning, etc.
+  description: text("description").notNull(),
+  action: text("action"), // action taken if disciplinary
+  staffId: varchar("staff_id").references(() => staff.id).notNull(),
+  followUpRequired: boolean("follow_up_required").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Health and medical records
+export const healthRecords = pgTable("health_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  date: date("date").notNull(),
+  type: text("type").notNull(), // incident, health_check, medication, injury
+  description: text("description").notNull(),
+  treatment: text("treatment"),
+  staffId: varchar("staff_id").references(() => staff.id),
+  parentNotified: boolean("parent_notified").default(false),
+  followUpRequired: boolean("follow_up_required").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student extracurriculars (separate from daily activities)
+export const studentExtracurriculars = pgTable("student_extracurriculars", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  activityName: text("activity_name").notNull(),
+  activityType: text("activity_type").notNull(), // club, sport, volunteer, competition
+  status: text("status").default("active"), // active, completed, withdrawn
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  achievements: text("achievements").array(),
+  participationLevel: text("participation_level"), // regular, occasional, leadership
+  supervisorId: varchar("supervisor_id").references(() => staff.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student documents
+export const studentDocuments = pgTable("student_documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  documentType: text("document_type").notNull(), // birth_certificate, medical_record, report, etc.
+  documentName: text("document_name").notNull(),
+  filePath: text("file_path"),
+  fileUrl: text("file_url"),
+  uploadedBy: varchar("uploaded_by").references(() => staff.id),
+  isConfidential: boolean("is_confidential").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Fee and financial records
+export const studentFees = pgTable("student_fees", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  feeType: text("fee_type").notNull(), // tuition, activity, uniform, transport, etc.
+  amount: integer("amount").notNull(), // amount in cents
+  currency: text("currency").default("USD"),
+  term: text("term"),
+  year: integer("year"),
+  dueDate: date("due_date"),
+  status: text("status").default("pending"), // pending, paid, overdue, partial
+  paidAmount: integer("paid_amount").default(0),
+  paymentDate: date("payment_date"),
+  paymentMethod: text("payment_method"),
+  receiptNumber: text("receipt_number"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -134,9 +271,46 @@ export const insertStaffSchema = createInsertSchema(staff).omit({
 export const insertStudentSchema = createInsertSchema(students).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
 });
 
 export const insertParentSchema = createInsertSchema(parents).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Insert schemas for new student-related tables
+export const insertStudentAttendanceSchema = createInsertSchema(studentAttendance).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAcademicReportSchema = createInsertSchema(academicReports).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBehaviorRecordSchema = createInsertSchema(behaviorRecords).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertHealthRecordSchema = createInsertSchema(healthRecords).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentExtracurricularSchema = createInsertSchema(studentExtracurriculars).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentDocumentSchema = createInsertSchema(studentDocuments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentFeeSchema = createInsertSchema(studentFees).omit({
   id: true,
   createdAt: true,
 });
@@ -161,6 +335,15 @@ export type Parent = typeof parents.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type UserAuditLog = typeof userAuditLog.$inferSelect;
 
+// Student-related types
+export type StudentAttendance = typeof studentAttendance.$inferSelect;
+export type AcademicReport = typeof academicReports.$inferSelect;
+export type BehaviorRecord = typeof behaviorRecords.$inferSelect;
+export type HealthRecord = typeof healthRecords.$inferSelect;
+export type StudentExtracurricular = typeof studentExtracurriculars.$inferSelect;
+export type StudentDocument = typeof studentDocuments.$inferSelect;
+export type StudentFee = typeof studentFees.$inferSelect;
+
 export type InsertSchoolGroup = z.infer<typeof insertSchoolGroupSchema>;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
@@ -168,6 +351,15 @@ export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type InsertParent = z.infer<typeof insertParentSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+// Student-related insert types
+export type InsertStudentAttendance = z.infer<typeof insertStudentAttendanceSchema>;
+export type InsertAcademicReport = z.infer<typeof insertAcademicReportSchema>;
+export type InsertBehaviorRecord = z.infer<typeof insertBehaviorRecordSchema>;
+export type InsertHealthRecord = z.infer<typeof insertHealthRecordSchema>;
+export type InsertStudentExtracurricular = z.infer<typeof insertStudentExtracurricularSchema>;
+export type InsertStudentDocument = z.infer<typeof insertStudentDocumentSchema>;
+export type InsertStudentFee = z.infer<typeof insertStudentFeeSchema>;
 
 // Signup schema for registration
 export const signupSchema = z.object({

@@ -1,0 +1,119 @@
+Core Student Information
+
+Full Name
+
+Profile Photo
+
+Student ID / Admission Number
+
+Date of Birth & Age
+
+Gender
+
+Grade / Class / Section
+
+Enrollment Status (active, graduated, transferred, etc.)
+
+National ID / Passport Number (optional, depending on country)
+
+🔹 Contact & Family Information
+
+Primary Address (home address)
+
+Parent/Guardian Names
+
+Parent/Guardian Contact Numbers
+
+Parent/Guardian Emails
+
+Emergency Contact (name + relationship + phone)
+
+Pickup/Drop-off Authorized Persons
+
+🔹 Academic Information
+
+Current Grade & Class Teacher
+
+Subjects enrolled
+
+Academic Reports / Grades (per term)
+
+Homework & Assignments (history + current)
+
+Learning Progress (skills mastered, areas to improve)
+
+Awards / Achievements
+
+🔹 Attendance & Timetable
+
+Daily / Term Attendance Record (present, absent, late, excused)
+
+Absence Reasons / Notes
+
+Class Timetable (weekly schedule)
+
+🔹 Health & Wellbeing
+
+Medical Conditions / Allergies
+
+Medication Consent Forms
+
+Immunization Records (optional, if schools track this)
+
+Recent Health Checks / Screenings
+
+Incident Reports (injuries, illnesses)
+
+🔹 Behaviour & Discipline
+
+Behaviour Reports (positive & negative)
+
+Disciplinary Actions (if any)
+
+Teacher Notes / Comments
+
+🔹 Fees & Finance (if enabled for school)
+
+Fee Status (paid / unpaid / overdue)
+
+Invoices & Receipts
+
+Payment History
+
+🔹 Activities & Engagement
+
+Clubs / Sports / Extracurriculars enrolled in
+
+Activity Logs (participation, performance, attendance)
+
+Volunteer/Community Participation
+
+Certificates
+
+🔹 Communication
+
+Messages/Emails between school and parent (history)
+
+Notifications sent to parent
+
+Permission Slips (signed/unsigned)
+
+🔹 Documents
+
+Birth Certificate / ID uploads
+
+Admission Form
+
+Academic Records (previous schools, transfers)
+
+Reports & Certificates (downloadable PDFs)
+
+🔹 System/Administrative
+
+Admission Date
+
+Student’s unique system ID
+
+Linked Parent Accounts (so multiple guardians can see)
+
+Status Flags (e.g. “Needs Support”, “Scholarship”, “Transport Required”)

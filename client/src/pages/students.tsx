@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -264,9 +265,11 @@ export default function Students() {
                             >
                               <Edit className="w-4 h-4" />
                             </Button>
-                            <Button variant="outline" size="sm">
-                              <Eye className="w-4 h-4" />
-                            </Button>
+                            <Link href={`/students/${student.id}`}>
+                              <Button variant="outline" size="sm" data-testid={`button-view-student-${student.id}`}>
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </Link>
                             <Button 
                               variant="outline" 
                               size="sm"

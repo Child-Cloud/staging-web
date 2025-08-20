@@ -8,6 +8,7 @@ import SchoolStaffLayout from "./layouts/SchoolStaffLayout";
 import Dashboard from "@/pages/dashboard";
 import Staff from "@/pages/staff";
 import Students from "@/pages/students";
+import StudentProfile from "@/pages/student-profile";
 import Parents from "@/pages/parents";
 import Classrooms from "@/pages/classrooms";
 import Emails from "@/pages/emails-simple";
@@ -60,6 +61,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/staff" component={Staff} />
         <Route path="/students" component={Students} />
+        <Route path="/students/:id" component={({ params }: { params: { id: string } }) => <StudentProfile />} />
         <Route path="/parents" component={Parents} />
         <Route path="/classrooms" component={Classrooms} />
         <Route path="/emails" component={Emails} />

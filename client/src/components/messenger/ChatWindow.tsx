@@ -122,7 +122,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   // Fetch real messages from API
   const { data: apiMessages = [], isLoading: isLoadingMessages } = useQuery<any[]>({
     queryKey: [`/api/conversations/${chatId}/messages`],
-    enabled: !!chatId && chatId !== 'new',
+    enabled: !!chatId && chatId !== 'new' && !chatId.startsWith('parent-'),
     retry: false,
   });
 
@@ -138,7 +138,8 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
     status: 'delivered' as Message['status']
   }));
   
-  const messages: Message[] = [...apiMessagesFormatted, ...localMessages];
+  // Only show real messages when we have them, otherwise show local messages for new chats
+  const messages: Message[] = chatId.startsWith('parent-') ? localMessages : [...apiMessagesFormatted, ...localMessages];
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Check if this is a parent-based chat (either temp ID or has parentInfo)
@@ -234,6 +235,11 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
         // Invalidate conversation list and message list to refresh UI
         queryClient.invalidateQueries({ queryKey: ['/api/conversations'] });
         queryClient.invalidateQueries({ queryKey: [`/api/conversations/${conversation.id}/messages`] });
+        
+        // Also invalidate current chat's messages if it's different
+        if (chatId !== conversation.id) {
+          queryClient.invalidateQueries({ queryKey: [`/api/conversations/${chatId}/messages`] });
+        }
 
         console.log('Message sent successfully to parent:', parentInfo.name);
       } catch (error) {

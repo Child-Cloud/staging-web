@@ -12,6 +12,7 @@ export function Messenger() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [selectedParent, setSelectedParent] = useState<any>(null);
   const [conversationMap, setConversationMap] = useState<Record<string, string>>({}); // Map parent-IDs to real conversation IDs
+  const [parentInfoMap, setParentInfoMap] = useState<Record<string, any>>({}); // Map conversation IDs to parent info
   const [showChatList, setShowChatList] = useState(true);
   
   // Initialize notifications
@@ -19,7 +20,9 @@ export function Messenger() {
 
   const handleChatSelect = (chatId: string) => {
     setSelectedChatId(chatId);
-    setSelectedParent(null); // Clear parent info for regular chats
+    // Check if this chat has associated parent info
+    const parentInfo = parentInfoMap[chatId];
+    setSelectedParent(parentInfo || null);
     // On mobile, hide chat list when a chat is selected
     if (window.innerWidth < 768) {
       setShowChatList(false);
@@ -41,6 +44,8 @@ export function Messenger() {
       // Store parent info and select this new chat immediately
       setSelectedParent(parentInfo);
       setSelectedChatId(tempChatId);
+      // Store parent info for this temp chat ID
+      setParentInfoMap(prev => ({ ...prev, [tempChatId]: parentInfo }));
       
       // On mobile, hide chat list when a chat is selected
       if (window.innerWidth < 768) {
@@ -110,6 +115,15 @@ export function Messenger() {
                     onBack={handleBack}
                     onConversationCreated={(tempId: string, realId: string) => {
                       setConversationMap(prev => ({ ...prev, [tempId]: realId }));
+                      // Transfer parent info from temp ID to real ID
+                      const parentInfo = parentInfoMap[tempId];
+                      if (parentInfo) {
+                        setParentInfoMap(prev => ({ 
+                          ...prev, 
+                          [realId]: parentInfo,
+                          [tempId]: undefined 
+                        }));
+                      }
                     }}
                   />
                 </>

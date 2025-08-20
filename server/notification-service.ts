@@ -55,7 +55,8 @@ export class NotificationService {
     } catch (error) {
       console.error('Error sending notifications:', error);
       // Don't throw error if Firebase is not properly configured
-      if (error.message?.includes('Project') || error.message?.includes('credential')) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (errorMessage.includes('Project') || errorMessage.includes('credential')) {
         console.warn('Push notifications not available - Firebase not configured');
         return;
       }

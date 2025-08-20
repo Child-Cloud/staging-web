@@ -310,6 +310,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getFCMTokensByRole(role: string, schoolId: string): Promise<string[]> {
+    console.log(`Looking for FCM tokens for role: ${role} in school: ${schoolId}`);
+    
     // Get tokens for staff with specific role
     const staffTokens = await db.select({ token: fcmTokens.token })
       .from(fcmTokens)
@@ -320,6 +322,22 @@ export class DatabaseStorage implements IStorage {
         eq(fcmTokens.isActive, true)
       ));
 
+    // For parent role, also get tokens from parents table
+    if (role === 'parent') {
+      const parentTokens = await db.select({ token: fcmTokens.token })
+        .from(fcmTokens)
+        .innerJoin(parents, eq(fcmTokens.userId, parents.id))
+        .innerJoin(students, eq(parents.studentId, students.id))
+        .where(and(
+          eq(students.schoolId, schoolId),
+          eq(fcmTokens.isActive, true)
+        ));
+      
+      console.log(`Found ${staffTokens.length} staff tokens and ${parentTokens.length} parent tokens`);
+      return [...staffTokens.map(t => t.token), ...parentTokens.map(t => t.token)];
+    }
+
+    console.log(`Found ${staffTokens.length} tokens for role ${role}`);
     return staffTokens.map(t => t.token);
   }
 

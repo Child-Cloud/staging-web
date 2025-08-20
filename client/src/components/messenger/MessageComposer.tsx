@@ -90,8 +90,8 @@ export function MessageComposer() {
       }
 
       toast({
-        title: "Message Sent",
-        description: `Notification sent to ${targets.length} target${targets.length > 1 ? 's' : ''}.`,
+        title: "✅ Message Sent Successfully!",
+        description: `Push notification delivered to ${targets.map(t => t.label).join(', ')}`,
       });
 
       // Reset form

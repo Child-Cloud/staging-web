@@ -17,6 +17,7 @@ import {
   insertSchoolSchema,
   insertStaffSchema,
   insertStudentSchema,
+  updateStudentSchema,
   insertParentSchema,
   insertGroupSchema,
   insertGroupStudentSchema,
@@ -1731,7 +1732,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/students/:id", async (req, res) => {
     try {
       console.log("PUT /api/students/:id - Request body:", JSON.stringify(req.body, null, 2));
-      const validatedData = insertStudentSchema.partial().parse(req.body);
+      const validatedData = updateStudentSchema.parse(req.body);
       console.log("PUT /api/students/:id - Validated data:", JSON.stringify(validatedData, null, 2));
       const student = await storage.updateStudent(req.params.id, validatedData);
       if (!student) {

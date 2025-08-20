@@ -308,7 +308,9 @@ export const insertStudentSchema = createInsertSchema(students).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
-}).transform((data) => {
+});
+
+export const updateStudentSchema = insertStudentSchema.partial().transform((data) => {
   // Convert empty strings to null for all date fields
   return {
     ...data,

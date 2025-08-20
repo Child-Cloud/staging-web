@@ -200,9 +200,11 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                   data-testid={`parent-result-${parent.id}`}
                 >
                   <div className="flex-shrink-0">
-                    <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
-                      {parent.name.charAt(0)}
-                    </div>
+                    <img 
+                      src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parent.name)}&background=random&size=40`}
+                      alt={`${parent.name} - Parent`}
+                      className="rounded-full w-10 h-10"
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-gray-900 dark:text-white">
@@ -241,9 +243,11 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                     data-testid={`all-parent-${parent.id}`}
                   >
                     <div className="flex-shrink-0">
-                      <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
-                        {parent.name.charAt(0)}
-                      </div>
+                      <img 
+                        src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parent.name)}&background=random&size=40`}
+                        alt={`${parent.name} - Parent`}
+                        className="rounded-full w-10 h-10"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-gray-900 dark:text-white">
@@ -294,7 +298,11 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat }: ChatListPr
                 <Avatar className="h-12 w-12">
                   <AvatarImage src={chat.avatar} alt={chat.name} />
                   <AvatarFallback>
-                    {chat.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
+                    <img 
+                      src={`https://ui-avatars.com/api/?name=${encodeURIComponent(chat.name)}&background=random&size=48`}
+                      alt={chat.name}
+                      className="rounded-full w-full h-full"
+                    />
                   </AvatarFallback>
                 </Avatar>
                 {chat.isOnline && (

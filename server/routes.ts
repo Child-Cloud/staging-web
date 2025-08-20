@@ -5708,7 +5708,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const conversation = await storage.createConversation({
         schoolId: user.schoolId,
         type: 'parent_staff',
-        name: `Chat with ${parentName}`,
+        name: parentName,
         description: `Conversation about ${childName}`,
         createdBy: userId
       });

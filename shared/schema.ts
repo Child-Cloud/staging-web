@@ -308,6 +308,10 @@ export const insertStudentSchema = createInsertSchema(students).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  // Transform empty strings to null for date fields
+  transferDate: z.string().transform(val => val === "" ? null : val).nullable().optional(),
+  visaExpiry: z.string().transform(val => val === "" ? null : val).nullable().optional(),
 });
 
 export const insertParentSchema = createInsertSchema(parents).omit({

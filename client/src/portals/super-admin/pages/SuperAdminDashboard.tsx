@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -164,14 +165,16 @@ export default function SuperAdminDashboard() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300"
-                        >
-                          <Eye className="w-4 h-4 mr-2" />
-                          View Details
-                        </Button>
+                        <Link href={`/schools/${school.id}`}>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="border-blue-200 text-blue-600 hover:bg-blue-50 hover:border-blue-300"
+                          >
+                            <Eye className="w-4 h-4 mr-2" />
+                            View Details
+                          </Button>
+                        </Link>
                         <Button 
                           size="sm" 
                           className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-md"

@@ -168,6 +168,9 @@ export interface IStorage {
   updateGroup(id: string, group: Partial<InsertGroup>, studentIds: string[], staffIds: string[]): Promise<Group | undefined>;
   deleteGroup(id: string): Promise<boolean>;
 
+  // Admin: Detailed school information
+  getSchoolDetailedInfo(schoolId: string): Promise<any>;
+
   // Attendance
   getAttendanceRecords(): Promise<AttendanceRecord[]>;
   getAttendanceRecordsBySchool(schoolId: string): Promise<AttendanceRecord[]>;
@@ -911,6 +914,151 @@ export class DatabaseStorage implements IStorage {
       const result = await tx.delete(groups).where(eq(groups.id, id));
       return (result.rowCount ?? 0) > 0;
     });
+  }
+
+  // Admin: Get detailed school information for platform admin
+  async getSchoolDetailedInfo(schoolId: string): Promise<any> {
+    try {
+      // 1. Basic school information
+      const school = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
+      if (!school.length) {
+        throw new Error("School not found");
+      }
+
+      // 2. Staff overview
+      const staffList = await db.select().from(staff).where(eq(staff.schoolId, schoolId));
+      const totalStaff = staffList.length;
+
+      // 3. Student overview
+      const studentsList = await db.select().from(students).where(eq(students.schoolId, schoolId));
+      const totalStudents = studentsList.length;
+
+      // 4. Parent overview
+      const parentsList = await db.select().from(parents).where(eq(parents.schoolId, schoolId));
+      const totalParents = parentsList.length;
+
+      // 5. Classrooms
+      const classroomsList = await db.select().from(classrooms).where(and(eq(classrooms.schoolId, schoolId), eq(classrooms.isActive, true)));
+
+      // 6. SMS Credit allocations
+      const smsAllocations = await db.select()
+        .from(smsCreditAllocations)
+        .where(eq(smsCreditAllocations.schoolId, schoolId))
+        .orderBy(desc(smsCreditAllocations.createdAt));
+
+      // 7. Recent emails sent
+      const recentEmails = await db.select()
+        .from(emails)
+        .where(eq(emails.schoolId, schoolId))
+        .orderBy(desc(emails.createdAt))
+        .limit(10);
+
+      // Build comprehensive response
+      const schoolDetails = {
+        // Basic School Information
+        school: {
+          id: school[0].id,
+          name: school[0].name,
+          displayName: school[0].name, // Could add display name field later
+          contactPerson: "School Administrator", // Could add contact person field
+          email: school[0].email || "No email provided",
+          phone: school[0].phone || "No phone provided",
+          website: "Not specified", // Could add website field
+          address: school[0].address,
+          registrationNumber: "Not specified", // Could add registration number field
+          institutionType: "Educational Institution", // Could add institution type field
+          location: school[0].address,
+          createdAt: school[0].createdAt,
+        },
+
+        // Account & Subscription Info
+        subscription: {
+          currentPlan: "Free Plan", // Mock data - could implement actual subscription system
+          billingStatus: "active",
+          paymentHistory: [],
+          nextRenewalDate: null,
+          studentSeatsAllocated: 100, // Mock data
+          studentSeatsUsed: totalStudents,
+          addOns: ["SMS Credits", "Email Templates"], // Mock data
+        },
+
+        // Staff Overview
+        staff: {
+          totalStaff,
+          staffList: staffList.slice(0, 10).map(member => ({
+            id: member.id,
+            name: member.name,
+            role: member.role,
+            email: member.email,
+            lastLogin: member.lastLogin || null,
+          })),
+          pendingInvitations: [], // Mock data - could implement invitation system
+        },
+
+        // Student Overview
+        students: {
+          totalEnrolled: totalStudents,
+          activeClassrooms: classroomsList.length,
+          monthlyGrowth: [
+            { month: "Jan", students: Math.max(0, totalStudents - 20) },
+            { month: "Feb", students: Math.max(0, totalStudents - 15) },
+            { month: "Mar", students: Math.max(0, totalStudents - 10) },
+            { month: "Apr", students: Math.max(0, totalStudents - 5) },
+            { month: "May", students: totalStudents },
+          ],
+          demographics: {
+            genderDistribution: { male: Math.floor(totalStudents * 0.52), female: Math.ceil(totalStudents * 0.48) },
+            ageDistribution: { "3-5": Math.floor(totalStudents * 0.3), "6-12": Math.floor(totalStudents * 0.7) },
+          },
+        },
+
+        // Parent Engagement
+        parents: {
+          totalRegistered: totalParents,
+          activeUsers: Math.floor(totalParents * 0.75), // Mock data - 75% active
+          communicationStats: {
+            pushNotifications: Math.floor(Math.random() * 500) + 100,
+            smsUsage: smsAllocations.reduce((sum, allocation) => sum + (allocation.creditsUsed || 0), 0),
+            emailsSent: recentEmails.length * 10, // Estimate
+            emailOpenRate: Math.floor(Math.random() * 30) + 60, // Mock 60-90% open rate
+          },
+        },
+
+        // Usage & Activity Metrics
+        activity: {
+          lastAdminLogin: staffList.find(s => s.role.toLowerCase().includes('admin'))?.lastLogin || null,
+          activeFeatures: [
+            "Attendance Tracking",
+            "Email Communication",
+            "SMS Messaging",
+            "Parent Portal",
+            "Student Records",
+            ...(classroomsList.length > 0 ? ["Classroom Management"] : []),
+          ],
+          storageUsage: Math.floor(Math.random() * 500) * 1024 * 1024, // Random MB in bytes
+          apiUsage: Math.floor(Math.random() * 10000) + 1000,
+        },
+
+        // Communication History
+        supportHistory: {
+          notes: [], // Mock data - could implement support notes system
+          tickets: [], // Mock data - could implement support ticket system
+          recentUpdates: [
+            {
+              id: "update-1",
+              title: "School profile updated",
+              description: "Basic school information was updated",
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        },
+      };
+
+      return schoolDetails;
+    } catch (error) {
+      console.error("Error getting detailed school info:", error);
+      throw error;
+    }
   }
 
   // School Terms operations

@@ -5113,6 +5113,26 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Admin: Get detailed school information
+  app.get("/api/admin/schools/:id/details", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = await AuthService.getUserById(req.session.userId);
+      if (!currentUser || currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Platform admin access required" });
+      }
+
+      const schoolDetails = await storage.getSchoolDetailedInfo(req.params.id);
+      res.json(schoolDetails);
+    } catch (error) {
+      console.error("Error fetching school details:", error);
+      res.status(500).json({ message: "Failed to fetch school details" });
+    }
+  });
+
   // Object storage upload endpoint for activities
   app.post("/api/objects/upload", async (req, res) => {
     try {

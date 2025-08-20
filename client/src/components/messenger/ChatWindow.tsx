@@ -63,6 +63,10 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   };
 
 
+  // Check if this is a parent-based chat (either temp ID or has parentInfo)
+  const isParentChat = chatId.startsWith('parent-') || !!parentInfo;
+  const parentId = chatId.startsWith('parent-') ? chatId.replace('parent-', '') : null;
+
   // Fetch real messages from API for all existing conversations
   const { data: apiMessages = [], isLoading: isLoadingMessages, refetch: refetchMessages } = useQuery<any[]>({
     queryKey: [`/api/conversations/${chatId}/messages`],
@@ -98,13 +102,9 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
     ? [...parentMessagesFormatted, ...localMessages]
     : [...apiMessagesFormatted, ...localMessages];
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Check if this is a parent-based chat (either temp ID or has parentInfo)
-  const isParentChat = chatId.startsWith('parent-') || !!parentInfo;
-  const parentId = chatId.startsWith('parent-') ? chatId.replace('parent-', '') : null;
   
   // Fetch conversation info from API
-  const { data: conversationData } = useQuery({
+  const { data: conversationData } = useQuery<any>({
     queryKey: [`/api/conversations/${chatId}`],
     enabled: !!chatId && !chatId.startsWith('parent-') && chatId !== 'new',
     retry: false,
@@ -118,12 +118,12 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
     isOnline: false,
     description: `Parent of ${parentInfo.childName || 'Unknown Child'}`,
   } : conversationData ? {
-    id: conversationData.id,
+    id: conversationData.id || chatId,
     name: conversationData.name || 'Conversation',
-    type: conversationData.type || 'direct',
+    type: (conversationData.type || 'direct') as ChatInfo['type'],
     isOnline: false,
-    description: conversationData.description,
-    participantCount: conversationData.participantCount,
+    description: conversationData.description || undefined,
+    participantCount: conversationData.participantCount || undefined,
   } : {
     id: chatId,
     name: 'New Conversation',

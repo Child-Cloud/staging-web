@@ -5661,13 +5661,30 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   app.get('/api/conversations', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.session.userId;
-      const user = await storage.getUser(userId);
+      const sessionUser = req.session.user;
       
-      if (!userId || !user?.schoolId) {
+      if (!userId || !sessionUser) {
         return res.status(400).json({ error: 'User not properly authenticated for messaging' });
       }
 
-      const conversations = await storage.getConversations(user.schoolId, userId);
+      // For parents, get schoolId from their children's records
+      let schoolId = sessionUser.schoolId;
+      if (sessionUser.role === 'parent' && !schoolId) {
+        const parentRecord = await storage.getParent(userId);
+        if (parentRecord) {
+          // Get school from parent's children
+          const children = await storage.getStudentsByParentId(parentRecord.id);
+          if (children.length > 0) {
+            schoolId = children[0].schoolId;
+          }
+        }
+      }
+      
+      if (!schoolId) {
+        return res.status(400).json({ error: 'User school association not found' });
+      }
+
+      const conversations = await storage.getConversations(schoolId, userId);
       res.json(conversations);
     } catch (error) {
       console.error('Error fetching conversations:', error);

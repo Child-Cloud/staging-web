@@ -310,24 +310,18 @@ export default function SchoolProfile() {
                   <Label className="text-sm font-bold text-gray-900">School Name</Label>
                   <p className="text-sm mt-1">{school?.name}</p>
                 </div>
-                {school?.registrationNumber && (
-                  <div>
-                    <Label className="text-sm font-bold text-gray-900">Registration Number</Label>
-                    <p className="text-sm mt-1">{school.registrationNumber}</p>
-                  </div>
-                )}
-                {school?.schoolType && (
-                  <div>
-                    <Label className="text-sm font-bold text-gray-900">School Type</Label>
-                    <p className="text-sm mt-1">{school.schoolType}</p>
-                  </div>
-                )}
-                {school?.yearFounded && (
-                  <div>
-                    <Label className="text-sm font-bold text-gray-900">Year Founded</Label>
-                    <p className="text-sm mt-1">{school.yearFounded}</p>
-                  </div>
-                )}
+                <div>
+                  <Label className="text-sm font-bold text-gray-900">Registration Number</Label>
+                  <p className="text-sm mt-1">{school?.registrationNumber || "-"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-bold text-gray-900">School Type</Label>
+                  <p className="text-sm mt-1">{school?.schoolType || "-"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm font-bold text-gray-900">Year Founded</Label>
+                  <p className="text-sm mt-1">{school?.yearFounded || "-"}</p>
+                </div>
               </>
             ) : (
               <>

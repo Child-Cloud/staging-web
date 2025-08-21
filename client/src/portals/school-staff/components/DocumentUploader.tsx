@@ -77,7 +77,11 @@ export function DocumentUploader({
   return (
     <div>
       <Button 
-        onClick={() => setShowModal(true)} 
+        onClick={() => {
+          if (!disabled) {
+            setShowModal(true);
+          }
+        }} 
         className={buttonClassName}
         disabled={disabled}
         data-testid="button-upload-document"
@@ -87,7 +91,7 @@ export function DocumentUploader({
 
       <DashboardModal
         uppy={uppy}
-        open={showModal}
+        open={showModal && !disabled}
         onRequestClose={() => setShowModal(false)}
         proudlyDisplayPoweredByUppy={false}
       />

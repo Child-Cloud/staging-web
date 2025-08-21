@@ -32,7 +32,8 @@ import {
   Eye,
   Trash2,
   Plus,
-  CheckCircle
+  CheckCircle,
+  Pencil
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -140,6 +141,22 @@ export default function SchoolProfile() {
     if (school?.country) {
       setAvailableTimezones(getTimezonesForCountry(school.country));
     }
+  };
+
+  const handleEditSection = (sectionId: string) => {
+    setIsEditing(true);
+    setFormData(school || {});
+    if (school?.country) {
+      setAvailableTimezones(getTimezonesForCountry(school.country));
+    }
+    
+    // Scroll to section after a brief delay to ensure edit mode is rendered
+    setTimeout(() => {
+      const element = document.getElementById(sectionId);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 100);
   };
 
   const handleCancel = () => {
@@ -296,11 +313,24 @@ export default function SchoolProfile() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* 1. School Details */}
-        <Card>
+        <Card id="school-details-section">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <School className="w-5 h-5" />
-              School Details
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <School className="w-5 h-5" />
+                School Details
+              </div>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleEditSection('school-details-section')}
+                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                  data-testid="button-edit-school-details"
+                >
+                  <Pencil className="w-4 h-4 text-gray-500" />
+                </Button>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -376,11 +406,24 @@ export default function SchoolProfile() {
         </Card>
 
         {/* 2. Address & Location */}
-        <Card>
+        <Card id="address-location-section">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MapPin className="w-5 h-5" />
-              Address & Location
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-5 h-5" />
+                Address & Location
+              </div>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleEditSection('address-location-section')}
+                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                  data-testid="button-edit-address-location"
+                >
+                  <Pencil className="w-4 h-4 text-gray-500" />
+                </Button>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -502,11 +545,24 @@ export default function SchoolProfile() {
         </Card>
 
         {/* 3. Contact Information */}
-        <Card>
+        <Card id="contact-information-section">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Phone className="w-5 h-5" />
-              Contact Information
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Phone className="w-5 h-5" />
+                Contact Information
+              </div>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleEditSection('contact-information-section')}
+                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                  data-testid="button-edit-contact-information"
+                >
+                  <Pencil className="w-4 h-4 text-gray-500" />
+                </Button>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -550,11 +606,24 @@ export default function SchoolProfile() {
         </Card>
 
         {/* 4. Finance & Billing */}
-        <Card>
+        <Card id="finance-billing-section">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5" />
-              Finance & Billing
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CreditCard className="w-5 h-5" />
+                Finance & Billing
+              </div>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleEditSection('finance-billing-section')}
+                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                  data-testid="button-edit-finance-billing"
+                >
+                  <Pencil className="w-4 h-4 text-gray-500" />
+                </Button>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -640,11 +709,24 @@ export default function SchoolProfile() {
         </Card>
 
         {/* 5. Academic Framework */}
-        <Card>
+        <Card id="academic-framework-section">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5" />
-              Academic Framework
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5" />
+                Academic Framework
+              </div>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleEditSection('academic-framework-section')}
+                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                  data-testid="button-edit-academic-framework"
+                >
+                  <Pencil className="w-4 h-4 text-gray-500" />
+                </Button>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -678,11 +760,24 @@ export default function SchoolProfile() {
         </Card>
 
         {/* 6. Branding */}
-        <Card>
+        <Card id="branding-section">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Palette className="w-5 h-5" />
-              Branding
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Palette className="w-5 h-5" />
+                Branding
+              </div>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleEditSection('branding-section')}
+                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                  data-testid="button-edit-branding"
+                >
+                  <Pencil className="w-4 h-4 text-gray-500" />
+                </Button>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -781,11 +876,24 @@ export default function SchoolProfile() {
       </div>
 
       {/* 7. Social Media - Full Width */}
-      <Card>
+      <Card id="social-media-section">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="w-5 h-5" />
-            Social Media & Online Presence
+          <CardTitle className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Globe className="w-5 h-5" />
+              Social Media & Online Presence
+            </div>
+            {!isEditing && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => handleEditSection('social-media-section')}
+                className="h-8 w-8 p-0 hover:bg-gray-100"
+                data-testid="button-edit-social-media"
+              >
+                <Pencil className="w-4 h-4 text-gray-500" />
+              </Button>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>

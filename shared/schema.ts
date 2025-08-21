@@ -16,12 +16,46 @@ export const schools = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(), // URL-friendly identifier for public application links
+  
+  // School Details
+  registrationNumber: text("registration_number"),
+  schoolType: text("school_type"), // Pre-school, Primary, Secondary, etc.
+  yearFounded: integer("year_founded"),
+  
+  // Address & Location
   address: text("address").notNull(),
+  suburb: text("suburb"),
+  province: text("province"),
   country: text("country").notNull(),
+  postalCode: text("postal_code"),
   timezone: text("timezone").notNull(),
+  googleMapsEmbed: text("google_maps_embed"),
+  
+  // Contact
   phone: text("phone"),
   email: text("email"),
+  
+  // Finance & Billing
+  bankName: text("bank_name"),
+  accountHolder: text("account_holder"),
+  accountNumber: text("account_number"),
+  branchCode: text("branch_code"),
+  billingEmail: text("billing_email"),
+  
+  // Academic Framework
+  academicFramework: text("academic_framework"),
+  
+  // Branding
   logoUrl: text("logo_url"), // URL to school logo image
+  primaryColor: text("primary_color"),
+  secondaryColor: text("secondary_color"),
+  
+  // Social Media
+  websiteUrl: text("website_url"),
+  facebookUrl: text("facebook_url"),
+  instagramUrl: text("instagram_url"),
+  
+  // System fields
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
   isMainCampus: boolean("is_main_campus").default(false), // Identify the main campus
   campusCode: text("campus_code"), // Short code for campus identification

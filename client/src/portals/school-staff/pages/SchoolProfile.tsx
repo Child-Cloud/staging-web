@@ -20,7 +20,12 @@ import {
   Save,
   X,
   Upload,
-  Image
+  Image,
+  CreditCard,
+  BookOpen,
+  Palette,
+  Globe,
+  School
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -28,17 +33,45 @@ import { useUser } from "@/hooks/useUser";
 import { ObjectUploader } from "../components/ObjectUploader";
 import { countries } from "@/data/countries";
 import { timezonesByCountry, getTimezonesForCountry } from "@/data/timezones";
+import { getAcademicFrameworks, schoolTypes } from "@/data/academicFrameworks";
 import type { UploadResult } from "@uppy/core";
 
 interface School {
   id: string;
   name: string;
+  slug: string;
+  // School Details
+  registrationNumber?: string;
+  schoolType?: string;
+  yearFounded?: number;
+  // Address & Location
   address: string;
+  suburb?: string;
+  province?: string;
   country: string;
+  postalCode?: string;
   timezone: string;
+  googleMapsEmbed?: string;
+  // Contact
   phone?: string;
   email?: string;
+  // Finance & Billing
+  bankName?: string;
+  accountHolder?: string;
+  accountNumber?: string;
+  branchCode?: string;
+  billingEmail?: string;
+  // Academic Framework
+  academicFramework?: string;
+  // Branding
   logoUrl?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  // Social Media
+  websiteUrl?: string;
+  facebookUrl?: string;
+  instagramUrl?: string;
+  // System
   createdAt: string;
 }
 
@@ -298,207 +331,564 @@ export default function SchoolProfile() {
         </Card>
       </div>
 
-      {/* School Logo Section */}
+      {/* 6 Categorized Sections */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        {/* 1. School Details */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <School className="w-5 h-5" />
+              School Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isEditing ? (
+              <>
+                <div>
+                  <Label className="text-sm font-medium text-gray-600">School Name</Label>
+                  <p className="text-sm mt-1">{school?.name}</p>
+                </div>
+                {school?.registrationNumber && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Registration Number</Label>
+                    <p className="text-sm mt-1">{school.registrationNumber}</p>
+                  </div>
+                )}
+                {school?.schoolType && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">School Type</Label>
+                    <p className="text-sm mt-1">{school.schoolType}</p>
+                  </div>
+                )}
+                {school?.yearFounded && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Year Founded</Label>
+                    <p className="text-sm mt-1">{school.yearFounded}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="name">School Name *</Label>
+                  <Input
+                    id="name"
+                    value={formData.name || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="registrationNumber">Registration Number</Label>
+                  <Input
+                    id="registrationNumber"
+                    value={formData.registrationNumber || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, registrationNumber: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="schoolType">School Type</Label>
+                  <Select value={formData.schoolType || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, schoolType: value }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select school type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {schoolTypes.map(type => (
+                        <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="yearFounded">Year Founded</Label>
+                  <Input
+                    id="yearFounded"
+                    type="number"
+                    value={formData.yearFounded || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, yearFounded: e.target.value ? parseInt(e.target.value) : undefined }))}
+                  />
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 2. Address & Location */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <MapPin className="w-5 h-5" />
+              Address & Location
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isEditing ? (
+              <>
+                <div>
+                  <Label className="text-sm font-medium text-gray-600">Address</Label>
+                  <p className="text-sm mt-1">{school?.address}</p>
+                </div>
+                {school?.suburb && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Suburb/Town</Label>
+                    <p className="text-sm mt-1">{school.suburb}</p>
+                  </div>
+                )}
+                {school?.province && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Province/State</Label>
+                    <p className="text-sm mt-1">{school.province}</p>
+                  </div>
+                )}
+                <div>
+                  <Label className="text-sm font-medium text-gray-600">Country</Label>
+                  <p className="text-sm mt-1">{school?.country}</p>
+                </div>
+                {school?.postalCode && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Postal Code</Label>
+                    <p className="text-sm mt-1">{school.postalCode}</p>
+                  </div>
+                )}
+                <div>
+                  <Label className="text-sm font-medium text-gray-600">Timezone</Label>
+                  <p className="text-sm mt-1">{school?.timezone}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="address">Street Address *</Label>
+                  <Input
+                    id="address"
+                    value={formData.address || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="suburb">Suburb/Town</Label>
+                  <Input
+                    id="suburb"
+                    value={formData.suburb || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, suburb: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="province">Province/State</Label>
+                  <Input
+                    id="province"
+                    value={formData.province || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, province: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="country">Country *</Label>
+                  <Select value={formData.country || ""} onValueChange={handleCountryChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select country" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countries.map(country => (
+                        <SelectItem key={country.code} value={country.code}>{country.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="postalCode">Postal Code</Label>
+                  <Input
+                    id="postalCode"
+                    value={formData.postalCode || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, postalCode: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="timezone">Timezone *</Label>
+                  <Select value={formData.timezone || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, timezone: value }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select timezone" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableTimezones.map(tz => (
+                        <SelectItem key={tz.iana} value={tz.iana}>{tz.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="googleMapsEmbed">Google Maps Embed URL</Label>
+                  <Input
+                    id="googleMapsEmbed"
+                    value={formData.googleMapsEmbed || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, googleMapsEmbed: e.target.value }))}
+                    placeholder="Paste Google Maps embed URL"
+                  />
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 3. Contact Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Phone className="w-5 h-5" />
+              Contact Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isEditing ? (
+              <>
+                {school?.phone && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Phone</Label>
+                    <p className="text-sm mt-1">{school.phone}</p>
+                  </div>
+                )}
+                {school?.email && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Email</Label>
+                    <p className="text-sm mt-1">{school.email}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    id="phone"
+                    value={formData.phone || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                  />
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 4. Finance & Billing */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5" />
+              Finance & Billing
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isEditing ? (
+              <>
+                {school?.bankName && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Bank Name</Label>
+                    <p className="text-sm mt-1">{school.bankName}</p>
+                  </div>
+                )}
+                {school?.accountHolder && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Account Holder</Label>
+                    <p className="text-sm mt-1">{school.accountHolder}</p>
+                  </div>
+                )}
+                {school?.accountNumber && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Account Number</Label>
+                    <p className="text-sm mt-1">****{school.accountNumber.slice(-4)}</p>
+                  </div>
+                )}
+                {school?.branchCode && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Branch Code/SWIFT</Label>
+                    <p className="text-sm mt-1">{school.branchCode}</p>
+                  </div>
+                )}
+                {school?.billingEmail && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Billing Email</Label>
+                    <p className="text-sm mt-1">{school.billingEmail}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="bankName">Bank Name</Label>
+                  <Input
+                    id="bankName"
+                    value={formData.bankName || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, bankName: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="accountHolder">Account Holder</Label>
+                  <Input
+                    id="accountHolder"
+                    value={formData.accountHolder || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, accountHolder: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="accountNumber">Account Number</Label>
+                  <Input
+                    id="accountNumber"
+                    value={formData.accountNumber || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, accountNumber: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="branchCode">Branch Code/SWIFT</Label>
+                  <Input
+                    id="branchCode"
+                    value={formData.branchCode || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, branchCode: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="billingEmail">Billing Email</Label>
+                  <Input
+                    id="billingEmail"
+                    type="email"
+                    value={formData.billingEmail || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, billingEmail: e.target.value }))}
+                  />
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 5. Academic Framework */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5" />
+              Academic Framework
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isEditing ? (
+              <>
+                {school?.academicFramework && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Framework</Label>
+                    <p className="text-sm mt-1">{school.academicFramework}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="academicFramework">Academic Framework</Label>
+                  <Select value={formData.academicFramework || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, academicFramework: value }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select framework" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getAcademicFrameworks(formData.country || school?.country || "").map(framework => (
+                        <SelectItem key={framework.value} value={framework.value}>{framework.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* 6. Branding */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="w-5 h-5" />
+              Branding
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!isEditing ? (
+              <>
+                <div>
+                  <Label className="text-sm font-medium text-gray-600">School Logo</Label>
+                  <div className="mt-2">
+                    {school?.logoUrl ? (
+                      <img 
+                        src={school.logoUrl.startsWith('/objects/') ? school.logoUrl : `/objects/${school.logoUrl}`}
+                        alt="School Logo" 
+                        className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                        data-testid="img-school-logo"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                        <Building2 className="w-6 h-6 text-gray-400" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {school?.primaryColor && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Primary Color</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <div className="w-4 h-4 rounded" style={{ backgroundColor: school.primaryColor }}></div>
+                      <p className="text-sm">{school.primaryColor}</p>
+                    </div>
+                  </div>
+                )}
+                {school?.secondaryColor && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Secondary Color</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <div className="w-4 h-4 rounded" style={{ backgroundColor: school.secondaryColor }}></div>
+                      <p className="text-sm">{school.secondaryColor}</p>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label>School Logo</Label>
+                  <div className="flex items-center gap-4 mt-2">
+                    {(school?.logoUrl || formData.logoUrl) ? (
+                      <img 
+                        src={(formData.logoUrl || school?.logoUrl || "").startsWith('/objects/') ? (formData.logoUrl || school?.logoUrl) : `/objects/${formData.logoUrl || school?.logoUrl}`}
+                        alt="School Logo" 
+                        className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                        data-testid="img-school-logo"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                        <Building2 className="w-6 h-6 text-gray-400" />
+                      </div>
+                    )}
+                    <ObjectUploader
+                      maxNumberOfFiles={1}
+                      maxFileSize={10485760}
+                      onGetUploadParameters={handleGetUploadParameters}
+                      onComplete={handleLogoUploadComplete}
+                      buttonClassName="w-auto"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      {school?.logoUrl ? "Change Logo" : "Upload Logo"}
+                    </ObjectUploader>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="primaryColor">Primary Color</Label>
+                  <Input
+                    id="primaryColor"
+                    type="color"
+                    value={formData.primaryColor || "#3B82F6"}
+                    onChange={(e) => setFormData(prev => ({ ...prev, primaryColor: e.target.value }))}
+                    className="w-20 h-10"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="secondaryColor">Secondary Color</Label>
+                  <Input
+                    id="secondaryColor"
+                    type="color"
+                    value={formData.secondaryColor || "#8B5CF6"}
+                    onChange={(e) => setFormData(prev => ({ ...prev, secondaryColor: e.target.value }))}
+                    className="w-20 h-10"
+                  />
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+      </div>
+
+      {/* 7. Social Media - Full Width */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Image className="w-5 h-5" />
-            School Logo
+            <Globe className="w-5 h-5" />
+            Social Media & Online Presence
           </CardTitle>
-          <CardDescription>
-            Upload and manage your school logo
-          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-6">
-            <div className="flex-shrink-0">
-              {school?.logoUrl ? (
-                <img 
-                  src={school.logoUrl.startsWith('/objects/') ? school.logoUrl : `/objects/${school.logoUrl}`}
-                  alt="School Logo" 
-                  className="w-24 h-24 object-cover rounded-lg border border-gray-200"
-                  data-testid="img-school-logo"
-                />
-              ) : (
-                <div className="w-24 h-24 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
-                  <Building2 className="w-8 h-8 text-gray-400" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {!isEditing ? (
+              <>
+                {school?.websiteUrl && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Website</Label>
+                    <p className="text-sm mt-1">
+                      <a href={school.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                        {school.websiteUrl}
+                      </a>
+                    </p>
+                  </div>
+                )}
+                {school?.facebookUrl && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Facebook</Label>
+                    <p className="text-sm mt-1">
+                      <a href={school.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                        {school.facebookUrl}
+                      </a>
+                    </p>
+                  </div>
+                )}
+                {school?.instagramUrl && (
+                  <div>
+                    <Label className="text-sm font-medium text-gray-600">Instagram</Label>
+                    <p className="text-sm mt-1">
+                      <a href={school.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                        {school.instagramUrl}
+                      </a>
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label htmlFor="websiteUrl">Website URL</Label>
+                  <Input
+                    id="websiteUrl"
+                    type="url"
+                    value={formData.websiteUrl || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, websiteUrl: e.target.value }))}
+                    placeholder="https://yourschool.com"
+                  />
                 </div>
-              )}
-            </div>
-            <div>
-              <ObjectUploader
-                maxNumberOfFiles={1}
-                maxFileSize={5242880} // 5MB
-                onGetUploadParameters={handleGetUploadParameters}
-                onComplete={handleLogoUploadComplete}
-                buttonClassName="flex items-center gap-2"
-              >
-                <Upload className="w-4 h-4" />
-                {school?.logoUrl ? 'Update Logo' : 'Upload Logo'}
-              </ObjectUploader>
-              <p className="text-sm text-gray-500 mt-2">
-                Upload a PNG, JPG, or GIF file up to 5MB. Recommended size: 200x200 pixels.
-              </p>
-            </div>
+                <div>
+                  <Label htmlFor="facebookUrl">Facebook URL</Label>
+                  <Input
+                    id="facebookUrl"
+                    type="url"
+                    value={formData.facebookUrl || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, facebookUrl: e.target.value }))}
+                    placeholder="https://facebook.com/yourschool"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="instagramUrl">Instagram URL</Label>
+                  <Input
+                    id="instagramUrl"
+                    type="url"
+                    value={formData.instagramUrl || ""}
+                    onChange={(e) => setFormData(prev => ({ ...prev, instagramUrl: e.target.value }))}
+                    placeholder="https://instagram.com/yourschool"
+                  />
+                </div>
+              </>
+            )}
           </div>
         </CardContent>
       </Card>
 
-      {/* School Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building2 className="w-5 h-5" />
-            School Details
-          </CardTitle>
-          <CardDescription>
-            Basic information about your school
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {!isEditing ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <Label className="text-sm font-medium text-gray-700">School Name</Label>
-                <p className="mt-1 text-sm text-gray-900">{school?.name || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Email Address</Label>
-                <p className="mt-1 text-sm text-gray-900">{school?.email || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Phone Number</Label>
-                <p className="mt-1 text-sm text-gray-900">{school?.phone || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Country</Label>
-                <p className="mt-1 text-sm text-gray-900">
-                  {school?.country ? 
-                    countries.find(c => c.code === school.country)?.name || school.country 
-                    : 'Not specified'
-                  }
-                </p>
-              </div>
-              
-              <div className="md:col-span-2">
-                <Label className="text-sm font-medium text-gray-700">Address</Label>
-                <p className="mt-1 text-sm text-gray-900">{school?.address || 'Not specified'}</p>
-              </div>
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Timezone</Label>
-                <p className="mt-1 text-sm text-gray-900">
-                  {school?.timezone ? (
-                    <>  
-                      {getTimezonesForCountry(school.country || '').find(tz => tz.iana === school.timezone)?.name || school.timezone}
-                      <br />
-                      <span className="text-xs text-gray-500">({school.timezone})</span>
-                    </>
-                  ) : 'Not specified'}
-                </p>
-              </div>
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-700">Created</Label>
-                <p className="mt-1 text-sm text-gray-900">
-                  {school?.createdAt ? new Date(school.createdAt).toLocaleDateString() : 'Not specified'}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <Label htmlFor="name">School Name</Label>
-                <Input
-                  id="name"
-                  value={formData.name || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Enter school name"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="Enter email address"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  value={formData.phone || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  placeholder="Enter phone number"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="country">Country</Label>
-                <Select
-                  value={formData.country || ''}
-                  onValueChange={handleCountryChange}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {countries.map((country) => (
-                      <SelectItem key={country.code} value={country.code}>
-                        {country.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="md:col-span-2">
-                <Label htmlFor="address">Address</Label>
-                <Textarea
-                  id="address"
-                  value={formData.address || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                  placeholder="Enter school address"
-                  rows={3}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="timezone">Timezone</Label>
-                <Select
-                  value={formData.timezone || ''}
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, timezone: value }))}
-                  disabled={!formData.country || availableTimezones.length === 0}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={formData.country ? "Select a timezone" : "First select a country"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableTimezones.map((timezone) => (
-                      <SelectItem key={timezone.iana} value={timezone.iana}>
-                        {timezone.name} ({timezone.iana})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {formData.country && availableTimezones.length === 0 && (
-                  <p className="text-sm text-gray-500 mt-1">
-                    No timezones available for selected country
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

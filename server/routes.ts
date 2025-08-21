@@ -46,7 +46,8 @@ import {
   learningFrameworks,
   frameworkLessons,
   studentProgress,
-  classroomFrameworks
+  classroomFrameworks,
+  classrooms
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -4164,15 +4165,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Classrooms routes
   
   // Get all classrooms with their assigned frameworks (MUST come before /api/classrooms/:id)
-  app.get('/api/classrooms/with-frameworks', isAuthenticated, async (req: any, res) => {
+  app.get('/api/classrooms/with-frameworks', async (req, res) => {
     try {
-      const currentUser = req.user;
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });
       }
 
       const classroomsWithFrameworks = await db.query.classrooms.findMany({
-        where: (classrooms, { eq }) => eq(classrooms.schoolId, currentUser.schoolId),
+        where: eq(classrooms.schoolId, currentUser.schoolId),
         with: {
           classroomFrameworks: {
             with: {
@@ -6338,22 +6343,29 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       let result;
       if (existingProgress) {
         // Update existing record using storage method (we'll add this to storage)
-        result = await storage.updateStudentProgress({
-          studentId,
-          lessonId,
-          status,
-          notes,
-          recordedBy: currentUser.id
-        });
+        result = await db.update(studentProgress)
+          .set({
+            status,
+            notes,
+            recordedBy: currentUser.id,
+            updatedAt: new Date()
+          })
+          .where(and(
+            eq(studentProgress.studentId, studentId),
+            eq(studentProgress.lessonId, lessonId)
+          ))
+          .returning();
       } else {
         // Create new record using storage method (we'll add this to storage)
-        result = await storage.createStudentProgress({
-          studentId,
-          lessonId,
-          status,
-          notes,
-          recordedBy: currentUser.id
-        });
+        result = await db.insert(studentProgress)
+          .values({
+            studentId,
+            lessonId,
+            status,
+            notes,
+            recordedBy: currentUser.id
+          })
+          .returning();
       }
 
       res.json(result[0]);
@@ -6409,7 +6421,12 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(409).json({ error: 'Framework already assigned to this classroom' });
       }
 
-      const assignment = await storage.assignFrameworkToClassroom(classroomId, frameworkId);
+      const assignment = await db.insert(classroomFrameworks)
+        .values({
+          classroomId,
+          frameworkId
+        })
+        .returning();
 
       res.json(assignment[0]);
     } catch (error) {

@@ -362,12 +362,19 @@ export default function SchoolProfile() {
                 </div>
                 <div>
                   <Label htmlFor="yearFounded">Year Founded</Label>
-                  <Input
-                    id="yearFounded"
-                    type="number"
-                    value={formData.yearFounded || ""}
-                    onChange={(e) => setFormData(prev => ({ ...prev, yearFounded: e.target.value ? parseInt(e.target.value) : undefined }))}
-                  />
+                  <Select value={formData.yearFounded?.toString() || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, yearFounded: value ? parseInt(value) : undefined }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select year founded" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 150 }, (_, i) => {
+                        const year = new Date().getFullYear() - i;
+                        return (
+                          <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
                 </div>
               </>
             )}

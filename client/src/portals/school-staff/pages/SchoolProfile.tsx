@@ -102,8 +102,7 @@ interface SchoolStats {
 }
 
 export default function SchoolProfile() {
-  const { user: rawUser } = useUser();
-  const user = rawUser as any; // Fix typing issue
+  const { user } = useUser();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<School>>({});
@@ -910,24 +909,7 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      {console.log("About to render DocumentsSection with:", { user, schoolId: user?.schoolId })}
-      {user?.schoolId ? (
-        <DocumentsSection schoolId={user.schoolId} />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Documents Management
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex justify-center py-8">
-              <div className="text-gray-500">Loading documents...</div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <DocumentsSection schoolId={(user as any)?.schoolId || ""} />
 
     </div>
   );
@@ -942,7 +924,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   console.log("DocumentsSection received schoolId:", schoolId);
 
 
-  // Don't render if no valid schoolId
+  // Don't render anything if no valid schoolId - let parent handle loading state
   if (!schoolId) {
     return (
       <Card>
@@ -954,7 +936,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         </CardHeader>
         <CardContent>
           <div className="flex justify-center py-8">
-            <div className="text-gray-500">Waiting for user data...</div>
+            <div className="text-gray-500">Loading documents...</div>
           </div>
         </CardContent>
       </Card>

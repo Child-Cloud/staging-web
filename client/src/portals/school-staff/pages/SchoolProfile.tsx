@@ -1052,6 +1052,9 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   };
 
   const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    console.log('Upload complete callback called:', result);
+    console.log('Selected document type:', selectedDocumentType);
+    
     if (result.successful && result.successful.length > 0 && selectedDocumentType) {
       const uploadedFile = result.successful[0];
       const documentData = {
@@ -1062,7 +1065,16 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         mimeType: uploadedFile.type,
         visibility: 'admin_only',
       };
+      console.log('Document data to save:', documentData);
+      console.log('School ID:', schoolId);
       createDocumentMutation.mutate(documentData);
+    } else {
+      console.log('Upload completion requirements not met:', {
+        hasSuccessfulFiles: result.successful && result.successful.length > 0,
+        hasSelectedType: !!selectedDocumentType,
+        selectedType: selectedDocumentType,
+        successfulFiles: result.successful?.length || 0
+      });
     }
   };
 

@@ -65,7 +65,7 @@ import multer from "multer";
 import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
 import { db } from './db';
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, inArray, asc } from "drizzle-orm";
 import { NotificationService } from './notification-service';
 
 const homeworkService = new HomeworkService();
@@ -6246,18 +6246,22 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
 
   // Get lessons for a specific framework
-  app.get('/api/frameworks/:frameworkId/lessons', isAuthenticated, async (req: any, res) => {
+  app.get('/api/frameworks/:frameworkId/lessons', async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
       const { frameworkId } = req.params;
-      const currentUser = req.user;
+      const currentUser = req.session.user;
       
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });
       }
 
       const lessons = await db.query.frameworkLessons.findMany({
-        where: (frameworkLessons, { eq }) => eq(frameworkLessons.frameworkId, frameworkId),
-        orderBy: (frameworkLessons, { asc }) => [asc(frameworkLessons.subject), asc(frameworkLessons.sequence)]
+        where: eq(frameworkLessons.frameworkId, frameworkId),
+        orderBy: [asc(frameworkLessons.subject), asc(frameworkLessons.sequence)]
       });
 
       res.json(lessons);
@@ -6268,10 +6272,14 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   });
 
   // Get students in a classroom with their progress for a framework
-  app.get('/api/classrooms/:classroomId/students-progress/:frameworkId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/classrooms/:classroomId/students-progress/:frameworkId', async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
       const { classroomId, frameworkId } = req.params;
-      const currentUser = req.user;
+      const currentUser = req.session.user;
       
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });

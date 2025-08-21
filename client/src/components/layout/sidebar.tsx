@@ -50,7 +50,7 @@ const navigation: NavigationItem[] = [
     name: "Centre Management", 
     icon: Building2,
     children: [
-      { name: "Schools", href: "/schools", icon: School },
+      { name: "School", href: "/schools", icon: School },
       { name: "Staff", href: "/staff", icon: UserCheck },
       { name: "Students", href: "/students", icon: GraduationCap },
       { name: "Parents", href: "/parents", icon: Users },

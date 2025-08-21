@@ -942,10 +942,9 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const documentTypeRef = useRef<string>("");
   const uploadingDocumentTypeRef = useRef<string>(""); // Store type during upload
   
-  // Debug: Track when selectedDocumentType changes
+  // Keep ref in sync with state
   useEffect(() => {
-    console.log('📊 selectedDocumentType changed to:', selectedDocumentType);
-    documentTypeRef.current = selectedDocumentType; // Keep ref in sync
+    documentTypeRef.current = selectedDocumentType;
   }, [selectedDocumentType]);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -984,9 +983,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   // Create document mutation
   const createDocumentMutation = useMutation({
     mutationFn: async (documentData: any) => {
-      console.log('🟢 CREATE MUTATION CALLED - Making POST request');
-      console.log('Document data being sent:', documentData);
-      console.log('URL:', `/api/schools/${schoolId}/documents`);
       const response = await apiRequest(`/api/schools/${schoolId}/documents`, {
         method: 'POST',
         body: JSON.stringify(documentData),
@@ -999,7 +995,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         title: "Success",
         description: "Document uploaded successfully",
       });
-      console.log('Resetting document type selection after successful upload');
       setSelectedDocumentType("");
     },
     onError: (error: any) => {
@@ -1066,9 +1061,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const handleGetUploadParameters = async () => {
     // Use both state and ref to ensure we have the document type
     const currentDocumentType = documentTypeRef.current || selectedDocumentType;
-    console.log('🚀 STARTING UPLOAD with document type from ref:', documentTypeRef.current);
-    console.log('🚀 STARTING UPLOAD with document type from state:', selectedDocumentType);
-    console.log('🚀 Using document type:', currentDocumentType);
     
     if (!currentDocumentType) {
       throw new Error('Document type must be selected before upload');
@@ -1076,7 +1068,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
     
     // Store document type for use during completion
     uploadingDocumentTypeRef.current = currentDocumentType;
-    console.log('💾 Stored document type for upload:', uploadingDocumentTypeRef.current);
     
     // Set upload state
     setIsUploading(true);
@@ -1091,9 +1082,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   };
 
   const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    console.log('=== UPLOAD COMPLETE ===');
-    console.log('Upload result:', result);
-    console.log('Selected document type at completion:', selectedDocumentType);
     
     // Reset upload state
     setIsUploading(false);
@@ -1104,10 +1092,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
       
       // Get document type from the upload-specific ref
       const documentTypeToUse = uploadingDocumentTypeRef.current;
-      console.log('📥 Document type from uploading ref:', uploadingDocumentTypeRef.current);
-      console.log('📥 Document type from regular ref:', documentTypeRef.current);
-      console.log('📥 Document type from state:', selectedDocumentType);
-      console.log('📥 Final document type being used:', documentTypeToUse);
       
       if (documentTypeToUse) {
         const documentData = {
@@ -1118,13 +1102,10 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
           mimeType: uploadedFile.type,
           visibility: 'admin_only',
         };
-        console.log('Creating new document with data:', documentData);
-        console.log('About to call createDocumentMutation (POST request)');
         createDocumentMutation.mutate(documentData);
         // Clear the upload ref after successful use
         uploadingDocumentTypeRef.current = "";
       } else {
-        console.error('❌ No document type available for upload');
         toast({
           title: "Error",
           description: "Document type was lost during upload. Please try again.",
@@ -1133,9 +1114,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         setUploadProgress(0);
       }
     } else {
-      console.log('Upload conditions not met:', {
-        hasSuccessful: result.successful && result.successful.length > 0,
-      });
       // Handle failed upload
       setUploadProgress(0);
       if (result.failed && result.failed.length > 0) {
@@ -1197,10 +1175,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
               <Label htmlFor="documentType" className="text-sm font-medium">
                 Document Type *
               </Label>
-              <Select value={selectedDocumentType} onValueChange={(value) => {
-                console.log('📝 Document type selected:', value);
-                setSelectedDocumentType(value);
-              }}>
+              <Select value={selectedDocumentType} onValueChange={setSelectedDocumentType}>
                 <SelectTrigger className={selectedDocumentType ? "border-green-500" : "border-red-300"}>
                   <SelectValue placeholder="⚠️ MUST SELECT DOCUMENT TYPE FIRST" />
                 </SelectTrigger>

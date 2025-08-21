@@ -907,7 +907,7 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      <DocumentsSection schoolId="7ee90acd-89e5-4f40-af28-eb8ecbda9b4b" />
+      <DocumentsSection schoolId={currentUser?.schoolId || ""} />
 
     </div>
   );

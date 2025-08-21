@@ -79,8 +79,8 @@ const navigation: NavigationItem[] = [
     icon: Settings,
     children: [
       { name: "Audit Log", href: "/system/audit-log", icon: FileText },
-      { name: "Role & Permissions", href: "/system/roles-permissions", icon: UserCheck },
-      { name: "Data Exports / Imports", href: "/system/data-imports-exports", icon: Download },
+      { name: "Permissions", href: "/system/roles-permissions", icon: UserCheck },
+      { name: "Export/Import", href: "/system/data-imports-exports", icon: Download },
     ]
   },
   { name: "Export Data", href: "/export", icon: Download },

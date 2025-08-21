@@ -307,24 +307,24 @@ export default function SchoolProfile() {
             {!isEditing ? (
               <>
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">School Name</Label>
+                  <Label className="text-sm font-bold text-gray-900">School Name</Label>
                   <p className="text-sm mt-1">{school?.name}</p>
                 </div>
                 {school?.registrationNumber && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Registration Number</Label>
+                    <Label className="text-sm font-bold text-gray-900">Registration Number</Label>
                     <p className="text-sm mt-1">{school.registrationNumber}</p>
                   </div>
                 )}
                 {school?.schoolType && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">School Type</Label>
+                    <Label className="text-sm font-bold text-gray-900">School Type</Label>
                     <p className="text-sm mt-1">{school.schoolType}</p>
                   </div>
                 )}
                 {school?.yearFounded && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Year Founded</Label>
+                    <Label className="text-sm font-bold text-gray-900">Year Founded</Label>
                     <p className="text-sm mt-1">{school.yearFounded}</p>
                   </div>
                 )}
@@ -386,33 +386,33 @@ export default function SchoolProfile() {
             {!isEditing ? (
               <>
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">Address</Label>
+                  <Label className="text-sm font-bold text-gray-900">Address</Label>
                   <p className="text-sm mt-1">{school?.address}</p>
                 </div>
                 {school?.suburb && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Suburb/Town</Label>
+                    <Label className="text-sm font-bold text-gray-900">Suburb/Town</Label>
                     <p className="text-sm mt-1">{school.suburb}</p>
                   </div>
                 )}
                 {school?.province && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Province/State</Label>
+                    <Label className="text-sm font-bold text-gray-900">Province/State</Label>
                     <p className="text-sm mt-1">{school.province}</p>
                   </div>
                 )}
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">Country</Label>
+                  <Label className="text-sm font-bold text-gray-900">Country</Label>
                   <p className="text-sm mt-1">{school?.country}</p>
                 </div>
                 {school?.postalCode && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Postal Code</Label>
+                    <Label className="text-sm font-bold text-gray-900">Postal Code</Label>
                     <p className="text-sm mt-1">{school.postalCode}</p>
                   </div>
                 )}
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">Timezone</Label>
+                  <Label className="text-sm font-bold text-gray-900">Timezone</Label>
                   <p className="text-sm mt-1">{school?.timezone}</p>
                 </div>
               </>
@@ -503,13 +503,13 @@ export default function SchoolProfile() {
               <>
                 {school?.phone && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Phone</Label>
+                    <Label className="text-sm font-bold text-gray-900">Phone</Label>
                     <p className="text-sm mt-1">{school.phone}</p>
                   </div>
                 )}
                 {school?.email && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Email</Label>
+                    <Label className="text-sm font-bold text-gray-900">Email</Label>
                     <p className="text-sm mt-1">{school.email}</p>
                   </div>
                 )}
@@ -551,31 +551,31 @@ export default function SchoolProfile() {
               <>
                 {school?.bankName && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Bank Name</Label>
+                    <Label className="text-sm font-bold text-gray-900">Bank Name</Label>
                     <p className="text-sm mt-1">{school.bankName}</p>
                   </div>
                 )}
                 {school?.accountHolder && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Account Holder</Label>
+                    <Label className="text-sm font-bold text-gray-900">Account Holder</Label>
                     <p className="text-sm mt-1">{school.accountHolder}</p>
                   </div>
                 )}
                 {school?.accountNumber && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Account Number</Label>
+                    <Label className="text-sm font-bold text-gray-900">Account Number</Label>
                     <p className="text-sm mt-1">****{school.accountNumber.slice(-4)}</p>
                   </div>
                 )}
                 {school?.branchCode && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Branch Code/SWIFT</Label>
+                    <Label className="text-sm font-bold text-gray-900">Branch Code/SWIFT</Label>
                     <p className="text-sm mt-1">{school.branchCode}</p>
                   </div>
                 )}
                 {school?.billingEmail && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Billing Email</Label>
+                    <Label className="text-sm font-bold text-gray-900">Billing Email</Label>
                     <p className="text-sm mt-1">{school.billingEmail}</p>
                   </div>
                 )}
@@ -641,7 +641,7 @@ export default function SchoolProfile() {
               <>
                 {school?.academicFramework && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Framework</Label>
+                    <Label className="text-sm font-bold text-gray-900">Framework</Label>
                     <p className="text-sm mt-1">{school.academicFramework}</p>
                   </div>
                 )}
@@ -678,7 +678,7 @@ export default function SchoolProfile() {
             {!isEditing ? (
               <>
                 <div>
-                  <Label className="text-sm font-medium text-gray-600">School Logo</Label>
+                  <Label className="text-sm font-bold text-gray-900">School Logo</Label>
                   <div className="mt-2">
                     {school?.logoUrl ? (
                       <img 
@@ -696,7 +696,7 @@ export default function SchoolProfile() {
                 </div>
                 {school?.primaryColor && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Primary Color</Label>
+                    <Label className="text-sm font-bold text-gray-900">Primary Color</Label>
                     <div className="flex items-center gap-2 mt-1">
                       <div className="w-4 h-4 rounded" style={{ backgroundColor: school.primaryColor }}></div>
                       <p className="text-sm">{school.primaryColor}</p>
@@ -705,7 +705,7 @@ export default function SchoolProfile() {
                 )}
                 {school?.secondaryColor && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Secondary Color</Label>
+                    <Label className="text-sm font-bold text-gray-900">Secondary Color</Label>
                     <div className="flex items-center gap-2 mt-1">
                       <div className="w-4 h-4 rounded" style={{ backgroundColor: school.secondaryColor }}></div>
                       <p className="text-sm">{school.secondaryColor}</p>
@@ -783,7 +783,7 @@ export default function SchoolProfile() {
               <>
                 {school?.websiteUrl && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Website</Label>
+                    <Label className="text-sm font-bold text-gray-900">Website</Label>
                     <p className="text-sm mt-1">
                       <a href={school.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                         {school.websiteUrl}
@@ -793,7 +793,7 @@ export default function SchoolProfile() {
                 )}
                 {school?.facebookUrl && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Facebook</Label>
+                    <Label className="text-sm font-bold text-gray-900">Facebook</Label>
                     <p className="text-sm mt-1">
                       <a href={school.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                         {school.facebookUrl}
@@ -803,7 +803,7 @@ export default function SchoolProfile() {
                 )}
                 {school?.instagramUrl && (
                   <div>
-                    <Label className="text-sm font-medium text-gray-600">Instagram</Label>
+                    <Label className="text-sm font-bold text-gray-900">Instagram</Label>
                     <p className="text-sm mt-1">
                       <a href={school.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                         {school.instagramUrl}

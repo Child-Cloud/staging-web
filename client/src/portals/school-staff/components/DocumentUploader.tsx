@@ -18,6 +18,7 @@ interface DocumentUploaderProps {
   onComplete?: (
     result: UploadResult<Record<string, unknown>, Record<string, unknown>>
   ) => void;
+  onProgress?: (progress: number) => void;
   buttonClassName?: string;
   children: ReactNode;
   disabled?: boolean;
@@ -37,6 +38,7 @@ export function DocumentUploader({
   maxFileSize = 52428800, // 50MB default
   onGetUploadParameters,
   onComplete,
+  onProgress,
   buttonClassName,
   children,
   disabled = false,
@@ -67,6 +69,11 @@ export function DocumentUploader({
       .use(AwsS3, {
         shouldUseMultipart: false,
         getUploadParameters: onGetUploadParameters,
+      })
+      .on("upload-progress", (file, progress) => {
+        if (onProgress) {
+          onProgress(Math.round(progress.percentage || 0));
+        }
       })
       .on("complete", (result) => {
         onComplete?.(result);

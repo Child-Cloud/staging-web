@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
 import { 
   Building2, 
   MapPin, 
@@ -30,7 +31,8 @@ import {
   Download,
   Eye,
   Trash2,
-  Plus
+  Plus,
+  CheckCircle
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -937,6 +939,13 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
+  
+  // Debug: Track when selectedDocumentType changes
+  useEffect(() => {
+    console.log('📊 selectedDocumentType changed to:', selectedDocumentType);
+  }, [selectedDocumentType]);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState<boolean>(false);
 
   // Document type options
   const documentTypes = [
@@ -1060,6 +1069,10 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
       throw new Error('Document type must be selected before upload');
     }
     
+    // Set upload state
+    setIsUploading(true);
+    setUploadProgress(0);
+    
     const result = await uploadUrlMutation.mutateAsync();
     
     // Store the document type in the upload result for later use
@@ -1075,6 +1088,10 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
     console.log('=== UPLOAD COMPLETE ===');
     console.log('Upload result:', result);
     console.log('Selected document type at completion:', selectedDocumentType);
+    
+    // Reset upload state
+    setIsUploading(false);
+    setUploadProgress(100);
     
     if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
@@ -1102,11 +1119,29 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
           description: "Document type was lost during upload. Please try again.",
           variant: "destructive",
         });
+        setUploadProgress(0);
       }
     } else {
       console.log('Upload conditions not met:', {
         hasSuccessful: result.successful && result.successful.length > 0,
       });
+      // Handle failed upload
+      setUploadProgress(0);
+      if (result.failed && result.failed.length > 0) {
+        const failedFile = result.failed[0];
+        toast({
+          title: "Upload Failed",
+          description: failedFile.error || "Failed to upload document. Please try again.",
+          variant: "destructive",
+        });
+      }
+    }
+    
+    // Reset progress after 3 seconds if successful
+    if (result.successful && result.successful.length > 0) {
+      setTimeout(() => {
+        setUploadProgress(0);
+      }, 3000);
     }
   };
 
@@ -1151,7 +1186,10 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
               <Label htmlFor="documentType" className="text-sm font-medium">
                 Document Type *
               </Label>
-              <Select value={selectedDocumentType} onValueChange={setSelectedDocumentType}>
+              <Select value={selectedDocumentType} onValueChange={(value) => {
+                console.log('📝 Document type selected:', value);
+                setSelectedDocumentType(value);
+              }}>
                 <SelectTrigger className={selectedDocumentType ? "border-green-500" : "border-red-300"}>
                   <SelectValue placeholder="⚠️ MUST SELECT DOCUMENT TYPE FIRST" />
                 </SelectTrigger>
@@ -1174,6 +1212,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
               maxFileSize={52428800} // 50MB
               onGetUploadParameters={handleGetUploadParameters}
               onComplete={handleUploadComplete}
+              onProgress={setUploadProgress}
               disabled={!selectedDocumentType}
               buttonClassName={!selectedDocumentType ? "opacity-50 cursor-not-allowed" : ""}
             >
@@ -1184,6 +1223,25 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
           <p className="text-sm text-gray-500 mt-2">
             Supported formats: PDF, DOCX, PNG, JPG (max 50MB)
           </p>
+          
+          {/* Upload Progress Bar */}
+          {(isUploading || uploadProgress > 0) && (
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-600">
+                  {isUploading ? 'Uploading document...' : uploadProgress === 100 ? 'Upload complete!' : 'Processing...'}
+                </span>
+                <span className="text-gray-500">{Math.round(uploadProgress)}%</span>
+              </div>
+              <Progress value={uploadProgress} className="h-2" />
+              {uploadProgress === 100 && (
+                <div className="flex items-center gap-1 text-green-600 text-sm font-medium">
+                  <CheckCircle className="w-4 h-4" />
+                  Document uploaded successfully!
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Documents List */}

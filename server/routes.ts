@@ -6330,14 +6330,18 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   });
 
   // Update student progress for a lesson
-  app.put('/api/student-progress/:studentId/:lessonId', isAuthenticated, async (req: any, res) => {
+  app.put('/api/student-progress/:studentId/:lessonId', async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
       const { studentId, lessonId } = req.params;
       const { status, notes } = req.body;
-      const currentUser = req.user;
+      const currentUser = req.session.user;
       
       if (!currentUser?.id) {
-        return res.status(403).json({ message: "Authentication required" });
+        return res.status(403).json({ message: "User session required" });
       }
 
       // Check if progress record exists

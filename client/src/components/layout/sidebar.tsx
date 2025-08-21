@@ -74,6 +74,15 @@ const navigation: NavigationItem[] = [
   { name: "Attendance", href: "/attendance", icon: UserCheck },
   { name: "Invoicing", href: "/invoicing", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
+  { 
+    name: "System", 
+    icon: Settings,
+    children: [
+      { name: "Audit Log", href: "/system/audit-log", icon: FileText },
+      { name: "Role & Permissions", href: "/system/roles-permissions", icon: UserCheck },
+      { name: "Data Exports / Imports", href: "/system/data-imports-exports", icon: Download },
+    ]
+  },
   { name: "Export Data", href: "/export", icon: Download },
 ];
 

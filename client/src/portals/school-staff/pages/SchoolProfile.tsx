@@ -34,7 +34,7 @@ import {
   Plus,
   CheckCircle
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/useUser";
 import { ObjectUploader } from "../components/ObjectUploader";
@@ -939,10 +939,12 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
+  const documentTypeRef = useRef<string>("");
   
   // Debug: Track when selectedDocumentType changes
   useEffect(() => {
     console.log('📊 selectedDocumentType changed to:', selectedDocumentType);
+    documentTypeRef.current = selectedDocumentType; // Keep ref in sync
   }, [selectedDocumentType]);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -1061,9 +1063,11 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   });
 
   const handleGetUploadParameters = async () => {
-    // Capture the document type at upload start to prevent state reset issues
-    const currentDocumentType = selectedDocumentType;
-    console.log('🚀 STARTING UPLOAD with document type:', currentDocumentType);
+    // Use both state and ref to ensure we have the document type
+    const currentDocumentType = documentTypeRef.current || selectedDocumentType;
+    console.log('🚀 STARTING UPLOAD with document type from ref:', documentTypeRef.current);
+    console.log('🚀 STARTING UPLOAD with document type from state:', selectedDocumentType);
+    console.log('🚀 Using document type:', currentDocumentType);
     
     if (!currentDocumentType) {
       throw new Error('Document type must be selected before upload');
@@ -1096,8 +1100,11 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
     if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
       
-      // Try to get document type from upload result first, then fall back to current state
-      const documentTypeToUse = (result as any).documentType || selectedDocumentType;
+      // Try to get document type from upload result first, then from ref, then current state
+      const documentTypeToUse = (result as any).documentType || documentTypeRef.current || selectedDocumentType;
+      console.log('Document type from result:', (result as any).documentType);
+      console.log('Document type from ref:', documentTypeRef.current);
+      console.log('Document type from state:', selectedDocumentType);
       console.log('Document type being used:', documentTypeToUse);
       
       if (documentTypeToUse) {

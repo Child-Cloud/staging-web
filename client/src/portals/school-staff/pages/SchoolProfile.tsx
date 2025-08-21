@@ -58,9 +58,17 @@ export default function SchoolProfile() {
   const queryClient = useQueryClient();
 
   // Fetch school information
-  const { data: school, isLoading: schoolLoading } = useQuery<School>({
+  const { data: school, isLoading: schoolLoading, error: schoolError } = useQuery<School>({
     queryKey: [`/api/schools/${user?.schoolId}`],
     enabled: !!user?.schoolId,
+  });
+
+  // Debug logging
+  console.log('SchoolProfile Debug:', {
+    user: user ? { id: user.id, schoolId: user.schoolId, role: user.role } : null,
+    school: school ? { id: school.id, name: school.name } : null,
+    schoolLoading,
+    schoolError
   });
 
   // Fetch school statistics
@@ -121,14 +129,19 @@ export default function SchoolProfile() {
       const logoUrl = uploadedFile.uploadURL;
       
       try {
-        // Use school ID from the fetched school data or fallback to user
-        const schoolId = school?.id || user?.schoolId;
+        // Use school ID from the user session (most reliable)
+        const schoolId = user?.schoolId;
         
         if (!schoolId) {
-          console.error('No school ID available:', { school: school?.id, user: user?.schoolId });
+          console.error('No school ID available:', { 
+            userSchoolId: user?.schoolId, 
+            schoolId: school?.id,
+            user: user ? { id: user.id, role: user.role } : null,
+            school: school ? { id: school.id, name: school.name } : null
+          });
           toast({
             title: "Error",
-            description: "School information not available. Please refresh the page and try again.",
+            description: "School information not available. Please log out and log back in to refresh your session.",
             variant: "destructive",
           });
           return;

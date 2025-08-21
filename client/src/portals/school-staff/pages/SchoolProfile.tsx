@@ -940,6 +940,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
   const documentTypeRef = useRef<string>("");
+  const uploadingDocumentTypeRef = useRef<string>(""); // Store type during upload
   
   // Debug: Track when selectedDocumentType changes
   useEffect(() => {
@@ -1073,14 +1074,15 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
       throw new Error('Document type must be selected before upload');
     }
     
+    // Store document type for use during completion
+    uploadingDocumentTypeRef.current = currentDocumentType;
+    console.log('💾 Stored document type for upload:', uploadingDocumentTypeRef.current);
+    
     // Set upload state
     setIsUploading(true);
     setUploadProgress(0);
     
     const result = await uploadUrlMutation.mutateAsync();
-    
-    // Store the document type in the upload result for later use
-    result.documentType = currentDocumentType;
     
     return {
       method: 'PUT' as const,
@@ -1100,12 +1102,12 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
     if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
       
-      // Try to get document type from upload result first, then from ref, then current state
-      const documentTypeToUse = (result as any).documentType || documentTypeRef.current || selectedDocumentType;
-      console.log('Document type from result:', (result as any).documentType);
-      console.log('Document type from ref:', documentTypeRef.current);
-      console.log('Document type from state:', selectedDocumentType);
-      console.log('Document type being used:', documentTypeToUse);
+      // Get document type from the upload-specific ref
+      const documentTypeToUse = uploadingDocumentTypeRef.current;
+      console.log('📥 Document type from uploading ref:', uploadingDocumentTypeRef.current);
+      console.log('📥 Document type from regular ref:', documentTypeRef.current);
+      console.log('📥 Document type from state:', selectedDocumentType);
+      console.log('📥 Final document type being used:', documentTypeToUse);
       
       if (documentTypeToUse) {
         const documentData = {
@@ -1119,6 +1121,8 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         console.log('Creating new document with data:', documentData);
         console.log('About to call createDocumentMutation (POST request)');
         createDocumentMutation.mutate(documentData);
+        // Clear the upload ref after successful use
+        uploadingDocumentTypeRef.current = "";
       } else {
         console.error('❌ No document type available for upload');
         toast({

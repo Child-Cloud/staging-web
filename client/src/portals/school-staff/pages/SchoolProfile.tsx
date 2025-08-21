@@ -121,22 +121,29 @@ export default function SchoolProfile() {
       const logoUrl = uploadedFile.uploadURL;
       
       try {
-        if (!user?.schoolId) {
+        // Use school ID from the fetched school data or fallback to user
+        const schoolId = school?.id || user?.schoolId;
+        
+        if (!schoolId) {
+          console.error('No school ID available:', { school: school?.id, user: user?.schoolId });
           toast({
             title: "Error",
-            description: "School ID not found. Please refresh and try again.",
+            description: "School information not available. Please refresh the page and try again.",
             variant: "destructive",
           });
           return;
         }
         
-        console.log('Updating school logo:', { schoolId: user.schoolId, logoUrl });
+        console.log('Updating school logo:', { schoolId, logoUrl, user: user?.id });
         
         // Update school with new logo URL
-        const response = await apiRequest(`/api/schools/${user.schoolId}/logo`, "PUT", { logoUrl });
+        const response = await apiRequest(`/api/schools/${schoolId}/logo`, "PUT", { logoUrl });
         console.log('Logo update response:', response);
         
-        queryClient.invalidateQueries({ queryKey: [`/api/schools/${user.schoolId}`] });
+        // Invalidate both possible cache keys
+        queryClient.invalidateQueries({ queryKey: [`/api/schools/${schoolId}`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/schools/${user?.schoolId}`] });
+        
         toast({
           title: "Logo Updated",
           description: "School logo has been uploaded and compressed successfully.",

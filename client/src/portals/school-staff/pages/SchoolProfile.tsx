@@ -416,6 +416,16 @@ export default function SchoolProfile() {
                   <Label className="text-sm font-bold text-gray-900">Timezone</Label>
                   <p className="text-sm mt-1">{school?.timezone}</p>
                 </div>
+                {school?.googleMapsEmbed && (
+                  <div>
+                    <Label className="text-sm font-bold text-gray-900">Google Maps Embed URL</Label>
+                    <p className="text-sm mt-1">
+                      <a href={school.googleMapsEmbed} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                        {school.googleMapsEmbed}
+                      </a>
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <>

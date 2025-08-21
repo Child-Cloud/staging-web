@@ -909,7 +909,15 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      <DocumentsSection schoolId={(user as any)?.schoolId || ""} />
+      {(() => {
+        console.log("Direct user access:", user);
+        console.log("User schoolId attempt 1:", user?.schoolId);
+        console.log("User schoolId attempt 2:", (user as any)?.schoolId);
+        console.log("User keys:", user ? Object.keys(user) : 'no user');
+        const schoolId = user && user.schoolId ? user.schoolId : "";
+        console.log("Final schoolId being passed:", schoolId);
+        return <DocumentsSection schoolId={schoolId} />;
+      })()}
 
     </div>
   );

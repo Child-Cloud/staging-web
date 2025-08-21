@@ -69,15 +69,8 @@ export function DocumentUploader({
         getUploadParameters: onGetUploadParameters,
       })
       .on("complete", (result) => {
-        console.log("DocumentUploader: Upload complete event fired", result);
         onComplete?.(result);
         setShowModal(false);
-      })
-      .on("upload-success", (file, response) => {
-        console.log("DocumentUploader: Upload success event", file, response);
-      })
-      .on("error", (error) => {
-        console.log("DocumentUploader: Upload error", error);
       })
   );
 

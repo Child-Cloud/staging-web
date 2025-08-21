@@ -121,13 +121,6 @@ export default function SchoolProfile() {
     enabled: !!currentUser?.schoolId,
   });
 
-  // Debug logging
-  console.log('SchoolProfile Debug:', {
-    user: currentUser ? { id: currentUser.id, schoolId: currentUser.schoolId, role: currentUser.role } : null,
-    school: school ? { id: school.id, name: school.name } : null,
-    schoolLoading,
-    schoolError
-  });
 
   // Fetch school statistics
   const { data: stats, isLoading: statsLoading } = useQuery<SchoolStats>({
@@ -909,7 +902,7 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      <DocumentsSection schoolId="7ee90acd-89e5-4f40-af28-eb8ecbda9b4b" />
+      {currentUser?.schoolId && <DocumentsSection schoolId={currentUser.schoolId} />}
 
     </div>
   );
@@ -1035,13 +1028,8 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   };
 
   const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    console.log("Upload complete result:", result);
-    console.log("Selected document type:", selectedDocumentType);
-    
     if (result.successful && result.successful.length > 0 && selectedDocumentType) {
       const uploadedFile = result.successful[0];
-      console.log("Uploaded file details:", uploadedFile);
-      
       const documentData = {
         documentType: selectedDocumentType,
         fileName: uploadedFile.name,
@@ -1050,15 +1038,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         mimeType: uploadedFile.type,
         visibility: 'admin_only',
       };
-      
-      console.log("Creating document with data:", documentData);
       createDocumentMutation.mutate(documentData);
-    } else {
-      console.log("Upload completion failed:", {
-        hasSuccessful: !!(result.successful && result.successful.length > 0),
-        hasDocumentType: !!selectedDocumentType,
-        resultKeys: Object.keys(result)
-      });
     }
   };
 

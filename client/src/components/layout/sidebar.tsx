@@ -24,7 +24,8 @@ import {
   Smartphone,
   Activity,
   UserPlus,
-  MessageCircle
+  MessageCircle,
+  TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ const navigation: NavigationItem[] = [
   { name: "Applications", href: "/applications", icon: ClipboardList },
   { name: "School Terms", href: "/terms", icon: Calendar },
   { name: "Homework", href: "/homework", icon: BookOpen },
+  { name: "Learning Progress", href: "/learning-progress", icon: TrendingUp },
   { name: "Activities", href: "/activities", icon: Activity },
   { name: "Finance", href: "/finance", icon: DollarSign },
   { name: "Email", href: "/emails", icon: Mail },

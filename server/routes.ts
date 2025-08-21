@@ -41,7 +41,12 @@ import {
   // Messaging schemas
   insertFcmTokenSchema,
   insertConversationSchema,
-  insertMessageSchema
+  insertMessageSchema,
+  // Learning Framework schemas
+  learningFrameworks,
+  frameworkLessons,
+  studentProgress,
+  classroomFrameworks
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -59,7 +64,7 @@ import multer from "multer";
 import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
 import { db } from './db';
-import { eq } from 'drizzle-orm';
+import { eq, and, inArray } from "drizzle-orm";
 import { NotificationService } from './notification-service';
 
 const homeworkService = new HomeworkService();
@@ -6200,6 +6205,214 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Error marking message as read:', error);
       res.status(500).json({ error: 'Failed to mark message as read' });
+    }
+  });
+
+  // ========================================
+  // LEARNING PROGRESS & FRAMEWORK ROUTES
+  // ========================================
+
+  // Get all classrooms with their assigned frameworks
+  app.get('/api/classrooms/with-frameworks', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUser = req.user;
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const classroomsWithFrameworks = await db.query.classrooms.findMany({
+        where: (classrooms, { eq }) => eq(classrooms.schoolId, currentUser.schoolId),
+        with: {
+          classroomFrameworks: {
+            with: {
+              framework: true
+            }
+          }
+        }
+      });
+
+      res.json(classroomsWithFrameworks);
+    } catch (error) {
+      console.error('Error fetching classrooms with frameworks:', error);
+      res.status(500).json({ error: 'Failed to fetch classrooms' });
+    }
+  });
+
+  // Get lessons for a specific framework
+  app.get('/api/frameworks/:frameworkId/lessons', isAuthenticated, async (req: any, res) => {
+    try {
+      const { frameworkId } = req.params;
+      const currentUser = req.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const lessons = await db.query.frameworkLessons.findMany({
+        where: (frameworkLessons, { eq }) => eq(frameworkLessons.frameworkId, frameworkId),
+        orderBy: (frameworkLessons, { asc }) => [asc(frameworkLessons.subject), asc(frameworkLessons.sequence)]
+      });
+
+      res.json(lessons);
+    } catch (error) {
+      console.error('Error fetching framework lessons:', error);
+      res.status(500).json({ error: 'Failed to fetch lessons' });
+    }
+  });
+
+  // Get students in a classroom with their progress for a framework
+  app.get('/api/classrooms/:classroomId/students-progress/:frameworkId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { classroomId, frameworkId } = req.params;
+      const currentUser = req.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Get classroom name first
+      const classroom = await db.query.classrooms.findFirst({
+        where: (classrooms, { eq }) => eq(classrooms.id, classroomId)
+      });
+
+      if (!classroom) {
+        return res.status(404).json({ error: 'Classroom not found' });
+      }
+
+      // Get students in the classroom
+      const students = await db.query.students.findMany({
+        where: (students, { eq, and }) => and(
+          eq(students.schoolId, currentUser.schoolId),
+          eq(students.className, classroom.name)
+        )
+      });
+
+      // Get all progress for these students and this framework
+      const progress = await db.query.studentProgress.findMany({
+        where: (studentProgress, { and, inArray }) => and(
+          inArray(studentProgress.studentId, students.map(s => s.id))
+        ),
+        with: {
+          lesson: true
+        }
+      });
+
+      // Organize progress by student and lesson (only for this framework)
+      const studentsWithProgress = students.map(student => ({
+        ...student,
+        progress: progress.filter(p => 
+          p.studentId === student.id && 
+          p.lesson && 
+          p.lesson.frameworkId === frameworkId
+        )
+      }));
+
+      res.json(studentsWithProgress);
+    } catch (error) {
+      console.error('Error fetching students with progress:', error);
+      res.status(500).json({ error: 'Failed to fetch students and progress' });
+    }
+  });
+
+  // Update student progress for a lesson
+  app.put('/api/student-progress/:studentId/:lessonId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { studentId, lessonId } = req.params;
+      const { status, notes } = req.body;
+      const currentUser = req.user;
+      
+      if (!currentUser?.id) {
+        return res.status(403).json({ message: "Authentication required" });
+      }
+
+      // Check if progress record exists
+      const existingProgress = await db.query.studentProgress.findFirst({
+        where: (studentProgress, { and, eq }) => and(
+          eq(studentProgress.studentId, studentId),
+          eq(studentProgress.lessonId, lessonId)
+        )
+      });
+
+      let result;
+      if (existingProgress) {
+        // Update existing record using storage method (we'll add this to storage)
+        result = await storage.updateStudentProgress({
+          studentId,
+          lessonId,
+          status,
+          notes,
+          recordedBy: currentUser.id
+        });
+      } else {
+        // Create new record using storage method (we'll add this to storage)
+        result = await storage.createStudentProgress({
+          studentId,
+          lessonId,
+          status,
+          notes,
+          recordedBy: currentUser.id
+        });
+      }
+
+      res.json(result[0]);
+    } catch (error) {
+      console.error('Error updating student progress:', error);
+      res.status(500).json({ error: 'Failed to update progress' });
+    }
+  });
+
+  // Get all frameworks for a school
+  app.get('/api/frameworks', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUser = req.user;
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const frameworks = await db.query.learningFrameworks.findMany({
+        where: (learningFrameworks, { eq }) => eq(learningFrameworks.schoolId, currentUser.schoolId),
+        with: {
+          lessons: {
+            orderBy: (lessons, { asc }) => [asc(lessons.subject), asc(lessons.sequence)]
+          }
+        }
+      });
+
+      res.json(frameworks);
+    } catch (error) {
+      console.error('Error fetching frameworks:', error);
+      res.status(500).json({ error: 'Failed to fetch frameworks' });
+    }
+  });
+
+  // Assign framework to classroom
+  app.post('/api/classrooms/:classroomId/frameworks/:frameworkId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { classroomId, frameworkId } = req.params;
+      const currentUser = req.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Check if assignment already exists
+      const existing = await db.query.classroomFrameworks.findFirst({
+        where: (classroomFrameworks, { and, eq }) => and(
+          eq(classroomFrameworks.classroomId, classroomId),
+          eq(classroomFrameworks.frameworkId, frameworkId)
+        )
+      });
+
+      if (existing) {
+        return res.status(409).json({ error: 'Framework already assigned to this classroom' });
+      }
+
+      const assignment = await storage.assignFrameworkToClassroom(classroomId, frameworkId);
+
+      res.json(assignment[0]);
+    } catch (error) {
+      console.error('Error assigning framework to classroom:', error);
+      res.status(500).json({ error: 'Failed to assign framework' });
     }
   });
 

@@ -2764,3 +2764,144 @@ export const groupStaffRelations = relations(groupStaff, ({ one }) => ({
     references: [staff.id],
   }),
 }));
+
+// Learning Frameworks and Progress Tracking System
+export const learningFrameworks = pgTable("learning_frameworks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(), // e.g., "Montessori Primary", "Custom Math Curriculum"
+  description: text("description"),
+  frameworkType: text("framework_type"), // "montessori", "cambridge", "custom", etc.
+  ageGroup: text("age_group"), // "3-6", "6-9", "9-12", etc.
+  isActive: boolean("is_active").default(true),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const frameworkLessons = pgTable("framework_lessons", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  frameworkId: varchar("framework_id").references(() => learningFrameworks.id).notNull(),
+  lessonKey: text("lesson_key").notNull(), // e.g., "PL.1.1", "S.2.3" from CSV
+  subject: text("subject").notNull(), // Practical Life, Sensorial, Language, Mathematics
+  category: text("category"), // Transition or Preliminary Movements, etc.
+  subcategory: text("subcategory"), // Further subdivision if needed
+  title: text("title"), // Short lesson name
+  description: text("description").notNull(), // What children should achieve
+  grade: text("grade"), // Primary, Elementary, etc.
+  sequence: integer("sequence").default(0), // Order within category for sorting
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const studentProgress = pgTable("student_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  lessonId: varchar("lesson_id").references(() => frameworkLessons.id).notNull(),
+  status: text("status").notNull().default("not_introduced"), // not_introduced, introduced, practiced_alone, mastered, needs_more
+  recordedBy: varchar("recorded_by").references(() => users.id).notNull(), // Staff who recorded progress
+  notes: text("notes"), // Additional observations
+  recordedAt: timestamp("recorded_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const classroomFrameworks = pgTable("classroom_frameworks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  classroomId: varchar("classroom_id").references(() => classrooms.id).notNull(),
+  frameworkId: varchar("framework_id").references(() => learningFrameworks.id).notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Learning Framework Relations
+export const learningFrameworksRelations = relations(learningFrameworks, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [learningFrameworks.schoolId],
+    references: [schools.id],
+  }),
+  createdBy: one(users, {
+    fields: [learningFrameworks.createdBy],
+    references: [users.id],
+  }),
+  lessons: many(frameworkLessons),
+  classroomFrameworks: many(classroomFrameworks),
+}));
+
+export const frameworkLessonsRelations = relations(frameworkLessons, ({ one, many }) => ({
+  framework: one(learningFrameworks, {
+    fields: [frameworkLessons.frameworkId],
+    references: [learningFrameworks.id],
+  }),
+  studentProgress: many(studentProgress),
+}));
+
+export const studentProgressRelations = relations(studentProgress, ({ one }) => ({
+  student: one(students, {
+    fields: [studentProgress.studentId],
+    references: [students.id],
+  }),
+  lesson: one(frameworkLessons, {
+    fields: [studentProgress.lessonId],
+    references: [frameworkLessons.id],
+  }),
+  recordedBy: one(users, {
+    fields: [studentProgress.recordedBy],
+    references: [users.id],
+  }),
+}));
+
+export const classroomFrameworksRelations = relations(classroomFrameworks, ({ one }) => ({
+  classroom: one(classrooms, {
+    fields: [classroomFrameworks.classroomId],
+    references: [classrooms.id],
+  }),
+  framework: one(learningFrameworks, {
+    fields: [classroomFrameworks.frameworkId],
+    references: [learningFrameworks.id],
+  }),
+}));
+
+// Add relation to classrooms for framework access
+export const classroomsRelations = relations(classrooms, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [classrooms.schoolId],
+    references: [schools.id],
+  }),
+  classroomFrameworks: many(classroomFrameworks),
+}));
+
+// Schema exports for the new tables
+export const insertLearningFrameworkSchema = createInsertSchema(learningFrameworks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFrameworkLessonSchema = createInsertSchema(frameworkLessons).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStudentProgressSchema = createInsertSchema(studentProgress).omit({
+  id: true,
+  recordedAt: true,
+  updatedAt: true,
+});
+
+export const insertClassroomFrameworkSchema = createInsertSchema(classroomFrameworks).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Type exports
+export type LearningFramework = typeof learningFrameworks.$inferSelect;
+export type FrameworkLesson = typeof frameworkLessons.$inferSelect;
+export type StudentProgress = typeof studentProgress.$inferSelect;
+export type ClassroomFramework = typeof classroomFrameworks.$inferSelect;
+
+export type InsertLearningFramework = z.infer<typeof insertLearningFrameworkSchema>;
+export type InsertFrameworkLesson = z.infer<typeof insertFrameworkLessonSchema>;
+export type InsertStudentProgress = z.infer<typeof insertStudentProgressSchema>;
+export type InsertClassroomFramework = z.infer<typeof insertClassroomFrameworkSchema>;

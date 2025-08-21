@@ -1,0 +1,444 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { BookOpen, Users, ChevronRight, X } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface LearningFramework {
+  id: string;
+  name: string;
+  description: string;
+  frameworkType: string;
+  ageGroup: string;
+}
+
+interface FrameworkLesson {
+  id: string;
+  lessonKey: string;
+  subject: string;
+  category: string;
+  description: string;
+  grade: string;
+  sequence: number;
+}
+
+interface StudentProgress {
+  id: string;
+  lessonId: string;
+  status: 'not_introduced' | 'introduced' | 'practiced_alone' | 'mastered' | 'needs_more';
+  notes?: string;
+  recordedAt: string;
+}
+
+interface Student {
+  id: string;
+  name: string;
+  photoUrl?: string;
+  progress: StudentProgress[];
+}
+
+interface Classroom {
+  id: string;
+  name: string;
+  capacity: number;
+  ageGroup: string;
+  classroomFrameworks: {
+    framework: LearningFramework;
+  }[];
+}
+
+const STATUS_COLORS = {
+  not_introduced: 'bg-gray-100 border-gray-200',
+  introduced: 'bg-blue-100 border-blue-300',
+  practiced_alone: 'bg-yellow-100 border-yellow-300', 
+  mastered: 'bg-green-100 border-green-300',
+  needs_more: 'bg-red-100 border-red-300'
+};
+
+const STATUS_LABELS = {
+  not_introduced: 'Not Introduced',
+  introduced: 'Introduced', 
+  practiced_alone: 'Practiced Alone',
+  mastered: 'Mastered',
+  needs_more: 'Needs More'
+};
+
+export default function LearningProgress() {
+  const [selectedClassroom, setSelectedClassroom] = useState<string>('');
+  const [selectedFramework, setSelectedFramework] = useState<string>('');
+  const [selectedSubject, setSelectedSubject] = useState<string>('');
+  const [selectedStudentLesson, setSelectedStudentLesson] = useState<{
+    studentId: string;
+    lessonId: string;
+    studentName: string;
+    lessonKey: string;
+    currentStatus?: string;
+    notes?: string;
+  } | null>(null);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Fetch classrooms with frameworks
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ['/api/classrooms/with-frameworks'],
+    enabled: true
+  });
+
+  // Fetch lessons for selected framework
+  const { data: lessons = [] } = useQuery<FrameworkLesson[]>({
+    queryKey: ['/api/frameworks', selectedFramework, 'lessons'],
+    enabled: !!selectedFramework
+  });
+
+  // Fetch students with progress
+  const { data: students = [], refetch: refetchStudents } = useQuery<Student[]>({
+    queryKey: ['/api/classrooms', selectedClassroom, 'students-progress', selectedFramework],
+    enabled: !!selectedClassroom && !!selectedFramework
+  });
+
+  // Get unique subjects from lessons
+  const subjects = [...new Set(lessons.map(l => l.subject))];
+  
+  // Filter lessons by selected subject
+  const filteredLessons = selectedSubject 
+    ? lessons.filter(l => l.subject === selectedSubject)
+    : lessons;
+
+  // Group lessons by category
+  const lessonsByCategory = filteredLessons.reduce((acc, lesson) => {
+    if (!acc[lesson.category]) {
+      acc[lesson.category] = [];
+    }
+    acc[lesson.category].push(lesson);
+    return acc;
+  }, {} as Record<string, FrameworkLesson[]>);
+
+  // Update progress mutation
+  const updateProgressMutation = useMutation({
+    mutationFn: async ({ studentId, lessonId, status, notes }: {
+      studentId: string;
+      lessonId: string;
+      status: string;
+      notes?: string;
+    }) => {
+      const response = await fetch(`/api/student-progress/${studentId}/${lessonId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, notes })
+      });
+      if (!response.ok) throw new Error('Failed to update progress');
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchStudents();
+      setSelectedStudentLesson(null);
+      toast({
+        title: "Progress Updated",
+        description: "Student progress has been successfully recorded.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update student progress. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const getStudentProgress = (studentId: string, lessonId: string): StudentProgress | undefined => {
+    const student = students.find(s => s.id === studentId);
+    return student?.progress.find(p => p.lessonId === lessonId);
+  };
+
+  const handleCellClick = (studentId: string, lessonId: string) => {
+    const student = students.find(s => s.id === studentId);
+    const lesson = lessons.find(l => l.id === lessonId);
+    const progress = getStudentProgress(studentId, lessonId);
+    
+    if (student && lesson) {
+      setSelectedStudentLesson({
+        studentId,
+        lessonId,
+        studentName: student.name,
+        lessonKey: lesson.lessonKey,
+        currentStatus: progress?.status,
+        notes: progress?.notes
+      });
+    }
+  };
+
+  const handleUpdateProgress = (status: string, notes: string) => {
+    if (!selectedStudentLesson) return;
+    
+    updateProgressMutation.mutate({
+      studentId: selectedStudentLesson.studentId,
+      lessonId: selectedStudentLesson.lessonId,
+      status,
+      notes
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-gray-50" data-testid="learning-progress-page">
+      {/* Header */}
+      <div className="bg-white border-b p-6">
+        <h1 className="text-2xl font-bold text-gray-900 mb-4">Learning Progress</h1>
+        
+        <div className="flex gap-4 items-center">
+          <div className="flex-1">
+            <label className="text-sm font-medium text-gray-700 mb-2 block">Classroom</label>
+            <Select value={selectedClassroom} onValueChange={setSelectedClassroom} data-testid="select-classroom">
+              <SelectTrigger>
+                <SelectValue placeholder="Select a classroom" />
+              </SelectTrigger>
+              <SelectContent>
+                {classrooms.map(classroom => (
+                  <SelectItem key={classroom.id} value={classroom.id}>
+                    {classroom.name} ({classroom.ageGroup})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {selectedClassroom && (
+            <div className="flex-1">
+              <label className="text-sm font-medium text-gray-700 mb-2 block">Framework</label>
+              <Select 
+                value={selectedFramework} 
+                onValueChange={setSelectedFramework}
+                data-testid="select-framework"
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a framework" />
+                </SelectTrigger>
+                <SelectContent>
+                  {classrooms
+                    .find(c => c.id === selectedClassroom)
+                    ?.classroomFrameworks.map(({ framework }) => (
+                      <SelectItem key={framework.id} value={framework.id}>
+                        {framework.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {selectedClassroom && selectedFramework ? (
+        <div className="flex flex-1 overflow-hidden">
+          {/* Sidebar - Subject Categories */}
+          <div className="w-64 bg-white border-r">
+            <div className="p-4 border-b">
+              <h3 className="font-semibold text-gray-900">Subjects</h3>
+            </div>
+            <ScrollArea className="h-full">
+              <div className="p-2">
+                <Button
+                  variant={!selectedSubject ? "default" : "ghost"}
+                  className="w-full justify-start mb-1"
+                  onClick={() => setSelectedSubject('')}
+                  data-testid="button-all-subjects"
+                >
+                  <BookOpen className="w-4 h-4 mr-2" />
+                  All Subjects ({lessons.length})
+                </Button>
+                {subjects.map(subject => (
+                  <Button
+                    key={subject}
+                    variant={selectedSubject === subject ? "default" : "ghost"}
+                    className="w-full justify-start mb-1"
+                    onClick={() => setSelectedSubject(subject)}
+                    data-testid={`button-subject-${subject.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <ChevronRight className="w-4 h-4 mr-2" />
+                    {subject} ({lessons.filter(l => l.subject === subject).length})
+                  </Button>
+                ))}
+              </div>
+            </ScrollArea>
+          </div>
+
+          {/* Main Progress Grid */}
+          <div className="flex-1 overflow-hidden">
+            {filteredLessons.length > 0 && students.length > 0 ? (
+              <div className="h-full overflow-auto">
+                <div className="min-w-max">
+                  {/* Student Header Row */}
+                  <div className="sticky top-0 bg-white border-b z-10 flex">
+                    <div className="w-80 p-4 border-r bg-gray-50">
+                      <div className="flex items-center">
+                        <Users className="w-4 h-4 mr-2 text-gray-500" />
+                        <span className="font-semibold">
+                          {selectedSubject || 'All Subjects'} - {students.length} Students
+                        </span>
+                      </div>
+                    </div>
+                    {students.map(student => (
+                      <div key={student.id} className="w-24 p-2 border-r text-center">
+                        <div className="text-xs font-medium truncate" title={student.name}>
+                          {student.name}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Progress Grid */}
+                  {Object.entries(lessonsByCategory).map(([category, categoryLessons]) => (
+                    <div key={category}>
+                      <div className="bg-gray-100 border-b">
+                        <div className="w-80 p-3 border-r">
+                          <h4 className="font-medium text-gray-800">{category}</h4>
+                        </div>
+                      </div>
+                      {categoryLessons.map(lesson => (
+                        <div key={lesson.id} className="flex border-b hover:bg-gray-25">
+                          <div className="w-80 p-3 border-r bg-white">
+                            <div className="text-sm font-medium text-gray-900">
+                              {lesson.lessonKey}
+                            </div>
+                            <div className="text-xs text-gray-600 mt-1">
+                              {lesson.description.length > 80 
+                                ? `${lesson.description.substring(0, 80)}...`
+                                : lesson.description
+                              }
+                            </div>
+                          </div>
+                          {students.map(student => {
+                            const progress = getStudentProgress(student.id, lesson.id);
+                            const status = progress?.status || 'not_introduced';
+                            return (
+                              <div
+                                key={`${student.id}-${lesson.id}`}
+                                className={`w-24 p-2 border-r cursor-pointer hover:opacity-80 ${STATUS_COLORS[status]}`}
+                                onClick={() => handleCellClick(student.id, lesson.id)}
+                                data-testid={`progress-cell-${student.id}-${lesson.id}`}
+                                title={`${student.name}: ${STATUS_LABELS[status]}`}
+                              >
+                                <div className="w-full h-8 rounded flex items-center justify-center">
+                                  <div className="w-2 h-2 rounded-full bg-current opacity-60"></div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <div className="text-center">
+                  <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    {filteredLessons.length === 0 ? 'No Lessons Found' : 'No Students Found'}
+                  </h3>
+                  <p className="text-gray-600">
+                    {filteredLessons.length === 0 
+                      ? 'The selected framework does not have any lessons yet.'
+                      : 'No students are enrolled in this classroom.'
+                    }
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <BookOpen className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-medium text-gray-900 mb-2">Select Classroom & Framework</h3>
+            <p className="text-gray-600">
+              Choose a classroom and learning framework to begin tracking student progress.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Progress Update Sheet */}
+      <Sheet open={!!selectedStudentLesson} onOpenChange={() => setSelectedStudentLesson(null)}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Update Progress</SheetTitle>
+          </SheetHeader>
+          
+          {selectedStudentLesson && (
+            <div className="mt-6 space-y-6">
+              <div>
+                <h4 className="font-medium text-gray-900">Student</h4>
+                <p className="text-sm text-gray-600">{selectedStudentLesson.studentName}</p>
+              </div>
+
+              <div>
+                <h4 className="font-medium text-gray-900">Lesson</h4>
+                <p className="text-sm text-gray-600">{selectedStudentLesson.lessonKey}</p>
+              </div>
+
+              <div>
+                <h4 className="font-medium text-gray-900 mb-3">Progress Status</h4>
+                <div className="space-y-2">
+                  {Object.entries(STATUS_LABELS).map(([status, label]) => (
+                    <Button
+                      key={status}
+                      variant={selectedStudentLesson.currentStatus === status ? "default" : "outline"}
+                      className="w-full justify-start"
+                      onClick={() => handleUpdateProgress(status, selectedStudentLesson.notes || '')}
+                      disabled={updateProgressMutation.isPending}
+                      data-testid={`button-status-${status}`}
+                    >
+                      <div className={`w-3 h-3 rounded-full mr-3 ${STATUS_COLORS[status as keyof typeof STATUS_COLORS].replace('bg-', 'bg-').replace('border-', '')}`}></div>
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-medium text-gray-900 mb-2">Notes (Optional)</h4>
+                <Textarea
+                  placeholder="Add any observations or notes about the student's progress..."
+                  defaultValue={selectedStudentLesson.notes || ''}
+                  onChange={(e) => {
+                    if (selectedStudentLesson) {
+                      setSelectedStudentLesson({
+                        ...selectedStudentLesson,
+                        notes: e.target.value
+                      });
+                    }
+                  }}
+                  data-testid="textarea-notes"
+                />
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Legend */}
+      <div className="bg-white border-t p-4">
+        <div className="flex items-center gap-6">
+          <span className="text-sm font-medium text-gray-700">Legend:</span>
+          {Object.entries(STATUS_LABELS).map(([status, label]) => (
+            <div key={status} className="flex items-center gap-2">
+              <div className={`w-3 h-3 rounded-full ${STATUS_COLORS[status as keyof typeof STATUS_COLORS].replace('bg-', 'bg-').replace('border-', '')}`}></div>
+              <span className="text-xs text-gray-600">{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

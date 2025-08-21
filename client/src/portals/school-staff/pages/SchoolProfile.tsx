@@ -57,15 +57,21 @@ export default function SchoolProfile() {
   const [availableTimezones, setAvailableTimezones] = useState<Array<{ iana: string; name: string }>>([]);
   const queryClient = useQueryClient();
 
-  // Fetch school information
+  // Get user data directly from API instead of useUser hook
+  const { data: currentUser } = useQuery({
+    queryKey: ["/api/auth/me"],
+    retry: 1
+  });
+
+  // Fetch school information using the current user data
   const { data: school, isLoading: schoolLoading, error: schoolError } = useQuery<School>({
-    queryKey: [`/api/schools/${user?.schoolId}`],
-    enabled: !!user?.schoolId,
+    queryKey: [`/api/schools/${currentUser?.schoolId}`],
+    enabled: !!currentUser?.schoolId,
   });
 
   // Debug logging
   console.log('SchoolProfile Debug:', {
-    user: user ? { id: user.id, schoolId: user.schoolId, role: user.role } : null,
+    user: currentUser ? { id: currentUser.id, schoolId: currentUser.schoolId, role: currentUser.role } : null,
     school: school ? { id: school.id, name: school.name } : null,
     schoolLoading,
     schoolError
@@ -92,9 +98,9 @@ export default function SchoolProfile() {
   // School update mutation
   const updateSchoolMutation = useMutation({
     mutationFn: (data: Partial<School>) => 
-      apiRequest(`/api/schools/${user?.schoolId}`, "PUT", data),
+      apiRequest(`/api/schools/${currentUser?.schoolId}`, "PUT", data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/schools/${user?.schoolId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/schools/${currentUser?.schoolId}`] });
       toast({
         title: "School Updated",
         description: "School information has been updated successfully.",
@@ -129,14 +135,14 @@ export default function SchoolProfile() {
       const logoUrl = uploadedFile.uploadURL;
       
       try {
-        // Use school ID from the user session (most reliable)
-        const schoolId = user?.schoolId;
+        // Use school ID from the current user session (most reliable)
+        const schoolId = currentUser?.schoolId;
         
         if (!schoolId) {
           console.error('No school ID available:', { 
-            userSchoolId: user?.schoolId, 
+            userSchoolId: currentUser?.schoolId, 
             schoolId: school?.id,
-            user: user ? { id: user.id, role: user.role } : null,
+            user: currentUser ? { id: currentUser.id, role: currentUser.role } : null,
             school: school ? { id: school.id, name: school.name } : null
           });
           toast({
@@ -147,7 +153,7 @@ export default function SchoolProfile() {
           return;
         }
         
-        console.log('Updating school logo:', { schoolId, logoUrl, user: user?.id });
+        console.log('Updating school logo:', { schoolId, logoUrl, user: currentUser?.id });
         
         // Update school with new logo URL
         const response = await apiRequest(`/api/schools/${schoolId}/logo`, "PUT", { logoUrl });
@@ -155,7 +161,7 @@ export default function SchoolProfile() {
         
         // Invalidate both possible cache keys
         queryClient.invalidateQueries({ queryKey: [`/api/schools/${schoolId}`] });
-        queryClient.invalidateQueries({ queryKey: [`/api/schools/${user?.schoolId}`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/schools/${currentUser?.schoolId}`] });
         
         toast({
           title: "Logo Updated",

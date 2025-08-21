@@ -44,6 +44,7 @@ export const schools = pgTable("schools", {
   
   // Academic Framework
   academicFramework: text("academic_framework"),
+  academicFrameworkOther: text("academic_framework_other"), // Custom framework name when "other" is selected
   
   // Branding
   logoUrl: text("logo_url"), // URL to school logo image

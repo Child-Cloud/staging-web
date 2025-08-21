@@ -85,6 +85,7 @@ interface School {
   billingEmail?: string;
   // Academic Framework
   academicFramework?: string;
+  academicFrameworkOther?: string;
   // Branding
   logoUrl?: string;
   primaryColor?: string;
@@ -735,7 +736,11 @@ export default function SchoolProfile() {
                 {school?.academicFramework && (
                   <div>
                     <Label className="text-sm font-bold text-gray-900">Framework</Label>
-                    <p className="text-sm mt-1">{school.academicFramework}</p>
+                    <p className="text-sm mt-1">
+                      {school.academicFramework === 'other' && school.academicFrameworkOther 
+                        ? school.academicFrameworkOther 
+                        : getAcademicFrameworks(school.country || "").find(f => f.value === school.academicFramework)?.label || school.academicFramework}
+                    </p>
                   </div>
                 )}
               </>
@@ -743,7 +748,7 @@ export default function SchoolProfile() {
               <>
                 <div>
                   <Label htmlFor="academicFramework">Academic Framework</Label>
-                  <Select value={formData.academicFramework || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, academicFramework: value }))}>
+                  <Select value={formData.academicFramework || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, academicFramework: value, academicFrameworkOther: value !== 'other' ? '' : prev.academicFrameworkOther }))}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select framework" />
                     </SelectTrigger>
@@ -754,6 +759,17 @@ export default function SchoolProfile() {
                     </SelectContent>
                   </Select>
                 </div>
+                {formData.academicFramework === "other" && (
+                  <div>
+                    <Label htmlFor="academicFrameworkOther">Please specify the framework</Label>
+                    <Input
+                      id="academicFrameworkOther"
+                      placeholder="Enter the academic framework name"
+                      value={formData.academicFrameworkOther || ""}
+                      onChange={(e) => setFormData(prev => ({ ...prev, academicFrameworkOther: e.target.value }))}
+                    />
+                  </div>
+                )}
               </>
             )}
           </CardContent>

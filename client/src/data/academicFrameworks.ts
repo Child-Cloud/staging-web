@@ -1,13 +1,32 @@
+// Country code to country name mapping
+const countryCodeToName: Record<string, string> = {
+  "ZA": "South Africa",
+  "AU": "Australia", 
+  "GB": "United Kingdom",
+  "US": "United States",
+  "CA": "Canada",
+  "IN": "India",
+  "NZ": "New Zealand",
+  "SG": "Singapore",
+};
+
 // Academic frameworks by country
 export const academicFrameworksByCountry = {
   "South Africa": [
     { value: "caps", label: "CAPS (Curriculum and Assessment Policy Statement)" },
+    { value: "ieb", label: "IEB (Independent Examinations Board)" },
+    { value: "sacai", label: "SACAI (South African Comprehensive Assessment Institute)" },
+    { value: "cambridge", label: "Cambridge (CAIE – Cambridge Assessment International Education)" },
+    { value: "ib", label: "International Baccalaureate (IB)" },
+    { value: "pearson_edexcel", label: "Pearson Edexcel" },
+    { value: "ged", label: "GED (General Educational Development)" },
     { value: "montessori", label: "Montessori" },
-    { value: "eyfs", label: "EYFS (Early Years Foundation Stage)" },
-    { value: "igcse", label: "IGCSE (International General Certificate of Secondary Education)" },
-    { value: "ib", label: "IB (International Baccalaureate)" },
-    { value: "waldorf", label: "Waldorf/Steiner Education" },
-    { value: "reggio", label: "Reggio Emilia Approach" },
+    { value: "waldorf", label: "Waldorf (Steiner Education)" },
+    { value: "elda", label: "ELDA (Early Learning and Development Areas)" },
+    { value: "eyfs", label: "EYFS (Early Years Foundation Stage – UK)" },
+    { value: "aee", label: "AEE (Accelerated Education Enterprises)" },
+    { value: "impaq_optimi", label: "Impaq / Optimi (Homeschool CAPS-aligned)" },
+    { value: "other", label: "Other" },
   ],
   "United Kingdom": [
     { value: "eyfs", label: "EYFS (Early Years Foundation Stage)" },
@@ -88,6 +107,7 @@ export const schoolTypes = [
   { value: "boarding", label: "Boarding School" },
 ] as const;
 
-export function getAcademicFrameworks(country: string) {
-  return academicFrameworksByCountry[country as keyof typeof academicFrameworksByCountry] || [];
+export function getAcademicFrameworks(countryCode: string) {
+  const countryName = countryCodeToName[countryCode] || countryCode;
+  return academicFrameworksByCountry[countryName as keyof typeof academicFrameworksByCountry] || [];
 }

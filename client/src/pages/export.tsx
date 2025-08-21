@@ -194,7 +194,7 @@ export default function Export() {
                       <Checkbox 
                         id="includePhotos" 
                         checked={includePhotos}
-                        onCheckedChange={setIncludePhotos}
+                        onCheckedChange={(checked) => setIncludePhotos(checked === true)}
                       />
                       <Label htmlFor="includePhotos" className="text-sm">
                         Include Profile Photos
@@ -204,7 +204,7 @@ export default function Export() {
                       <Checkbox 
                         id="anonymize" 
                         checked={anonymize}
-                        onCheckedChange={setAnonymize}
+                        onCheckedChange={(checked) => setAnonymize(checked === true)}
                       />
                       <Label htmlFor="anonymize" className="text-sm">
                         Anonymize Personal Data
@@ -214,7 +214,7 @@ export default function Export() {
                       <Checkbox 
                         id="includeInactive" 
                         checked={includeInactive}
-                        onCheckedChange={setIncludeInactive}
+                        onCheckedChange={(checked) => setIncludeInactive(checked === true)}
                       />
                       <Label htmlFor="includeInactive" className="text-sm">
                         Include Inactive Records

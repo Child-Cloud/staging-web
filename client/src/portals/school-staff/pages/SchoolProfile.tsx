@@ -110,7 +110,12 @@ export default function SchoolProfile() {
   const queryClient = useQueryClient();
 
   // Get user data directly from API instead of useUser hook
-  const { data: currentUser } = useQuery({
+  const { data: currentUser } = useQuery<{
+    id: string;
+    schoolId: string;
+    role: string;
+    name: string;
+  }>({
     queryKey: ["/api/auth/me"],
     retry: 1
   });

@@ -661,43 +661,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Document view/download endpoint
   app.get("/api/schools/:schoolId/documents/:documentId/view", isAuthenticated, async (req, res) => {
     try {
-      console.log('Document view request:', { schoolId: req.params.schoolId, documentId: req.params.documentId });
-      
       const { schoolId, documentId } = req.params;
       const currentUser = req.session.user;
       
       // Verify user has access to this school
       if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
-        console.log('Access denied for user:', currentUser?.role, currentUser?.schoolId);
         return res.status(403).json({ message: "Access denied" });
       }
 
       // Get the document from database
       const documents = await storage.getSchoolDocuments(schoolId);
-      console.log('Found documents:', documents.length);
       const document = documents.find(doc => doc.id === documentId);
       
       if (!document) {
-        console.log('Document not found:', documentId);
         return res.status(404).json({ message: "Document not found" });
       }
-      
-      console.log('Document found:', { fileName: document.fileName, fileUrl: document.fileUrl, mimeType: document.mimeType });
 
       // Extract object path from fileUrl and serve the file
       const objectStorageService = new ObjectStorageService();
       const objectPath = objectStorageService.normalizeObjectEntityPath(document.fileUrl);
-      console.log('Normalized object path:', objectPath);
       
       if (!objectPath.startsWith('/objects/')) {
-        console.log('Invalid document URL:', objectPath);
         return res.status(400).json({ message: "Invalid document URL" });
       }
 
       // Get the object file and serve it
-      console.log('Getting object file for path:', objectPath);
       const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
-      console.log('Object file retrieved successfully');
       
       // Set appropriate headers for viewing in browser
       res.set({
@@ -706,10 +695,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'Cache-Control': 'private, max-age=3600'
       });
 
-      console.log('Starting file download...');
       // Stream the file
       await objectStorageService.downloadObject(objectFile, res);
-      console.log('File download completed');
       
     } catch (error) {
       console.error('Document view error:', error);

@@ -502,6 +502,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/schools/:id", async (req, res) => {
     try {
+      console.log('School update request data:', req.body);
       // Only validate fields that exist in the schema, ignore extra fields
       const allowedFields = ['name', 'registrationNumber', 'schoolType', 'yearFounded', 'address', 'suburb', 'province', 'country', 'postalCode', 'timezone', 'phone', 'email', 'bankName', 'accountHolder', 'accountNumber', 'branchCode', 'billingEmail', 'academicFramework', 'logoUrl', 'primaryColor', 'secondaryColor', 'websiteUrl', 'facebookUrl', 'instagramUrl', 'groupId', 'isMainCampus', 'campusCode'];
       const filteredData = Object.keys(req.body)
@@ -516,8 +517,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return obj;
         }, {});
       
+      console.log('Filtered data being sent to storage:', filteredData);
       const validatedData = insertSchoolSchema.partial().parse(filteredData);
+      console.log('Validated data:', validatedData);
       const school = await storage.updateSchool(req.params.id, validatedData);
+      console.log('Updated school result:', school);
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }

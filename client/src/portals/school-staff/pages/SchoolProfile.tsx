@@ -1052,7 +1052,19 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   });
 
   const handleGetUploadParameters = async () => {
+    // Capture the document type at upload start to prevent state reset issues
+    const currentDocumentType = selectedDocumentType;
+    console.log('🚀 STARTING UPLOAD with document type:', currentDocumentType);
+    
+    if (!currentDocumentType) {
+      throw new Error('Document type must be selected before upload');
+    }
+    
     const result = await uploadUrlMutation.mutateAsync();
+    
+    // Store the document type in the upload result for later use
+    result.documentType = currentDocumentType;
+    
     return {
       method: 'PUT' as const,
       url: result.uploadURL,
@@ -1062,25 +1074,38 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
     console.log('=== UPLOAD COMPLETE ===');
     console.log('Upload result:', result);
-    console.log('Selected document type:', selectedDocumentType);
+    console.log('Selected document type at completion:', selectedDocumentType);
     
-    if (result.successful && result.successful.length > 0 && selectedDocumentType) {
+    if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
-      const documentData = {
-        documentType: selectedDocumentType,
-        fileName: uploadedFile.name,
-        fileUrl: uploadedFile.uploadURL,
-        fileSize: uploadedFile.size,
-        mimeType: uploadedFile.type,
-        visibility: 'admin_only',
-      };
-      console.log('Creating new document with data:', documentData);
-      console.log('About to call createDocumentMutation (POST request)');
-      createDocumentMutation.mutate(documentData);
+      
+      // Try to get document type from upload result first, then fall back to current state
+      const documentTypeToUse = (result as any).documentType || selectedDocumentType;
+      console.log('Document type being used:', documentTypeToUse);
+      
+      if (documentTypeToUse) {
+        const documentData = {
+          documentType: documentTypeToUse,
+          fileName: uploadedFile.name,
+          fileUrl: uploadedFile.uploadURL,
+          fileSize: uploadedFile.size,
+          mimeType: uploadedFile.type,
+          visibility: 'admin_only',
+        };
+        console.log('Creating new document with data:', documentData);
+        console.log('About to call createDocumentMutation (POST request)');
+        createDocumentMutation.mutate(documentData);
+      } else {
+        console.error('❌ No document type available for upload');
+        toast({
+          title: "Error",
+          description: "Document type was lost during upload. Please try again.",
+          variant: "destructive",
+        });
+      }
     } else {
       console.log('Upload conditions not met:', {
         hasSuccessful: result.successful && result.successful.length > 0,
-        hasDocumentType: !!selectedDocumentType
       });
     }
   };

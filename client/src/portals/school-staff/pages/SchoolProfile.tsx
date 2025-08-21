@@ -36,6 +36,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/useUser";
 import { ObjectUploader } from "../components/ObjectUploader";
+import { DocumentUploader } from "../components/DocumentUploader";
 import { countries } from "@/data/countries";
 import { timezonesByCountry, getTimezonesForCountry } from "@/data/timezones";
 import { getAcademicFrameworks, schoolTypes } from "@/data/academicFrameworks";
@@ -941,6 +942,9 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   // Upload URL mutation
   const uploadUrlMutation = useMutation({
     mutationFn: async () => {
+      if (!schoolId) {
+        throw new Error('School ID is required');
+      }
       const response = await apiRequest(`/api/schools/${schoolId}/documents/upload-url`, {
         method: 'POST',
       });
@@ -1097,16 +1101,16 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                 </SelectContent>
               </Select>
             </div>
-            <ObjectUploader
+            <DocumentUploader
               maxNumberOfFiles={1}
               maxFileSize={52428800} // 50MB
               onGetUploadParameters={handleGetUploadParameters}
               onComplete={handleUploadComplete}
-              buttonClassName={selectedDocumentType ? "" : "opacity-50 cursor-not-allowed"}
+              disabled={!selectedDocumentType}
             >
               <Plus className="w-4 h-4 mr-2" />
               Upload Document
-            </ObjectUploader>
+            </DocumentUploader>
           </div>
           <p className="text-sm text-gray-500 mt-2">
             Supported formats: PDF, DOCX, PNG, JPG (max 50MB)

@@ -25,7 +25,12 @@ import {
   BookOpen,
   Palette,
   Globe,
-  School
+  School,
+  FileText,
+  Download,
+  Eye,
+  Trash2,
+  Plus
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +40,19 @@ import { countries } from "@/data/countries";
 import { timezonesByCountry, getTimezonesForCountry } from "@/data/timezones";
 import { getAcademicFrameworks, schoolTypes } from "@/data/academicFrameworks";
 import type { UploadResult } from "@uppy/core";
+
+interface SchoolDocument {
+  id: string;
+  documentType: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize?: number;
+  mimeType?: string;
+  visibility: 'admin_only' | 'visible_to_parents';
+  uploadedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 interface School {
   id: string;
@@ -889,6 +907,294 @@ export default function SchoolProfile() {
         </CardContent>
       </Card>
 
+      {/* 8. Documents Management - Full Width */}
+      <DocumentsSection schoolId={user?.schoolId || ""} />
+
     </div>
   );
 }
+
+// Documents Section Component
+const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
+
+  // Document type options
+  const documentTypes = [
+    { value: 'terms_conditions', label: 'Terms & Conditions' },
+    { value: 'privacy_policy', label: 'Privacy Policy' },
+    { value: 'parent_handbook', label: 'Parent Handbook' },
+    { value: 'other', label: 'Other' },
+  ];
+
+  // Fetch documents query
+  const { data: documents = [], isLoading } = useQuery({
+    queryKey: ['/api/schools', schoolId, 'documents'],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/schools/${schoolId}/documents`);
+      return response as SchoolDocument[];
+    },
+    enabled: !!schoolId,
+  });
+
+  // Upload URL mutation
+  const uploadUrlMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(`/api/schools/${schoolId}/documents/upload-url`, {
+        method: 'POST',
+      });
+      return response;
+    },
+  });
+
+  // Create document mutation
+  const createDocumentMutation = useMutation({
+    mutationFn: async (documentData: any) => {
+      const response = await apiRequest(`/api/schools/${schoolId}/documents`, {
+        method: 'POST',
+        body: JSON.stringify(documentData),
+      });
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/schools', schoolId, 'documents'] });
+      toast({
+        title: "Success",
+        description: "Document uploaded successfully",
+      });
+      setSelectedDocumentType("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to upload document",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Delete document mutation
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: string) => {
+      await apiRequest(`/api/schools/${schoolId}/documents/${documentId}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/schools', schoolId, 'documents'] });
+      toast({
+        title: "Success",
+        description: "Document deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete document",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Toggle visibility mutation
+  const updateDocumentMutation = useMutation({
+    mutationFn: async ({ documentId, visibility }: { documentId: string; visibility: string }) => {
+      const response = await apiRequest(`/api/schools/${schoolId}/documents/${documentId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ visibility }),
+      });
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/schools', schoolId, 'documents'] });
+      toast({
+        title: "Success",
+        description: "Document visibility updated",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update document",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleGetUploadParameters = async () => {
+    const result = await uploadUrlMutation.mutateAsync();
+    return {
+      method: 'PUT' as const,
+      url: result.uploadURL,
+    };
+  };
+
+  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0 && selectedDocumentType) {
+      const uploadedFile = result.successful[0];
+      const documentData = {
+        documentType: selectedDocumentType,
+        fileName: uploadedFile.name,
+        fileUrl: uploadedFile.uploadURL,
+        fileSize: uploadedFile.size,
+        mimeType: uploadedFile.type,
+        visibility: 'admin_only',
+      };
+      createDocumentMutation.mutate(documentData);
+    }
+  };
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return '';
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+  };
+
+  const formatDocumentType = (type: string) => {
+    const typeMap: Record<string, string> = {
+      'terms_conditions': 'Terms & Conditions',
+      'privacy_policy': 'Privacy Policy',
+      'parent_handbook': 'Parent Handbook',
+      'other': 'Other',
+    };
+    return typeMap[type] || type;
+  };
+
+  const toggleVisibility = (documentId: string, currentVisibility: string) => {
+    const newVisibility = currentVisibility === 'admin_only' ? 'visible_to_parents' : 'admin_only';
+    updateDocumentMutation.mutate({ documentId, visibility: newVisibility });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <FileText className="w-5 h-5" />
+          Documents Management
+        </CardTitle>
+        <CardDescription>
+          Upload and manage school documents. Only one file per document type is allowed.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {/* Upload Section */}
+        <div className="mb-6 p-4 border rounded-lg bg-gray-50">
+          <div className="flex gap-4 items-end">
+            <div className="flex-1">
+              <Label htmlFor="documentType">Document Type</Label>
+              <Select value={selectedDocumentType} onValueChange={setSelectedDocumentType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select document type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {documentTypes.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <ObjectUploader
+              maxNumberOfFiles={1}
+              maxFileSize={52428800} // 50MB
+              onGetUploadParameters={handleGetUploadParameters}
+              onComplete={handleUploadComplete}
+              buttonClassName={selectedDocumentType ? "" : "opacity-50 cursor-not-allowed"}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Upload Document
+            </ObjectUploader>
+          </div>
+          <p className="text-sm text-gray-500 mt-2">
+            Supported formats: PDF, DOCX, PNG, JPG (max 50MB)
+          </p>
+        </div>
+
+        {/* Documents List */}
+        {isLoading ? (
+          <div className="flex justify-center py-8">
+            <div className="text-gray-500">Loading documents...</div>
+          </div>
+        ) : documents.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <FileText className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+            <p>No documents uploaded yet</p>
+            <p className="text-sm">Upload your first document to get started</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {documents.map((document) => (
+              <div key={document.id} className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <FileText className="w-4 h-4 text-gray-400" />
+                    <h4 className="font-medium">{formatDocumentType(document.documentType)}</h4>
+                  </div>
+                  <p className="text-sm text-gray-600">{document.fileName}</p>
+                  <div className="flex items-center gap-4 mt-1">
+                    <Badge 
+                      variant={document.visibility === 'visible_to_parents' ? 'default' : 'secondary'}
+                      className="text-xs"
+                    >
+                      {document.visibility === 'visible_to_parents' ? 'Visible to Parents' : 'Admin Only'}
+                    </Badge>
+                    {document.fileSize && (
+                      <span className="text-xs text-gray-500">{formatFileSize(document.fileSize)}</span>
+                    )}
+                    <span className="text-xs text-gray-500">
+                      Updated {new Date(document.updatedAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open(document.fileUrl, '_blank')}
+                  >
+                    <Eye className="w-4 h-4 mr-1" />
+                    View
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = document.fileUrl;
+                      link.download = document.fileName;
+                      link.click();
+                    }}
+                  >
+                    <Download className="w-4 h-4 mr-1" />
+                    Download
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toggleVisibility(document.id, document.visibility)}
+                    disabled={updateDocumentMutation.isPending}
+                  >
+                    {document.visibility === 'visible_to_parents' ? 'Make Private' : 'Make Public'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => deleteDocumentMutation.mutate(document.id)}
+                    disabled={deleteDocumentMutation.isPending}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};

@@ -1,6 +1,7 @@
 import { 
   type SchoolGroup,
   type School, 
+  type SchoolDocument,
   type Staff, 
   type Student, 
   type Parent,
@@ -23,6 +24,7 @@ import {
   type EmailAttachment,
   type InsertSchoolGroup,
   type InsertSchool,
+  type InsertSchoolDocument,
   type InsertStaff,
   type InsertStudent,
   type InsertParent,
@@ -46,6 +48,7 @@ import {
   type InsertSmsCreditAllocation,
   schoolGroups,
   schools,
+  schoolDocuments,
   staff,
   students,
   parents,
@@ -105,6 +108,13 @@ export interface IStorage {
   createSchool(school: InsertSchool): Promise<School>;
   updateSchool(id: string, school: Partial<InsertSchool>): Promise<School | undefined>;
   deleteSchool(id: string): Promise<boolean>;
+
+  // School Documents
+  getSchoolDocuments(schoolId: string): Promise<SchoolDocument[]>;
+  getSchoolDocument(schoolId: string, documentType: string): Promise<SchoolDocument | undefined>;
+  createSchoolDocument(document: InsertSchoolDocument): Promise<SchoolDocument>;
+  updateSchoolDocument(id: string, document: Partial<InsertSchoolDocument>): Promise<SchoolDocument | undefined>;
+  deleteSchoolDocument(id: string): Promise<boolean>;
 
   // Staff
   getStaff(): Promise<Staff[]>;
@@ -483,6 +493,44 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSchool(id: string): Promise<boolean> {
     const result = await db.delete(schools).where(eq(schools.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // School Documents
+  async getSchoolDocuments(schoolId: string): Promise<SchoolDocument[]> {
+    return await db.select().from(schoolDocuments)
+      .where(eq(schoolDocuments.schoolId, schoolId))
+      .orderBy(desc(schoolDocuments.createdAt));
+  }
+
+  async getSchoolDocument(schoolId: string, documentType: string): Promise<SchoolDocument | undefined> {
+    const [document] = await db.select().from(schoolDocuments)
+      .where(and(
+        eq(schoolDocuments.schoolId, schoolId),
+        eq(schoolDocuments.documentType, documentType)
+      ));
+    return document || undefined;
+  }
+
+  async createSchoolDocument(insertDocument: InsertSchoolDocument): Promise<SchoolDocument> {
+    const [document] = await db
+      .insert(schoolDocuments)
+      .values(insertDocument)
+      .returning();
+    return document;
+  }
+
+  async updateSchoolDocument(id: string, updateData: Partial<InsertSchoolDocument>): Promise<SchoolDocument | undefined> {
+    const [document] = await db
+      .update(schoolDocuments)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(schoolDocuments.id, id))
+      .returning();
+    return document || undefined;
+  }
+
+  async deleteSchoolDocument(id: string): Promise<boolean> {
+    const result = await db.delete(schoolDocuments).where(eq(schoolDocuments.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 

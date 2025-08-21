@@ -15,6 +15,7 @@ import {
   groupStaff,
   insertSchoolGroupSchema,
   insertSchoolSchema,
+  insertSchoolDocumentSchema,
   insertStaffSchema,
   insertStudentSchema,
   updateStudentSchema,
@@ -582,6 +583,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete school" });
+    }
+  });
+
+  // School Documents API
+  app.get("/api/schools/:schoolId/documents", isAuthenticated, async (req, res) => {
+    try {
+      const documents = await storage.getSchoolDocuments(req.params.schoolId);
+      res.json(documents);
+    } catch (error) {
+      console.error('Get documents error:', error);
+      res.status(500).json({ message: "Failed to fetch documents", error: error instanceof Error ? error.message : error });
+    }
+  });
+
+  app.post("/api/schools/:schoolId/documents", isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertSchoolDocumentSchema.parse({
+        ...req.body,
+        schoolId: req.params.schoolId,
+        uploadedBy: req.session.userId
+      });
+
+      // Check if document of this type already exists and delete it
+      const existingDocument = await storage.getSchoolDocument(req.params.schoolId, validatedData.documentType);
+      if (existingDocument) {
+        await storage.deleteSchoolDocument(existingDocument.id);
+      }
+
+      const document = await storage.createSchoolDocument(validatedData);
+      res.status(201).json(document);
+    } catch (error) {
+      console.error('Create document error:', error);
+      res.status(400).json({ message: "Invalid document data", error: error instanceof Error ? error.message : error });
+    }
+  });
+
+  app.put("/api/schools/:schoolId/documents/:documentId", isAuthenticated, async (req, res) => {
+    try {
+      const validatedData = insertSchoolDocumentSchema.partial().parse(req.body);
+      const document = await storage.updateSchoolDocument(req.params.documentId, validatedData);
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+      res.json(document);
+    } catch (error) {
+      console.error('Update document error:', error);
+      res.status(400).json({ message: "Invalid document data", error: error instanceof Error ? error.message : error });
+    }
+  });
+
+  app.delete("/api/schools/:schoolId/documents/:documentId", isAuthenticated, async (req, res) => {
+    try {
+      const success = await storage.deleteSchoolDocument(req.params.documentId);
+      if (!success) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+      res.json({ message: "Document deleted successfully" });
+    } catch (error) {
+      console.error('Delete document error:', error);
+      res.status(500).json({ message: "Failed to delete document", error: error instanceof Error ? error.message : error });
+    }
+  });
+
+  // Document upload URL endpoint
+  app.post("/api/schools/:schoolId/documents/upload-url", isAuthenticated, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Generate upload URL error:', error);
+      res.status(500).json({ message: "Failed to generate upload URL", error: error instanceof Error ? error.message : error });
     }
   });
 

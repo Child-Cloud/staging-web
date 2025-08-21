@@ -62,6 +62,21 @@ export const schools = pgTable("schools", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// School Documents table  
+export const schoolDocuments = pgTable("school_documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").notNull().references(() => schools.id),
+  documentType: text("document_type").notNull(), // 'terms_conditions', 'privacy_policy', 'parent_handbook', 'other'
+  fileName: text("file_name").notNull(),
+  fileUrl: text("file_url").notNull(), // URL to the uploaded document
+  fileSize: integer("file_size"), // File size in bytes
+  mimeType: text("mime_type"), // application/pdf, image/png, etc.
+  visibility: text("visibility").notNull().default('admin_only'), // 'admin_only' or 'visible_to_parents'
+  uploadedBy: varchar("uploaded_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Authentication users table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -334,6 +349,12 @@ export const insertSchoolSchema = createInsertSchema(schools).omit({
   createdAt: true,
 });
 
+export const insertSchoolDocumentSchema = createInsertSchema(schoolDocuments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertStaffSchema = createInsertSchema(staff).omit({
   id: true,
   createdAt: true,
@@ -417,6 +438,7 @@ export const insertAuditLogSchema = createInsertSchema(userAuditLog).omit({
 // Types
 export type SchoolGroup = typeof schoolGroups.$inferSelect;
 export type School = typeof schools.$inferSelect;
+export type SchoolDocument = typeof schoolDocuments.$inferSelect;
 export type Staff = typeof staff.$inferSelect;
 export type Student = typeof students.$inferSelect;
 export type Parent = typeof parents.$inferSelect;
@@ -434,6 +456,7 @@ export type StudentFee = typeof studentFees.$inferSelect;
 
 export type InsertSchoolGroup = z.infer<typeof insertSchoolGroupSchema>;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
+export type InsertSchoolDocument = z.infer<typeof insertSchoolDocumentSchema>;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type InsertParent = z.infer<typeof insertParentSchema>;

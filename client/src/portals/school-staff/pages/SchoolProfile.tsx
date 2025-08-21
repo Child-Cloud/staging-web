@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Building2, 
   MapPin, 
@@ -16,11 +18,17 @@ import {
   Settings,
   Edit,
   Save,
-  X
+  X,
+  Upload,
+  Image
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/useUser";
+import { ObjectUploader } from "../components/ObjectUploader";
+import { countries } from "@/data/countries";
+import { timezonesByCountry, getTimezonesForCountry } from "@/data/timezones";
+import type { UploadResult } from "@uppy/core";
 
 interface School {
   id: string;
@@ -30,6 +38,7 @@ interface School {
   timezone: string;
   phone?: string;
   email?: string;
+  logoUrl?: string;
   createdAt: string;
 }
 
@@ -45,6 +54,8 @@ export default function SchoolProfile() {
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<School>>({});
+  const [availableTimezones, setAvailableTimezones] = useState<Array<{ iana: string; name: string }>>([]);
+  const queryClient = useQueryClient();
 
   // Fetch school information
   const { data: school, isLoading: schoolLoading } = useQuery<School>({
@@ -60,6 +71,9 @@ export default function SchoolProfile() {
   const handleEdit = () => {
     setIsEditing(true);
     setFormData(school || {});
+    if (school?.country) {
+      setAvailableTimezones(getTimezonesForCountry(school.country));
+    }
   };
 
   const handleCancel = () => {
@@ -67,22 +81,75 @@ export default function SchoolProfile() {
     setFormData({});
   };
 
-  const handleSave = async () => {
-    try {
-      // TODO: Implement school update API call
+  // School update mutation
+  const updateSchoolMutation = useMutation({
+    mutationFn: (data: Partial<School>) => 
+      apiRequest(`/api/schools/${user?.schoolId}`, "PUT", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/schools/${user?.schoolId}`] });
       toast({
         title: "School Updated",
         description: "School information has been updated successfully.",
       });
       setIsEditing(false);
-    } catch (error) {
+    },
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to update school information.",
         variant: "destructive",
       });
+    },
+  });
+
+  const handleSave = () => {
+    updateSchoolMutation.mutate(formData);
+  };
+
+  // Logo upload handlers
+  const handleGetUploadParameters = async () => {
+    const response = await apiRequest("/api/objects/upload", "POST");
+    return {
+      method: "PUT" as const,
+      url: response.uploadURL,
+    };
+  };
+
+  const handleLogoUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful[0]) {
+      const uploadedFile = result.successful[0];
+      const logoUrl = uploadedFile.uploadURL;
+      
+      try {
+        // Update school with new logo URL
+        await apiRequest(`/api/schools/${user?.schoolId}/logo`, "PUT", { logoUrl });
+        queryClient.invalidateQueries({ queryKey: [`/api/schools/${user?.schoolId}`] });
+        toast({
+          title: "Logo Updated",
+          description: "School logo has been uploaded successfully.",
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to update school logo.",
+          variant: "destructive",
+        });
+      }
     }
   };
+
+  // Handle country change and update timezones
+  const handleCountryChange = (countryCode: string) => {
+    setFormData(prev => ({ ...prev, country: countryCode, timezone: "" }));
+    setAvailableTimezones(getTimezonesForCountry(countryCode));
+  };
+
+  // Initialize timezones when editing starts
+  useEffect(() => {
+    if (formData.country) {
+      setAvailableTimezones(getTimezonesForCountry(formData.country));
+    }
+  }, [formData.country]);
 
   if (schoolLoading || statsLoading) {
     return (
@@ -191,6 +258,52 @@ export default function SchoolProfile() {
         </Card>
       </div>
 
+      {/* School Logo Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Image className="w-5 h-5" />
+            School Logo
+          </CardTitle>
+          <CardDescription>
+            Upload and manage your school logo
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-6">
+            <div className="flex-shrink-0">
+              {school?.logoUrl ? (
+                <img 
+                  src={school.logoUrl.startsWith('/objects/') ? school.logoUrl : `/objects/${school.logoUrl}`}
+                  alt="School Logo" 
+                  className="w-24 h-24 object-cover rounded-lg border border-gray-200"
+                  data-testid="img-school-logo"
+                />
+              ) : (
+                <div className="w-24 h-24 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                  <Building2 className="w-8 h-8 text-gray-400" />
+                </div>
+              )}
+            </div>
+            <div>
+              <ObjectUploader
+                maxNumberOfFiles={1}
+                maxFileSize={5242880} // 5MB
+                onGetUploadParameters={handleGetUploadParameters}
+                onComplete={handleLogoUploadComplete}
+                buttonClassName="flex items-center gap-2"
+              >
+                <Upload className="w-4 h-4" />
+                {school?.logoUrl ? 'Update Logo' : 'Upload Logo'}
+              </ObjectUploader>
+              <p className="text-sm text-gray-500 mt-2">
+                Upload a PNG, JPG, or GIF file up to 5MB. Recommended size: 200x200 pixels.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* School Details */}
       <Card>
         <CardHeader>
@@ -222,7 +335,12 @@ export default function SchoolProfile() {
               
               <div>
                 <Label className="text-sm font-medium text-gray-700">Country</Label>
-                <p className="mt-1 text-sm text-gray-900">{school?.country || 'Not specified'}</p>
+                <p className="mt-1 text-sm text-gray-900">
+                  {school?.country ? 
+                    countries.find(c => c.code === school.country)?.name || school.country 
+                    : 'Not specified'
+                  }
+                </p>
               </div>
               
               <div className="md:col-span-2">
@@ -232,7 +350,15 @@ export default function SchoolProfile() {
               
               <div>
                 <Label className="text-sm font-medium text-gray-700">Timezone</Label>
-                <p className="mt-1 text-sm text-gray-900">{school?.timezone || 'Not specified'}</p>
+                <p className="mt-1 text-sm text-gray-900">
+                  {school?.timezone ? (
+                    <>  
+                      {getTimezonesForCountry(school.country || '').find(tz => tz.iana === school.timezone)?.name || school.timezone}
+                      <br />
+                      <span className="text-xs text-gray-500">({school.timezone})</span>
+                    </>
+                  ) : 'Not specified'}
+                </p>
               </div>
               
               <div>
@@ -277,12 +403,21 @@ export default function SchoolProfile() {
               
               <div>
                 <Label htmlFor="country">Country</Label>
-                <Input
-                  id="country"
+                <Select
                   value={formData.country || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, country: e.target.value }))}
-                  placeholder="Enter country"
-                />
+                  onValueChange={handleCountryChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a country" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {countries.map((country) => (
+                      <SelectItem key={country.code} value={country.code}>
+                        {country.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               
               <div className="md:col-span-2">
@@ -298,12 +433,27 @@ export default function SchoolProfile() {
               
               <div>
                 <Label htmlFor="timezone">Timezone</Label>
-                <Input
-                  id="timezone"
+                <Select
                   value={formData.timezone || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, timezone: e.target.value }))}
-                  placeholder="Enter timezone"
-                />
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, timezone: value }))}
+                  disabled={!formData.country || availableTimezones.length === 0}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={formData.country ? "Select a timezone" : "First select a country"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableTimezones.map((timezone) => (
+                      <SelectItem key={timezone.iana} value={timezone.iana}>
+                        {timezone.name} ({timezone.iana})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {formData.country && availableTimezones.length === 0 && (
+                  <p className="text-sm text-gray-500 mt-1">
+                    No timezones available for selected country
+                  </p>
+                )}
               </div>
             </div>
           )}

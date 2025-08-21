@@ -502,7 +502,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/schools/:id", async (req, res) => {
     try {
       // Only validate fields that exist in the schema, ignore extra fields
-      const allowedFields = ['name', 'address', 'country', 'timezone', 'phone', 'email', 'groupId', 'isMainCampus', 'campusCode'];
+      const allowedFields = ['name', 'address', 'country', 'timezone', 'phone', 'email', 'logoUrl', 'groupId', 'isMainCampus', 'campusCode'];
       const filteredData = Object.keys(req.body)
         .filter(key => allowedFields.includes(key))
         .reduce((obj: any, key) => {
@@ -524,6 +524,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('School update error:', error);
       res.status(400).json({ message: "Invalid school data", error: error instanceof Error ? error.message : error });
+    }
+  });
+
+  // School logo update endpoint
+  app.put("/api/schools/:id/logo", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      if (!req.body.logoUrl) {
+        return res.status(400).json({ error: "logoUrl is required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      // Check permissions
+      if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== req.params.id) {
+        return res.status(403).json({ message: "Access denied - can only update your own school" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.logoUrl,
+        {
+          owner: currentUser.id,
+          visibility: "public", // School logos should be publicly accessible
+        },
+      );
+
+      // Update school with normalized logo URL
+      const school = await storage.updateSchool(req.params.id, { logoUrl: objectPath });
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+
+      res.status(200).json({
+        objectPath: objectPath,
+        school: school
+      });
+    } catch (error) {
+      console.error("Error setting school logo:", error);
+      res.status(500).json({ error: "Internal server error" });
     }
   });
 

@@ -21,6 +21,7 @@ export const schools = pgTable("schools", {
   timezone: text("timezone").notNull(),
   phone: text("phone"),
   email: text("email"),
+  logoUrl: text("logo_url"), // URL to school logo image
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
   isMainCampus: boolean("is_main_campus").default(false), // Identify the main campus
   campusCode: text("campus_code"), // Short code for campus identification

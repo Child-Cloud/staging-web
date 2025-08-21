@@ -4162,6 +4162,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Classrooms routes
+  
+  // Get all classrooms with their assigned frameworks (MUST come before /api/classrooms/:id)
+  app.get('/api/classrooms/with-frameworks', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUser = req.user;
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const classroomsWithFrameworks = await db.query.classrooms.findMany({
+        where: (classrooms, { eq }) => eq(classrooms.schoolId, currentUser.schoolId),
+        with: {
+          classroomFrameworks: {
+            with: {
+              framework: true
+            }
+          }
+        }
+      });
+
+      res.json(classroomsWithFrameworks);
+    } catch (error) {
+      console.error('Error fetching classrooms with frameworks:', error);
+      res.status(500).json({ error: 'Failed to fetch classrooms' });
+    }
+  });
+
   app.get("/api/classrooms", async (req, res) => {
     try {
       if (!req.session.userId) {
@@ -6212,31 +6239,6 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   // LEARNING PROGRESS & FRAMEWORK ROUTES
   // ========================================
 
-  // Get all classrooms with their assigned frameworks
-  app.get('/api/classrooms/with-frameworks', isAuthenticated, async (req: any, res) => {
-    try {
-      const currentUser = req.user;
-      if (!currentUser?.schoolId) {
-        return res.status(403).json({ message: "School access required" });
-      }
-
-      const classroomsWithFrameworks = await db.query.classrooms.findMany({
-        where: (classrooms, { eq }) => eq(classrooms.schoolId, currentUser.schoolId),
-        with: {
-          classroomFrameworks: {
-            with: {
-              framework: true
-            }
-          }
-        }
-      });
-
-      res.json(classroomsWithFrameworks);
-    } catch (error) {
-      console.error('Error fetching classrooms with frameworks:', error);
-      res.status(500).json({ error: 'Failed to fetch classrooms' });
-    }
-  });
 
   // Get lessons for a specific framework
   app.get('/api/frameworks/:frameworkId/lessons', isAuthenticated, async (req: any, res) => {

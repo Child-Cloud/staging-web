@@ -1169,7 +1169,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => window.open(document.fileUrl, '_blank')}
+                    onClick={() => window.open(`/api/schools/${schoolId}/documents/${document.id}/view`, '_blank')}
                   >
                     <Eye className="w-4 h-4 mr-1" />
                     View
@@ -1179,7 +1179,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                     size="sm"
                     onClick={() => {
                       const link = window.document.createElement('a');
-                      link.href = document.fileUrl;
+                      link.href = `/api/schools/${schoolId}/documents/${document.id}/view`;
                       link.download = document.fileName;
                       link.click();
                     }}

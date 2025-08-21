@@ -658,6 +658,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Document view/download endpoint
+  app.get("/api/schools/:schoolId/documents/:documentId/view", isAuthenticated, async (req, res) => {
+    try {
+      const { schoolId, documentId } = req.params;
+      const currentUser = req.session.user;
+      
+      // Verify user has access to this school
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get the document from database
+      const documents = await storage.getSchoolDocuments(schoolId);
+      const document = documents.find(doc => doc.id === documentId);
+      
+      if (!document) {
+        return res.status(404).json({ message: "Document not found" });
+      }
+
+      // Extract object path from fileUrl and serve the file
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(document.fileUrl);
+      
+      if (!objectPath.startsWith('/objects/')) {
+        return res.status(400).json({ message: "Invalid document URL" });
+      }
+
+      // Get the object file and serve it
+      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+      
+      // Set appropriate headers for viewing in browser
+      res.set({
+        'Content-Type': document.mimeType || 'application/octet-stream',
+        'Content-Disposition': `inline; filename="${document.fileName}"`,
+        'Cache-Control': 'private, max-age=3600'
+      });
+
+      // Stream the file
+      await objectStorageService.downloadObject(objectFile, res);
+      
+    } catch (error) {
+      console.error('Document view error:', error);
+      if (error instanceof Error && error.message === 'Object not found') {
+        return res.status(404).json({ message: "Document file not found" });
+      }
+      res.status(500).json({ message: "Failed to view document", error: error instanceof Error ? error.message : error });
+    }
+  });
+
   // GDPR/POPIA Compliant staff routes - data isolation by user role
   app.get("/api/staff", async (req, res) => {
     try {

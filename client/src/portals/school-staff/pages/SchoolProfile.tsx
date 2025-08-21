@@ -1104,10 +1104,15 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         <div className="mb-6 p-4 border rounded-lg bg-gray-50">
           <div className="flex gap-4 items-end">
             <div className="flex-1">
-              <Label htmlFor="documentType">Document Type</Label>
-              <Select value={selectedDocumentType} onValueChange={setSelectedDocumentType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select document type" />
+              <Label htmlFor="documentType" className="text-sm font-medium">
+                Document Type *
+              </Label>
+              <Select value={selectedDocumentType} onValueChange={(value) => {
+                console.log('Document type selected:', value);
+                setSelectedDocumentType(value);
+              }}>
+                <SelectTrigger className={selectedDocumentType ? "border-green-500" : "border-red-300"}>
+                  <SelectValue placeholder="⚠️ MUST SELECT DOCUMENT TYPE FIRST" />
                 </SelectTrigger>
                 <SelectContent>
                   {documentTypes.map((type) => (
@@ -1117,6 +1122,11 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                   ))}
                 </SelectContent>
               </Select>
+              {!selectedDocumentType && (
+                <p className="text-red-500 text-xs mt-1">
+                  ⚠️ You must select a document type before uploading
+                </p>
+              )}
             </div>
             <DocumentUploader
               maxNumberOfFiles={1}

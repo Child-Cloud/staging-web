@@ -71,6 +71,8 @@ export function DocumentUploader({
       .on("complete", (result) => {
         onComplete?.(result);
         setShowModal(false);
+        // Clear all files after upload completion
+        uppy.cancelAll();
       })
   );
 

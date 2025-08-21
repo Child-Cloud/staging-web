@@ -910,7 +910,24 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      <DocumentsSection schoolId={user?.schoolId || ""} />
+      {console.log("About to render DocumentsSection with:", { user, schoolId: user?.schoolId })}
+      {user?.schoolId ? (
+        <DocumentsSection schoolId={user.schoolId} />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              Documents Management
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex justify-center py-8">
+              <div className="text-gray-500">Loading documents...</div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
     </div>
   );
@@ -921,6 +938,8 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
+
+  console.log("DocumentsSection received schoolId:", schoolId);
 
 
   // Don't render if no valid schoolId

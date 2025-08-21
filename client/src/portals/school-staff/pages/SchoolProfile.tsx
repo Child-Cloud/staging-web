@@ -1107,10 +1107,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
               <Label htmlFor="documentType" className="text-sm font-medium">
                 Document Type *
               </Label>
-              <Select value={selectedDocumentType} onValueChange={(value) => {
-                console.log('Document type selected:', value);
-                setSelectedDocumentType(value);
-              }}>
+              <Select value={selectedDocumentType} onValueChange={setSelectedDocumentType}>
                 <SelectTrigger className={selectedDocumentType ? "border-green-500" : "border-red-300"}>
                   <SelectValue placeholder="⚠️ MUST SELECT DOCUMENT TYPE FIRST" />
                 </SelectTrigger>

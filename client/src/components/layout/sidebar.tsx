@@ -83,7 +83,6 @@ const navigation: NavigationItem[] = [
       { name: "Export/Import", href: "/system/data-imports-exports", icon: Download },
     ]
   },
-  { name: "Export Data", href: "/export", icon: Download },
 ];
 
 export default function Sidebar({ collapsed, mobileMenuOpen, onToggle, onMobileToggle }: SidebarProps) {

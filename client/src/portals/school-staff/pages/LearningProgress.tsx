@@ -8,7 +8,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { BookOpen, Users, ChevronRight, X } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { BookOpen, Users, ChevronRight, ChevronDown, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface LearningFramework {
@@ -55,25 +56,26 @@ interface Classroom {
 }
 
 const STATUS_COLORS = {
-  not_introduced: 'bg-gray-100 border-gray-200',
-  introduced: 'bg-blue-100 border-blue-300',
-  practiced_alone: 'bg-yellow-100 border-yellow-300', 
-  mastered: 'bg-green-100 border-green-300',
-  needs_more: 'bg-red-100 border-red-300'
+  not_introduced: 'bg-gray-100 border-gray-200 text-gray-600',
+  introduced: 'bg-blue-100 border-blue-300 text-blue-800',
+  practiced_alone: 'bg-yellow-100 border-yellow-300 text-yellow-800', 
+  mastered: 'bg-green-100 border-green-300 text-green-800',
+  needs_more: 'bg-orange-100 border-orange-300 text-orange-800'
 };
 
 const STATUS_LABELS = {
   not_introduced: 'Not Introduced',
-  introduced: 'Introduced', 
-  practiced_alone: 'Practiced Alone',
-  mastered: 'Mastered',
-  needs_more: 'Needs More'
+  introduced: 'I', 
+  practiced_alone: 'P',
+  mastered: 'M',
+  needs_more: 'N'
 };
 
 export default function LearningProgress() {
   const [selectedClassroom, setSelectedClassroom] = useState<string>('');
   const [selectedFramework, setSelectedFramework] = useState<string>('');
-  const [selectedSubject, setSelectedSubject] = useState<string>('');
+  const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [selectedStudentLesson, setSelectedStudentLesson] = useState<{
     studentId: string;
     lessonId: string;
@@ -105,21 +107,40 @@ export default function LearningProgress() {
   });
 
   // Get unique subjects from lessons
-  const subjects = [...new Set(lessons.map(l => l.subject))];
+  const subjects = Array.from(new Set(lessons.map(l => l.subject)));
   
-  // Filter lessons by selected subject
-  const filteredLessons = selectedSubject 
-    ? lessons.filter(l => l.subject === selectedSubject)
-    : lessons;
-
-  // Group lessons by category
-  const lessonsByCategory = filteredLessons.reduce((acc, lesson) => {
-    if (!acc[lesson.category]) {
-      acc[lesson.category] = [];
+  // Group lessons by subject and category
+  const lessonsBySubjectAndCategory = lessons.reduce((acc, lesson) => {
+    if (!acc[lesson.subject]) {
+      acc[lesson.subject] = {};
     }
-    acc[lesson.category].push(lesson);
+    if (!acc[lesson.subject][lesson.category]) {
+      acc[lesson.subject][lesson.category] = [];
+    }
+    acc[lesson.subject][lesson.category].push(lesson);
     return acc;
-  }, {} as Record<string, FrameworkLesson[]>);
+  }, {} as Record<string, Record<string, FrameworkLesson[]>>);
+
+  const toggleSubject = (subject: string) => {
+    const newExpanded = new Set(expandedSubjects);
+    if (newExpanded.has(subject)) {
+      newExpanded.delete(subject);
+    } else {
+      newExpanded.add(subject);
+    }
+    setExpandedSubjects(newExpanded);
+  };
+
+  const toggleCategory = (subject: string, category: string) => {
+    const key = `${subject}-${category}`;
+    const newExpanded = new Set(expandedCategories);
+    if (newExpanded.has(key)) {
+      newExpanded.delete(key);
+    } else {
+      newExpanded.add(key);
+    }
+    setExpandedCategories(newExpanded);
+  };
 
   // Update progress mutation
   const updateProgressMutation = useMutation({
@@ -160,6 +181,28 @@ export default function LearningProgress() {
   };
 
   const handleCellClick = (studentId: string, lessonId: string) => {
+    const student = students.find(s => s.id === studentId);
+    const lesson = lessons.find(l => l.id === lessonId);
+    const progress = getStudentProgress(studentId, lessonId);
+    
+    // Cycle through progress states on click
+    const statusCycle = ['not_introduced', 'introduced', 'practiced_alone', 'mastered', 'needs_more'];
+    const currentStatus = progress?.status || 'not_introduced';
+    const currentIndex = statusCycle.indexOf(currentStatus);
+    const nextStatus = statusCycle[(currentIndex + 1) % statusCycle.length];
+    
+    if (student && lesson) {
+      updateProgressMutation.mutate({
+        studentId,
+        lessonId,
+        status: nextStatus,
+        notes: progress?.notes || ''
+      });
+    }
+  };
+
+  const handleCellRightClick = (e: React.MouseEvent, studentId: string, lessonId: string) => {
+    e.preventDefault();
     const student = students.find(s => s.id === studentId);
     const lesson = lessons.find(l => l.id === lessonId);
     const progress = getStudentProgress(studentId, lessonId);
@@ -237,124 +280,139 @@ export default function LearningProgress() {
       </div>
 
       {selectedClassroom && selectedFramework ? (
-        <div className="flex flex-1 overflow-hidden">
-          {/* Sidebar - Subject Categories */}
-          <div className="w-64 bg-white border-r">
-            <div className="p-4 border-b">
-              <h3 className="font-semibold text-gray-900">Subjects</h3>
-            </div>
-            <ScrollArea className="h-full">
-              <div className="p-2">
-                <Button
-                  variant={!selectedSubject ? "default" : "ghost"}
-                  className="w-full justify-start mb-1"
-                  onClick={() => setSelectedSubject('')}
-                  data-testid="button-all-subjects"
-                >
-                  <BookOpen className="w-4 h-4 mr-2" />
-                  All Subjects ({lessons.length})
-                </Button>
-                {subjects.map(subject => (
-                  <Button
-                    key={subject}
-                    variant={selectedSubject === subject ? "default" : "ghost"}
-                    className="w-full justify-start mb-1"
-                    onClick={() => setSelectedSubject(subject)}
-                    data-testid={`button-subject-${subject.toLowerCase().replace(/\s+/g, '-')}`}
-                  >
-                    <ChevronRight className="w-4 h-4 mr-2" />
-                    {subject} ({lessons.filter(l => l.subject === subject).length})
-                  </Button>
-                ))}
-              </div>
-            </ScrollArea>
-          </div>
-
-          {/* Main Progress Grid */}
-          <div className="flex-1 overflow-hidden">
-            {filteredLessons.length > 0 && students.length > 0 ? (
-              <div className="h-full overflow-auto">
-                <div className="min-w-max">
-                  {/* Student Header Row */}
-                  <div className="sticky top-0 bg-white border-b z-10 flex">
-                    <div className="w-80 p-4 border-r bg-gray-50">
-                      <div className="flex items-center">
-                        <Users className="w-4 h-4 mr-2 text-gray-500" />
-                        <span className="font-semibold">
-                          {selectedSubject || 'All Subjects'} - {students.length} Students
-                        </span>
-                      </div>
+        <div className="flex-1 overflow-hidden">
+          {lessons.length > 0 && students.length > 0 ? (
+            <div className="h-full overflow-auto">
+              <div className="min-w-max">
+                {/* Student Header Row */}
+                <div className="sticky top-0 bg-white border-b z-10 flex">
+                  <div className="w-80 p-4 border-r bg-gray-50">
+                    <div className="flex items-center">
+                      <Users className="w-4 h-4 mr-2 text-gray-500" />
+                      <span className="font-semibold">
+                        {students.length} Students
+                      </span>
                     </div>
-                    {students.map(student => (
-                      <div key={student.id} className="w-24 p-2 border-r text-center">
-                        <div className="text-xs font-medium truncate" title={student.name}>
-                          {student.name}
-                        </div>
-                      </div>
-                    ))}
                   </div>
-
-                  {/* Progress Grid */}
-                  {Object.entries(lessonsByCategory).map(([category, categoryLessons]) => (
-                    <div key={category}>
-                      <div className="bg-gray-100 border-b">
-                        <div className="w-80 p-3 border-r">
-                          <h4 className="font-medium text-gray-800">{category}</h4>
-                        </div>
+                  {students.map(student => (
+                    <div key={student.id} className="w-20 p-2 border-r text-center">
+                      <div className="text-xs font-medium truncate" title={student.name}>
+                        {student.name}
                       </div>
-                      {categoryLessons.map(lesson => (
-                        <div key={lesson.id} className="flex border-b hover:bg-gray-25">
-                          <div className="w-80 p-3 border-r bg-white">
-                            <div className="text-sm font-medium text-gray-900">
-                              {lesson.lessonKey}
-                            </div>
-                            <div className="text-xs text-gray-600 mt-1">
-                              {lesson.description.length > 80 
-                                ? `${lesson.description.substring(0, 80)}...`
-                                : lesson.description
-                              }
-                            </div>
-                          </div>
-                          {students.map(student => {
-                            const progress = getStudentProgress(student.id, lesson.id);
-                            const status = progress?.status || 'not_introduced';
-                            return (
-                              <div
-                                key={`${student.id}-${lesson.id}`}
-                                className={`w-24 p-2 border-r cursor-pointer hover:opacity-80 ${STATUS_COLORS[status]}`}
-                                onClick={() => handleCellClick(student.id, lesson.id)}
-                                data-testid={`progress-cell-${student.id}-${lesson.id}`}
-                                title={`${student.name}: ${STATUS_LABELS[status]}`}
-                              >
-                                <div className="w-full h-8 rounded flex items-center justify-center">
-                                  <div className="w-2 h-2 rounded-full bg-current opacity-60"></div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ))}
                     </div>
                   ))}
                 </div>
+
+                {/* Expandable Subject/Category/Lesson Grid */}
+                {subjects.map(subject => (
+                  <div key={subject}>
+                    {/* Subject Header */}
+                    <div className="bg-blue-50 border-b">
+                      <div className="w-80 border-r">
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start p-3 h-auto font-medium text-blue-900"
+                          onClick={() => toggleSubject(subject)}
+                          data-testid={`button-subject-${subject.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          {expandedSubjects.has(subject) ? (
+                            <ChevronDown className="w-4 h-4 mr-2" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 mr-2" />
+                          )}
+                          {subject} ({lessons.filter(l => l.subject === subject).length})
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Subject Content - Categories and Lessons */}
+                    {expandedSubjects.has(subject) && (
+                      <div>
+                        {Object.entries(lessonsBySubjectAndCategory[subject] || {}).map(([category, categoryLessons]) => (
+                          <div key={`${subject}-${category}`}>
+                            {/* Category Header */}
+                            <div className="bg-gray-100 border-b">
+                              <div className="w-80 border-r">
+                                <Button
+                                  variant="ghost"
+                                  className="w-full justify-start pl-8 p-2 h-auto text-sm font-medium text-gray-800"
+                                  onClick={() => toggleCategory(subject, category)}
+                                  data-testid={`button-category-${subject.toLowerCase()}-${category.toLowerCase().replace(/\s+/g, '-')}`}
+                                >
+                                  {expandedCategories.has(`${subject}-${category}`) ? (
+                                    <ChevronDown className="w-3 h-3 mr-2" />
+                                  ) : (
+                                    <ChevronRight className="w-3 h-3 mr-2" />
+                                  )}
+                                  {category}
+                                </Button>
+                              </div>
+                            </div>
+
+                            {/* Category Lessons */}
+                            {expandedCategories.has(`${subject}-${category}`) && (
+                              <div>
+                                {categoryLessons
+                                  .sort((a, b) => a.sequence - b.sequence)
+                                  .map(lesson => (
+                                  <div key={lesson.id} className="flex border-b hover:bg-gray-25">
+                                    <div className="w-80 p-3 border-r bg-white">
+                                      <div className="text-sm font-medium text-gray-900 pl-12">
+                                        {lesson.lessonKey}
+                                      </div>
+                                      <div className="text-xs text-gray-600 mt-1 pl-12">
+                                        {lesson.description.length > 60 
+                                          ? `${lesson.description.substring(0, 60)}...`
+                                          : lesson.description
+                                        }
+                                      </div>
+                                    </div>
+                                    {students.map(student => {
+                                      const progress = getStudentProgress(student.id, lesson.id);
+                                      const status = progress?.status || 'not_introduced';
+                                      return (
+                                        <div
+                                          key={`${student.id}-${lesson.id}`}
+                                          className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
+                                          onClick={() => handleCellClick(student.id, lesson.id)}
+                                          onContextMenu={(e) => handleCellRightClick(e, student.id, lesson.id)}
+                                          data-testid={`progress-cell-${student.id}-${lesson.id}`}
+                                          title={`${student.name}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} (Click to advance, right-click for details)`}
+                                        >
+                                          <div className="w-full h-6 rounded flex items-center justify-center text-xs font-bold">
+                                            {status === 'not_introduced' ? '' : STATUS_LABELS[status]}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    {filteredLessons.length === 0 ? 'No Lessons Found' : 'No Students Found'}
-                  </h3>
-                  <p className="text-gray-600">
-                    {filteredLessons.length === 0 
-                      ? 'The selected framework does not have any lessons yet.'
-                      : 'No students are enrolled in this classroom.'
-                    }
-                  </p>
-                </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  {lessons.length === 0 ? 'No Lessons Found' : 'No Students Found'}
+                </h3>
+                <p className="text-gray-600">
+                  {lessons.length === 0 
+                    ? 'The selected framework does not have any lessons yet.'
+                    : 'No students are enrolled in this classroom.'
+                  }
+                </p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex-1 flex items-center justify-center">
@@ -431,12 +489,23 @@ export default function LearningProgress() {
       <div className="bg-white border-t p-4">
         <div className="flex items-center gap-6">
           <span className="text-sm font-medium text-gray-700">Legend:</span>
-          {Object.entries(STATUS_LABELS).map(([status, label]) => (
-            <div key={status} className="flex items-center gap-2">
-              <div className={`w-3 h-3 rounded-full ${STATUS_COLORS[status as keyof typeof STATUS_COLORS].replace('bg-', 'bg-').replace('border-', '')}`}></div>
-              <span className="text-xs text-gray-600">{label}</span>
-            </div>
-          ))}
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-blue-100 border border-blue-300 flex items-center justify-center text-xs font-bold text-blue-800">I</div>
+            <span className="text-xs text-gray-600">Introduced</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-yellow-100 border border-yellow-300 flex items-center justify-center text-xs font-bold text-yellow-800">P</div>
+            <span className="text-xs text-gray-600">Practiced Alone</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-green-100 border border-green-300 flex items-center justify-center text-xs font-bold text-green-800">M</div>
+            <span className="text-xs text-gray-600">Mastered</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-orange-100 border border-orange-300 flex items-center justify-center text-xs font-bold text-orange-800">N</div>
+            <span className="text-xs text-gray-600">Needs More</span>
+          </div>
+          <div className="ml-4 text-xs text-gray-500">Click cells to advance progress • Right-click for details</div>
         </div>
       </div>
     </div>

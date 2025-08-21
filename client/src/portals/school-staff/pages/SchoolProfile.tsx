@@ -915,6 +915,25 @@ export default function SchoolProfile() {
 
 // Documents Section Component
 const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
+  // Handle empty schoolId BEFORE any hooks are declared
+  if (!schoolId) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="w-5 h-5" />
+            Documents Management
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex justify-center py-8">
+            <div className="text-gray-500">Loading documents...</div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
@@ -1068,25 +1087,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
     const newVisibility = currentVisibility === 'admin_only' ? 'visible_to_parents' : 'admin_only';
     updateDocumentMutation.mutate({ documentId, visibility: newVisibility });
   };
-
-  // Handle empty schoolId after all hooks are declared
-  if (!schoolId) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" />
-            Documents Management
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex justify-center py-8">
-            <div className="text-gray-500">Loading documents...</div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card>

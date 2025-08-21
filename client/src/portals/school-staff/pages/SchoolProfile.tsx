@@ -909,7 +909,23 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      <DocumentsSection schoolId={user?.schoolId || ""} />
+      {user?.schoolId ? (
+        <DocumentsSection schoolId={user.schoolId} />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              Documents Management
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex justify-center py-8">
+              <div className="text-gray-500">Loading documents...</div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
     </div>
   );
@@ -920,6 +936,19 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
+
+  // Debug logging
+  console.log("DocumentsSection Debug:", { 
+    schoolId, 
+    schoolIdLength: schoolId?.length,
+    schoolIdTruthy: !!schoolId,
+    selectedDocumentType 
+  });
+
+  // Don't render if no valid schoolId
+  if (!schoolId) {
+    return null;
+  }
 
   // Document type options
   const documentTypes = [
@@ -1166,7 +1195,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const link = document.createElement('a');
+                      const link = window.document.createElement('a');
                       link.href = document.fileUrl;
                       link.download = document.fileName;
                       link.click();

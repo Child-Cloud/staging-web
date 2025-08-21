@@ -984,6 +984,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         title: "Success",
         description: "Document uploaded successfully",
       });
+      console.log('Resetting document type selection after successful upload');
       setSelectedDocumentType("");
     },
     onError: (error: any) => {

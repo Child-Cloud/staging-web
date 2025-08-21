@@ -605,13 +605,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         uploadedBy: req.session.userId
       });
 
+      console.log('Creating document with type:', validatedData.documentType);
+      console.log('Checking for existing document of same type...');
+
       // Check if document of this type already exists and delete it
       const existingDocument = await storage.getSchoolDocument(req.params.schoolId, validatedData.documentType);
       if (existingDocument) {
+        console.log('Found existing document of same type, deleting:', existingDocument.id, existingDocument.documentType);
         await storage.deleteSchoolDocument(existingDocument.id);
+      } else {
+        console.log('No existing document found for type:', validatedData.documentType);
       }
 
       const document = await storage.createSchoolDocument(validatedData);
+      console.log('Created new document:', document.id, document.documentType);
       res.status(201).json(document);
     } catch (error) {
       console.error('Create document error:', error);

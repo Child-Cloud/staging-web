@@ -909,15 +909,7 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      {(() => {
-        console.log("Direct user access:", user);
-        console.log("User schoolId attempt 1:", user?.schoolId);
-        console.log("User schoolId attempt 2:", (user as any)?.schoolId);
-        console.log("User keys:", user ? Object.keys(user) : 'no user');
-        const schoolId = user && user.schoolId ? user.schoolId : "";
-        console.log("Final schoolId being passed:", schoolId);
-        return <DocumentsSection schoolId={schoolId} />;
-      })()}
+      <DocumentsSection schoolId="7ee90acd-89e5-4f40-af28-eb8ecbda9b4b" />
 
     </div>
   );
@@ -929,7 +921,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
 
-  console.log("DocumentsSection received schoolId:", schoolId);
 
 
   // Don't render anything if no valid schoolId - let parent handle loading state

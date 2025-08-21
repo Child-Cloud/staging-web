@@ -102,7 +102,8 @@ interface SchoolStats {
 }
 
 export default function SchoolProfile() {
-  const { user } = useUser();
+  const { user: rawUser } = useUser();
+  const user = rawUser as any; // Fix typing issue
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<School>>({});
@@ -909,23 +910,7 @@ export default function SchoolProfile() {
       </Card>
 
       {/* 8. Documents Management - Full Width */}
-      {user?.schoolId ? (
-        <DocumentsSection schoolId={user.schoolId} />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Documents Management
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex justify-center py-8">
-              <div className="text-gray-500">Loading documents...</div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <DocumentsSection schoolId={user?.schoolId || ""} />
 
     </div>
   );
@@ -937,17 +922,24 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
   const queryClient = useQueryClient();
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
 
-  // Debug logging
-  console.log("DocumentsSection Debug:", { 
-    schoolId, 
-    schoolIdLength: schoolId?.length,
-    schoolIdTruthy: !!schoolId,
-    selectedDocumentType 
-  });
 
   // Don't render if no valid schoolId
   if (!schoolId) {
-    return null;
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="w-5 h-5" />
+            Documents Management
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex justify-center py-8">
+            <div className="text-gray-500">Waiting for user data...</div>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   // Document type options

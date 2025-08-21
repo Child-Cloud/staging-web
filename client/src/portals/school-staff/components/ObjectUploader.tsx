@@ -7,6 +7,7 @@ import "@uppy/dashboard/dist/style.min.css";
 import AwsS3 from "@uppy/aws-s3";
 import type { UploadResult } from "@uppy/core";
 import { Button } from "@/components/ui/button";
+import imageCompression from "browser-image-compression";
 
 interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
@@ -70,7 +71,34 @@ export function ObjectUploader({
     })
       .use(AwsS3, {
         shouldUseMultipart: false,
-        getUploadParameters: onGetUploadParameters,
+        getUploadParameters: async (file) => {
+          try {
+            // Only compress if it's an actual File object
+            if (file.data instanceof File) {
+              const options = {
+                maxSizeMB: 0.5, // Compress to max 500KB
+                maxWidthOrHeight: 800, // Max dimension 800px
+                useWebWorker: true,
+                fileType: file.type as string
+              };
+              
+              const originalSize = file.size;
+              const compressedFile = await imageCompression(file.data, options);
+              
+              // Replace the original file data with compressed version
+              file.data = compressedFile;
+              file.size = compressedFile.size;
+              
+              const compressionRatio = Math.round((1 - compressedFile.size / originalSize) * 100);
+              console.log(`Image compressed: ${Math.round(originalSize / 1024)}KB → ${Math.round(compressedFile.size / 1024)}KB (${compressionRatio}% reduction)`);
+            }
+            
+            return await onGetUploadParameters();
+          } catch (error) {
+            console.error('Image compression failed:', error);
+            return await onGetUploadParameters();
+          }
+        },
       })
       .on("complete", (result) => {
         onComplete?.(result);

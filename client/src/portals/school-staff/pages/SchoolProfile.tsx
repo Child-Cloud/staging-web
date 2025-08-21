@@ -121,17 +121,31 @@ export default function SchoolProfile() {
       const logoUrl = uploadedFile.uploadURL;
       
       try {
+        if (!user?.schoolId) {
+          toast({
+            title: "Error",
+            description: "School ID not found. Please refresh and try again.",
+            variant: "destructive",
+          });
+          return;
+        }
+        
+        console.log('Updating school logo:', { schoolId: user.schoolId, logoUrl });
+        
         // Update school with new logo URL
-        await apiRequest(`/api/schools/${user?.schoolId}/logo`, "PUT", { logoUrl });
-        queryClient.invalidateQueries({ queryKey: [`/api/schools/${user?.schoolId}`] });
+        const response = await apiRequest(`/api/schools/${user.schoolId}/logo`, "PUT", { logoUrl });
+        console.log('Logo update response:', response);
+        
+        queryClient.invalidateQueries({ queryKey: [`/api/schools/${user.schoolId}`] });
         toast({
           title: "Logo Updated",
-          description: "School logo has been uploaded successfully.",
+          description: "School logo has been uploaded and compressed successfully.",
         });
       } catch (error) {
+        console.error('Logo update error:', error);
         toast({
           title: "Error",
-          description: "Failed to update school logo.",
+          description: "Failed to update school logo. Please try again.",
           variant: "destructive",
         });
       }

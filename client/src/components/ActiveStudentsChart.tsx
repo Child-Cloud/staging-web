@@ -24,6 +24,17 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
 
   const { data: enrollmentData = [], isLoading } = useQuery<StudentEnrollmentData[]>({
     queryKey: ["/api/dashboard/student-enrollment", selectedYear, schoolId],
+    queryFn: async () => {
+      const url = schoolId 
+        ? `/api/dashboard/student-enrollment/${selectedYear}?schoolId=${schoolId}`
+        : `/api/dashboard/student-enrollment/${selectedYear}`;
+      
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch enrollment data: ${response.status}`);
+      }
+      return response.json();
+    },
     retry: false,
     refetchInterval: 30000, // Refresh every 30 seconds to pick up changes
   });

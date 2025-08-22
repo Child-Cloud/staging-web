@@ -247,6 +247,12 @@ export default function Students() {
                                 {parent.name}
                               </div>
                             ))}
+                            {studentParents.length === 0 && (
+                              <div className="text-gray-400 text-xs">No parents assigned</div>
+                            )}
+                            <Link href="/parents" className="text-xs text-blue-600 hover:text-blue-800 mt-1 inline-block">
+                              + Manage Parents
+                            </Link>
                           </div>
                         </TableCell>
                         <TableCell>

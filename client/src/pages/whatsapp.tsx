@@ -325,8 +325,7 @@ export function WhatsAppPage() {
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">WhatsApp Messaging</h1>
-          <p className="text-gray-600 mt-2">Send WhatsApp messages to parents and staff</p>
+          <h1 className="text-3xl font-bold text-gray-900">WhatsApp</h1>
         </div>
         <div className="flex items-center gap-2">
           <CheckCircle className="w-5 h-5 text-green-600" />

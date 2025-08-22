@@ -111,12 +111,31 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
             </div>
             <div>
               <Label htmlFor="title">Title (Optional)</Label>
-              <Input
-                {...form.register("title")}
-                placeholder="Mr., Mrs., Dr., etc."
-                className="mt-1"
-                data-testid="input-title"
-              />
+              <Select onValueChange={(value) => form.setValue("title", value)} defaultValue={form.watch("title")}>
+                <SelectTrigger className="mt-1" data-testid="select-title">
+                  <SelectValue placeholder="Please choose..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Please choose...</SelectItem>
+                  <SelectItem value="Unknown">Unknown</SelectItem>
+                  <SelectItem value="Ms">Ms</SelectItem>
+                  <SelectItem value="Miss">Miss</SelectItem>
+                  <SelectItem value="Mrs">Mrs</SelectItem>
+                  <SelectItem value="Mr">Mr</SelectItem>
+                  <SelectItem value="Dr">Dr</SelectItem>
+                  <SelectItem value="Prof">Prof</SelectItem>
+                  <SelectItem value="Rev">Rev</SelectItem>
+                  <SelectItem value="Lady">Lady</SelectItem>
+                  <SelectItem value="Sir">Sir</SelectItem>
+                  <SelectItem value="Capt">Capt</SelectItem>
+                  <SelectItem value="Col">Col</SelectItem>
+                  <SelectItem value="Hon">Hon</SelectItem>
+                  <SelectItem value="Brgdr">Brgdr</SelectItem>
+                  <SelectItem value="Lord">Lord</SelectItem>
+                  <SelectItem value="Father">Father</SelectItem>
+                  <SelectItem value="Canon">Canon</SelectItem>
+                </SelectContent>
+              </Select>
               {form.formState.errors.title && (
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.title.message}</p>
               )}

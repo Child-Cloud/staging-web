@@ -3639,6 +3639,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Gender ratio data by classroom
+  app.get("/api/dashboard/gender-ratio", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    try {
+      const user = req.session.user;
+      const userRole = user?.role;
+      const schoolId = req.query.schoolId as string;
+
+      // Get students from database
+      const allStudents = await storage.getStudents();
+      let students = allStudents;
+      
+      // Filter by school for non-platform admin users
+      if (userRole !== 'platform_admin' && user?.schoolId) {
+        students = allStudents.filter(s => s.schoolId === user.schoolId);
+      } else if (schoolId) {
+        students = allStudents.filter(s => s.schoolId === schoolId);
+      }
+      
+      // Filter to only active students
+      const activeStudents = students.filter(s => s.enrollmentStatus === 'active');
+      
+      // Group students by classroom
+      const classroomMap = new Map<string, { boys: number; girls: number; other: number; total: number }>();
+      
+      activeStudents.forEach(student => {
+        const className = student.className || 'Unassigned';
+        
+        if (!classroomMap.has(className)) {
+          classroomMap.set(className, { boys: 0, girls: 0, other: 0, total: 0 });
+        }
+        
+        const classroom = classroomMap.get(className)!;
+        const gender = student.gender?.toLowerCase();
+        
+        if (gender === 'male' || gender === 'boy' || gender === 'm') {
+          classroom.boys++;
+        } else if (gender === 'female' || gender === 'girl' || gender === 'f') {
+          classroom.girls++;
+        } else {
+          classroom.other++;
+        }
+        classroom.total++;
+      });
+      
+      // Convert to array and calculate percentages
+      const genderData = Array.from(classroomMap.entries()).map(([className, counts]) => {
+        const boysPercentage = counts.total > 0 ? Math.round((counts.boys / counts.total) * 100) : 0;
+        const girlsPercentage = counts.total > 0 ? Math.round((counts.girls / counts.total) * 100) : 0;
+        const otherPercentage = counts.total > 0 ? Math.round((counts.other / counts.total) * 100) : 0;
+        
+        return {
+          className,
+          boys: counts.boys,
+          girls: counts.girls,
+          other: counts.other,
+          total: counts.total,
+          boysPercentage,
+          girlsPercentage,
+          otherPercentage
+        };
+      });
+      
+      // Sort by classroom name
+      genderData.sort((a, b) => a.className.localeCompare(b.className));
+
+      res.json(genderData);
+    } catch (error) {
+      console.error("Error fetching gender ratio data:", error);
+      res.status(500).json({ error: "Failed to fetch gender ratio data" });
+    }
+  });
+
   // Dashboard activity endpoint - role-based activity filtering
   app.get("/api/dashboard/activity", async (req, res) => {
     try {

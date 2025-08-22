@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
 import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
+import { GenderRatioCard } from "@/components/GenderRatioCard";
 import { useLocation } from "wouter";
 
 interface DashboardStats {
@@ -393,10 +394,14 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Active Students Chart - Same size as Recent Activity */}
+        {/* Charts Section */}
         <div className="mt-8">
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <ActiveStudentsChart 
+              userRole={stats?.userRole || ''} 
+              schoolId={stats?.schoolId} 
+            />
+            <GenderRatioCard 
               userRole={stats?.userRole || ''} 
               schoolId={stats?.schoolId} 
             />

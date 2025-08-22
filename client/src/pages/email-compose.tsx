@@ -56,13 +56,20 @@ interface Classroom {
   currentStudents: number;
 }
 
+interface Student {
+  id: string;
+  name: string;
+  className: string;
+  schoolId: string;
+}
+
 interface Parent {
   id: string;
-  firstName: string;
-  lastName: string;
+  name: string;
   email: string;
   phone?: string;
-  students: string[];
+  studentId: string;
+  relationship: string;
 }
 
 export default function EmailCompose() {
@@ -165,6 +172,11 @@ export default function EmailCompose() {
   // Fetch parents
   const { data: parents = [] } = useQuery<Parent[]>({
     queryKey: ['/api/parents']
+  });
+
+  // Fetch students
+  const { data: students = [] } = useQuery<Student[]>({
+    queryKey: ['/api/students']
   });
 
   // Set schoolId and default sender from user when available
@@ -330,28 +342,35 @@ export default function EmailCompose() {
   };
 
   const getRecipientList = () => {
+    const getStudentName = (studentId: string) => {
+      const student = students.find(s => s.id === studentId);
+      return student ? student.name : 'Unknown Student';
+    };
+
     switch (formData.recipientType) {
       case 'all_parents':
         return parents
           .filter(p => p.email && p.email.trim() !== '')
           .map(p => ({
-            name: `${p.firstName} ${p.lastName}`,
+            name: p.name,
             email: p.email,
+            childName: getStudentName(p.studentId),
             type: 'All Parents'
           }));
       case 'by_class':
-        // For classes, show actual parents with emails
-        const parentsInSelectedClasses = parents.filter(parent => 
-          parent.email && 
-          parent.email.trim() !== '' &&
-          formData.selectedClasses.some(classId => {
-            // In a real app, you'd check if parent's students are in this class
-            return true; // For now, include all parents with emails
-          })
-        );
+        // For classes, show parents whose children are in selected classes
+        const parentsInSelectedClasses = parents.filter(parent => {
+          if (!parent.email || parent.email.trim() === '') return false;
+          const student = students.find(s => s.id === parent.studentId);
+          return student && formData.selectedClasses.some(classId => {
+            const classroom = classrooms.find(c => c.id === classId);
+            return classroom && student.className === classroom.name;
+          });
+        });
         return parentsInSelectedClasses.map(p => ({
-          name: `${p.firstName} ${p.lastName}`,
+          name: p.name,
           email: p.email,
+          childName: getStudentName(p.studentId),
           type: 'By Class'
         }));
       case 'individual':
@@ -362,8 +381,9 @@ export default function EmailCompose() {
           })
           .filter(parent => parent && parent.email && parent.email.trim() !== '')
           .map(parent => ({
-            name: `${parent!.firstName} ${parent!.lastName}`,
+            name: parent!.name,
             email: parent!.email,
+            childName: getStudentName(parent!.studentId),
             type: 'Individual'
           }));
       default:
@@ -603,6 +623,7 @@ export default function EmailCompose() {
                               <div className="min-w-0 flex-1">
                                 <p className="font-medium text-sm truncate">{recipient.name}</p>
                                 <p className="text-xs text-muted-foreground truncate">{recipient.email}</p>
+                                <p className="text-xs text-blue-600 truncate">Parent of: {recipient.childName}</p>
                                 <Badge variant="outline" className="text-xs mt-1">{recipient.type}</Badge>
                               </div>
                             </div>
@@ -703,6 +724,7 @@ export default function EmailCompose() {
                           <div className="min-w-0 flex-1">
                             <p className="font-medium text-sm truncate">{recipient.name}</p>
                             <p className="text-xs text-muted-foreground truncate">{recipient.email}</p>
+                            <p className="text-xs text-blue-600 truncate">Parent of: {recipient.childName}</p>
                             <Badge variant="outline" className="text-xs mt-1">{recipient.type}</Badge>
                           </div>
                         </div>

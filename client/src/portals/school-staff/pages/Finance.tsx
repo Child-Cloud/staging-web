@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -62,28 +62,45 @@ export default function Finance() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
 
+  // Handle URL parameters to set initial tab
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tabParam = urlParams.get('tab');
+    if (tabParam && ['dashboard', 'invoices', 'payments', 'contacts', 'items', 'settings', 'integrations'].includes(tabParam)) {
+      // If tab is 'integrations', set to 'settings' tab which contains integrations
+      setActiveTab(tabParam === 'integrations' ? 'settings' : tabParam);
+      // Clear the URL parameter
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  // Get finance settings to check mode
+  const { data: financeSettings } = useQuery({
+    queryKey: ["/api/finance/settings"],
+  });
+
   // Dashboard stats query
   const { data: dashboardStats, isLoading: statsLoading } = useQuery<FinanceDashboardStats>({
     queryKey: ["/api/finance/dashboard"],
-    enabled: activeTab === "dashboard"
+    enabled: activeTab === "dashboard" && financeSettings?.financeMode !== 'xero'
   });
 
-  // Invoices query - load on both dashboard and invoices tabs
+  // Invoices query - load on both dashboard and invoices tabs, only if not in Xero mode
   const { data: invoices, isLoading: invoicesLoading } = useQuery<FinanceInvoice[]>({
     queryKey: ["/api/finance/invoices"],
-    enabled: activeTab === "dashboard" || activeTab === "invoices"
+    enabled: (activeTab === "dashboard" || activeTab === "invoices") && financeSettings?.financeMode !== 'xero'
   });
 
   // Contacts query
   const { data: contacts, isLoading: contactsLoading } = useQuery<FinanceContact[]>({
     queryKey: ["/api/finance/contacts"],
-    enabled: activeTab === "contacts"
+    enabled: activeTab === "contacts" && financeSettings?.financeMode !== 'xero'
   });
 
   // Items query
   const { data: items, isLoading: itemsLoading } = useQuery<FinanceItem[]>({
     queryKey: ["/api/finance/items"],
-    enabled: activeTab === "items"
+    enabled: activeTab === "items" && financeSettings?.financeMode !== 'xero'
   });
 
   const formatCurrency = (amount: number) => {
@@ -120,10 +137,22 @@ export default function Finance() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-create-invoice">
-            <Plus className="h-4 w-4 mr-2" />
-            New Invoice
-          </Button>
+          {financeSettings?.financeMode !== 'xero' ? (
+            <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-create-invoice">
+              <Plus className="h-4 w-4 mr-2" />
+              New Invoice
+            </Button>
+          ) : (
+            <div className="text-center">
+              <p className="text-sm text-blue-600 mb-2">
+                Invoices are now managed through Xero
+              </p>
+              <Button variant="outline" disabled>
+                <Building2 className="h-4 w-4 mr-2" />
+                Manage in Xero
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -138,7 +167,32 @@ export default function Finance() {
         </TabsList>
 
         <TabsContent value="dashboard" className="space-y-6">
-          {statsLoading ? (
+          {financeSettings?.financeMode === 'xero' ? (
+            <Card>
+              <CardContent className="p-6">
+                <div className="text-center py-8">
+                  <Building2 className="h-12 w-12 text-blue-500 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium mb-2">Xero Integration Mode</h3>
+                  <p className="text-gray-500 mb-4">
+                    Your finance system is configured to use Xero. All invoices and payments are managed through Xero.
+                  </p>
+                  <div className="space-y-2">
+                    <Button variant="outline" className="mr-2">
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      Open Xero Dashboard
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setActiveTab("settings")}
+                    >
+                      <Settings className="h-4 w-4 mr-2" />
+                      Manage Integration
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : statsLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
               {[...Array(5)].map((_, i) => (
                 <Card key={i}>
@@ -288,13 +342,40 @@ export default function Finance() {
         </TabsContent>
 
         <TabsContent value="invoices" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Invoices</h2>
-            <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-new-invoice">
-              <Plus className="h-4 w-4 mr-2" />
-              New Invoice
-            </Button>
-          </div>
+          {financeSettings?.financeMode === 'xero' ? (
+            <Card>
+              <CardContent className="p-6">
+                <div className="text-center py-8">
+                  <Building2 className="h-12 w-12 text-blue-500 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium mb-2">Invoices Managed in Xero</h3>
+                  <p className="text-gray-500 mb-4">
+                    All invoice creation and management is handled through your Xero integration.
+                  </p>
+                  <div className="space-y-2">
+                    <Button variant="outline">
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      Open Xero Invoices
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setActiveTab("settings")}
+                    >
+                      <Settings className="h-4 w-4 mr-2" />
+                      Manage Integration
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Invoices</h2>
+                <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-new-invoice">
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Invoice
+                </Button>
+              </div>
 
           <Card>
             <CardContent className="p-6">
@@ -349,6 +430,8 @@ export default function Finance() {
               )}
             </CardContent>
           </Card>
+            </>
+          )}
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-6">

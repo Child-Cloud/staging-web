@@ -23,7 +23,7 @@ import EventForm from "@/pages/event-form";
 import EmailCompose from "@/pages/email-compose";
 import Attendance from "@/pages/attendance";
 import Search from "@/pages/search";
-import XeroInvoicing from "@/pages/xero-invoicing";
+// import XeroInvoicing from "@/pages/xero-invoicing"; // Deprecated - moved to Finance → Integrations
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 import ContentManagement from "./pages/ContentManagement";
@@ -85,7 +85,11 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/events/:id/edit" component={({ params }: { params: { id: string } }) => <EventForm eventId={params.id} mode="edit" />} />
         <Route path="/attendance" component={Attendance} />
         <Route path="/search" component={Search} />
-        <Route path="/invoicing" component={XeroInvoicing} />
+        <Route path="/invoicing" component={() => {
+          // Deprecated route - redirect to Finance Settings
+          window.location.replace('/finance?tab=settings');
+          return null;
+        }} />
         <Route path="/content" component={ContentManagement} />
         <Route path="/applications" component={Applications} />
         <Route path="/activities" component={Activities} />

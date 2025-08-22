@@ -11,7 +11,7 @@ import { Plus, Search, Filter, Edit, Eye, Trash2, Download, GraduationCap } from
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddStudentModal from "@/components/modals/add-student-modal";
-import type { Student, School, Parent } from "@shared/schema";
+import type { Student, School, Parent, Classroom } from "@shared/schema";
 
 export default function Students() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -31,6 +31,10 @@ export default function Students() {
 
   const { data: parents = [] } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
+  });
+
+  const { data: classrooms = [] } = useQuery<Classroom[]>({
+    queryKey: ["/api/classrooms"],
   });
 
   const deleteStudentMutation = useMutation({
@@ -106,13 +110,25 @@ export default function Students() {
   };
 
   const getClassBadgeColor = (className: string) => {
-    const colors: Record<string, string> = {
-      'Year 1': 'bg-yellow-100 text-yellow-800',
-      'Year 2': 'bg-blue-100 text-blue-800',
-      'Year 3': 'bg-green-100 text-green-800',
-      'Year 4': 'bg-purple-100 text-purple-800',
-    };
-    return colors[className] || 'bg-gray-100 text-gray-800';
+    // Generate consistent colors based on classroom name
+    const colors = [
+      'bg-yellow-100 text-yellow-800',
+      'bg-blue-100 text-blue-800', 
+      'bg-green-100 text-green-800',
+      'bg-purple-100 text-purple-800',
+      'bg-pink-100 text-pink-800',
+      'bg-indigo-100 text-indigo-800',
+      'bg-orange-100 text-orange-800',
+      'bg-cyan-100 text-cyan-800',
+    ];
+    
+    // Use a simple hash function to consistently assign colors
+    let hash = 0;
+    for (let i = 0; i < className.length; i++) {
+      hash = className.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    
+    return colors[Math.abs(hash) % colors.length];
   };
 
   if (studentsLoading) {
@@ -157,10 +173,14 @@ export default function Students() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Classes</SelectItem>
-                  <SelectItem value="Year 1">Year 1</SelectItem>
-                  <SelectItem value="Year 2">Year 2</SelectItem>
-                  <SelectItem value="Year 3">Year 3</SelectItem>
-                  <SelectItem value="Year 4">Year 4</SelectItem>
+                  {classrooms
+                    .filter(classroom => classroom.isActive)
+                    .map(classroom => (
+                      <SelectItem key={classroom.id} value={classroom.name}>
+                        {classroom.name}
+                      </SelectItem>
+                    ))
+                  }
                 </SelectContent>
               </Select>
 

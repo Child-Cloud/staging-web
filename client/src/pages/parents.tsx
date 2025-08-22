@@ -76,7 +76,7 @@ export default function Parents() {
                           parent.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           parent.allChildren.some((child: any) => {
                             const student = students.find(s => s.id === child.studentId);
-                            return student && student.name.toLowerCase().includes(searchTerm.toLowerCase());
+                            return student && [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ').toLowerCase().includes(searchTerm.toLowerCase());
                           });
     
     return matchesSearch;
@@ -84,7 +84,7 @@ export default function Parents() {
 
   const getStudentName = (studentId: string) => {
     const student = students.find(s => s.id === studentId);
-    return student?.name || 'Unknown Student';
+    return student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') || 'Unknown Student' : 'Unknown Student';
   };
 
   const getStatusBadge = (isActive: number) => {
@@ -620,7 +620,7 @@ export default function Parents() {
                 <SelectContent>
                   {students.map((student) => (
                     <SelectItem key={student.id} value={student.id}>
-                      {student.name} - {student.className}
+                      {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} - {student.className}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -696,7 +696,7 @@ export default function Parents() {
                     })
                     .map((student) => (
                       <SelectItem key={student.id} value={student.id}>
-                        {student.name} - {student.className}
+                        {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} - {student.className}
                       </SelectItem>
                     ))}
                 </SelectContent>

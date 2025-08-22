@@ -153,12 +153,12 @@ export default function ChildrenProfiles() {
                     {student.photoUrl ? (
                       <img
                         src={student.photoUrl}
-                        alt={student.name}
+                        alt={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                         className="w-16 h-16 rounded-full object-cover border-2 border-gray-200 dark:border-gray-700"
                       />
                     ) : (
                       <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold text-lg">
-                        {student.name.charAt(0).toUpperCase()}
+                        {(student.firstName || '').charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white dark:border-gray-800 flex items-center justify-center">
@@ -169,7 +169,7 @@ export default function ChildrenProfiles() {
                   {/* Name and Basic Info */}
                   <div className="flex-1 min-w-0">
                     <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
-                      {student.name}
+                      {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                     </CardTitle>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="secondary" className="text-xs">

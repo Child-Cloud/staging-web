@@ -246,12 +246,12 @@ function AnalyticsModal({ activities, students }: { activities: any[], students:
               <CardContent>
                 <div className="space-y-3">
                   {analytics.topStudents.length > 0 ? analytics.topStudents.map((student, index) => (
-                    <div key={student.name} className="flex items-center justify-between">
+                    <div key={student.id} className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-xs font-medium">
                           {index + 1}
                         </div>
-                        <span className="text-sm font-medium">{student.name}</span>
+                        <span className="text-sm font-medium">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</span>
                       </div>
                       <span className="text-sm text-muted-foreground">{student.count as number} activities</span>
                     </div>
@@ -357,7 +357,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
 
   // Filter students based on search and filters
   const filteredStudents = students.filter((student: Student) => {
-    const matchesSearch = student.name.toLowerCase().includes(studentSearch.toLowerCase());
+    const matchesSearch = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ').toLowerCase().includes(studentSearch.toLowerCase());
     
     // Match by classroom - students have className field, classrooms have name field
     let matchesClassroom = selectedClassroom === "all";
@@ -630,7 +630,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                         <User className="w-4 h-4 text-blue-600" />
                       </div>
                       <Label htmlFor={`student-${student.id}`} className="text-sm cursor-pointer">
-                        {student.name}
+                        {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                       </Label>
                     </div>
                   </div>
@@ -1088,7 +1088,7 @@ export default function Activities() {
                       <SelectItem value="all">All students</SelectItem>
                       {students.map((student: Student) => (
                         <SelectItem key={student.id} value={student.id}>
-                          {student.name}
+                          {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                         </SelectItem>
                       ))}
                     </SelectContent>

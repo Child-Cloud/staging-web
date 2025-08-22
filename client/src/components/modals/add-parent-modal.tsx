@@ -109,7 +109,7 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
               <SelectContent>
                 {students.map(student => (
                   <SelectItem key={student.id} value={student.id}>
-                    {student.name} - {student.className}
+                    {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} - {student.className}
                   </SelectItem>
                 ))}
               </SelectContent>

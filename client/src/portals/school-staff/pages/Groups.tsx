@@ -210,7 +210,7 @@ function CreateGroupDialog({ onGroupCreated }: { onGroupCreated: () => void }) {
                       data-testid={`checkbox-student-${student.id}`}
                     />
                     <Label htmlFor={`student-${student.id}`} className="text-sm cursor-pointer">
-                      {student.name} ({student.className})
+                      {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} ({student.className})
                     </Label>
                   </div>
                 ))}
@@ -457,7 +457,7 @@ function EditGroupDialog({ group, onGroupUpdated }: { group: GroupWithMembers; o
                       data-testid={`checkbox-edit-student-${student.id}`}
                     />
                     <Label htmlFor={`edit-student-${student.id}`} className="text-sm cursor-pointer">
-                      {student.name} ({student.className})
+                      {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} ({student.className})
                     </Label>
                   </div>
                 ))}
@@ -744,7 +744,7 @@ export default function Groups() {
                       <div className="flex flex-wrap gap-1">
                         {group.students.slice(0, 3).map((student) => (
                           <Badge key={student.id} variant="outline" className="text-xs">
-                            {student.name}
+                            {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                           </Badge>
                         ))}
                         {group.students.length > 3 && (

@@ -2056,7 +2056,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return {
               id: parent.id,
               name: parent.name || 'Unknown Parent',
-              childName: student ? student.name || 'Unknown Student' : 'Unknown Student',
+              childName: student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') || 'Unknown Student' : 'Unknown Student',
               email: parent.email || '',
               phone: parent.phone || ''
             };
@@ -2087,7 +2087,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return {
             id: parent.id,
             name: parent.name || 'Unknown Parent',
-            childName: student ? student.name || 'Unknown Student' : 'Unknown Student',
+            childName: student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') || 'Unknown Student' : 'Unknown Student',
             email: parent.email || '',
             phone: parent.phone || ''
           };
@@ -3604,7 +3604,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activities.push({
             id: `student-${student.id}`,
             type: 'student',
-            message: `New student enrolled: ${student.name}`,
+            message: `New student enrolled: ${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}`,
             timestamp: formatTimestamp(student.createdAt),
             schoolName: school?.name
           });
@@ -3665,7 +3665,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activities.push({
             id: `student-${student.id}`,
             type: 'student',
-            message: `New student enrolled: ${student.name}`,
+            message: `New student enrolled: ${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}`,
             timestamp: formatTimestamp(student.createdAt)
           });
         });

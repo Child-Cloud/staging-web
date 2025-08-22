@@ -142,7 +142,7 @@ export default function StudentProfile() {
         
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{student.name}</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h1>
             <p className="text-gray-600 mt-1">Student ID: {student.studentId || student.id}</p>
           </div>
           <Link href={`/students/${id}/edit`}>
@@ -179,12 +179,12 @@ export default function StudentProfile() {
               <CardContent className="space-y-6">
                 <div className="flex items-center space-x-4">
                   <img 
-                    src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=3b82f6&color=fff&size=120`}
-                    alt={student.name}
+                    src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
+                    alt={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                     className="rounded-full w-20 h-20 object-cover"
                   />
                   <div className="flex-1">
-                    <h2 className="text-2xl font-bold text-gray-900">{student.name}</h2>
+                    <h2 className="text-2xl font-bold text-gray-900">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h2>
                     <div className="flex items-center gap-4 mt-2">
                       {getStatusBadge(student.enrollmentStatus || 'active')}
                       <Badge variant="outline">{student.gender}</Badge>

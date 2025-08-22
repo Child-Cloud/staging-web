@@ -211,7 +211,7 @@ export default function LearningProgress() {
       setSelectedStudentLesson({
         studentId,
         lessonId,
-        studentName: student.name,
+        studentName: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
         lessonKey: lesson.lessonKey,
         currentStatus: progress?.status,
         notes: progress?.notes
@@ -296,8 +296,8 @@ export default function LearningProgress() {
                   </div>
                   {students.map(student => (
                     <div key={student.id} className="w-20 p-2 border-r text-center">
-                      <div className="text-xs font-medium truncate" title={student.name}>
-                        {student.name}
+                      <div className="text-xs font-medium truncate" title={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}>
+                        {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
                       </div>
                     </div>
                   ))}
@@ -377,7 +377,7 @@ export default function LearningProgress() {
                                           onClick={() => handleCellClick(student.id, lesson.id)}
                                           onContextMenu={(e) => handleCellRightClick(e, student.id, lesson.id)}
                                           data-testid={`progress-cell-${student.id}-${lesson.id}`}
-                                          title={`${student.name}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} (Click to advance, right-click for details)`}
+                                          title={`${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} (Click to advance, right-click for details)`}
                                         >
                                           <div className="w-full h-6 rounded flex items-center justify-center text-xs font-bold">
                                             {status === 'not_introduced' ? '' : STATUS_LABELS[status]}

@@ -181,7 +181,7 @@ IMPORTANT:
             for (const parent of parentResults) {
               recipients.push({
                 email: parent.email,
-                name: `${parent.name} (Parent of ${student.name})`,
+                name: `${parent.name} (Parent of ${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')})`,
                 type: 'parent',
                 id: parent.id
               });

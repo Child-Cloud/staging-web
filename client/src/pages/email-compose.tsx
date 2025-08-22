@@ -345,7 +345,7 @@ export default function EmailCompose() {
   const getRecipientList = () => {
     const getStudentName = (studentId: string) => {
       const student = students.find(s => s.id === studentId);
-      return student ? student.name : 'Unknown Student';
+      return student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') : 'Unknown Student';
     };
 
     switch (formData.recipientType) {

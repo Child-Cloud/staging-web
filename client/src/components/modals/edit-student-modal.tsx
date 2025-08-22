@@ -64,7 +64,7 @@ export default function EditStudentModal({ student, isOpen, onClose }: EditStude
     if (student) {
       form.reset({
         id: student.id,
-        name: student.name,
+        name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
         dateOfBirth: student.dateOfBirth,
         gender: student.gender,
         className: student.className,
@@ -112,7 +112,7 @@ export default function EditStudentModal({ student, isOpen, onClose }: EditStude
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Student: {student.name}</DialogTitle>
+          <DialogTitle>Edit Student: {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</DialogTitle>
         </DialogHeader>
 
         <Form {...form}>

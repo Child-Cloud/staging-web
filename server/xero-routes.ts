@@ -201,7 +201,7 @@ export async function createInvoice(req: Request, res: Response) {
     const invoiceData = {
       parentName: student.parent.name,
       parentEmail: student.parent.email,
-      studentName: student.student.name,
+      studentName: [student.student.firstName, student.student.middleName, student.student.lastName].filter(Boolean).join(' '),
       studentId: student.student.id,
       lineItems: lineItems.map((item: any) => ({
         description: item.description,
@@ -211,7 +211,7 @@ export async function createInvoice(req: Request, res: Response) {
       })),
       dueDate,
       notes,
-      reference: `Student-${student.student.name.replace(/\s+/g, '')}-${new Date().getFullYear()}`
+      reference: `Student-${[student.student.firstName, student.student.middleName, student.student.lastName].filter(Boolean).join(' ').replace(/\s+/g, '')}-${new Date().getFullYear()}`
     };
 
     const xeroInvoiceId = await xeroService.createSchoolInvoice(settings.tenantId, invoiceData);

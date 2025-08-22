@@ -98,13 +98,13 @@ export default function SearchPage() {
 
     // Search students
     students.forEach(student => {
-      if (student.name.toLowerCase().includes(searchTerm) ||
+      if ([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ').toLowerCase().includes(searchTerm) ||
           student.className?.toLowerCase().includes(searchTerm) ||
           student.dateOfBirth?.toLowerCase().includes(searchTerm)) {
         searchResults.push({
           type: 'student',
           id: student.id,
-          name: student.name,
+          name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
           school: student.className,
           item: student
         });

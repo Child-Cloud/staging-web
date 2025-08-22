@@ -352,12 +352,12 @@ export function AttendancePage() {
                 <div key={student.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 border rounded-lg">
                   <div className="flex items-center gap-4 flex-1 min-w-0">
                     <img 
-                      src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=random&size=48`}
-                      alt={`${student.name} - Student`}
+                      src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=random&size=48`}
+                      alt={`${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} - Student`}
                       className="rounded-full w-12 h-12 object-cover flex-shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium truncate">{student.name}</div>
+                      <div className="font-medium truncate">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</div>
                       <div className="text-sm text-gray-500 truncate">
                         {student.className ? `Class: ${student.className}` : 'No class assigned'} • ID: {student.id.slice(-6)}
                       </div>

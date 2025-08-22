@@ -329,7 +329,7 @@ export default function StudentEditProfile() {
           </Button>
           <div>
             <h1 className="text-2xl font-bold">Edit Student Profile</h1>
-            <p className="text-gray-600">{student.name}</p>
+            <p className="text-gray-600">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</p>
           </div>
         </div>
         

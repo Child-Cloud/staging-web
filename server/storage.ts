@@ -263,6 +263,14 @@ export interface IStorage {
     isActive: boolean;
   }>>;
 
+  // School Terms
+  getTermDates(): Promise<SchoolTerm[]>;
+  getTermDatesBySchool(schoolId: string): Promise<SchoolTerm[]>;
+  getTermDate(id: string): Promise<SchoolTerm | undefined>;
+  createTermDate(termDate: InsertSchoolTerm): Promise<SchoolTerm>;
+  updateTermDate(id: string, termDate: Partial<InsertSchoolTerm>): Promise<SchoolTerm | undefined>;
+  deleteTermDate(id: string): Promise<boolean>;
+
   // Messaging System
   // FCM Tokens
   getFcmToken(userId: string, deviceId?: string): Promise<FcmToken | undefined>;
@@ -1889,6 +1897,42 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return !!receipt;
+  }
+
+  // School Terms
+  async getTermDates(): Promise<SchoolTerm[]> {
+    return await db.select().from(schoolTerms);
+  }
+
+  async getTermDatesBySchool(schoolId: string): Promise<SchoolTerm[]> {
+    return await db.select().from(schoolTerms).where(eq(schoolTerms.schoolId, schoolId));
+  }
+
+  async getTermDate(id: string): Promise<SchoolTerm | undefined> {
+    const [termDate] = await db.select().from(schoolTerms).where(eq(schoolTerms.id, id));
+    return termDate || undefined;
+  }
+
+  async createTermDate(termDate: InsertSchoolTerm): Promise<SchoolTerm> {
+    const [newTermDate] = await db
+      .insert(schoolTerms)
+      .values(termDate)
+      .returning();
+    return newTermDate;
+  }
+
+  async updateTermDate(id: string, termDate: Partial<InsertSchoolTerm>): Promise<SchoolTerm | undefined> {
+    const [updatedTermDate] = await db
+      .update(schoolTerms)
+      .set(termDate)
+      .where(eq(schoolTerms.id, id))
+      .returning();
+    return updatedTermDate || undefined;
+  }
+
+  async deleteTermDate(id: string): Promise<boolean> {
+    const result = await db.delete(schoolTerms).where(eq(schoolTerms.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 

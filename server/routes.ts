@@ -3423,12 +3423,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      const [schools, staff, students, parents, classrooms] = await Promise.all([
+      const [schools, staff, students, parents, classrooms, termDates] = await Promise.all([
         storage.getSchools(),
         storage.getStaff(),
         storage.getStudents(),
         storage.getParents(),
-        storage.getClassrooms()
+        storage.getClassrooms(),
+        storage.getTermDates()
       ]);
 
       let stats;
@@ -3441,7 +3442,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalStudents: students.length,
           totalParents: parents.length,
           totalClassrooms: classrooms.length,
-          totalTermDates: 0, // TODO: Implement term dates when that feature is added
+          totalTermDates: termDates.length,
           activeStaff: staff.filter(s => s.isActive === 1).length,
           activeParents: parents.filter(p => p.isActive === 1).length,
           userRole: 'platform_admin'
@@ -3460,13 +3461,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return student && student.schoolId === currentUser.schoolId;
         });
         
+        // Count term dates for this specific school
+        const schoolTermDates = termDates.filter(t => t.schoolId === currentUser.schoolId);
+        
         stats = {
           totalSchools: 1, // Only their school
           totalStaff: schoolStaff.length,
           totalStudents: schoolStudents.length,
           totalParents: schoolParents.length,
           totalClassrooms: schoolClassrooms.length,
-          totalTermDates: 0, // TODO: Implement term dates when that feature is added
+          totalTermDates: schoolTermDates.length,
           activeStaff: schoolStaff.filter(s => s.isActive === 1).length,
           activeParents: schoolParents.filter(p => p.isActive === 1).length,
           userRole: currentUser.role,

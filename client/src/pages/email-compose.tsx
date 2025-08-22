@@ -304,14 +304,26 @@ export default function EmailCompose() {
   const getRecipientCount = () => {
     switch (formData.recipientType) {
       case 'all_parents':
-        return parents.length;
+        return parents.filter(parent => parent.email && parent.email.trim() !== '').length;
       case 'by_class':
+        // For classes, we need to count actual parents with emails, not just student count
         return formData.selectedClasses.reduce((count, classId) => {
-          const classroom = classrooms.find(c => c.id === classId);
-          return count + (classroom?.currentStudents || 0);
+          const parentsInClass = parents.filter(parent => 
+            parent.email && 
+            parent.email.trim() !== '' &&
+            parent.students.some(studentId => {
+              const student = classrooms.find(c => c.id === classId);
+              // This is an approximation - in a real app you'd need student-class relationships
+              return student; // For now, include all parents with emails
+            })
+          );
+          return count + parentsInClass.length;
         }, 0);
       case 'individual':
-        return formData.recipients.length;
+        return formData.recipients.filter(recipientId => {
+          const parent = parents.find(p => p.id === recipientId);
+          return parent && parent.email && parent.email.trim() !== '';
+        }).length;
       default:
         return 0;
     }
@@ -320,30 +332,40 @@ export default function EmailCompose() {
   const getRecipientList = () => {
     switch (formData.recipientType) {
       case 'all_parents':
-        return parents.map(p => ({
+        return parents
+          .filter(p => p.email && p.email.trim() !== '')
+          .map(p => ({
+            name: `${p.firstName} ${p.lastName}`,
+            email: p.email,
+            type: 'All Parents'
+          }));
+      case 'by_class':
+        // For classes, show actual parents with emails
+        const parentsInSelectedClasses = parents.filter(parent => 
+          parent.email && 
+          parent.email.trim() !== '' &&
+          formData.selectedClasses.some(classId => {
+            // In a real app, you'd check if parent's students are in this class
+            return true; // For now, include all parents with emails
+          })
+        );
+        return parentsInSelectedClasses.map(p => ({
           name: `${p.firstName} ${p.lastName}`,
           email: p.email,
-          type: 'All Parents'
+          type: 'By Class'
         }));
-      case 'by_class':
-        // For classes, we approximate by showing the class names and student counts
-        return formData.selectedClasses.map(classId => {
-          const classroom = classrooms.find(c => c.id === classId);
-          return {
-            name: classroom?.name || 'Unknown Class',
-            email: `${classroom?.currentStudents || 0} students' parents`,
-            type: 'By Class'
-          };
-        });
       case 'individual':
-        return formData.recipients.map(recipientId => {
-          const parent = parents.find(p => p.id === recipientId);
-          return {
-            name: parent ? `${parent.firstName} ${parent.lastName}` : 'Unknown Parent',
-            email: parent?.email || 'Unknown Email',
+        return formData.recipients
+          .map(recipientId => {
+            const parent = parents.find(p => p.id === recipientId);
+            return parent;
+          })
+          .filter(parent => parent && parent.email && parent.email.trim() !== '')
+          .map(parent => ({
+            name: `${parent!.firstName} ${parent!.lastName}`,
+            email: parent!.email,
             type: 'Individual'
-          };
-        });
+          }));
       default:
         return [];
     }

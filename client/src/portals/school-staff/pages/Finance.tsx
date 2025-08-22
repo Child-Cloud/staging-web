@@ -145,13 +145,13 @@ export default function Finance() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 gap-1">
-          <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
-          <TabsTrigger value="invoices" data-testid="tab-invoices" className="text-xs sm:text-sm">Invoices</TabsTrigger>
-          <TabsTrigger value="payments" data-testid="tab-payments" className="text-xs sm:text-sm">Payments</TabsTrigger>
-          <TabsTrigger value="contacts" data-testid="tab-contacts" className="text-xs sm:text-sm">Contacts</TabsTrigger>
-          <TabsTrigger value="items" data-testid="tab-items" className="text-xs sm:text-sm">Items</TabsTrigger>
-          <TabsTrigger value="settings" data-testid="tab-settings" className="text-xs sm:text-sm">Settings</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-6 gap-1 sm:gap-2">
+          <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-xs sm:text-sm px-1.5 sm:px-4 py-2 whitespace-nowrap font-medium data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Dashboard</TabsTrigger>
+          <TabsTrigger value="invoices" data-testid="tab-invoices" className="text-xs sm:text-sm px-1.5 sm:px-4 py-2 whitespace-nowrap font-medium data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Invoices</TabsTrigger>
+          <TabsTrigger value="payments" data-testid="tab-payments" className="text-xs sm:text-sm px-1.5 sm:px-4 py-2 whitespace-nowrap font-medium data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Payments</TabsTrigger>
+          <TabsTrigger value="contacts" data-testid="tab-contacts" className="text-xs sm:text-sm px-1.5 sm:px-4 py-2 whitespace-nowrap font-medium data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Contacts</TabsTrigger>
+          <TabsTrigger value="items" data-testid="tab-items" className="text-xs sm:text-sm px-1.5 sm:px-4 py-2 whitespace-nowrap font-medium data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Items</TabsTrigger>
+          <TabsTrigger value="settings" data-testid="tab-settings" className="text-xs sm:text-sm px-1.5 sm:px-4 py-2 whitespace-nowrap font-medium data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard" className="space-y-6">

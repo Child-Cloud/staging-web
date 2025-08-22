@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { School, Users, GraduationCap, UserCheck, TrendingUp, Building } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
 
 interface DashboardStats {
   totalSchools: number;
@@ -95,7 +96,7 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
+        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-6' : 'md:grid-cols-5'}`}>
           {/* Only show Global Schools card to platform admin */}
           {stats?.userRole === 'platform_admin' && (
             <Card className="stats-card text-white">
@@ -158,6 +159,12 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Real-time Online Presence Card */}
+          <OnlinePresenceCard 
+            userRole={stats?.userRole || ''} 
+            schoolId={stats?.schoolId} 
+          />
         </div>
 
         {/* Recent Activity and Global Schools */}

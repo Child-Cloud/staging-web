@@ -11,6 +11,9 @@ import StudentPortal from "./student/StudentPortal";
 // Loading component
 import LoadingSpinner from "@/components/ui/loading-spinner";
 
+// Presence tracking hook
+import { usePresenceTracking } from "@/hooks/usePresenceTracking";
+
 interface User {
   id: string;
   name: string;
@@ -26,6 +29,9 @@ export default function PortalRouter() {
     queryKey: ['/api/auth/me'],
     retry: false,
   });
+
+  // Track user presence when authenticated
+  usePresenceTracking(user || null);
 
   // Redirect to appropriate login if not authenticated or handle role-specific redirects
   useEffect(() => {

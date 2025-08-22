@@ -53,4 +53,5 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
   }
 };
 
+export { app };
 export default app;

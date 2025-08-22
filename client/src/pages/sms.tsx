@@ -424,10 +424,7 @@ export default function SMS() {
     <div className="container mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">SMS Communication</h1>
-          <p className="text-muted-foreground">
-            Send instant messages to parents, students, and staff members
-          </p>
+          <h1 className="text-3xl font-bold">SMS</h1>
         </div>
         <Button size="lg" onClick={() => setLocation('/sms/compose')}>
           <MessageSquare className="mr-2 h-4 w-4" />

@@ -88,7 +88,7 @@ export default function ParentProfile() {
         
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{parent.name}</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{parent.firstName} {parent.lastName}</h1>
             <p className="text-gray-600 mt-1">Parent/Guardian</p>
           </div>
           <div className="flex gap-2">
@@ -113,12 +113,12 @@ export default function ParentProfile() {
           <CardContent className="space-y-6">
             <div className="flex items-center space-x-4">
               <img 
-                src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parent.name)}&background=3b82f6&color=fff&size=120`}
-                alt={parent.name}
+                src={`https://ui-avatars.com/api/?name=${encodeURIComponent(`${parent.firstName} ${parent.lastName}`)}&background=3b82f6&color=fff&size=120`}
+                alt={`${parent.firstName} ${parent.lastName}`}
                 className="rounded-full w-20 h-20 object-cover"
               />
               <div className="flex-1">
-                <h2 className="text-2xl font-bold text-gray-900">{parent.name}</h2>
+                <h2 className="text-2xl font-bold text-gray-900">{parent.firstName} {parent.lastName}</h2>
                 <div className="flex items-center gap-4 mt-2">
                   {getStatusBadge(parent.isActive || 0)}
                   <Badge variant="outline">{parent.relationship || 'Guardian'}</Badge>

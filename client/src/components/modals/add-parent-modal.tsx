@@ -29,7 +29,8 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
     resolver: zodResolver(insertParentSchema),
     defaultValues: {
       studentId: "",
-      name: "",
+      firstName: "",
+      lastName: "",
       email: "",
       phone: "",
       relationship: "",
@@ -120,16 +121,30 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="name">Full Name <span className="text-red-500">*</span></Label>
+              <Label htmlFor="firstName">First Name <span className="text-red-500">*</span></Label>
               <Input
-                {...form.register("name")}
-                placeholder="Enter parent's full name"
+                {...form.register("firstName")}
+                placeholder="Enter first name"
                 className="mt-1"
               />
-              {form.formState.errors.name && (
-                <p className="text-sm text-red-600 mt-1">{form.formState.errors.name.message}</p>
+              {form.formState.errors.firstName && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.firstName.message}</p>
               )}
             </div>
+            <div>
+              <Label htmlFor="lastName">Last Name <span className="text-red-500">*</span></Label>
+              <Input
+                {...form.register("lastName")}
+                placeholder="Enter last name"
+                className="mt-1"
+              />
+              {form.formState.errors.lastName && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.lastName.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
               <Input
@@ -142,9 +157,6 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.email.message}</p>
               )}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="phone">Phone</Label>
               <Input

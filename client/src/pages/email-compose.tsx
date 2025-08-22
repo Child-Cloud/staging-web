@@ -65,7 +65,8 @@ interface Student {
 
 interface Parent {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone?: string;
   studentId: string;
@@ -352,7 +353,7 @@ export default function EmailCompose() {
         return parents
           .filter(p => p.email && p.email.trim() !== '')
           .map(p => ({
-            name: p.name,
+            name: `${p.firstName} ${p.lastName}`,
             email: p.email,
             childName: getStudentName(p.studentId),
             type: 'All Parents'
@@ -368,7 +369,7 @@ export default function EmailCompose() {
           });
         });
         return parentsInSelectedClasses.map(p => ({
-          name: p.name,
+          name: `${p.firstName} ${p.lastName}`,
           email: p.email,
           childName: getStudentName(p.studentId),
           type: 'By Class'
@@ -381,7 +382,7 @@ export default function EmailCompose() {
           })
           .filter(parent => parent && parent.email && parent.email.trim() !== '')
           .map(parent => ({
-            name: parent!.name,
+            name: `${parent!.firstName} ${parent!.lastName}`,
             email: parent!.email,
             childName: getStudentName(parent!.studentId),
             type: 'Individual'

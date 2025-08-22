@@ -209,7 +209,8 @@ export const parents = pgTable("parents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   studentId: varchar("student_id").references(() => students.id).notNull(),
   userId: varchar("user_id").references(() => users.id), // Link to users table for authentication
-  name: text("name").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
   email: text("email").notNull(),
   phone: text("phone"),
   relationship: text("relationship").notNull(), // Mother, Father, Guardian, etc.

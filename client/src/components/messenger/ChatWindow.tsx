@@ -113,7 +113,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
   // Set appropriate chat info based on type
   const chatInfo: ChatInfo = parentInfo ? {
     id: chatId,
-    name: isParent ? `${parentInfo.name} (${parentInfo.role || 'Staff Member'})` : parentInfo.name,
+    name: isParent ? `${parentInfo.firstName} ${parentInfo.lastName} (${parentInfo.role || 'Staff Member'})` : `${parentInfo.firstName} ${parentInfo.lastName}`,
     type: 'direct',
     isOnline: false,
     description: `Parent of ${parentInfo.childName || 'Unknown Child'}`,
@@ -168,7 +168,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           },
           body: JSON.stringify({
             parentId: parentInfo.id,
-            parentName: parentInfo.name,
+            parentName: `${parentInfo.firstName} ${parentInfo.lastName}`,
             childName: parentInfo.childName
           })
         });
@@ -324,8 +324,8 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
               <AvatarFallback>
                 {parentInfo ? (
                   <img 
-                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parentInfo.name)}&background=random&size=40`}
-                    alt={`${parentInfo.name} - Parent`}
+                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(`${parentInfo.firstName} ${parentInfo.lastName}`)}&background=random&size=40`}
+                    alt={`${parentInfo.firstName} ${parentInfo.lastName} - Parent`}
                     className="rounded-full w-full h-full"
                   />
                 ) : isParentChat ? '👤' : chatInfo.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
@@ -343,8 +343,8 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white">
               {isParent && parentInfo ? 
-                getStaffDisplayForParent(parentInfo.name, parentInfo.childName) :
-                parentInfo ? parentInfo.name.replace('Chat with ', '') : 
+                getStaffDisplayForParent(`${parentInfo.firstName} ${parentInfo.lastName}`, parentInfo.childName) :
+                parentInfo ? `${parentInfo.firstName} ${parentInfo.lastName}`.replace('Chat with ', '') : 
                 isParentChat ? 'New Chat with Parent' : 
                 chatInfo.name
               }

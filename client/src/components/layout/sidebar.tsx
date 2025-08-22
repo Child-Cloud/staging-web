@@ -59,7 +59,7 @@ const navigation: NavigationItem[] = [
       { name: "Groups", href: "/groups", icon: UserPlus },
     ]
   },
-  { name: "Content", href: "/content", icon: FileText },
+  { name: "Broadcast", href: "/content", icon: FileText },
   { name: "Applications", href: "/applications", icon: ClipboardList },
   { name: "School Terms", href: "/terms", icon: Calendar },
   { name: "Homework", href: "/homework", icon: BookOpen },

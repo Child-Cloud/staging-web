@@ -93,21 +93,29 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
         </div>
       </CardHeader>
       <CardContent>
-        <div className="h-64">
+        <div className="h-64 sm:h-80">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={enrollmentData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+            <BarChart 
+              data={enrollmentData} 
+              margin={{ top: 20, right: 10, left: 10, bottom: 30 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis 
                 dataKey="month" 
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 12, fill: '#666' }}
+                tick={{ fontSize: 10, fill: '#666' }}
+                interval={0}
+                angle={-45}
+                textAnchor="end"
+                height={60}
               />
               <YAxis 
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 12, fill: '#666' }}
+                tick={{ fontSize: 10, fill: '#666' }}
                 domain={[0, 'dataMax + 50']}
+                width={40}
               />
               <Tooltip content={<CustomTooltip />} />
               <Bar 

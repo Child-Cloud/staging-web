@@ -30,8 +30,7 @@ import { useLocation } from "wouter";
 import { DndContext, closestCenter, DragOverlay, DragStartEvent, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import { useSensors, useSensor, PointerSensor } from '@dnd-kit/core';
-import { SortableCard } from '@/components/SortableCard';
-import type { CardData } from '@/components/SortableCard';
+import { SortableCard, type DashboardCard } from '@/components/SortableCard';
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
 import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
 import { GenderRatioCard } from "@/components/GenderRatioCard";
@@ -274,8 +273,8 @@ export default function Dashboard() {
   };
 
   // Create dashboard cards
-  const createDashboardCards = (): CardData[] => {
-    const cards: CardData[] = [];
+  const createDashboardCards = (): DashboardCard[] => {
+    const cards: DashboardCard[] = [];
 
     if (stats) {
       // Add role-specific cards
@@ -391,60 +390,74 @@ export default function Dashboard() {
       }
     );
 
-    if (activities && activities.length > 0) {
-      cards.push({
-        id: 'recent-activity',
-        title: 'Recent Activity',
-        component: (
-          <Card className="h-full" data-testid="card-recent-activity">
-            <CardHeader>
-              <CardTitle className="text-lg font-semibold">Recent Activity</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {activities.slice(0, 5).map((activity) => (
-                <div key={activity.id} className="flex items-start space-x-3">
-                  <div className={`rounded-full p-2 ${
-                    activity.type === 'student' ? 'bg-green-500' :
-                    activity.type === 'school' ? 'bg-blue-500' :
-                    activity.type === 'staff' ? 'bg-yellow-500' :
-                    activity.type === 'parent' ? 'bg-purple-500' :
-                    'bg-gray-500'
-                  }`}>
-                    {activity.type === 'student' && <GraduationCap className="w-4 h-4 text-white" />}
-                    {activity.type === 'school' && <School className="w-4 h-4 text-white" />}
-                    {activity.type === 'staff' && <UserCheck className="w-4 h-4 text-white" />}
-                    {activity.type === 'parent' && <Users className="w-4 h-4 text-white" />}
-                    {!['student', 'school', 'staff', 'parent'].includes(activity.type) && <TrendingUp className="w-4 h-4 text-white" />}
+    // Always add Recent Activity card (show empty state if no activities)
+    cards.push({
+      id: 'recent-activity',
+      title: 'Recent Activity',
+      component: (
+        <Card className="h-full" data-testid="card-recent-activity">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold">Recent Activity</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {activities && activities.length > 0 ? (
+              <>
+                {activities.slice(0, 5).map((activity) => (
+                  <div key={activity.id} className="flex items-start space-x-3">
+                    <div className={`rounded-full p-2 ${
+                      activity.type === 'student' ? 'bg-green-500' :
+                      activity.type === 'school' ? 'bg-blue-500' :
+                      activity.type === 'staff' ? 'bg-yellow-500' :
+                      activity.type === 'parent' ? 'bg-purple-500' :
+                      'bg-gray-500'
+                    }`}>
+                      {activity.type === 'student' && <GraduationCap className="w-4 h-4 text-white" />}
+                      {activity.type === 'school' && <School className="w-4 h-4 text-white" />}
+                      {activity.type === 'staff' && <UserCheck className="w-4 h-4 text-white" />}
+                      {activity.type === 'parent' && <Users className="w-4 h-4 text-white" />}
+                      {!['student', 'school', 'staff', 'parent'].includes(activity.type) && <TrendingUp className="w-4 h-4 text-white" />}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        {activity.message}
+                        {stats?.userRole === 'platform_admin' && activity.schoolName && (
+                          <span className="text-gray-500"> at {activity.schoolName}</span>
+                        )}
+                      </p>
+                      <p className="text-xs text-gray-500">{activity.timestamp}</p>
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {activity.message}
-                      {stats?.userRole === 'platform_admin' && activity.schoolName && (
-                        <span className="text-gray-500"> at {activity.schoolName}</span>
-                      )}
-                    </p>
-                    <p className="text-xs text-gray-500">{activity.timestamp}</p>
-                  </div>
-                </div>
-              ))}
-              {activities.length > 5 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full mt-4"
-                  onClick={() => setLocation('/activity')}
-                  data-testid="button-view-all-activity"
-                >
-                  View All Activity
-                  <ArrowRight className="ml-2 h-3 w-3" />
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        ),
-        gridClass: 'md:col-span-2 lg:col-span-2',
-      });
-    }
+                ))}
+                {activities.length > 5 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full mt-4"
+                    onClick={() => setLocation('/activity')}
+                    data-testid="button-view-all-activity"
+                  >
+                    View All Activity
+                    <ArrowRight className="ml-2 h-3 w-3" />
+                  </Button>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <TrendingUp className="w-12 h-12 mx-auto mb-2 opacity-20" />
+                <p>No recent activity</p>
+                <p className="text-xs">
+                  {stats?.userRole === 'platform_admin' 
+                    ? 'Activity from all schools will appear here'
+                    : 'Activity from your school will appear here'
+                  }
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ),
+      gridClass: 'md:col-span-2 lg:col-span-2',
+    });
 
     return cards;
   };
@@ -471,7 +484,7 @@ export default function Dashboard() {
     // Sort cards based on saved order
     return cardOrder
       .map(id => visibleCards.find(card => card.id === id))
-      .filter(Boolean) as CardData[];
+      .filter(Boolean) as DashboardCard[];
   }, [defaultCards, cardOrder, customization]);
 
   // Drag handlers

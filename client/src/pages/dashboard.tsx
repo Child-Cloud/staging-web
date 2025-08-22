@@ -74,7 +74,7 @@ export default function Dashboard() {
         check: (stats.totalTermDates || 0) === 0,
         message: "Set your school's term dates.",
         actionText: "Set Term Dates",
-        link: "/term-dates",
+        link: "/terms",
         icon: <Calendar className="w-5 h-5 text-green-600" />
       }
     ];

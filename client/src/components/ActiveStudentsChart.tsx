@@ -25,6 +25,7 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
   const { data: enrollmentData = [], isLoading } = useQuery<StudentEnrollmentData[]>({
     queryKey: ["/api/dashboard/student-enrollment", selectedYear, schoolId],
     retry: false,
+    refetchInterval: 30000, // Refresh every 30 seconds to pick up changes
   });
 
   if (isLoading) {

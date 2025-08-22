@@ -282,12 +282,14 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Active Students Chart */}
+        {/* Active Students Chart - Same size as Recent Activity */}
         <div className="mt-8">
-          <ActiveStudentsChart 
-            userRole={stats?.userRole || ''} 
-            schoolId={stats?.schoolId} 
-          />
+          <div className="grid grid-cols-1 gap-6">
+            <ActiveStudentsChart 
+              userRole={stats?.userRole || ''} 
+              schoolId={stats?.schoolId} 
+            />
+          </div>
         </div>
       </div>
     </section>

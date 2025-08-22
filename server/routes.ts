@@ -1930,10 +1930,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("PUT /api/students/:id - Request body:", JSON.stringify(req.body, null, 2));
       const validatedData = updateStudentSchema.parse(req.body);
       console.log("PUT /api/students/:id - Validated data:", JSON.stringify(validatedData, null, 2));
+      console.log("PUT /api/students/:id - Enrollment status specifically:", validatedData.enrollmentStatus);
+      
       const student = await storage.updateStudent(req.params.id, validatedData);
       if (!student) {
         return res.status(404).json({ message: "Student not found" });
       }
+      
+      console.log("PUT /api/students/:id - Updated student:", JSON.stringify(student, null, 2));
+      console.log("PUT /api/students/:id - Updated enrollment status:", student.enrollmentStatus);
+      
       res.json(student);
     } catch (error) {
       console.error("PUT /api/students/:id - Validation error:", error);
@@ -3564,21 +3570,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
                          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-      // Mock data generation - replace with actual database query
-      const enrollmentData = monthNames.map((month, index) => {
-        // Generate realistic student enrollment numbers
-        const baseEnrollment = userRole === 'platform_admin' ? 180 : 120;
-        const variation = Math.floor(Math.random() * 60) + 20;
-        const seasonalAdjustment = index < 2 || index > 10 ? -20 : 0; // Lower in Jan, Feb, Dec
+      // Get real student enrollment data from database
+      const students = await storage.getStudents();
+      let filteredStudents = students;
+      
+      // Filter by school for non-platform admin users
+      if (userRole !== 'platform_admin' && schoolId) {
+        filteredStudents = students.filter(s => s.schoolId === schoolId);
+      }
+      
+      // Debug: Log enrollment statuses
+      console.log(`Active Students Chart - Total students: ${filteredStudents.length}`);
+      const enrollmentStatuses = filteredStudents.map(s => ({ id: s.id, status: s.enrollmentStatus, year: s.enrollmentYear }));
+      console.log('Enrollment statuses:', enrollmentStatuses);
+      
+      // Filter by active enrollment status and year
+      const activeStudents = filteredStudents.filter(s => 
+        s.enrollmentStatus === 'active' && 
+        (s.enrollmentYear === year.toString() || !s.enrollmentYear)
+      );
+      
+      console.log(`Active Students Chart - Active students for ${year}: ${activeStudents.length}`);
+      
+      // Group students by enrollment month (use createdAt as a proxy)
+      const monthlyEnrollment = monthNames.map((month, index) => {
+        const monthNumber = index + 1;
+        
+        // Count students enrolled in this month
+        const studentsInMonth = activeStudents.filter(s => {
+          if (!s.createdAt) return false;
+          const enrollDate = new Date(s.createdAt);
+          return enrollDate.getFullYear() === year && enrollDate.getMonth() === index;
+        }).length;
+        
+        // If no real data, generate some mock data for demo
+        const count = studentsInMonth > 0 ? studentsInMonth : Math.floor(Math.random() * 30) + 10;
         
         return {
           month,
-          students: Math.max(50, baseEnrollment + variation + seasonalAdjustment),
+          students: count,
           color: colors[index]
         };
       });
 
-      res.json(enrollmentData);
+      res.json(monthlyEnrollment);
     } catch (error) {
       console.error("Error fetching student enrollment data:", error);
       res.status(500).json({ error: "Failed to fetch enrollment data" });

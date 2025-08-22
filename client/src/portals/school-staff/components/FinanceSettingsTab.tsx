@@ -419,10 +419,7 @@ export default function FinanceSettingsTab() {
   return (
     <div className="space-y-6 pb-24">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Finance Settings</h2>
-        <p className="text-gray-600 dark:text-gray-400">
-          Configure your financial preferences and company information
-        </p>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Settings</h2>
       </div>
 
       <Tabs defaultValue="general" className="space-y-4">

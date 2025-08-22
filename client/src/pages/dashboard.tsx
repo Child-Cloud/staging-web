@@ -4,6 +4,7 @@ import { School, Users, GraduationCap, UserCheck, TrendingUp, Building } from "l
 import { Badge } from "@/components/ui/badge";
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
 import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
+import { useLocation } from "wouter";
 
 interface DashboardStats {
   totalSchools: number;
@@ -26,6 +27,8 @@ interface ActivityItem {
 }
 
 export default function Dashboard() {
+  const [, setLocation] = useLocation();
+  
   const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
   });
@@ -100,7 +103,10 @@ export default function Dashboard() {
         <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
           {/* Only show Global Schools card to platform admin */}
           {stats?.userRole === 'platform_admin' && (
-            <Card className="stats-card text-white">
+            <Card 
+              className="stats-card text-white cursor-pointer hover:scale-105 transition-transform duration-200"
+              onClick={() => setLocation('/schools')}
+            >
               <CardContent className="p-6">
                 <div className="flex justify-between items-start">
                   <div>
@@ -113,7 +119,10 @@ export default function Dashboard() {
             </Card>
           )}
 
-          <Card className="hover-lift">
+          <Card 
+            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
+            onClick={() => setLocation('/staff')}
+          >
             <CardContent className="p-6">
               <div className="flex justify-between items-start">
                 <div>
@@ -125,7 +134,10 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="hover-lift">
+          <Card 
+            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
+            onClick={() => setLocation('/students')}
+          >
             <CardContent className="p-6">
               <div className="flex justify-between items-start">
                 <div>
@@ -137,7 +149,10 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="hover-lift">
+          <Card 
+            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
+            onClick={() => setLocation('/parents')}
+          >
             <CardContent className="p-6">
               <div className="flex justify-between items-start">
                 <div>
@@ -149,7 +164,10 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="hover-lift">
+          <Card 
+            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
+            onClick={() => setLocation('/classrooms')}
+          >
             <CardContent className="p-6">
               <div className="flex justify-between items-start">
                 <div>

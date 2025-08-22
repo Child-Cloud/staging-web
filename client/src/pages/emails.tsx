@@ -518,10 +518,7 @@ export default function EmailsPage() {
     <div className="container mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Email Communication</h1>
-          <p className="text-muted-foreground">
-            Communicate with parents, students, and staff members
-          </p>
+          <h1 className="text-3xl font-bold">Email</h1>
         </div>
         <Button size="lg" onClick={() => setLocation('/email/compose')}>
           <Mail className="mr-2 h-4 w-4" />

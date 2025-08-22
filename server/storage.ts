@@ -1319,7 +1319,7 @@ export class DatabaseStorage implements IStorage {
           lastAdminLogin: null, // Field not available in staff table
           activeFeatures: [
             "Attendance Tracking",
-            "Email Communication",
+            "Email",
             "SMS Messaging",
             "Parent Portal",
             "Student Records",

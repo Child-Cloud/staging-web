@@ -93,9 +93,9 @@ export default function Dashboard() {
 
     // All steps complete - show engagement prompt
     return {
-      message: "Great! Your school setup is complete. Start engaging with parents by sharing news and reminders.",
+      message: "Keep parent engagment up by sharing photos, news and events!",
       actionText: "Send Broadcast",
-      link: "/communication",
+      link: "/content",
       icon: <CheckCircle className="w-5 h-5 text-green-600" />,
       isCompleted: true
     };

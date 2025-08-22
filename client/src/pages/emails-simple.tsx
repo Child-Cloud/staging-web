@@ -40,15 +40,18 @@ function EmailList({ filter = 'all' }: EmailListProps) {
       {filteredEmails.map((email) => (
         <Card key={email.id}>
           <CardContent className="p-6">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <h3 className="font-semibold">{email.subject}</h3>
-                  <Badge variant={
-                    email.status === 'sent' ? 'default' :
-                    email.status === 'draft' ? 'secondary' :
-                    email.status === 'scheduled' ? 'outline' : 'destructive'
-                  }>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
+                  <h3 className="font-semibold truncate">{email.subject}</h3>
+                  <Badge 
+                    variant={
+                      email.status === 'sent' ? 'default' :
+                      email.status === 'draft' ? 'secondary' :
+                      email.status === 'scheduled' ? 'outline' : 'destructive'
+                    }
+                    className="flex-shrink-0 w-fit"
+                  >
                     {email.status === 'sent' && <CheckCircle2 className="mr-1 h-3 w-3" />}
                     {email.status === 'scheduled' && <Calendar className="mr-1 h-3 w-3" />}
                     {email.status === 'failed' && <AlertCircle className="mr-1 h-3 w-3" />}
@@ -72,23 +75,23 @@ function EmailList({ filter = 'all' }: EmailListProps) {
                   )}
                 </div>
               </div>
-              <div className="ml-4">
+              <div className="flex flex-wrap gap-2 justify-end sm:justify-start">
                 {email.status === 'draft' && (
-                  <div className="flex space-x-2">
-                    <Button size="sm">
+                  <>
+                    <Button size="sm" className="flex-shrink-0">
                       <Send className="mr-2 h-3 w-3" />
                       Send Now
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" className="flex-shrink-0">
                       Edit
                     </Button>
-                  </div>
+                  </>
                 )}
                 {email.status === 'sent' && (
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="text-white hover:bg-orange-600 border-orange-500 bg-[#ef4444]"
+                    className="flex-shrink-0 text-white hover:bg-orange-600 border-orange-500 bg-[#ef4444]"
                     onClick={() => {
                       // Navigate to delivery report for this specific email
                       window.location.href = `/emails?tab=delivery&email=${email.id}`;
@@ -482,11 +485,11 @@ export default function Emails() {
 
   return (
     <div className="container mx-auto p-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold">Email</h1>
         </div>
-        <Button size="lg" onClick={() => setLocation('/email/compose')}>
+        <Button size="lg" className="w-full sm:w-auto" onClick={() => setLocation('/email/compose')}>
           <Mail className="mr-2 h-4 w-4" />
           Compose Email
         </Button>

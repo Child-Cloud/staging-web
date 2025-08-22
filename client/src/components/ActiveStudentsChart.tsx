@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell, Tooltip } from "recharts";
 
 interface StudentEnrollmentData {
   month: string;
@@ -18,6 +18,24 @@ interface ActiveStudentsChartProps {
 export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartProps) {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
+
+  // Custom tooltip component
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0];
+      const studentCount = data.value;
+      const studentText = studentCount === 1 ? 'active student' : 'active students';
+      
+      return (
+        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+          <p className="text-sm font-medium text-gray-900">
+            {label} {selectedYear} - {studentCount} {studentText}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
   
   // Generate year options (current year and 5 years back)
   const yearOptions = Array.from({ length: 6 }, (_, i) => currentYear - i);
@@ -91,6 +109,7 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
                 tick={{ fontSize: 12, fill: '#666' }}
                 domain={[0, 'dataMax + 50']}
               />
+              <Tooltip content={<CustomTooltip />} />
               <Bar 
                 dataKey="students" 
                 radius={[2, 2, 0, 0]}

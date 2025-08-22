@@ -156,7 +156,7 @@ export function ChatList({ selectedChatId, onChatSelect, onNewChat, isParent = f
       const staff = staffInfo[chat.createdBy];
       const roleDisplay = staff.role === 'Administrator' ? 'Administrator Staff' :
                          staff.role === 'Teacher' ? 'Teacher' : 'Staff Member';
-      return `${staff.name} (${roleDisplay})`;
+      return `${[staff.firstName, staff.lastName].filter(Boolean).join(' ')} (${roleDisplay})`;
     }
     
     // Fallback - extract from existing conversation data

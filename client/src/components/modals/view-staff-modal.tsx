@@ -73,12 +73,17 @@ export default function ViewStaffModal({ open, onOpenChange, staff }: ViewStaffM
             <CardContent className="p-6">
               <div className="flex items-center space-x-4">
                 <img 
-                  src={staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(staff.name)}&background=3b82f6&color=fff&size=80`}
-                  alt={`${staff.name} - ${staff.role}`}
+                  src={staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([staff.firstName, staff.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=80`}
+                  alt={`${[staff.firstName, staff.lastName].filter(Boolean).join(' ')} - ${staff.role}`}
                   className="rounded-full w-20 h-20 object-cover"
                 />
                 <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-gray-900">{staff.name}</h3>
+                  <div>
+                    <h3 className="text-2xl font-bold text-gray-900">
+                      {staff.title && <span className="text-gray-600 font-normal">{staff.title} </span>}
+                      {[staff.firstName, staff.lastName].filter(Boolean).join(' ')}
+                    </h3>
+                  </div>
                   <div className="flex items-center space-x-2 mt-2">
                     {getRoleBadge(staff.role)}
                     {getStatusBadge(staff.isActive)}

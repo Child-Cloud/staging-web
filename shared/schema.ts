@@ -1602,6 +1602,18 @@ export const insertHomeworkCommentSchema = createInsertSchema(homeworkComments).
 
 // Homework types
 export type InsertHomeworkAssignment = z.infer<typeof insertHomeworkAssignmentSchema>;
+
+// Helper function to get full name with title for staff
+export function getStaffFullName(staff: { title?: string | null; firstName: string; lastName: string }): string {
+  const fullName = [staff.firstName, staff.lastName].filter(Boolean).join(' ');
+  return staff.title ? `${staff.title} ${fullName}` : fullName;
+}
+
+// Helper function to get full name with title for parents
+export function getParentFullName(parent: { title?: string | null; firstName: string; lastName: string }): string {
+  const fullName = [parent.firstName, parent.lastName].filter(Boolean).join(' ');
+  return parent.title ? `${parent.title} ${fullName}` : fullName;
+}
 export type InsertHomeworkSubmission = z.infer<typeof insertHomeworkSubmissionSchema>;
 export type InsertHomeworkRecipient = z.infer<typeof insertHomeworkRecipientSchema>;
 export type InsertHomeworkComment = z.infer<typeof insertHomeworkCommentSchema>;

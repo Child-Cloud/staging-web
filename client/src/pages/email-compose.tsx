@@ -820,7 +820,7 @@ function EmailComposeContent({
               <SelectContent className="z-[60]">
                 {staffMembers.map((staff) => (
                   <SelectItem key={staff.id} value={staff.id}>
-                    {staff.name} - {staff.email}
+                    {[staff.firstName, staff.lastName].filter(Boolean).join(' ')} - {staff.email}
                     <span className="text-muted-foreground ml-1">({staff.role})</span>
                   </SelectItem>
                 ))}

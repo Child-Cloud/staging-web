@@ -130,7 +130,7 @@ export class WhatsAppService {
       // Get staff with phone numbers
       const staffQuery = db.select({
         id: staff.id,
-        name: staff.name,
+        name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
         phone: staff.phone
       }).from(staff)
         .where(

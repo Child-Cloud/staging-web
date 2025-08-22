@@ -3620,7 +3620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activities.push({
             id: `staff-${staffMember.id}`,
             type: 'staff',
-            message: `New staff member joined: ${staffMember.name}`,
+            message: `New staff member joined: ${[staffMember.firstName, staffMember.lastName].filter(Boolean).join(' ')}`,
             timestamp: formatTimestamp(staffMember.createdAt),
             schoolName: school?.name
           });
@@ -3680,7 +3680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activities.push({
             id: `staff-${staffMember.id}`,
             type: 'staff',
-            message: `New staff member joined: ${staffMember.name}`,
+            message: `New staff member joined: ${[staffMember.firstName, staffMember.lastName].filter(Boolean).join(' ')}`,
             timestamp: formatTimestamp(staffMember.createdAt)
           });
         });
@@ -6063,7 +6063,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         if (staff) {
           staffInfo[staffId] = {
             id: staff.id,
-            name: staff.name,
+            name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
             role: staff.role === 'school_admin' ? 'Administrator' : 
                   staff.role === 'teacher' ? 'Teacher' : 'Staff Member'
           };

@@ -1105,7 +1105,7 @@ export class DatabaseStorage implements IStorage {
         const groupStaffList = await db
           .select({
             id: staff.id,
-            name: staff.name,
+            name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
             role: staff.role,
           })
           .from(groupStaff)

@@ -91,7 +91,10 @@ export default function StaffProfile() {
         
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{staff.name}</h1>
+            <h1 className="text-3xl font-bold text-gray-900">
+              {staff.title && <span className="text-gray-600 font-normal">{staff.title} </span>}
+              {[staff.firstName, staff.lastName].filter(Boolean).join(' ')}
+            </h1>
             <p className="text-gray-600 mt-1">{staff.role}</p>
           </div>
           <div className="flex gap-2">
@@ -116,12 +119,15 @@ export default function StaffProfile() {
           <CardContent className="space-y-6">
             <div className="flex items-center space-x-4">
               <img 
-                src={staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(staff.name)}&background=3b82f6&color=fff&size=120`}
-                alt={staff.name}
+                src={staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([staff.firstName, staff.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
+                alt={[staff.firstName, staff.lastName].filter(Boolean).join(' ')}
                 className="rounded-full w-20 h-20 object-cover"
               />
               <div className="flex-1">
-                <h2 className="text-2xl font-bold text-gray-900">{staff.name}</h2>
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {staff.title && <span className="text-gray-600 font-normal">{staff.title} </span>}
+                  {[staff.firstName, staff.lastName].filter(Boolean).join(' ')}
+                </h2>
                 <div className="flex items-center gap-4 mt-2">
                   {getStatusBadge(staff.isActive || 0)}
                   <Badge variant="outline">{staff.role}</Badge>

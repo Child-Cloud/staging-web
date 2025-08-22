@@ -59,8 +59,15 @@ export default function Students() {
     },
   });
 
+  // Helper function to get full name
+  const getFullName = (student: Student) => {
+    const { firstName, middleName, lastName } = student;
+    return [firstName, middleName, lastName].filter(Boolean).join(' ');
+  };
+
   const filteredStudents = students.filter(student => {
-    const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const fullName = getFullName(student);
+    const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesClass = !classFilter || classFilter === "all" || student.className === classFilter;
     const matchesGender = !genderFilter || genderFilter === "all" || student.gender === genderFilter;
     const matchesSchool = !schoolFilter || schoolFilter === "all" || student.schoolId === schoolFilter;
@@ -220,13 +227,13 @@ export default function Students() {
                         <TableCell>
                           <div className="flex items-center space-x-3">
                             <img 
-                              src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=random&size=40`}
-                              alt={`${student.name} - Student`}
+                              src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(getFullName(student))}&background=random&size=40`}
+                              alt={`${getFullName(student)} - Student`}
                               className="rounded-full w-10 h-10 object-cover"
                             />
                             <div>
                               <Link href={`/students/${student.id}`} className="hover:text-blue-600 transition-colors">
-                                <div className="font-semibold cursor-pointer text-[#2374f5]">{student.name}</div>
+                                <div className="font-semibold cursor-pointer text-[#2374f5]">{getFullName(student)}</div>
                               </Link>
                               <small className="text-gray-500">ID: {student.id}</small>
                             </div>

@@ -253,7 +253,7 @@ export default function FinanceSettingsTab() {
       queryClient.invalidateQueries({ queryKey: ["/api/finance/settings"] });
       toast({
         title: "Settings saved",
-        description: "Finance settings have been updated successfully.",
+        description: "Settings updated successfully.",
       });
     },
     onError: (error: any) => {
@@ -417,26 +417,12 @@ export default function FinanceSettingsTab() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Finance Settings</h2>
-          <p className="text-gray-600 dark:text-gray-400">
-            Configure your financial preferences and company information
-          </p>
-        </div>
-        <Button 
-          onClick={form.handleSubmit(onSubmit)} 
-          disabled={updateSettingsMutation.isPending}
-          data-testid="button-save-settings"
-        >
-          {updateSettingsMutation.isPending ? (
-            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          Save Settings
-        </Button>
+    <div className="space-y-6 pb-24">
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Finance Settings</h2>
+        <p className="text-gray-600 dark:text-gray-400">
+          Configure your financial preferences and company information
+        </p>
       </div>
 
       <Tabs defaultValue="general" className="space-y-4">
@@ -1163,6 +1149,25 @@ export default function FinanceSettingsTab() {
           )}
         </TabsContent>
       </Tabs>
+      
+      {/* Sticky Save Button */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-4 z-50">
+        <div className="max-w-7xl mx-auto flex justify-end">
+          <Button 
+            onClick={form.handleSubmit(onSubmit)} 
+            disabled={updateSettingsMutation.isPending}
+            data-testid="button-save-settings"
+            className="px-8"
+          >
+            {updateSettingsMutation.isPending ? (
+              <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Save Settings
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

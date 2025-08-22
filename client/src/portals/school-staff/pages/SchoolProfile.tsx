@@ -1321,40 +1321,42 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
         ) : (
           <div className="space-y-4">
             {documents.map((document) => (
-              <div key={document.id} className="flex items-center justify-between p-4 border rounded-lg">
-                <div className="flex-1">
+              <div key={document.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-lg gap-3">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <FileText className="w-4 h-4 text-gray-400" />
-                    <h4 className="font-medium">{formatDocumentType(document.documentType)}</h4>
+                    <FileText className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    <h4 className="font-medium truncate">{formatDocumentType(document.documentType)}</h4>
                   </div>
-                  <p className="text-sm text-gray-600">{document.fileName}</p>
-                  <div className="flex items-center gap-4 mt-1">
+                  <p className="text-sm text-gray-600 truncate">{document.fileName}</p>
+                  <div className="flex flex-wrap items-center gap-3 mt-2">
                     <Badge 
                       variant={document.visibility === 'visible_to_parents' ? 'default' : 'secondary'}
-                      className="text-xs"
+                      className="text-xs flex-shrink-0"
                     >
                       {document.visibility === 'visible_to_parents' ? 'Visible to Parents' : 'Admin Only'}
                     </Badge>
                     {document.fileSize && (
-                      <span className="text-xs text-gray-500">{formatFileSize(document.fileSize)}</span>
+                      <span className="text-xs text-gray-500 flex-shrink-0">{formatFileSize(document.fileSize)}</span>
                     )}
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-500 flex-shrink-0">
                       Updated {new Date(document.updatedAt).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 justify-end sm:justify-start">
                   <Button
                     variant="outline"
                     size="sm"
+                    className="flex-shrink-0 text-xs px-2 py-1 h-8"
                     onClick={() => window.open(`/api/schools/${schoolId}/documents/${document.id}/view`, '_blank')}
                   >
-                    <Eye className="w-4 h-4 mr-1" />
-                    View
+                    <Eye className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                    <span className="hidden sm:inline">View</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="flex-shrink-0 text-xs px-2 py-1 h-8"
                     onClick={() => {
                       const link = window.document.createElement('a');
                       link.href = `/api/schools/${schoolId}/documents/${document.id}/view`;
@@ -1362,26 +1364,28 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                       link.click();
                     }}
                   >
-                    <Download className="w-4 h-4 mr-1" />
-                    Download
+                    <Download className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Download</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="flex-shrink-0 text-xs px-2 py-1 h-8 whitespace-nowrap"
                     onClick={() => toggleVisibility(document.id, document.visibility)}
                     disabled={updateDocumentMutation.isPending}
                   >
-                    {document.visibility === 'visible_to_parents' ? 'Make Private' : 'Make Public'}
+                    <span className="sm:hidden">{document.visibility === 'visible_to_parents' ? 'Private' : 'Public'}</span>
+                    <span className="hidden sm:inline">{document.visibility === 'visible_to_parents' ? 'Make Private' : 'Make Public'}</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="flex-shrink-0 text-xs px-2 py-1 h-8 text-red-600 hover:text-red-700"
                     onClick={() => deleteDocumentMutation.mutate(document.id)}
                     disabled={deleteDocumentMutation.isPending}
-                    className="text-red-600 hover:text-red-700"
                   >
-                    <Trash2 className="w-4 h-4 mr-1" />
-                    Delete
+                    <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Delete</span>
                   </Button>
                 </div>
               </div>

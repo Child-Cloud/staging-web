@@ -111,8 +111,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
               </div>
               <div className="flex items-center space-x-1">
                 <div className="w-3 h-3 rounded-full bg-[var(--gender-other-color)]" />
-                <span className="hidden sm:inline">Other/Undisclosed</span>
-                <span className="sm:hidden">Other</span>
+                <span>Other</span>
               </div>
             </div>
           </div>
@@ -195,7 +194,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Other/Undisclosed: {classroom.other} ({classroom.otherPercentage}%)</p>
+                      <p>Other: {classroom.other} ({classroom.otherPercentage}%)</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -232,7 +231,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                       <div className="space-y-1">
                         <p>Boys: {classroom.boys} ({classroom.boysPercentage}%)</p>
                         <p>Girls: {classroom.girls} ({classroom.girlsPercentage}%)</p>
-                        <p>Other/Undisclosed: {classroom.other} ({classroom.otherPercentage}%)</p>
+                        <p>Other: {classroom.other} ({classroom.otherPercentage}%)</p>
                       </div>
                     </TooltipContent>
                   </Tooltip>
@@ -295,7 +294,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Other/Undisclosed: {classroom.other} ({classroom.otherPercentage}%)</p>
+                      <p>Other: {classroom.other} ({classroom.otherPercentage}%)</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -326,7 +325,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                     <div className="space-y-1">
                       <p>Boys: {classroom.boys} ({classroom.boysPercentage}%)</p>
                       <p>Girls: {classroom.girls} ({classroom.girlsPercentage}%)</p>
-                      <p>Other/Undisclosed: {classroom.other} ({classroom.otherPercentage}%)</p>
+                      <p>Other: {classroom.other} ({classroom.otherPercentage}%)</p>
                     </div>
                   </TooltipContent>
                 </Tooltip>
@@ -376,7 +375,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                     <div className="text-xs text-gray-600">{schoolOtherPercentage}%</div>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Total Other/Undisclosed: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
+                    <p>Total Other: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -413,7 +412,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                     <div className="space-y-1">
                       <p>School Total Boys: {schoolTotals.boys} ({schoolBoysPercentage}%)</p>
                       <p>School Total Girls: {schoolTotals.girls} ({schoolGirlsPercentage}%)</p>
-                      <p>School Total Other/Undisclosed: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
+                      <p>School Total Other: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
                     </div>
                   </TooltipContent>
                 </Tooltip>
@@ -458,7 +457,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                     <div className="text-xs text-gray-600">{schoolOtherPercentage}%</div>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Total Other/Undisclosed: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
+                    <p>Total Other: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -489,7 +488,7 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
                   <div className="space-y-1">
                     <p>School Total Boys: {schoolTotals.boys} ({schoolBoysPercentage}%)</p>
                     <p>School Total Girls: {schoolTotals.girls} ({schoolGirlsPercentage}%)</p>
-                    <p>School Total Other/Undisclosed: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
+                    <p>School Total Other: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
                   </div>
                 </TooltipContent>
               </Tooltip>

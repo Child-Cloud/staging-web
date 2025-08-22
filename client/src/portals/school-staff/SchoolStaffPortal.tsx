@@ -37,6 +37,7 @@ import Messages from "./pages/Messages";
 import SchoolProfile from "./pages/SchoolProfile";
 import LearningProgress from "./pages/LearningProgress";
 import ExportImport from "./pages/system/ExportImport";
+import Communication from "./pages/Communication";
 
 interface User {
   id: string;
@@ -95,6 +96,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/homework" component={() => <Homework onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/learning-progress" component={LearningProgress} />
         <Route path="/messages" component={Messages} />
+        <Route path="/communication" component={Communication} />
         <Route path="/system/data-imports-exports" component={ExportImport} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Profile} />

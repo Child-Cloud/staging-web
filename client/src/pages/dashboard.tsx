@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { School, Users, GraduationCap, UserCheck, TrendingUp } from "lucide-react";
+import { School, Users, GraduationCap, UserCheck, TrendingUp, Building } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface DashboardStats {
@@ -8,6 +8,7 @@ interface DashboardStats {
   totalStaff: number;
   totalStudents: number;
   totalParents: number;
+  totalClassrooms: number;
   activeStaff: number;
   activeParents: number;
   userRole: string;
@@ -94,7 +95,7 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
           {/* Only show Global Schools card to platform admin */}
           {stats?.userRole === 'platform_admin' && (
             <Card className="stats-card text-white">
@@ -142,6 +143,18 @@ export default function Dashboard() {
                   <p className="text-gray-600">Parents</p>
                 </div>
                 <Users className="w-8 h-8 text-blue-600 opacity-50" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="hover-lift">
+            <CardContent className="p-6">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="text-3xl font-bold text-purple-600">{stats?.totalClassrooms || 0}</h3>
+                  <p className="text-gray-600">Classrooms</p>
+                </div>
+                <Building className="w-8 h-8 text-purple-600 opacity-50" />
               </div>
             </CardContent>
           </Card>

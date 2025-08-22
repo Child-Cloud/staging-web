@@ -3417,11 +3417,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      const [schools, staff, students, parents] = await Promise.all([
+      const [schools, staff, students, parents, classrooms] = await Promise.all([
         storage.getSchools(),
         storage.getStaff(),
         storage.getStudents(),
-        storage.getParents()
+        storage.getParents(),
+        storage.getClassrooms()
       ]);
 
       let stats;
@@ -3433,6 +3434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalStaff: staff.length,
           totalStudents: students.length,
           totalParents: parents.length,
+          totalClassrooms: classrooms.length,
           activeStaff: staff.filter(s => s.isActive === 1).length,
           activeParents: parents.filter(p => p.isActive === 1).length,
           userRole: 'platform_admin'
@@ -3445,6 +3447,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         const schoolStaff = staff.filter(s => s.schoolId === currentUser.schoolId);
         const schoolStudents = students.filter(s => s.schoolId === currentUser.schoolId);
+        const schoolClassrooms = classrooms.filter(c => c.schoolId === currentUser.schoolId);
         const schoolParents = parents.filter(p => {
           const student = students.find(s => s.id === p.studentId);
           return student && student.schoolId === currentUser.schoolId;
@@ -3455,6 +3458,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           totalStaff: schoolStaff.length,
           totalStudents: schoolStudents.length,
           totalParents: schoolParents.length,
+          totalClassrooms: schoolClassrooms.length,
           activeStaff: schoolStaff.filter(s => s.isActive === 1).length,
           activeParents: schoolParents.filter(p => p.isActive === 1).length,
           userRole: currentUser.role,

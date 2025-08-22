@@ -41,7 +41,9 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
     resolver: zodResolver(insertStudentSchema),
     defaultValues: {
       schoolId: "",
-      name: "",
+      firstName: "",
+      middleName: "",
+      lastName: "",
       dateOfBirth: "",
       className: "",
       gender: "",
@@ -90,18 +92,46 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
         </DialogHeader>
         
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                {...form.register("name")}
-                placeholder="Enter student's full name"
-                className="mt-1"
-              />
-              {form.formState.errors.name && (
-                <p className="text-sm text-red-600 mt-1">{form.formState.errors.name.message}</p>
-              )}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="firstName">First Name</Label>
+                <Input
+                  {...form.register("firstName")}
+                  placeholder="Enter first name"
+                  className="mt-1"
+                />
+                {form.formState.errors.firstName && (
+                  <p className="text-sm text-red-600 mt-1">{form.formState.errors.firstName.message}</p>
+                )}
+              </div>
+              
+              <div>
+                <Label htmlFor="middleName">Middle Name</Label>
+                <Input
+                  {...form.register("middleName")}
+                  placeholder="Enter middle name (optional)"
+                  className="mt-1"
+                />
+                {form.formState.errors.middleName && (
+                  <p className="text-sm text-red-600 mt-1">{form.formState.errors.middleName.message}</p>
+                )}
+              </div>
+              
+              <div>
+                <Label htmlFor="lastName">Last Name</Label>
+                <Input
+                  {...form.register("lastName")}
+                  placeholder="Enter last name"
+                  className="mt-1"
+                />
+                {form.formState.errors.lastName && (
+                  <p className="text-sm text-red-600 mt-1">{form.formState.errors.lastName.message}</p>
+                )}
+              </div>
             </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="dateOfBirth">Date of Birth</Label>
               <Input
@@ -231,6 +261,7 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
                 Upload a profile photo for the student (max 5MB, images only)
               </p>
             </div>
+          </div>
           </div>
 
           <div className="flex justify-end space-x-2 pt-4">

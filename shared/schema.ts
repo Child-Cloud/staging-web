@@ -132,7 +132,9 @@ export const staff = pgTable("staff", {
 export const students = pgTable("students", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  name: text("name").notNull(),
+  firstName: text("first_name").notNull(),
+  middleName: text("middle_name"),
+  lastName: text("last_name").notNull(),
   dateOfBirth: date("date_of_birth").notNull(),
   className: text("class_name").notNull(),
   gender: text("gender").notNull(),

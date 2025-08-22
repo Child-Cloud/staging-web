@@ -36,7 +36,9 @@ import type { Student, Parent, School, Group, Classroom } from "@shared/schema";
 // Form validation schema based on comprehensive student profile requirements
 const studentEditSchema = z.object({
   // Core Student Information
-  name: z.string().min(1, "Name is required"),
+  firstName: z.string().min(1, "First name is required"),
+  middleName: z.string().optional(),
+  lastName: z.string().min(1, "Last name is required"),
   preferredName: z.string().optional(),
   pronunciation: z.string().optional(),
   studentEmail: z.string().email().optional().or(z.literal("")),
@@ -143,7 +145,9 @@ export default function StudentEditProfile() {
       // Populate form with existing data
       const student = data.student;
       form.reset({
-        name: student.name || "",
+        firstName: student.firstName || "",
+        middleName: student.middleName || "",
+        lastName: student.lastName || "",
         preferredName: student.preferredName || "",
         pronunciation: student.pronunciation || "",
         studentEmail: student.studentEmail || "",
@@ -429,20 +433,53 @@ export default function StudentEditProfile() {
                     </div>
                   </div>
 
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="firstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>First Name *</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="middleName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Middle Name</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Middle name (optional)" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="lastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Last Name *</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                  
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name *</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
 
                     <FormField
                       control={form.control}

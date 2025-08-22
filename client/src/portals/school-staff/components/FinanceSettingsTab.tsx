@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -165,6 +165,39 @@ export default function FinanceSettingsTab() {
   ]);
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
+
+  // Auto-populate company name from school data
+  useEffect(() => {
+    if (schoolData && schoolData.length > 0 && schoolData[0].name) {
+      const schoolName = schoolData[0].name;
+      // Only set if current companyName is empty to avoid overwriting user input
+      if (!form.getValues("companyName")) {
+        form.setValue("companyName", schoolName);
+      }
+    }
+  }, [schoolData, form]);
+
+  // Reset form when settings are loaded
+  useEffect(() => {
+    if (settings) {
+      form.reset({
+        ...settings,
+        // Auto-populate companyName with school name if it's empty
+        companyName: settings.companyName || (schoolData?.[0]?.name || ""),
+      });
+    }
+  }, [settings, schoolData, form]);
+
+  // Get current user to access schoolId
+  const { data: currentUser } = useQuery({
+    queryKey: ["/api/user/me"],
+  }) as { data: { schoolId?: string } };
+
+  // Get school data to auto-populate company name
+  const { data: schoolData } = useQuery({
+    queryKey: ["/api/schools", currentUser?.schoolId],
+    enabled: !!currentUser?.schoolId,
+  }) as { data: { name?: string }[] };
 
   // Load current settings
   const { data: settings, isLoading } = useQuery<FinanceSettings>({

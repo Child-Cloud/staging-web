@@ -340,9 +340,6 @@ export default function StudentEditProfile() {
               Auto-saving...
             </span>
           )}
-          {hasUnsavedChanges && !isAutoSaving && (
-            <Badge variant="secondary">Unsaved changes</Badge>
-          )}
         </div>
       </div>
 

@@ -29,6 +29,7 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
     resolver: zodResolver(insertParentSchema),
     defaultValues: {
       studentId: "",
+      title: "",
       firstName: "",
       lastName: "",
       email: "",
@@ -117,6 +118,36 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
             {form.formState.errors.studentId && (
               <p className="text-sm text-red-600 mt-1">{form.formState.errors.studentId.message}</p>
             )}
+          </div>
+
+          {/* Title Field */}
+          <div>
+            <Label htmlFor="title">Title</Label>
+            <Select onValueChange={(value) => form.setValue("title", value)}>
+              <SelectTrigger className="mt-1">
+                <SelectValue placeholder="Please choose..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Please choose...</SelectItem>
+                <SelectItem value="Unknown">Unknown</SelectItem>
+                <SelectItem value="Ms">Ms</SelectItem>
+                <SelectItem value="Miss">Miss</SelectItem>
+                <SelectItem value="Mrs">Mrs</SelectItem>
+                <SelectItem value="Mr">Mr</SelectItem>
+                <SelectItem value="Dr">Dr</SelectItem>
+                <SelectItem value="Prof">Prof</SelectItem>
+                <SelectItem value="Rev">Rev</SelectItem>
+                <SelectItem value="Lady">Lady</SelectItem>
+                <SelectItem value="Sir">Sir</SelectItem>
+                <SelectItem value="Capt">Capt</SelectItem>
+                <SelectItem value="Col">Col</SelectItem>
+                <SelectItem value="Hon">Hon</SelectItem>
+                <SelectItem value="Brgdr">Brgdr</SelectItem>
+                <SelectItem value="Lord">Lord</SelectItem>
+                <SelectItem value="Father">Father</SelectItem>
+                <SelectItem value="Canon">Canon</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

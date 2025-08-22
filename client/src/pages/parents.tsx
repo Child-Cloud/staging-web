@@ -22,6 +22,7 @@ export default function Parents() {
   const [editingParent, setEditingParent] = useState<Parent | null>(null);
   const [siblingParent, setSiblingParent] = useState<Parent | null>(null);
   const [editForm, setEditForm] = useState({
+    title: "",
     firstName: "",
     lastName: "",
     email: "",
@@ -128,6 +129,7 @@ export default function Parents() {
   const handleEditParent = (parent: Parent) => {
     setEditingParent(parent);
     setEditForm({
+      title: parent.title || "",
       firstName: parent.firstName,
       lastName: parent.lastName,
       email: parent.email,
@@ -390,7 +392,9 @@ export default function Parents() {
                           <div>
                             <div className="flex items-center space-x-2">
                               <Link href={`/parents/${parent.id}`} className="hover:text-blue-600 transition-colors">
-                                <div className="font-semibold cursor-pointer text-[#1f71f5]">{parent.firstName} {parent.lastName}</div>
+                                <div className="font-semibold cursor-pointer text-[#1f71f5]">
+                                  {parent.title ? `${parent.title} ` : ''}{parent.firstName} {parent.lastName}
+                                </div>
                               </Link>
                               {hasTrueDuplicates(parent) && (
                                 <Badge variant="destructive" className="text-xs">
@@ -511,6 +515,38 @@ export default function Parents() {
           </DialogHeader>
           
           <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-title">Title</Label>
+              <Select
+                value={editForm.title}
+                onValueChange={(value) => setEditForm(prev => ({ ...prev, title: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Please choose..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Please choose...</SelectItem>
+                  <SelectItem value="Unknown">Unknown</SelectItem>
+                  <SelectItem value="Ms">Ms</SelectItem>
+                  <SelectItem value="Miss">Miss</SelectItem>
+                  <SelectItem value="Mrs">Mrs</SelectItem>
+                  <SelectItem value="Mr">Mr</SelectItem>
+                  <SelectItem value="Dr">Dr</SelectItem>
+                  <SelectItem value="Prof">Prof</SelectItem>
+                  <SelectItem value="Rev">Rev</SelectItem>
+                  <SelectItem value="Lady">Lady</SelectItem>
+                  <SelectItem value="Sir">Sir</SelectItem>
+                  <SelectItem value="Capt">Capt</SelectItem>
+                  <SelectItem value="Col">Col</SelectItem>
+                  <SelectItem value="Hon">Hon</SelectItem>
+                  <SelectItem value="Brgdr">Brgdr</SelectItem>
+                  <SelectItem value="Lord">Lord</SelectItem>
+                  <SelectItem value="Father">Father</SelectItem>
+                  <SelectItem value="Canon">Canon</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="edit-firstName">First Name</Label>

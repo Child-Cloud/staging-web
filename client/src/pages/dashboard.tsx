@@ -167,7 +167,7 @@ export default function Dashboard() {
                   : 'border-l-orange-500 bg-gradient-to-r from-orange-50 to-amber-50'
               }`}>
                 <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
                     <div className="flex items-center space-x-3">
                       {reminder.isCompleted ? (
                         <CheckCircle className="w-5 h-5 text-green-600" />
@@ -180,7 +180,7 @@ export default function Dashboard() {
                     </div>
                     <Button 
                       onClick={() => setLocation(reminder.link)}
-                      className={reminder.isCompleted ? 'bg-green-600 hover:bg-green-700' : 'bg-orange-600 hover:bg-orange-700'}
+                      className={`w-full sm:w-auto flex-shrink-0 ${reminder.isCompleted ? 'bg-green-600 hover:bg-green-700' : 'bg-orange-600 hover:bg-orange-700'}`}
                     >
                       {reminder.actionText}
                       <ArrowRight className="w-4 h-4 ml-2" />

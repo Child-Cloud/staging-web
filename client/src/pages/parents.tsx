@@ -525,7 +525,6 @@ export default function Parents() {
                   <SelectValue placeholder="Please choose..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Please choose...</SelectItem>
                   <SelectItem value="Unknown">Unknown</SelectItem>
                   <SelectItem value="Ms">Ms</SelectItem>
                   <SelectItem value="Miss">Miss</SelectItem>

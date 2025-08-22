@@ -96,7 +96,7 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-6' : 'md:grid-cols-5'}`}>
+        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
           {/* Only show Global Schools card to platform admin */}
           {stats?.userRole === 'platform_admin' && (
             <Card className="stats-card text-white">
@@ -160,16 +160,11 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Real-time Online Presence Card */}
-          <OnlinePresenceCard 
-            userRole={stats?.userRole || ''} 
-            schoolId={stats?.schoolId} 
-          />
         </div>
 
-        {/* Recent Activity and Global Schools */}
-        <div className={`grid grid-cols-1 gap-6 ${stats?.userRole === 'platform_admin' ? 'lg:grid-cols-8' : ''}`}>
-          <div className={stats?.userRole === 'platform_admin' ? 'lg:col-span-5' : ''}>
+        {/* Recent Activity and Current Online */}
+        <div className={`grid grid-cols-1 gap-6 ${stats?.userRole === 'platform_admin' ? 'lg:grid-cols-8' : 'lg:grid-cols-2'}`}>
+          <div className={stats?.userRole === 'platform_admin' ? 'lg:col-span-4' : 'lg:col-span-1'}>
             <Card>
               <CardHeader>
                 <CardTitle>
@@ -237,10 +232,18 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Current Online Card */}
+          <div className={stats?.userRole === 'platform_admin' ? 'lg:col-span-2' : 'lg:col-span-1'}>
+            <OnlinePresenceCard 
+              userRole={stats?.userRole || ''} 
+              schoolId={stats?.schoolId} 
+            />
+          </div>
           
           {/* Only show Global Schools to platform admin */}
           {stats?.userRole === 'platform_admin' && (
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Global Schools</CardTitle>

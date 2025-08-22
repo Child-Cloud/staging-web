@@ -397,27 +397,41 @@ export default function Dashboard() {
         title: 'Recent Activity',
         component: (
           <Card className="h-full" data-testid="card-recent-activity">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Recent Activity</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold">Recent Activity</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              {activities.slice(0, 3).map((activity) => (
-                <div key={activity.id} className="flex items-center space-x-2 text-sm">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
-                  <div className="flex-1 truncate">
-                    <p className="text-sm text-gray-600 dark:text-gray-300 truncate">
+            <CardContent className="space-y-4">
+              {activities.slice(0, 5).map((activity) => (
+                <div key={activity.id} className="flex items-start space-x-3">
+                  <div className={`rounded-full p-2 ${
+                    activity.type === 'student' ? 'bg-green-500' :
+                    activity.type === 'school' ? 'bg-blue-500' :
+                    activity.type === 'staff' ? 'bg-yellow-500' :
+                    activity.type === 'parent' ? 'bg-purple-500' :
+                    'bg-gray-500'
+                  }`}>
+                    {activity.type === 'student' && <GraduationCap className="w-4 h-4 text-white" />}
+                    {activity.type === 'school' && <School className="w-4 h-4 text-white" />}
+                    {activity.type === 'staff' && <UserCheck className="w-4 h-4 text-white" />}
+                    {activity.type === 'parent' && <Users className="w-4 h-4 text-white" />}
+                    {!['student', 'school', 'staff', 'parent'].includes(activity.type) && <TrendingUp className="w-4 h-4 text-white" />}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       {activity.message}
+                      {stats?.userRole === 'platform_admin' && activity.schoolName && (
+                        <span className="text-gray-500"> at {activity.schoolName}</span>
+                      )}
                     </p>
-                    <p className="text-xs text-gray-400">{activity.timestamp}</p>
+                    <p className="text-xs text-gray-500">{activity.timestamp}</p>
                   </div>
                 </div>
               ))}
-              {activities.length > 3 && (
+              {activities.length > 5 && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full mt-2"
+                  className="w-full mt-4"
                   onClick={() => setLocation('/activity')}
                   data-testid="button-view-all-activity"
                 >

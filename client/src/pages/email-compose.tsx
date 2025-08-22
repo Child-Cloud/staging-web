@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Calendar, Clock, X, Send, Save, AlertTriangle, Users, Mail, Plus, Trash2, FileText, Paperclip, BookOpen, Eye } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -316,6 +317,38 @@ export default function EmailCompose() {
     }
   };
 
+  const getRecipientList = () => {
+    switch (formData.recipientType) {
+      case 'all_parents':
+        return parents.map(p => ({
+          name: `${p.firstName} ${p.lastName}`,
+          email: p.email,
+          type: 'All Parents'
+        }));
+      case 'by_class':
+        // For classes, we approximate by showing the class names and student counts
+        return formData.selectedClasses.map(classId => {
+          const classroom = classrooms.find(c => c.id === classId);
+          return {
+            name: classroom?.name || 'Unknown Class',
+            email: `${classroom?.currentStudents || 0} students' parents`,
+            type: 'By Class'
+          };
+        });
+      case 'individual':
+        return formData.recipients.map(recipientId => {
+          const parent = parents.find(p => p.id === recipientId);
+          return {
+            name: parent ? `${parent.firstName} ${parent.lastName}` : 'Unknown Parent',
+            email: parent?.email || 'Unknown Email',
+            type: 'Individual'
+          };
+        });
+      default:
+        return [];
+    }
+  };
+
   const validateForm = () => {
     const errors: string[] = [];
     
@@ -523,9 +556,39 @@ export default function EmailCompose() {
                       Unsaved changes
                     </div>
                   )}
-                  <div className="text-sm text-muted-foreground">
-                    Recipients: {getRecipientCount()}
-                  </div>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <button className="text-sm text-muted-foreground hover:text-foreground hover:underline cursor-pointer transition-colors">
+                        Recipients: {getRecipientCount()}
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md">
+                      <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                          <Users className="h-5 w-5" />
+                          Email Recipients ({getRecipientCount()})
+                        </DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-3 max-h-64 overflow-y-auto">
+                        {getRecipientList().length === 0 ? (
+                          <p className="text-sm text-muted-foreground text-center py-4">
+                            No recipients selected
+                          </p>
+                        ) : (
+                          getRecipientList().map((recipient, index) => (
+                            <div key={index} className="flex items-start gap-3 p-2 rounded-lg bg-muted/50">
+                              <Mail className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="font-medium text-sm truncate">{recipient.name}</p>
+                                <p className="text-xs text-muted-foreground truncate">{recipient.email}</p>
+                                <Badge variant="outline" className="text-xs mt-1">{recipient.type}</Badge>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={handleCancel}>
@@ -593,9 +656,39 @@ export default function EmailCompose() {
                   Unsaved
                 </div>
               )}
-              <div className="text-sm text-muted-foreground">
-                {getRecipientCount()} recipients
-              </div>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <button className="text-sm text-muted-foreground hover:text-foreground hover:underline cursor-pointer transition-colors">
+                    {getRecipientCount()} recipients
+                  </button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5" />
+                      Email Recipients ({getRecipientCount()})
+                    </DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-3 max-h-64 overflow-y-auto">
+                    {getRecipientList().length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-4">
+                        No recipients selected
+                      </p>
+                    ) : (
+                      getRecipientList().map((recipient, index) => (
+                        <div key={index} className="flex items-start gap-3 p-2 rounded-lg bg-muted/50">
+                          <Mail className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium text-sm truncate">{recipient.name}</p>
+                            <p className="text-xs text-muted-foreground truncate">{recipient.email}</p>
+                            <Badge variant="outline" className="text-xs mt-1">{recipient.type}</Badge>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
           <div className="flex gap-2">

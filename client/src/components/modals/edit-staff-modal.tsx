@@ -32,7 +32,9 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
     resolver: zodResolver(insertStaffSchema),
     defaultValues: {
       schoolId: staff.schoolId,
-      name: staff.name,
+      firstName: staff.firstName,
+      lastName: staff.lastName,
+      title: staff.title || "",
       email: staff.email,
       phone: staff.phone,
       role: staff.role,
@@ -89,15 +91,44 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
         
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="col-span-1 md:col-span-2">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="firstName">First Name</Label>
+                  <Input
+                    {...form.register("firstName")}
+                    placeholder="Enter first name"
+                    className="mt-1"
+                    data-testid="input-firstName"
+                  />
+                  {form.formState.errors.firstName && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.firstName.message}</p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="lastName">Last Name</Label>
+                  <Input
+                    {...form.register("lastName")}
+                    placeholder="Enter last name"
+                    className="mt-1"
+                    data-testid="input-lastName"
+                  />
+                  {form.formState.errors.lastName && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.lastName.message}</p>
+                  )}
+                </div>
+              </div>
+            </div>
             <div>
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="title">Title (Optional)</Label>
               <Input
-                {...form.register("name")}
-                placeholder="Enter full name"
+                {...form.register("title")}
+                placeholder="Mr., Mrs., Dr., etc."
                 className="mt-1"
+                data-testid="input-title"
               />
-              {form.formState.errors.name && (
-                <p className="text-sm text-red-600 mt-1">{form.formState.errors.name.message}</p>
+              {form.formState.errors.title && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.title.message}</p>
               )}
             </div>
             <div>

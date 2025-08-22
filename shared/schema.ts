@@ -119,7 +119,9 @@ export const userAuditLog = pgTable("user_audit_log", {
 export const staff = pgTable("staff", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  name: text("name").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  title: text("title"), // Mr., Mrs., Dr., etc.
   email: text("email").notNull().unique(),
   phone: text("phone"),
   role: text("role").notNull(), // Admin, Teacher, Assistant, etc.

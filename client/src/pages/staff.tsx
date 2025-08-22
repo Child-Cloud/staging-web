@@ -13,6 +13,7 @@ import AddStaffModal from "@/components/modals/add-staff-modal";
 import EditStaffModal from "@/components/modals/edit-staff-modal";
 import ViewStaffModal from "@/components/modals/view-staff-modal";
 import type { Staff, School } from "@shared/schema";
+import { getStaffFullName } from "@shared/schema";
 
 export default function StaffPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -57,7 +58,8 @@ export default function StaffPage() {
 
   const filteredStaff = staff.filter(member => {
     const school = schools.find(s => s.id === member.schoolId);
-    const matchesSearch = member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const fullName = getStaffFullName(member);
+    const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           member.email.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesSchool = !schoolFilter || schoolFilter === "all" || member.schoolId === schoolFilter;
     const matchesRole = !roleFilter || roleFilter === "all" || member.role === roleFilter;
@@ -187,12 +189,12 @@ export default function StaffPage() {
             <Card key={member.id} className="hover-lift">
               <CardContent className="p-6 text-center">
                 <img 
-                  src={member.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=3b82f6&color=fff&size=80`}
-                  alt={`${member.name} - ${member.role}`}
+                  src={member.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(getStaffFullName(member))}&background=3b82f6&color=fff&size=80`}
+                  alt={`${getStaffFullName(member)} - ${member.role}`}
                   className="rounded-full mb-4 mx-auto w-20 h-20 object-cover"
                 />
                 <Link href={`/staff/${member.id}`} className="hover:text-blue-600 transition-colors">
-                  <h5 className="font-semibold text-lg mb-1 cursor-pointer">{member.name}</h5>
+                  <h5 className="font-semibold text-lg mb-1 cursor-pointer">{getStaffFullName(member)}</h5>
                 </Link>
                 <p className="text-gray-600 mb-2">{member.role}</p>
                 {getStatusBadge(member.isActive || 0)}

@@ -3541,6 +3541,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Student enrollment data by month and year
+  app.get("/api/dashboard/student-enrollment/:year", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    try {
+      const year = parseInt(req.params.year);
+      const user = req.session.user;
+      const userRole = user?.role;
+      const schoolId = req.query.schoolId as string;
+
+      // Generate mock data for demonstration
+      // In a real application, this would come from the database
+      const colors = [
+        '#8B93FF', '#4ECDC4', '#FFA726', '#5C6BC0', 
+        '#26C6DA', '#FF9800', '#7986CB', '#26A69A',
+        '#42A5F5', '#66BB6A', '#AB47BC', '#EF5350'
+      ];
+
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Mock data generation - replace with actual database query
+      const enrollmentData = monthNames.map((month, index) => {
+        // Generate realistic student enrollment numbers
+        const baseEnrollment = userRole === 'platform_admin' ? 180 : 120;
+        const variation = Math.floor(Math.random() * 60) + 20;
+        const seasonalAdjustment = index < 2 || index > 10 ? -20 : 0; // Lower in Jan, Feb, Dec
+        
+        return {
+          month,
+          students: Math.max(50, baseEnrollment + variation + seasonalAdjustment),
+          color: colors[index]
+        };
+      });
+
+      res.json(enrollmentData);
+    } catch (error) {
+      console.error("Error fetching student enrollment data:", error);
+      res.status(500).json({ error: "Failed to fetch enrollment data" });
+    }
+  });
+
   // Dashboard activity endpoint - role-based activity filtering
   app.get("/api/dashboard/activity", async (req, res) => {
     try {

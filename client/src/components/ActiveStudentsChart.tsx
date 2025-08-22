@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell } from "recharts";
+
+interface StudentEnrollmentData {
+  month: string;
+  students: number;
+  color: string;
+}
+
+interface ActiveStudentsChartProps {
+  userRole: string;
+  schoolId?: string;
+}
+
+export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartProps) {
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  
+  // Generate year options (current year and 5 years back)
+  const yearOptions = Array.from({ length: 6 }, (_, i) => currentYear - i);
+
+  const { data: enrollmentData = [], isLoading } = useQuery<StudentEnrollmentData[]>({
+    queryKey: ["/api/dashboard/student-enrollment", selectedYear, schoolId],
+    retry: false,
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Active Students for {selectedYear}</CardTitle>
+            <div className="w-24 h-8 bg-gray-300 rounded animate-pulse"></div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 bg-gray-200 rounded animate-pulse"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle>Active Students for {selectedYear}</CardTitle>
+          <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
+            <SelectTrigger className="w-24">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {yearOptions.map((year) => (
+                <SelectItem key={year} value={year.toString()}>
+                  {year}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={enrollmentData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis 
+                dataKey="month" 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12, fill: '#666' }}
+              />
+              <YAxis 
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12, fill: '#666' }}
+                domain={[0, 'dataMax + 50']}
+              />
+              <Bar 
+                dataKey="students" 
+                radius={[2, 2, 0, 0]}
+              >
+                {enrollmentData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        {enrollmentData.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            <div className="text-sm">No enrollment data available for {selectedYear}</div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { School, Users, GraduationCap, UserCheck, TrendingUp, Building } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
+import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
 
 interface DashboardStats {
   totalSchools: number;
@@ -279,6 +280,14 @@ export default function Dashboard() {
               </Card>
             </div>
           )}
+        </div>
+
+        {/* Active Students Chart */}
+        <div className="mt-8">
+          <ActiveStudentsChart 
+            userRole={stats?.userRole || ''} 
+            schoolId={stats?.schoolId} 
+          />
         </div>
       </div>
     </section>

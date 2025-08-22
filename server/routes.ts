@@ -3899,6 +3899,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard Customization endpoints
+  app.get("/api/dashboard/customization", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const customization = await storage.getDashboardCustomization(req.session.userId);
+      res.json(customization || null);
+    } catch (error) {
+      console.error('Dashboard customization fetch error:', error);
+      res.status(500).json({ message: "Failed to fetch dashboard customization" });
+    }
+  });
+
+  app.post("/api/dashboard/customization", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { cardOrder, hiddenCards } = req.body;
+      
+      if (!cardOrder || !Array.isArray(cardOrder)) {
+        return res.status(400).json({ message: "cardOrder is required and must be an array" });
+      }
+
+      const customization = await storage.saveDashboardCustomization({
+        userId: req.session.userId,
+        cardOrder,
+        hiddenCards: hiddenCards || []
+      });
+
+      res.json(customization);
+    } catch (error) {
+      console.error('Dashboard customization save error:', error);
+      res.status(500).json({ message: "Failed to save dashboard customization" });
+    }
+  });
+
+  app.delete("/api/dashboard/customization", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const deleted = await storage.deleteDashboardCustomization(req.session.userId);
+      res.json({ success: deleted });
+    } catch (error) {
+      console.error('Dashboard customization delete error:', error);
+      res.status(500).json({ message: "Failed to delete dashboard customization" });
+    }
+  });
+
   // Optimized parent dashboard data endpoint
   app.get("/api/parent/dashboard-data", async (req, res) => {
     try {

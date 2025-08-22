@@ -22,6 +22,7 @@ import {
   type ApplicationDraft,
   type SchoolTerm,
   type EmailAttachment,
+  type DashboardCustomization,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertSchoolDocument,
@@ -44,6 +45,7 @@ import {
   type InsertApplication,
   type InsertApplicationDraft,
   type InsertSchoolTerm,
+  type InsertDashboardCustomization,
   type SmsCreditAllocation,
   type InsertSmsCreditAllocation,
   schoolGroups,
@@ -70,6 +72,7 @@ import {
   applicationDrafts,
   schoolTerms,
   smsCreditAllocations,
+  dashboardCustomizations,
   homeworkSubmissions,
   contactStudents,
   // Messaging tables
@@ -303,6 +306,12 @@ export interface IStorage {
   getMessageReceipts(messageId: string): Promise<MessageReceipt[]>;
   createMessageReceipt(receipt: InsertMessageReceipt): Promise<MessageReceipt>;
   markMessageAsRead(messageId: string, userId: string): Promise<boolean>;
+
+  // Dashboard Customization
+  getDashboardCustomization(userId: string): Promise<DashboardCustomization | undefined>;
+  saveDashboardCustomization(customization: InsertDashboardCustomization): Promise<DashboardCustomization>;
+  updateDashboardCustomization(userId: string, customization: Partial<InsertDashboardCustomization>): Promise<DashboardCustomization | undefined>;
+  deleteDashboardCustomization(userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1932,6 +1941,44 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTermDate(id: string): Promise<boolean> {
     const result = await db.delete(schoolTerms).where(eq(schoolTerms.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Dashboard Customization methods
+  async getDashboardCustomization(userId: string): Promise<DashboardCustomization | undefined> {
+    const [customization] = await db.select().from(dashboardCustomizations)
+      .where(eq(dashboardCustomizations.userId, userId));
+    return customization || undefined;
+  }
+
+  async saveDashboardCustomization(insertCustomization: InsertDashboardCustomization): Promise<DashboardCustomization> {
+    const [customization] = await db
+      .insert(dashboardCustomizations)
+      .values(insertCustomization)
+      .onConflictDoUpdate({
+        target: dashboardCustomizations.userId,
+        set: {
+          cardOrder: insertCustomization.cardOrder,
+          hiddenCards: insertCustomization.hiddenCards,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return customization;
+  }
+
+  async updateDashboardCustomization(userId: string, customization: Partial<InsertDashboardCustomization>): Promise<DashboardCustomization | undefined> {
+    const [updated] = await db
+      .update(dashboardCustomizations)
+      .set({ ...customization, updatedAt: new Date() })
+      .where(eq(dashboardCustomizations.userId, userId))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteDashboardCustomization(userId: string): Promise<boolean> {
+    const result = await db.delete(dashboardCustomizations)
+      .where(eq(dashboardCustomizations.userId, userId));
     return (result.rowCount ?? 0) > 0;
   }
 }

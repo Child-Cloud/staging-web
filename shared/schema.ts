@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, date, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, date, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -2889,6 +2889,16 @@ export const classroomsRelations = relations(classrooms, ({ one, many }) => ({
   classroomFrameworks: many(classroomFrameworks),
 }));
 
+// Dashboard customization table for storing user preferences
+export const dashboardCustomizations = pgTable("dashboard_customizations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  cardOrder: jsonb("card_order").notNull(), // Array of card IDs in order
+  hiddenCards: jsonb("hidden_cards").default([]), // Array of hidden card IDs
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Schema exports for the new tables
 export const insertLearningFrameworkSchema = createInsertSchema(learningFrameworks).omit({
   id: true,
@@ -2913,13 +2923,21 @@ export const insertClassroomFrameworkSchema = createInsertSchema(classroomFramew
   createdAt: true,
 });
 
+export const insertDashboardCustomizationSchema = createInsertSchema(dashboardCustomizations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Type exports
 export type LearningFramework = typeof learningFrameworks.$inferSelect;
 export type FrameworkLesson = typeof frameworkLessons.$inferSelect;
 export type StudentProgress = typeof studentProgress.$inferSelect;
 export type ClassroomFramework = typeof classroomFrameworks.$inferSelect;
+export type DashboardCustomization = typeof dashboardCustomizations.$inferSelect;
 
 export type InsertLearningFramework = z.infer<typeof insertLearningFrameworkSchema>;
 export type InsertFrameworkLesson = z.infer<typeof insertFrameworkLessonSchema>;
 export type InsertStudentProgress = z.infer<typeof insertStudentProgressSchema>;
 export type InsertClassroomFramework = z.infer<typeof insertClassroomFrameworkSchema>;
+export type InsertDashboardCustomization = z.infer<typeof insertDashboardCustomizationSchema>;

@@ -1,12 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { School, Users, GraduationCap, UserCheck, TrendingUp, Building, AlertCircle, ArrowRight, Calendar, CheckCircle } from "lucide-react";
+import { School, Users, GraduationCap, UserCheck, TrendingUp, Building, AlertCircle, ArrowRight, Calendar, CheckCircle, Settings2, Save, X, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
+import { SortableCard, DashboardCard } from "@/components/SortableCard";
 import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
 import { GenderRatioCard } from "@/components/GenderRatioCard";
 import { useLocation } from "wouter";
+import { useState } from "react";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragOverlay } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from "@dnd-kit/sortable";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 interface DashboardStats {
   totalSchools: number;
@@ -29,8 +37,28 @@ interface ActivityItem {
   schoolName?: string;
 }
 
+interface DashboardCustomization {
+  id: string;
+  userId: string;
+  cardOrder: string[];
+  hiddenCards: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Onboarding steps logic
   const getOnboardingReminder = (): {
@@ -122,6 +150,322 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Dashboard customization queries
+  const { data: customization } = useQuery<DashboardCustomization | null>({
+    queryKey: ['/api/dashboard/customization'],
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
+
+  const saveCustomizationMutation = useMutation({
+    mutationFn: async (data: { cardOrder: string[]; hiddenCards: string[] }) => {
+      return apiRequest('/api/dashboard/customization', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/customization'] });
+      toast({
+        title: "Dashboard Updated",
+        description: "Your dashboard layout has been saved.",
+      });
+      setIsEditMode(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save dashboard layout.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetCustomizationMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('/api/dashboard/customization', {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/customization'] });
+      toast({
+        title: "Dashboard Reset",
+        description: "Your dashboard has been reset to default layout.",
+      });
+      setIsEditMode(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to reset dashboard layout.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Create dashboard cards with default order
+  const createDashboardCards = (): DashboardCard[] => {
+    const cards: DashboardCard[] = [];
+
+    if (stats) {
+      if (stats.userRole === 'platform_admin') {
+        cards.push(
+          {
+            id: 'schools',
+            title: 'Schools',
+            component: (
+              <Card className="h-full" data-testid="card-schools">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Schools</CardTitle>
+                  <School className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalSchools}</div>
+                  <p className="text-xs text-muted-foreground">Active schools</p>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: 'staff',
+            title: 'Staff',
+            component: (
+              <Card className="h-full" data-testid="card-staff">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Staff</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalStaff}</div>
+                  <p className="text-xs text-muted-foreground">Total staff members</p>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: 'students',
+            title: 'Students',
+            component: (
+              <Card className="h-full" data-testid="card-students">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Students</CardTitle>
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalStudents}</div>
+                  <p className="text-xs text-muted-foreground">Total students</p>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: 'parents',
+            title: 'Parents',
+            component: (
+              <Card className="h-full" data-testid="card-parents">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Parents</CardTitle>
+                  <UserCheck className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalParents}</div>
+                  <p className="text-xs text-muted-foreground">Registered parents</p>
+                </CardContent>
+              </Card>
+            ),
+          }
+        );
+      } else {
+        // School admin view
+        cards.push(
+          {
+            id: 'staff',
+            title: 'Staff',
+            component: (
+              <Card className="h-full" data-testid="card-staff">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Staff</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalStaff}</div>
+                  <p className="text-xs text-muted-foreground">Total staff members</p>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: 'students',
+            title: 'Students',
+            component: (
+              <Card className="h-full" data-testid="card-students">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Students</CardTitle>
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalStudents}</div>
+                  <p className="text-xs text-muted-foreground">Total students</p>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: 'parents',
+            title: 'Parents',
+            component: (
+              <Card className="h-full" data-testid="card-parents">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Parents</CardTitle>
+                  <UserCheck className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalParents}</div>
+                  <p className="text-xs text-muted-foreground">Registered parents</p>
+                </CardContent>
+              </Card>
+            ),
+          },
+          {
+            id: 'classrooms',
+            title: 'Classrooms',
+            component: (
+              <Card className="h-full" data-testid="card-classrooms">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Classrooms</CardTitle>
+                  <Building className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalClassrooms}</div>
+                  <p className="text-xs text-muted-foreground">Active classrooms</p>
+                </CardContent>
+              </Card>
+            ),
+          }
+        );
+      }
+
+      // Add common cards for both roles
+      cards.push(
+        {
+          id: 'online-presence',
+          title: 'Online Presence',
+          component: <OnlinePresenceCard userRole={stats.userRole} schoolId={stats.schoolId} />,
+          gridClass: 'md:col-span-2 lg:col-span-2',
+        },
+        {
+          id: 'active-students',
+          title: 'Active Students',
+          component: <ActiveStudentsChart />,
+          gridClass: 'md:col-span-2 lg:col-span-2',
+        },
+        {
+          id: 'gender-ratio',
+          title: 'Gender Ratio',
+          component: <GenderRatioCard />,
+          gridClass: 'md:col-span-2 lg:col-span-2',
+        }
+      );
+
+      if (activities && activities.length > 0) {
+        cards.push({
+          id: 'recent-activity',
+          title: 'Recent Activity',
+          component: (
+            <Card className="h-full" data-testid="card-recent-activity">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Recent Activity</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {activities.slice(0, 3).map((activity) => (
+                  <div key={activity.id} className="flex items-center space-x-2 text-sm">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
+                    <div className="flex-1 truncate">
+                      <p className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                        {activity.message}
+                      </p>
+                      <p className="text-xs text-gray-400">{activity.timestamp}</p>
+                    </div>
+                  </div>
+                ))}
+                {activities.length > 3 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full mt-2"
+                    onClick={() => setLocation('/activity')}
+                    data-testid="button-view-all-activity"
+                  >
+                    View All Activity
+                    <ArrowRight className="ml-2 h-3 w-3" />
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          ),
+          gridClass: 'md:col-span-2 lg:col-span-2',
+        });
+      }
+    }
+
+    return cards;
+  };
+
+  const defaultCards = createDashboardCards();
+  const [cardOrder, setCardOrder] = useState<string[]>(
+    customization?.cardOrder || defaultCards.map(card => card.id)
+  );
+
+  // Update card order when customization loads
+  if (customization && cardOrder.length !== customization.cardOrder.length) {
+    setCardOrder(customization.cardOrder);
+  }
+
+  const sortedCards = cardOrder
+    .map(id => defaultCards.find(card => card.id === id))
+    .filter((card): card is DashboardCard => card !== undefined)
+    .filter(card => !customization?.hiddenCards.includes(card.id));
+
+  // Drag and drop handlers
+  const handleDragStart = (event: any) => {
+    setActiveId(event.active.id);
+  };
+
+  const handleDragEnd = (event: any) => {
+    const { active, over } = event;
+    setActiveId(null);
+
+    if (active.id !== over?.id) {
+      setCardOrder((items) => {
+        const oldIndex = items.indexOf(active.id);
+        const newIndex = items.indexOf(over.id);
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  };
+
+  const handleSave = () => {
+    saveCustomizationMutation.mutate({
+      cardOrder,
+      hiddenCards: customization?.hiddenCards || [],
+    });
+  };
+
+  const handleCancel = () => {
+    if (customization) {
+      setCardOrder(customization.cardOrder);
+    } else {
+      setCardOrder(defaultCards.map(card => card.id));
+    }
+    setIsEditMode(false);
+  };
+
+  const handleReset = () => {
+    resetCustomizationMutation.mutate();
+  };
+
   if (isLoading) {
     return (
       <div className="p-6">
@@ -141,18 +485,68 @@ export default function Dashboard() {
     <section className="p-6">
       <div className="container-fluid">
         <div className="mb-6">
-          <h2 className="text-3xl font-bold text-gray-900">
-            {stats?.userRole === 'platform_admin' 
-              ? 'Master Dashboard' 
-              : `${userSchool?.name || 'School'} Dashboard`}
-          </h2>
-          <p className="text-gray-600 mt-2">
-            {stats?.userRole === 'platform_admin' 
-              ? 'ChildCloud Platform Management - All Schools Overview'
-              : 'School Management Portal - Your School Data Only'
-            }
-          </p>
-          
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-3xl font-bold text-gray-900">
+                {stats?.userRole === 'platform_admin' 
+                  ? 'Master Dashboard' 
+                  : `${userSchool?.name || 'School'} Dashboard`}
+              </h2>
+              <p className="text-gray-600 mt-2">
+                {stats?.userRole === 'platform_admin' 
+                  ? 'ChildCloud Platform Management - All Schools Overview'
+                  : 'School Management Portal - Your School Data Only'
+                }
+              </p>
+            </div>
+            
+            {/* Dashboard Customization Controls */}
+            <div className="flex items-center space-x-2">
+              {isEditMode ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCancel}
+                    disabled={saveCustomizationMutation.isPending}
+                    data-testid="button-cancel-customization"
+                  >
+                    <X className="w-4 h-4 mr-2" />
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleReset}
+                    disabled={resetCustomizationMutation.isPending}
+                    data-testid="button-reset-customization"
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    Reset
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleSave}
+                    disabled={saveCustomizationMutation.isPending}
+                    data-testid="button-save-customization"
+                  >
+                    <Save className="w-4 h-4 mr-2" />
+                    {saveCustomizationMutation.isPending ? "Saving..." : "Save"}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditMode(true)}
+                  data-testid="button-customize-dashboard"
+                >
+                  <Settings2 className="w-4 h-4 mr-2" />
+                  Customize
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Onboarding Reminder Banner */}
@@ -193,87 +587,38 @@ export default function Dashboard() {
           })()}
         </div>
 
-        {/* Stats Cards */}
-        <div className={`grid grid-cols-1 gap-6 mb-8 ${stats?.userRole === 'platform_admin' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
-          {/* Only show Global Schools card to platform admin */}
-          {stats?.userRole === 'platform_admin' && (
-            <Card 
-              className="stats-card text-white cursor-pointer hover:scale-105 transition-transform duration-200"
-              onClick={() => setLocation('/schools')}
-            >
-              <CardContent className="p-6">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-3xl font-bold">{stats?.totalSchools || 0}</h3>
-                    <p className="opacity-75">Global Schools</p>
-                  </div>
-                  <School className="w-8 h-8 opacity-50" />
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card 
-            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
-            onClick={() => setLocation('/staff')}
-          >
-            <CardContent className="p-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-3xl font-bold text-green-600">{stats?.totalStaff || 0}</h3>
-                  <p className="text-gray-600">Staff Members</p>
-                </div>
-                <UserCheck className="w-8 h-8 text-green-600 opacity-50" />
+        {/* Customizable Dashboard Cards */}
+        {isEditMode && (
+          <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-sm text-blue-800">
+              <Settings2 className="w-4 h-4 inline mr-2" />
+              You're in edit mode. Drag and drop the cards below to rearrange them. Click "Save" to keep your changes.
+            </p>
+          </div>
+        )}
+        
+        <DndContext 
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={sortedCards.map(card => card.id)} strategy={rectSortingStrategy}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {sortedCards.map((card) => (
+                <SortableCard key={card.id} card={card} />
+              ))}
+            </div>
+          </SortableContext>
+          
+          <DragOverlay>
+            {activeId ? (
+              <div className="opacity-50">
+                {sortedCards.find(card => card.id === activeId)?.component}
               </div>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
-            onClick={() => setLocation('/students')}
-          >
-            <CardContent className="p-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-3xl font-bold text-yellow-600">{stats?.totalStudents || 0}</h3>
-                  <p className="text-gray-600">Students</p>
-                </div>
-                <GraduationCap className="w-8 h-8 text-yellow-600 opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
-            onClick={() => setLocation('/parents')}
-          >
-            <CardContent className="p-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-3xl font-bold text-blue-600">{stats?.totalParents || 0}</h3>
-                  <p className="text-gray-600">Parents</p>
-                </div>
-                <Users className="w-8 h-8 text-blue-600 opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="hover-lift cursor-pointer hover:scale-105 transition-transform duration-200"
-            onClick={() => setLocation('/classrooms')}
-          >
-            <CardContent className="p-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-3xl font-bold text-purple-600">{stats?.totalClassrooms || 0}</h3>
-                  <p className="text-gray-600">Classrooms</p>
-                </div>
-                <Building className="w-8 h-8 text-purple-600 opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
-
-        </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
 
         {/* Recent Activity and Current Online */}
         <div className={`grid grid-cols-1 gap-6 ${stats?.userRole === 'platform_admin' ? 'lg:grid-cols-8' : 'lg:grid-cols-2'}`}>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Search, Users, GraduationCap, UserCheck, ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { School, Staff, Student, Parent } from "@shared/schema";
+import { getStaffFullName, getStudentFullName, getParentFullName } from "@shared/schema";
 
 interface SearchResult {
   type: 'school' | 'staff' | 'student' | 'parent';
@@ -82,13 +83,13 @@ export default function SearchPage() {
 
     // Search staff
     staff.forEach(staffMember => {
-      if (staffMember.name.toLowerCase().includes(searchTerm) ||
+      if (getStaffFullName(staffMember).toLowerCase().includes(searchTerm) ||
           staffMember.email.toLowerCase().includes(searchTerm) ||
           staffMember.role?.toLowerCase().includes(searchTerm)) {
         searchResults.push({
           type: 'staff',
           id: staffMember.id,
-          name: staffMember.name,
+          name: getStaffFullName(staffMember),
           email: staffMember.email,
           role: staffMember.role,
           item: staffMember

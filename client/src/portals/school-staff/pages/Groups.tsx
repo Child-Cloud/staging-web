@@ -14,6 +14,7 @@ import { UserPlus, Plus, Pencil, Trash2, Users, GraduationCap, UserCheck, Search
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import type { Group, Student, Staff, InsertGroup } from "@shared/schema";
+import { getStaffFullName, getStudentFullName } from "@shared/schema";
 
 interface GroupWithMembers extends Group {
   students?: Student[];
@@ -258,7 +259,7 @@ function CreateGroupDialog({ onGroupCreated }: { onGroupCreated: () => void }) {
                       data-testid={`checkbox-staff-${staffMember.id}`}
                     />
                     <Label htmlFor={`staff-${staffMember.id}`} className="text-sm cursor-pointer">
-                      {staffMember.name} ({staffMember.role})
+                      {getStaffFullName(staffMember)} ({staffMember.role})
                     </Label>
                   </div>
                 ))}
@@ -505,7 +506,7 @@ function EditGroupDialog({ group, onGroupUpdated }: { group: GroupWithMembers; o
                       data-testid={`checkbox-edit-staff-${staffMember.id}`}
                     />
                     <Label htmlFor={`edit-staff-${staffMember.id}`} className="text-sm cursor-pointer">
-                      {staffMember.name} ({staffMember.role})
+                      {getStaffFullName(staffMember)} ({staffMember.role})
                     </Label>
                   </div>
                 ))}
@@ -761,7 +762,7 @@ export default function Groups() {
                       <div className="flex flex-wrap gap-1">
                         {group.staff.slice(0, 3).map((staffMember) => (
                           <Badge key={staffMember.id} variant="outline" className="text-xs">
-                            {staffMember.name}
+                            {getStaffFullName(staffMember)}
                           </Badge>
                         ))}
                         {group.staff.length > 3 && (

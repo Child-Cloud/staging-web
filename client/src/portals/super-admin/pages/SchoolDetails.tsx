@@ -38,6 +38,7 @@ import {
   RefreshCw,
   Send
 } from "lucide-react";
+import { getStaffFullName, getStudentFullName, getParentFullName } from "@shared/schema";
 
 interface SchoolDetailsData {
   // Basic School Information
@@ -506,10 +507,10 @@ export default function SchoolDetails() {
                     <div key={member.id} className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Avatar className="w-6 h-6">
-                          <AvatarFallback className="text-xs">{member.name.charAt(0)}</AvatarFallback>
+                          <AvatarFallback className="text-xs">{getStaffFullName(member).charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-sm font-medium">{member.name}</p>
+                          <p className="text-sm font-medium">{getStaffFullName(member)}</p>
                           <p className="text-xs text-gray-500">{member.role}</p>
                         </div>
                       </div>
@@ -725,7 +726,7 @@ export default function SchoolDetails() {
                 <SelectContent>
                   {staff.staffList.map((member: any) => (
                     <SelectItem key={member.id} value={member.id}>
-                      {member.name} - {member.role}
+                      {getStaffFullName(member)} - {member.role}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -812,7 +813,7 @@ export default function SchoolDetails() {
                 <SelectContent>
                   {staff.staffList.map((member: any) => (
                     <SelectItem key={member.id} value={member.id}>
-                      {member.name} - {member.email}
+                      {getStaffFullName(member)} - {member.email}
                     </SelectItem>
                   ))}
                 </SelectContent>

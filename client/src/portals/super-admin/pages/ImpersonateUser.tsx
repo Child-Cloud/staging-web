@@ -10,10 +10,14 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, Search, Users, Building2, LogIn } from "lucide-react";
 import { useLocation } from "wouter";
+import { getStaffFullName } from "@shared/schema";
 
 interface Staff {
   id: string;
-  name: string;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  title?: string;
   email: string;
   role: string;
   schoolId: string;
@@ -195,7 +199,7 @@ export default function ImpersonateUser() {
                     <TableRow key={member.id}>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium text-gray-900">{member.name}</span>
+                          <span className="font-medium text-gray-900">{getStaffFullName(member)}</span>
                           <span className="text-sm text-gray-500">{member.email}</span>
                         </div>
                       </TableCell>

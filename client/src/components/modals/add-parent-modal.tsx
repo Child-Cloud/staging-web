@@ -39,12 +39,21 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
 
   const createParentMutation = useMutation({
     mutationFn: async (data: InsertParent) => {
+      if (!data.studentId) {
+        throw new Error('Please select a student to assign this parent to');
+      }
       const response = await fetch('/api/parents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error('Failed to create parent');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        if (response.status === 400 && errorData.error?.includes('foreign key')) {
+          throw new Error('Please select a valid student to assign this parent to');
+        }
+        throw new Error(errorData.message || 'Failed to create parent');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -60,10 +69,10 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
       form.reset();
       setSendInvite(true);
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: "Failed to create parent",
+        description: error.message,
         variant: "destructive",
       });
     },
@@ -86,9 +95,32 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
         </DialogHeader>
         
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {/* Student Selection - Moved to top and made prominent */}
+          <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <Label htmlFor="studentId" className="font-semibold text-blue-900">
+              Student Assignment <span className="text-red-500">*</span>
+            </Label>
+            <p className="text-sm text-blue-700 mb-2">Select which student this parent will be linked to</p>
+            <Select onValueChange={(value) => form.setValue("studentId", value)}>
+              <SelectTrigger className="mt-1 border-blue-300">
+                <SelectValue placeholder="Choose a student (required)" />
+              </SelectTrigger>
+              <SelectContent>
+                {students.map(student => (
+                  <SelectItem key={student.id} value={student.id}>
+                    {student.name} - {student.className}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {form.formState.errors.studentId && (
+              <p className="text-sm text-red-600 mt-1">{form.formState.errors.studentId.message}</p>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name">Full Name <span className="text-red-500">*</span></Label>
               <Input
                 {...form.register("name")}
                 placeholder="Enter parent's full name"
@@ -99,7 +131,7 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
               )}
             </div>
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
               <Input
                 {...form.register("email")}
                 type="email"
@@ -122,7 +154,7 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
               />
             </div>
             <div>
-              <Label htmlFor="relationship">Relationship</Label>
+              <Label htmlFor="relationship">Relationship <span className="text-red-500">*</span></Label>
               <Select onValueChange={(value) => form.setValue("relationship", value)}>
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Select Relationship" />
@@ -140,25 +172,6 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.relationship.message}</p>
               )}
             </div>
-          </div>
-
-          <div>
-            <Label htmlFor="studentId">Student</Label>
-            <Select onValueChange={(value) => form.setValue("studentId", value)}>
-              <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Select Student" />
-              </SelectTrigger>
-              <SelectContent>
-                {students.map(student => (
-                  <SelectItem key={student.id} value={student.id}>
-                    {student.name} - {student.className}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.formState.errors.studentId && (
-              <p className="text-sm text-red-600 mt-1">{form.formState.errors.studentId.message}</p>
-            )}
           </div>
 
           <div className="flex items-center space-x-2 p-4 bg-gray-50 rounded-lg">

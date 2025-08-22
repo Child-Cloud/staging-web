@@ -237,7 +237,7 @@ export default function StudentEditProfile() {
       setHasUnsavedChanges(false);
       toast({
         title: "Success",
-        description: "Student profile updated successfully",
+        description: "Settings updated successfully",
       });
     },
     onError: (error: any) => {
@@ -307,7 +307,7 @@ export default function StudentEditProfile() {
   const student = data.student;
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-6 max-w-6xl mx-auto pb-24">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
@@ -1281,6 +1281,31 @@ export default function StudentEditProfile() {
           </Tabs>
         </form>
       </Form>
+
+      {/* Sticky Save Button */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 z-50">
+        <div className="max-w-6xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            {isAutoSaving && (
+              <span className="text-sm text-gray-500 flex items-center gap-1">
+                <div className="animate-spin w-3 h-3 border border-gray-300 border-t-blue-600 rounded-full"></div>
+                Auto-saving...
+              </span>
+            )}
+            {hasUnsavedChanges && !isAutoSaving && (
+              <Badge variant="secondary">Unsaved changes</Badge>
+            )}
+          </div>
+          <Button 
+            onClick={handleSave} 
+            disabled={updateMutation.isPending}
+            size="lg"
+          >
+            <Save className="w-4 h-4 mr-2" />
+            {updateMutation.isPending ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1247,7 +1247,7 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
       <CardContent>
         {/* Upload Section */}
         <div className="mb-6 p-4 border rounded-lg bg-gray-50">
-          <div className="flex gap-4 items-end">
+          <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
             <div className="flex-1">
               <Label htmlFor="documentType" className="text-sm font-medium">
                 Document Type *
@@ -1264,11 +1264,6 @@ const DocumentsSection = ({ schoolId }: { schoolId: string }) => {
                   ))}
                 </SelectContent>
               </Select>
-              {!selectedDocumentType && (
-                <p className="text-red-500 text-xs mt-1">
-                  ⚠️ You must select a document type before uploading
-                </p>
-              )}
             </div>
             <DocumentUploader
               maxNumberOfFiles={1}

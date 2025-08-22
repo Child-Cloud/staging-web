@@ -22,7 +22,8 @@ export default function Parents() {
   const [editingParent, setEditingParent] = useState<Parent | null>(null);
   const [siblingParent, setSiblingParent] = useState<Parent | null>(null);
   const [editForm, setEditForm] = useState({
-    name: "",
+    firstName: "",
+    lastName: "",
     email: "",
     phone: "",
     relationship: "",
@@ -70,7 +71,7 @@ export default function Parents() {
   const uniqueParents = Object.values(groupedParents);
 
   const filteredParents = uniqueParents.filter((parent: any) => {
-    const matchesSearch = parent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = (`${parent.firstName} ${parent.lastName}`).toLowerCase().includes(searchTerm.toLowerCase()) ||
                           parent.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           parent.allChildren.some((child: any) => {
                             const student = students.find(s => s.id === child.studentId);
@@ -127,7 +128,8 @@ export default function Parents() {
   const handleEditParent = (parent: Parent) => {
     setEditingParent(parent);
     setEditForm({
-      name: parent.name,
+      firstName: parent.firstName,
+      lastName: parent.lastName,
       email: parent.email,
       phone: parent.phone || "",
       relationship: parent.relationship,
@@ -198,7 +200,8 @@ export default function Parents() {
     
     // Create new parent record with same details but different student
     const siblingData = {
-      name: siblingParent.name,
+      firstName: siblingParent.firstName,
+      lastName: siblingParent.lastName,
       email: siblingParent.email,
       phone: siblingParent.phone,
       relationship: siblingForm.relationship,
@@ -380,14 +383,14 @@ export default function Parents() {
                       <TableCell>
                         <div className="flex items-center space-x-3">
                           <img 
-                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(parent.name)}&background=random&size=40`}
-                            alt={`${parent.name} - Parent`}
+                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(`${parent.firstName} ${parent.lastName}`)}&background=random&size=40`}
+                            alt={`${parent.firstName} ${parent.lastName} - Parent`}
                             className="rounded-full w-10 h-10"
                           />
                           <div>
                             <div className="flex items-center space-x-2">
                               <Link href={`/parents/${parent.id}`} className="hover:text-blue-600 transition-colors">
-                                <div className="font-semibold cursor-pointer text-[#1f71f5]">{parent.name}</div>
+                                <div className="font-semibold cursor-pointer text-[#1f71f5]">{parent.firstName} {parent.lastName}</div>
                               </Link>
                               {hasTrueDuplicates(parent) && (
                                 <Badge variant="destructive" className="text-xs">
@@ -508,14 +511,25 @@ export default function Parents() {
           </DialogHeader>
           
           <div className="space-y-4">
-            <div>
-              <Label htmlFor="edit-name">Name</Label>
-              <Input
-                id="edit-name"
-                value={editForm.name}
-                onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="Parent name"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-firstName">First Name</Label>
+                <Input
+                  id="edit-firstName"
+                  value={editForm.firstName}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, firstName: e.target.value }))}
+                  placeholder="First name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-lastName">Last Name</Label>
+                <Input
+                  id="edit-lastName"
+                  value={editForm.lastName}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, lastName: e.target.value }))}
+                  placeholder="Last name"
+                />
+              </div>
             </div>
             
             <div>
@@ -616,7 +630,7 @@ export default function Parents() {
       }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Sibling for {siblingParent?.name}</DialogTitle>
+            <DialogTitle>Add Sibling for {siblingParent?.firstName} {siblingParent?.lastName}</DialogTitle>
             <DialogDescription>
               Create a new record linking this parent to another child.
             </DialogDescription>
@@ -639,7 +653,7 @@ export default function Parents() {
                       if (!siblingParent) return true;
                       const existingSiblings = parents.filter(p => 
                         p.email === siblingParent.email && 
-                        p.name === siblingParent.name && 
+                        `${p.firstName} ${p.lastName}` === `${siblingParent.firstName} ${siblingParent.lastName}` && 
                         p.id !== siblingParent.id
                       );
                       const linkedStudentIds = [siblingParent.studentId, ...existingSiblings.map(p => p.studentId)];

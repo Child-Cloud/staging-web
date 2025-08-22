@@ -34,6 +34,11 @@
   --childcloud-surface: hsl(0, 0%, 100%);
   --childcloud-text: hsl(222, 84%, 5%);
   --childcloud-border: hsl(214, 32%, 91%);
+
+  /* Gender Ratio colors - accessible and customizable */
+  --gender-boys-color: hsl(217, 91%, 60%);
+  --gender-girls-color: hsl(330, 81%, 60%);
+  --gender-other-color: hsl(210, 11%, 71%);
 }
 
 .dark {

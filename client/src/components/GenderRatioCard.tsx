@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLocation } from "wouter";
 
 interface GenderData {
@@ -55,7 +56,18 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
 
   const handleClassroomClick = (className: string) => {
     // Navigate to students page with classroom filter
-    setLocation(`/students?classroom=${encodeURIComponent(className)}`);
+    const currentUrl = new URL(window.location.href);
+    const searchParams = new URLSearchParams(currentUrl.search);
+    searchParams.set('classroom', className);
+    setLocation(`/students?${searchParams.toString()}`);
+  };
+
+  // Helper function to format count display
+  const formatCountDisplay = (count: number, percentage: number) => {
+    if (count === 0) {
+      return { count: '—', percentage: '—' };
+    }
+    return { count: count.toString(), percentage: `${percentage}%` };
   };
 
   if (isLoading) {
@@ -82,18 +94,36 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Gender Ratio</CardTitle>
-      </CardHeader>
+    <TooltipProvider>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Gender Ratio</CardTitle>
+            {/* Legend */}
+            <div className="flex items-center space-x-4 text-xs">
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-[var(--gender-boys-color)]" />
+                <span>Boys</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-[var(--gender-girls-color)]" />
+                <span>Girls</span>
+              </div>
+              <div className="flex items-center space-x-1">
+                <div className="w-3 h-3 rounded-full bg-[var(--gender-other-color)]" />
+                <span>Other/Undisclosed</span>
+              </div>
+            </div>
+          </div>
+        </CardHeader>
       <CardContent>
         <div className="space-y-1">
           {/* Header Row */}
           <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-600 uppercase tracking-wide pb-2 border-b border-gray-200">
             <div className="col-span-4">Grade</div>
-            <div className="col-span-2 text-center">Boys</div>
-            <div className="col-span-2 text-center">Girls</div>
-            <div className="col-span-2 text-center">Other</div>
+            <div className="col-span-2 text-right">Boys</div>
+            <div className="col-span-2 text-right">Girls</div>
+            <div className="col-span-2 text-right">Other/Undisclosed</div>
             <div className="col-span-2 text-right">Total</div>
           </div>
 
@@ -110,21 +140,54 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
               </div>
               
               {/* Boys Count */}
-              <div className="col-span-2 text-center">
-                <div className="text-blue-600 font-semibold">{classroom.boys}</div>
-                <div className="text-xs text-gray-500">{classroom.boysPercentage}%</div>
+              <div className="col-span-2 text-right">
+                <Tooltip>
+                  <TooltipTrigger>
+                    <div className="text-[var(--gender-boys-color)] font-semibold">
+                      {formatCountDisplay(classroom.boys, classroom.boysPercentage).count}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {formatCountDisplay(classroom.boys, classroom.boysPercentage).percentage}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Boys: {classroom.boys} ({classroom.boysPercentage}%)</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
               
               {/* Girls Count */}
-              <div className="col-span-2 text-center">
-                <div className="text-pink-600 font-semibold">{classroom.girls}</div>
-                <div className="text-xs text-gray-500">{classroom.girlsPercentage}%</div>
+              <div className="col-span-2 text-right">
+                <Tooltip>
+                  <TooltipTrigger>
+                    <div className="text-[var(--gender-girls-color)] font-semibold">
+                      {formatCountDisplay(classroom.girls, classroom.girlsPercentage).count}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {formatCountDisplay(classroom.girls, classroom.girlsPercentage).percentage}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Girls: {classroom.girls} ({classroom.girlsPercentage}%)</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
               
               {/* Other Count */}
-              <div className="col-span-2 text-center">
-                <div className="text-gray-600 font-semibold">{classroom.other}</div>
-                <div className="text-xs text-gray-500">{classroom.otherPercentage}%</div>
+              <div className="col-span-2 text-right">
+                <Tooltip>
+                  <TooltipTrigger>
+                    <div className="text-[var(--gender-other-color)] font-semibold">
+                      {formatCountDisplay(classroom.other, classroom.otherPercentage).count}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {formatCountDisplay(classroom.other, classroom.otherPercentage).percentage}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Other/Undisclosed: {classroom.other} ({classroom.otherPercentage}%)</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
               
               {/* Total Count */}
@@ -134,24 +197,35 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
               
               {/* Visual Bar - Full Width Row */}
               <div className="col-span-12 mt-1">
-                <div className="w-full bg-gray-200 rounded-full h-1.5 flex overflow-hidden">
-                  {classroom.total > 0 && (
-                    <>
-                      <div 
-                        className="bg-blue-500" 
-                        style={{ width: `${classroom.boysPercentage}%` }}
-                      ></div>
-                      <div 
-                        className="bg-pink-500" 
-                        style={{ width: `${classroom.girlsPercentage}%` }}
-                      ></div>
-                      <div 
-                        className="bg-gray-500" 
-                        style={{ width: `${classroom.otherPercentage}%` }}
-                      ></div>
-                    </>
-                  )}
-                </div>
+                <Tooltip>
+                  <TooltipTrigger className="w-full">
+                    <div className="w-full bg-gray-200 rounded-full h-1.5 flex overflow-hidden">
+                      {classroom.total > 0 && (
+                        <>
+                          <div 
+                            className="bg-[var(--gender-boys-color)]" 
+                            style={{ width: `${classroom.boysPercentage}%` }}
+                          ></div>
+                          <div 
+                            className="bg-[var(--gender-girls-color)]" 
+                            style={{ width: `${classroom.girlsPercentage}%` }}
+                          ></div>
+                          <div 
+                            className="bg-[var(--gender-other-color)]" 
+                            style={{ width: `${classroom.otherPercentage}%` }}
+                          ></div>
+                        </>
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <div className="space-y-1">
+                      <p>Boys: {classroom.boys} ({classroom.boysPercentage}%)</p>
+                      <p>Girls: {classroom.girls} ({classroom.girlsPercentage}%)</p>
+                      <p>Other/Undisclosed: {classroom.other} ({classroom.otherPercentage}%)</p>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
               </div>
             </div>
           ))}
@@ -165,21 +239,42 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
               </div>
               
               {/* Boys Total */}
-              <div className="col-span-2 text-center">
-                <div className="text-blue-600 font-bold">{schoolTotals.boys}</div>
-                <div className="text-xs text-gray-600">{schoolBoysPercentage}%</div>
+              <div className="col-span-2 text-right">
+                <Tooltip>
+                  <TooltipTrigger>
+                    <div className="text-[var(--gender-boys-color)] font-bold">{schoolTotals.boys}</div>
+                    <div className="text-xs text-gray-600">{schoolBoysPercentage}%</div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Total Boys: {schoolTotals.boys} ({schoolBoysPercentage}%)</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
               
               {/* Girls Total */}
-              <div className="col-span-2 text-center">
-                <div className="text-pink-600 font-bold">{schoolTotals.girls}</div>
-                <div className="text-xs text-gray-600">{schoolGirlsPercentage}%</div>
+              <div className="col-span-2 text-right">
+                <Tooltip>
+                  <TooltipTrigger>
+                    <div className="text-[var(--gender-girls-color)] font-bold">{schoolTotals.girls}</div>
+                    <div className="text-xs text-gray-600">{schoolGirlsPercentage}%</div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Total Girls: {schoolTotals.girls} ({schoolGirlsPercentage}%)</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
               
               {/* Other Total */}
-              <div className="col-span-2 text-center">
-                <div className="text-gray-600 font-bold">{schoolTotals.other}</div>
-                <div className="text-xs text-gray-600">{schoolOtherPercentage}%</div>
+              <div className="col-span-2 text-right">
+                <Tooltip>
+                  <TooltipTrigger>
+                    <div className="text-[var(--gender-other-color)] font-bold">{schoolTotals.other}</div>
+                    <div className="text-xs text-gray-600">{schoolOtherPercentage}%</div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Total Other/Undisclosed: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
               
               {/* Total Count */}
@@ -189,24 +284,35 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
               
               {/* School Total Visual Bar */}
               <div className="col-span-12 mt-2">
-                <div className="w-full bg-gray-300 rounded-full h-2 flex overflow-hidden">
-                  {schoolTotals.total > 0 && (
-                    <>
-                      <div 
-                        className="bg-blue-600" 
-                        style={{ width: `${schoolBoysPercentage}%` }}
-                      ></div>
-                      <div 
-                        className="bg-pink-600" 
-                        style={{ width: `${schoolGirlsPercentage}%` }}
-                      ></div>
-                      <div 
-                        className="bg-gray-600" 
-                        style={{ width: `${schoolOtherPercentage}%` }}
-                      ></div>
-                    </>
-                  )}
-                </div>
+                <Tooltip>
+                  <TooltipTrigger className="w-full">
+                    <div className="w-full bg-gray-300 rounded-full h-2 flex overflow-hidden">
+                      {schoolTotals.total > 0 && (
+                        <>
+                          <div 
+                            className="bg-[var(--gender-boys-color)]" 
+                            style={{ width: `${schoolBoysPercentage}%` }}
+                          ></div>
+                          <div 
+                            className="bg-[var(--gender-girls-color)]" 
+                            style={{ width: `${schoolGirlsPercentage}%` }}
+                          ></div>
+                          <div 
+                            className="bg-[var(--gender-other-color)]" 
+                            style={{ width: `${schoolOtherPercentage}%` }}
+                          ></div>
+                        </>
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <div className="space-y-1">
+                      <p>School Total Boys: {schoolTotals.boys} ({schoolBoysPercentage}%)</p>
+                      <p>School Total Girls: {schoolTotals.girls} ({schoolGirlsPercentage}%)</p>
+                      <p>School Total Other/Undisclosed: {schoolTotals.other} ({schoolOtherPercentage}%)</p>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
               </div>
             </div>
           )}
@@ -220,5 +326,6 @@ export function GenderRatioCard({ userRole, schoolId }: GenderRatioCardProps) {
         </div>
       </CardContent>
     </Card>
+    </TooltipProvider>
   );
 }

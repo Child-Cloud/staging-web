@@ -169,11 +169,6 @@ export default function Dashboard() {
               <CardHeader>
                 <CardTitle>
                   Recent Activity
-                  {stats?.userRole !== 'platform_admin' && (
-                    <span className="text-sm font-normal text-gray-500 ml-2">
-                      (Your school only)
-                    </span>
-                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent>

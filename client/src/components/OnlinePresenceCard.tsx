@@ -45,19 +45,19 @@ export function OnlinePresenceCard({ userRole, schoolId }: OnlinePresenceCardPro
 
   if (isLoading) {
     return (
-      <Card className="hover-lift">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Wifi className="w-4 h-4 text-green-500" />
-            Current Online
-          </CardTitle>
+      <Card>
+        <CardHeader>
+          <CardTitle>Currently Online</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="animate-pulse space-y-3">
+        <CardContent>
+          <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="flex justify-between items-center">
-                <div className="h-4 bg-gray-300 rounded w-16"></div>
-                <div className="h-5 bg-gray-300 rounded w-8"></div>
+              <div key={i} className="flex items-start space-x-3">
+                <div className="w-8 h-8 bg-gray-300 rounded-full animate-pulse"></div>
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 bg-gray-300 rounded animate-pulse"></div>
+                  <div className="h-3 bg-gray-200 rounded animate-pulse w-24"></div>
+                </div>
               </div>
             ))}
           </div>
@@ -69,63 +69,52 @@ export function OnlinePresenceCard({ userRole, schoolId }: OnlinePresenceCardPro
   const totalOnline = onlineCounts.staff + onlineCounts.parents + onlineCounts.students;
 
   return (
-    <Card className="hover-lift border-green-200 bg-gradient-to-br from-green-50 to-emerald-50">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Wifi className="w-4 h-4 text-green-500" />
-            Current Online
-          </div>
-          <Badge variant="secondary" className="bg-green-100 text-green-700 border-green-200">
-            {totalOnline} Total
-          </Badge>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          Currently Online
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-blue-600" />
-            <span className="text-sm font-medium text-gray-700">Staff</span>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="flex items-start space-x-3">
+            <div className="rounded-full p-2 bg-blue-500">
+              <UserCheck className="w-4 h-4 text-white" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium">Staff: {onlineCounts.staff}</p>
+              <p className="text-xs text-gray-500">Currently online</p>
+            </div>
           </div>
-          <Badge 
-            variant={onlineCounts.staff > 0 ? "default" : "secondary"} 
-            className={`${onlineCounts.staff > 0 ? 'bg-blue-100 text-blue-700 border-blue-200' : ''} min-w-[24px] justify-center`}
-          >
-            {onlineCounts.staff}
-          </Badge>
-        </div>
-        
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-purple-600" />
-            <span className="text-sm font-medium text-gray-700">Parents</span>
+          
+          <div className="flex items-start space-x-3">
+            <div className="rounded-full p-2 bg-purple-500">
+              <Users className="w-4 h-4 text-white" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium">Parents: {onlineCounts.parents}</p>
+              <p className="text-xs text-gray-500">Currently online</p>
+            </div>
           </div>
-          <Badge 
-            variant={onlineCounts.parents > 0 ? "default" : "secondary"} 
-            className={`${onlineCounts.parents > 0 ? 'bg-purple-100 text-purple-700 border-purple-200' : ''} min-w-[24px] justify-center`}
-          >
-            {onlineCounts.parents}
-          </Badge>
-        </div>
-        
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-yellow-600" />
-            <span className="text-sm font-medium text-gray-700">Students</span>
+          
+          <div className="flex items-start space-x-3">
+            <div className="rounded-full p-2 bg-green-500">
+              <GraduationCap className="w-4 h-4 text-white" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium">Students: {onlineCounts.students}</p>
+              <p className="text-xs text-gray-500">Currently online</p>
+            </div>
           </div>
-          <Badge 
-            variant={onlineCounts.students > 0 ? "default" : "secondary"} 
-            className={`${onlineCounts.students > 0 ? 'bg-yellow-100 text-yellow-700 border-yellow-200' : ''} min-w-[24px] justify-center`}
-          >
-            {onlineCounts.students}
-          </Badge>
-        </div>
 
-        {totalOnline === 0 && (
-          <div className="text-center py-2">
-            <p className="text-xs text-gray-500">No users currently online</p>
-          </div>
-        )}
+          {totalOnline === 0 && (
+            <div className="text-center py-8 text-gray-500">
+              <Wifi className="w-12 h-12 mx-auto mb-2 opacity-20" />
+              <p>No users currently online</p>
+              <p className="text-xs">Online users will appear here</p>
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

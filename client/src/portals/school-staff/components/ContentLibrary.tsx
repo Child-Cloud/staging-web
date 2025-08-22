@@ -176,12 +176,7 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
   return (
     <div className="space-y-6">
       {/* Header with Stats */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Content Library</h2>
-          <p className="text-gray-600">Manage all your school content and communications</p>
-        </div>
-        
+      <div className="flex items-center justify-end">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-gray-500" />

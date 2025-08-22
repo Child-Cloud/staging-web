@@ -31,7 +31,7 @@ import {
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Student, Parent, School, Group } from "@shared/schema";
+import type { Student, Parent, School, Group, Classroom } from "@shared/schema";
 
 // Form validation schema based on comprehensive student profile requirements
 const studentEditSchema = z.object({
@@ -122,6 +122,11 @@ export default function StudentEditProfile() {
   const { data, isLoading, error } = useQuery<StudentProfileData>({
     queryKey: ["/api/students", id, "profile"],
     enabled: !!id,
+  });
+
+  // Fetch classrooms for dropdown
+  const { data: classrooms } = useQuery<Classroom[]>({
+    queryKey: ["/api/classrooms"],
   });
 
   // Form setup
@@ -525,9 +530,20 @@ export default function StudentEditProfile() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Class *</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a class" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {classrooms?.map((classroom) => (
+                                <SelectItem key={classroom.id} value={classroom.name}>
+                                  {classroom.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}

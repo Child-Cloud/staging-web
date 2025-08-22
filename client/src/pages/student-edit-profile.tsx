@@ -343,10 +343,6 @@ export default function StudentEditProfile() {
           {hasUnsavedChanges && !isAutoSaving && (
             <Badge variant="secondary">Unsaved changes</Badge>
           )}
-          <Button onClick={handleSave} disabled={updateMutation.isPending}>
-            <Save className="w-4 h-4 mr-2" />
-            {updateMutation.isPending ? "Saving..." : "Save Changes"}
-          </Button>
         </div>
       </div>
 

@@ -13,7 +13,9 @@ import {
   Plus,
   AlertTriangle,
   Calendar,
-  Building2
+  Building2,
+  ExternalLink,
+  Settings
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
@@ -58,6 +60,10 @@ interface FinanceItem {
   isActive: boolean;
 }
 
+interface FinanceSettings {
+  financeMode?: 'childcloud' | 'xero';
+}
+
 export default function Finance() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
@@ -75,7 +81,7 @@ export default function Finance() {
   }, []);
 
   // Get finance settings to check mode
-  const { data: financeSettings } = useQuery({
+  const { data: financeSettings } = useQuery<FinanceSettings>({
     queryKey: ["/api/finance/settings"],
   });
 
@@ -135,24 +141,6 @@ export default function Finance() {
           <p className="text-gray-600 dark:text-gray-400">
             Comprehensive school accounting and financial management
           </p>
-        </div>
-        <div className="flex gap-2">
-          {financeSettings?.financeMode !== 'xero' ? (
-            <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-create-invoice">
-              <Plus className="h-4 w-4 mr-2" />
-              New Invoice
-            </Button>
-          ) : (
-            <div className="text-center">
-              <p className="text-sm text-blue-600 mb-2">
-                Invoices are now managed through Xero
-              </p>
-              <Button variant="outline" disabled>
-                <Building2 className="h-4 w-4 mr-2" />
-                Manage in Xero
-              </Button>
-            </div>
-          )}
         </div>
       </div>
 

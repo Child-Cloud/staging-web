@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { School, Users, GraduationCap, UserCheck, TrendingUp, Building } from "lucide-react";
+import { School, Users, GraduationCap, UserCheck, TrendingUp, Building, AlertCircle, ArrowRight, Calendar, CheckCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
 import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
 import { useLocation } from "wouter";
@@ -12,6 +13,7 @@ interface DashboardStats {
   totalStudents: number;
   totalParents: number;
   totalClassrooms: number;
+  totalTermDates: number;
   activeStaff: number;
   activeParents: number;
   userRole: string;
@@ -28,6 +30,76 @@ interface ActivityItem {
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
+
+  // Onboarding steps logic
+  const getOnboardingReminder = (): {
+    message: string;
+    actionText: string; 
+    link: string;
+    icon: JSX.Element;
+    isCompleted?: boolean;
+  } | null => {
+    if (!stats) return null;
+
+    const steps = [
+      {
+        check: stats.totalStaff === 0,
+        message: "Invite your staff members.",
+        actionText: "Add Staff",
+        link: "/staff",
+        icon: <UserCheck className="w-5 h-5 text-orange-600" />
+      },
+      {
+        check: stats.totalClassrooms === 0,
+        message: "Add your first classroom to get started.",
+        actionText: "Add Classroom",
+        link: "/classrooms", 
+        icon: <Building className="w-5 h-5 text-purple-600" />
+      },
+      {
+        check: stats.totalStudents === 0,
+        message: "Add your first student.",
+        actionText: "Add Student",
+        link: "/students",
+        icon: <GraduationCap className="w-5 h-5 text-yellow-600" />
+      },
+      {
+        check: stats.totalParents === 0,
+        message: "Add parent profiles for your students.",
+        actionText: "Add Parents",
+        link: "/parents",
+        icon: <Users className="w-5 h-5 text-blue-600" />
+      },
+      {
+        check: (stats.totalTermDates || 0) === 0,
+        message: "Set your school's term dates.",
+        actionText: "Set Term Dates",
+        link: "/term-dates",
+        icon: <Calendar className="w-5 h-5 text-green-600" />
+      }
+    ];
+
+    // Find first incomplete step
+    const incompleteStep = steps.find(step => step.check);
+    
+    if (incompleteStep) {
+      return {
+        message: incompleteStep.message,
+        actionText: incompleteStep.actionText,
+        link: incompleteStep.link,
+        icon: incompleteStep.icon
+      };
+    }
+
+    // All steps complete - show engagement prompt
+    return {
+      message: "Great! Your school setup is complete. Start engaging with parents by sharing news and reminders.",
+      actionText: "Send Broadcast",
+      link: "/communication",
+      icon: <CheckCircle className="w-5 h-5 text-green-600" />,
+      isCompleted: true
+    };
+  };
   
   const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
@@ -82,21 +154,42 @@ export default function Dashboard() {
           
         </div>
 
-        {/* Welcome Message */}
+        {/* Onboarding Reminder Banner */}
         <div className="mb-6">
-          <Card className="border-l-4 border-l-blue-500 bg-gradient-to-r from-blue-50 to-indigo-50">
-            <CardContent className="p-4">
-              {welcomeLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-6 bg-gray-300 rounded w-3/4"></div>
-                </div>
-              ) : (
-                <p className="text-lg text-gray-800 font-medium">
-                  {welcomeData?.message || "Welcome back to ChildCloud!"}
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          {(() => {
+            const reminder = getOnboardingReminder();
+            if (!reminder) return null;
+
+            return (
+              <Card className={`border-l-4 ${
+                reminder.isCompleted 
+                  ? 'border-l-green-500 bg-gradient-to-r from-green-50 to-emerald-50' 
+                  : 'border-l-orange-500 bg-gradient-to-r from-orange-50 to-amber-50'
+              }`}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      {reminder.isCompleted ? (
+                        <CheckCircle className="w-5 h-5 text-green-600" />
+                      ) : (
+                        <AlertCircle className="w-5 h-5 text-orange-600" />
+                      )}
+                      <p className="text-lg text-gray-800 font-medium">
+                        {reminder.message}
+                      </p>
+                    </div>
+                    <Button 
+                      onClick={() => setLocation(reminder.link)}
+                      className={reminder.isCompleted ? 'bg-green-600 hover:bg-green-700' : 'bg-orange-600 hover:bg-orange-700'}
+                    >
+                      {reminder.actionText}
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
         </div>
 
         {/* Stats Cards */}

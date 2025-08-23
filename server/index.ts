@@ -15,20 +15,26 @@ const app = express();
 // Session configuration
 const PgSession = ConnectPgSimple(session);
 
+// Define store outside session config to avoid re-declaration if needed elsewhere
+const store = new PgSession({
+  pool: pool,
+  tableName: 'session',
+  createTableIfMissing: true,
+});
+
 app.use(session({
-  store: new PgSession({
-    pool: pool,
-    tableName: 'session',
-    createTableIfMissing: true,
-  }),
-  secret: process.env.SESSION_SECRET || 'fallback-dev-secret-change-in-production',
+  secret: process.env.SESSION_SECRET || 'dev-secret-key-change-in-production',
   resave: false,
   saveUninitialized: false,
+  store: store,
+  name: 'childcloud.sid', // Explicit session name
   cookie: {
-    secure: false, // Disable secure for now to test if this fixes the issue
+    secure: false, // Always false in development
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
     sameSite: 'lax',
+    domain: undefined, // Let browser determine domain
+    path: '/',
   },
 }));
 
@@ -67,7 +73,7 @@ app.use((req, res, next) => {
 
 (async () => {
   const server = await registerRoutes(app);
-  
+
   // Start presence cleanup service for Firebase
   startPresenceCleanupService();
 
@@ -88,13 +94,13 @@ app.use((req, res, next) => {
     // Serve static files from public folder (compiled server is in dist/, so public is adjacent)
     const staticPath = path.resolve(import.meta.dirname, "public");
     app.use(express.static(staticPath));
-    
+
     // SPA fallback - serve index.html for non-API routes
     app.get("*", (req, res, next) => {
       if (req.path.startsWith('/api/')) {
         return next(); // Let API routes fall through to 404
       }
-      
+
       const indexPath = path.join(staticPath, "index.html");
       res.sendFile(indexPath, (err) => {
         if (err) {

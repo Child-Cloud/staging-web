@@ -13,8 +13,28 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firebase Cloud Messaging
-export const messaging = getMessaging(app);
+// Initialize Firebase Cloud Messaging with browser support check
+let messaging: any = null;
+
+// Check if the browser supports Firebase messaging
+const isFirebaseMessagingSupported = () => {
+  return 'serviceWorker' in navigator && 
+         'PushManager' in window && 
+         'Notification' in window &&
+         'fetch' in window;
+};
+
+try {
+  if (isFirebaseMessagingSupported()) {
+    messaging = getMessaging(app);
+  } else {
+    console.warn('Firebase messaging not supported in this browser environment');
+  }
+} catch (error) {
+  console.warn('Failed to initialize Firebase messaging:', error);
+}
+
+export { messaging };
 
 // Request notification permission and get FCM token
 export const requestNotificationPermission = async (): Promise<string | null> => {
@@ -23,6 +43,12 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
     if (firebaseConfig.apiKey === 'demo-api-key') {
       console.warn('Firebase not configured - using demo mode');
       return 'demo-token';
+    }
+
+    // Check if messaging is available
+    if (!messaging) {
+      console.warn('Firebase messaging not supported in this browser');
+      return null;
     }
 
     const permission = await Notification.requestPermission();
@@ -46,6 +72,12 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
       console.warn('Firebase not configured - demo mode, no real messages');
       return () => {}; // Return empty unsubscribe function
     }
+    
+    if (!messaging) {
+      console.warn('Firebase messaging not supported in this browser');
+      return () => {};
+    }
+    
     return onMessage(messaging, callback);
   } catch (error) {
     console.error('Error setting up foreground message listener:', error);

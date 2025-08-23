@@ -13,7 +13,7 @@ export function useNotifications() {
         console.log('Initializing notifications...');
         const token = await requestNotificationPermission();
         console.log('Token received:', token ? 'yes' : 'no');
-        if (token) {
+        if (token && token !== 'demo-token') {
           // Save token to backend
           await apiRequest('/api/fcm/token', {
             method: 'POST',
@@ -24,11 +24,23 @@ export function useNotifications() {
             title: "Notifications Enabled",
             description: "You'll receive important school updates!",
           });
+        } else if (token === 'demo-token') {
+          console.log('Running in demo mode - notifications simulated');
         } else {
-          console.log('Notification permission denied or not supported');
+          console.log('Notification permission denied or browser not supported');
+          toast({
+            title: "Notifications Not Available",
+            description: "Your browser doesn't support push notifications, but the app will work normally.",
+            variant: "destructive",
+          });
         }
       } catch (error) {
         console.error('Error initializing notifications:', error);
+        toast({
+          title: "Notification Setup Failed",
+          description: "The app will work normally without notifications.",
+          variant: "destructive",
+        });
       }
     };
 

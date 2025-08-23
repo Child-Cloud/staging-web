@@ -370,18 +370,22 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     if (selectedClassroom !== "all") {
       const selectedClassroomData = classrooms.find((c: Classroom) => c.id === selectedClassroom);
       if (selectedClassroomData) {
-        // Debug logging - remove in production
-        // console.log('Filtering by classroom:', {
-        //   selectedClassroom,
-        //   selectedClassroomData: selectedClassroomData.name,
-        //   studentClassName: student.className,
-        //   match: student.className === selectedClassroomData.name
-        // });
         matchesClassroom = student.className === selectedClassroomData.name;
       }
     }
     
-    return matchesSearch && matchesClassroom;
+    // Match by selected group from activity form - if a group is selected, only show students in that group
+    let matchesActivityGroup = true;
+    if (formData.groupId && formData.groupId !== "none") {
+      const selectedGroup = groups.find((g: Group) => g.id === formData.groupId);
+      if (selectedGroup && selectedGroup.students) {
+        matchesActivityGroup = selectedGroup.students.some((groupStudent: any) => groupStudent.id === student.id);
+      } else {
+        matchesActivityGroup = false; // If group is selected but no students found, show none
+      }
+    }
+    
+    return matchesSearch && matchesClassroom && matchesActivityGroup;
   });
 
   // Debug logging - remove in production

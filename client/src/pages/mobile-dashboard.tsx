@@ -142,25 +142,53 @@ export function MobileDashboard() {
       action: () => window.location.href = "/attendance"
     },
     {
-      id: "message",
-      label: "Compose Message",
-      icon: <MessageSquare className="h-5 w-5" />,
+      id: "broadcast",
+      label: "New Broadcast",
+      icon: <Megaphone className="h-5 w-5" />,
       color: "bg-blue-500 hover:bg-blue-600 text-white",
-      action: () => window.location.href = "/messages"
+      action: () => window.location.href = "/content"
     },
     {
-      id: "student",
+      id: "activity",
+      label: "Log Activity",
+      icon: <Clock className="h-5 w-5" />,
+      color: "bg-purple-500 hover:bg-purple-600 text-white",
+      action: () => window.location.href = "/activities"
+    },
+    {
+      id: "message",
+      label: "Send Message",
+      icon: <MessageSquare className="h-5 w-5" />,
+      color: "bg-orange-500 hover:bg-orange-600 text-white",
+      action: () => window.location.href = "https://child-cloud.com/communication"
+    },
+    {
+      id: "invoice",
+      label: "Upload Invoice",
+      icon: <CreditCard className="h-5 w-5" />,
+      color: "bg-red-500 hover:bg-red-600 text-white",
+      action: () => window.location.href = "https://child-cloud.com/finance"
+    },
+    {
+      id: "progress",
+      label: "Record Progress",
+      icon: <CheckCircle className="h-5 w-5" />,
+      color: "bg-teal-500 hover:bg-teal-600 text-white",
+      action: () => window.location.href = "/learning-progress"
+    },
+    {
+      id: "add-student",
       label: "Add Student",
       icon: <UserPlus className="h-5 w-5" />,
-      color: "bg-purple-500 hover:bg-purple-600 text-white",
-      action: () => window.location.href = "/students"
+      color: "bg-indigo-500 hover:bg-indigo-600 text-white",
+      action: () => window.location.href = "https://child-cloud.com/students"
     },
     {
-      id: "payment",
-      label: "Record Payment",
-      icon: <CreditCard className="h-5 w-5" />,
-      color: "bg-orange-500 hover:bg-orange-600 text-white",
-      action: () => window.location.href = "/finance"
+      id: "add-parent",
+      label: "Add Parent",
+      icon: <UsersRound className="h-5 w-5" />,
+      color: "bg-pink-500 hover:bg-pink-600 text-white",
+      action: () => window.location.href = "https://child-cloud.com/parents"
     }
   ];
 
@@ -287,17 +315,19 @@ export function MobileDashboard() {
             <Card>
               <CardContent className="p-4">
                 <h3 className="font-semibold text-gray-900 mb-3">Quick Actions</h3>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-4 gap-2">
                   {quickActions.map((action) => (
-                    <Button
+                    <button
                       key={action.id}
                       onClick={action.action}
-                      className={`${action.color} h-12 text-sm font-medium rounded-full flex items-center justify-center gap-2`}
+                      className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-gray-50 transition-colors min-h-[70px] text-center"
                       data-testid={`quick-action-${action.id}`}
                     >
-                      {action.icon}
-                      {action.label}
-                    </Button>
+                      <div className={`${action.color.split(' ')[0]} text-white p-2 rounded-lg mb-1`}>
+                        {action.icon}
+                      </div>
+                      <span className="text-xs font-medium text-gray-700 leading-tight">{action.label}</span>
+                    </button>
                   ))}
                 </div>
               </CardContent>

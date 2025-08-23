@@ -1091,7 +1091,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getGroupsBySchoolId(schoolId: string): Promise<any[]> {
-    // Simple query to just get the basic group data for now
     const groupList = await db
       .select({
         id: groups.id,
@@ -1107,7 +1106,45 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(groups.schoolId, schoolId), eq(groups.isActive, true)))
       .orderBy(groups.name);
 
-    return groupList;
+    // For each group, fetch associated students and staff
+    const groupsWithMembers = await Promise.all(
+      groupList.map(async (group) => {
+        // Fetch students for this group
+        const groupStudentsList = await db
+          .select({
+            id: students.id,
+            firstName: students.firstName,
+            middleName: students.middleName,
+            lastName: students.lastName,
+            className: students.className,
+          })
+          .from(groupStudents)
+          .innerJoin(students, eq(groupStudents.studentId, students.id))
+          .where(eq(groupStudents.groupId, group.id));
+
+        // Fetch staff for this group
+        const groupStaffList = await db
+          .select({
+            id: staff.id,
+            firstName: staff.firstName,
+            lastName: staff.lastName,
+            role: staff.role,
+          })
+          .from(groupStaff)
+          .innerJoin(staff, eq(groupStaff.staffId, staff.id))
+          .where(eq(groupStaff.groupId, group.id));
+
+        return {
+          ...group,
+          students: groupStudentsList,
+          staff: groupStaffList,
+          studentCount: groupStudentsList.length,
+          staffCount: groupStaffList.length,
+        };
+      })
+    );
+
+    return groupsWithMembers;
   }
 
   async createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group> {

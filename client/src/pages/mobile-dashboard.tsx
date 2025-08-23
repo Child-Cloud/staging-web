@@ -397,13 +397,6 @@ export function MobileDashboard() {
             >
               Settings
             </button>
-            <button
-              onClick={() => window.location.href = "/dashboard"}
-              className="text-xs bg-white/20 px-2 py-1 rounded-full hover:bg-white/30 transition-colors"
-              data-testid="desktop-version-link"
-            >
-              Desktop
-            </button>
           </div>
         </div>
       </div>

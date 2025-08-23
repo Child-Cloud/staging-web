@@ -402,7 +402,7 @@ export function MobileDashboard() {
           </div>
 
           {/* Launcher Grid */}
-          <div className="p-6">
+          <div className="pb-20 p-6">
             <div className="grid grid-cols-3 gap-6">
               {launcherItems.map((item) => (
                 <button
@@ -440,6 +440,60 @@ export function MobileDashboard() {
                 </Button>
               </div>
             )}
+          </div>
+
+          {/* Bottom Tab Bar in Launcher */}
+          <div className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-10">
+            <div className="grid grid-cols-4">
+              <button
+                onClick={() => handleTabChange("home")}
+                className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors ${
+                  activeTab === "home" ? "text-blue-600" : "text-gray-500"
+                }`}
+                data-testid="tab-home-launcher"
+              >
+                <Home className="h-6 w-6 mb-1" />
+                <span className="text-xs font-medium">Home</span>
+              </button>
+              
+              <button
+                onClick={() => handleTabChange("attendance")}
+                className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors ${
+                  activeTab === "attendance" ? "text-blue-600" : "text-gray-500"
+                }`}
+                data-testid="tab-attendance-launcher"
+              >
+                <Users className="h-6 w-6 mb-1" />
+                <span className="text-xs font-medium">Attendance</span>
+              </button>
+              
+              <button
+                onClick={() => handleTabChange("calendar")}
+                className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors ${
+                  activeTab === "calendar" ? "text-blue-600" : "text-gray-500"
+                }`}
+                data-testid="tab-calendar-launcher"
+              >
+                <Calendar className="h-6 w-6 mb-1" />
+                <span className="text-xs font-medium">Calendar</span>
+              </button>
+              
+              <button
+                onClick={() => handleTabChange("more")}
+                className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors relative ${
+                  activeTab === "more" ? "text-blue-600" : "text-gray-500"
+                }`}
+                data-testid="tab-menu-launcher"
+              >
+                <div className="relative">
+                  <MoreHorizontal className="h-6 w-6 mb-1" />
+                  <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                    2
+                  </div>
+                </div>
+                <span className="text-xs font-medium">Menu</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

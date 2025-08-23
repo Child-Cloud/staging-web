@@ -60,19 +60,57 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
 
   // Detect mobile device and handle dashboard preference
   useEffect(() => {
-    const checkMobileAndPreference = () => {
-      const isMobileDevice = window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    let resizeTimeout: NodeJS.Timeout;
+
+    const detectMobileDevice = () => {
+      // Check for touch devices with no hover capability
+      const hasCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+      const hasNoHover = window.matchMedia('(hover: none)').matches;
+      
+      // Check screen dimensions
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const isPortrait = height > width;
+      
+      // Phone detection: ≤900px width with touch
+      const isPhone = width <= 900 && hasCoarsePointer;
+      
+      // Tablet detection: ≤1200px in portrait with touch
+      const isTablet = width <= 1200 && isPortrait && hasCoarsePointer && hasNoHover;
+      
+      return isPhone || isTablet;
+    };
+
+    const checkLayoutPreference = () => {
+      // Check URL parameter override first
+      const urlParams = new URLSearchParams(window.location.search);
+      const layoutOverride = urlParams.get('layout');
+      
+      if (layoutOverride === 'mobile' || layoutOverride === 'standard') {
+        return layoutOverride === 'mobile';
+      }
+      
+      // Check user preference
+      const useMobileDashboard = localStorage.getItem("staffPortal_useMobileDashboard");
+      
+      // If user has explicitly set a preference, respect it
+      if (useMobileDashboard !== null) {
+        return useMobileDashboard === 'true';
+      }
+      
+      // Default behavior: use mobile dashboard only on detected mobile devices
+      return detectMobileDevice();
+    };
+
+    const handleLayoutDetection = () => {
+      const isMobileDevice = detectMobileDevice();
       setIsMobile(isMobileDevice);
       
-      // Check user preference for mobile dashboard
-      const useMobileDashboard = localStorage.getItem("staffPortal_useMobileDashboard");
-      const shouldUseMobileDashboard = useMobileDashboard === null ? true : useMobileDashboard === 'true'; // Default to true
+      const shouldUseMobileDashboard = checkLayoutPreference();
       
-      // Auto-redirect to mobile dashboard if:
-      // 1. User has enabled mobile dashboard preference (or hasn't set it yet), OR
-      // 2. User is on mobile device and hasn't disabled the preference
+      // Auto-redirect to appropriate dashboard
       if ((location === "/" || location === "/dashboard")) {
-        if (shouldUseMobileDashboard || (isMobileDevice && useMobileDashboard !== 'false')) {
+        if (shouldUseMobileDashboard) {
           const hasSeenMobileDashboard = localStorage.getItem("staffPortal_hasSeenMobileDashboard");
           if (!hasSeenMobileDashboard) {
             localStorage.setItem("staffPortal_hasSeenMobileDashboard", "true");
@@ -82,20 +120,30 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
       }
     };
 
-    checkMobileAndPreference();
-    window.addEventListener('resize', checkMobileAndPreference);
+    // Debounced resize handler
+    const debouncedHandleResize = () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(handleLayoutDetection, 150);
+    };
+
+    // Initial check
+    handleLayoutDetection();
+
+    // Listen for resize events (debounced)
+    window.addEventListener('resize', debouncedHandleResize);
     
     // Listen for storage changes to update when preference changes
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'staffPortal_useMobileDashboard') {
-        checkMobileAndPreference();
+        handleLayoutDetection();
       }
     };
     
     window.addEventListener('storage', handleStorageChange);
     
     return () => {
-      window.removeEventListener('resize', checkMobileAndPreference);
+      clearTimeout(resizeTimeout);
+      window.removeEventListener('resize', debouncedHandleResize);
       window.removeEventListener('storage', handleStorageChange);
     };
   }, [location, setLocation]);

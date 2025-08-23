@@ -78,6 +78,31 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
       // Tablet detection: ≤1200px in portrait with touch
       const isTablet = width <= 1200 && isPortrait && hasCoarsePointer && hasNoHover;
       
+      // Fallback for development: if matchMedia doesn't work properly, 
+      // use simple width-based detection
+      const devFallback = width <= 900;
+      
+      // Debug logging (can be removed in production)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Device Detection:', {
+          width,
+          height,
+          hasCoarsePointer,
+          hasNoHover,
+          isPortrait,
+          isPhone,
+          isTablet,
+          devFallback,
+          result: isPhone || isTablet || (!hasCoarsePointer && !hasNoHover && devFallback)
+        });
+      }
+      
+      // If matchMedia queries return false for both pointer types, 
+      // likely in a dev environment - use width fallback
+      if (!hasCoarsePointer && !hasNoHover) {
+        return devFallback;
+      }
+      
       return isPhone || isTablet;
     };
 

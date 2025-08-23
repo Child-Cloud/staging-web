@@ -331,7 +331,7 @@ export function MobileDashboard() {
       </div>
 
       {/* Bottom Tab Bar */}
-      <div className="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[390px] bg-white border-t border-gray-200 shadow-lg">
+      <div className="fixed bottom-0 left-0 right-0 w-full max-w-[390px] mx-auto bg-white border-t border-gray-200 shadow-lg z-10">
         <div className="grid grid-cols-4">
           <button
             onClick={() => handleTabChange("home")}

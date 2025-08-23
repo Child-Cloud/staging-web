@@ -21,7 +21,8 @@ import {
   GraduationCap,
   Building2,
   DollarSign,
-  Settings
+  Settings,
+  Menu
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -385,7 +386,16 @@ export function MobileDashboard() {
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Dashboard</h2>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {/* TODO: Open drawer */}}
+                  className="p-2 hover:bg-white/20 rounded-full"
+                  data-testid="launcher-menu"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+                <h2 className="text-lg font-semibold">Dashboard</h2>
+              </div>
               <button
                 onClick={closeLauncher}
                 className="p-2 hover:bg-white/20 rounded-full"

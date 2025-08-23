@@ -21,12 +21,10 @@ import {
   GraduationCap,
   Building2,
   DollarSign,
-  Settings,
-  Menu
+  Settings
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import Sidebar from "@/components/layout/sidebar";
 
 type TabType = "home" | "attendance" | "calendar" | "more";
 
@@ -51,12 +49,6 @@ export function MobileDashboard() {
   const [activeTab, setActiveTab] = useState<TabType>("home");
   const [showLauncher, setShowLauncher] = useState(false);
   const [isFirstLogin, setIsFirstLogin] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Get current user for sidebar
-  const { data: user } = useQuery<any>({
-    queryKey: ['/api/auth/me'],
-  });
 
   // Load persisted state on mount
   useEffect(() => {
@@ -310,15 +302,6 @@ export function MobileDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50 max-w-[390px] mx-auto relative">
-      {/* Sidebar */}
-      {user && (
-        <Sidebar
-          collapsed={false}
-          onToggle={() => {}}
-          mobileMenuOpen={mobileMenuOpen}
-          onMobileToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
-        />
-      )}
       {/* Header with gradient */}
       <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
         <div className="flex items-center justify-between">
@@ -402,16 +385,7 @@ export function MobileDashboard() {
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setMobileMenuOpen(true)}
-                  className="p-2 hover:bg-white/20 rounded-full"
-                  data-testid="launcher-menu"
-                >
-                  <Menu className="h-5 w-5" />
-                </button>
-                <h2 className="text-lg font-semibold">Dashboard</h2>
-              </div>
+              <h2 className="text-lg font-semibold">Dashboard</h2>
               <button
                 onClick={closeLauncher}
                 className="p-2 hover:bg-white/20 rounded-full"

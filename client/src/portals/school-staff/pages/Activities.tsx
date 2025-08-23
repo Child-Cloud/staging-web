@@ -343,7 +343,6 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
   // Student selection state
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedClassroom, setSelectedClassroom] = useState("all");
-  const [selectedGroup, setSelectedGroup] = useState("all");
   const [selectedProgram, setSelectedProgram] = useState("all");
 
   // Get students for selection
@@ -444,7 +443,6 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
       });
       setStudentSearch("");
       setSelectedClassroom("all");
-      setSelectedGroup("all");
       setSelectedProgram("all");
     },
     onError: (error) => {
@@ -505,7 +503,6 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
       });
       setStudentSearch("");
       setSelectedClassroom("all");
-      setSelectedGroup("all");
       setSelectedProgram("all");
     }).catch((error) => {
       console.error('Failed to create activities:', error);
@@ -579,19 +576,6 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                       {classrooms.map((classroom: Classroom) => (
                         <SelectItem key={classroom.id} value={classroom.id}>
                           {classroom.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-                    <SelectTrigger className="h-8 text-sm">
-                      <SelectValue placeholder="All Groups" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Groups</SelectItem>
-                      {groups.map((group) => (
-                        <SelectItem key={group.id} value={group.id}>
-                          {group.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

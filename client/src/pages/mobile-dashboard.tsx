@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Home,
   Calendar,
@@ -21,10 +21,21 @@ import {
   GraduationCap,
   Building2,
   DollarSign,
-  Settings
+  Settings,
+  User,
+  ChevronDown,
+  LogOut
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { apiRequest } from "@/lib/queryClient";
 
 type TabType = "home" | "attendance" | "calendar" | "more";
 
@@ -49,6 +60,37 @@ export function MobileDashboard() {
   const [activeTab, setActiveTab] = useState<TabType>("home");
   const [showLauncher, setShowLauncher] = useState(false);
   const [isFirstLogin, setIsFirstLogin] = useState(false);
+  
+  const queryClient = useQueryClient();
+
+  // Get current user data
+  const { data: user } = useQuery({
+    queryKey: ['/api/auth/me'],
+  });
+
+  // Logout mutation
+  const logoutMutation = useMutation({
+    mutationFn: () => apiRequest('/api/auth/logout', { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.clear();
+      window.location.href = '/login';
+    },
+  });
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
+  const getRoleDisplayName = (role: string) => {
+    const roleMap: { [key: string]: string } = {
+      platform_admin: 'Platform Admin',
+      school_admin: 'School Admin',
+      teacher: 'Teacher',
+      parent: 'Parent',
+      student: 'Student'
+    };
+    return roleMap[role] || role;
+  };
 
   // Load persisted state on mount
   useEffect(() => {
@@ -391,13 +433,44 @@ export function MobileDashboard() {
           <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">Dashboard</h2>
-              <button
-                onClick={closeLauncher}
-                className="p-2 hover:bg-white/20 rounded-full"
-                data-testid="launcher-close"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              
+              {/* User Profile Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center space-x-2 text-white hover:bg-white/20">
+                    <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                      <User className="w-4 h-4 text-white" />
+                    </div>
+                    <ChevronDown className="w-4 h-4 text-white" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="px-3 py-2 border-b">
+                    <p className="text-sm font-medium">{user?.name || 'Guest'}</p>
+                    {user?.role && (
+                      <p className="text-xs text-gray-500">{getRoleDisplayName(user.role)}</p>
+                    )}
+                  </div>
+                  <DropdownMenuItem onClick={() => window.location.href = '/profile'}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Profile Settings
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={closeLauncher}>
+                    <X className="w-4 h-4 mr-2" />
+                    Close Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={handleLogout}
+                    className="text-red-600 focus:text-red-600"
+                    disabled={logoutMutation.isPending}
+                  >
+                    <LogOut className="w-4 h-4 mr-2" />
+                    {logoutMutation.isPending ? 'Signing out...' : 'Sign Out'}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 

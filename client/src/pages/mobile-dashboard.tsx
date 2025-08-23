@@ -57,7 +57,7 @@ interface LauncherItem {
 }
 
 export function MobileDashboard() {
-  const [activeTab, setActiveTab] = useState<TabType>("home");
+  const [activeTab, setActiveTab] = useState<TabType>("more");
   const [showLauncher, setShowLauncher] = useState(false);
   const [isFirstLogin, setIsFirstLogin] = useState(false);
   
@@ -101,8 +101,9 @@ export function MobileDashboard() {
       setActiveTab(savedTab);
     }
     
-    if (!hasSeenLauncher) {
-      setIsFirstLogin(true);
+    // Always show the menu (launcher) on first load, or if "more" tab is active
+    if (!hasSeenLauncher || activeTab === "more") {
+      setIsFirstLogin(!hasSeenLauncher);
       setShowLauncher(true);
     }
   }, []);
@@ -117,6 +118,8 @@ export function MobileDashboard() {
     setActiveTab(tab);
     if (tab === "more") {
       setShowLauncher(true);
+    } else {
+      setShowLauncher(false);
     }
   };
 
@@ -272,6 +275,14 @@ export function MobileDashboard() {
       case "home":
         return (
           <div className="space-y-4">
+            {/* Welcome Message */}
+            <Card>
+              <CardContent className="p-4">
+                <h2 className="text-lg font-semibold text-gray-900 mb-2">Welcome back!</h2>
+                <p className="text-gray-600 text-sm">Here's what's happening at your school today.</p>
+              </CardContent>
+            </Card>
+
             {/* Quick Actions */}
             <Card>
               <CardContent className="p-4">
@@ -432,7 +443,7 @@ export function MobileDashboard() {
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Dashboard</h2>
+              <h2 className="text-lg font-semibold">Menu</h2>
               
               {/* User Profile Dropdown */}
               <DropdownMenu>
@@ -446,9 +457,9 @@ export function MobileDashboard() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-3 py-2 border-b">
-                    <p className="text-sm font-medium">{user?.name || 'Guest'}</p>
-                    {user?.role && (
-                      <p className="text-xs text-gray-500">{getRoleDisplayName(user.role)}</p>
+                    <p className="text-sm font-medium">{(user as any)?.name || 'Guest'}</p>
+                    {(user as any)?.role && (
+                      <p className="text-xs text-gray-500">{getRoleDisplayName((user as any).role)}</p>
                     )}
                   </div>
                   <DropdownMenuItem onClick={() => window.location.href = '/profile'}>
@@ -458,7 +469,7 @@ export function MobileDashboard() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={closeLauncher}>
                     <X className="w-4 h-4 mr-2" />
-                    Close Dashboard
+                    Close Menu
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 

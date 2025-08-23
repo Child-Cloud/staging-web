@@ -1,5 +1,5 @@
-import { Switch, Route } from "wouter";
-import { useState } from "react";
+import { Switch, Route, useLocation } from "wouter";
+import { useState, useEffect } from "react";
 
 // Layouts
 import SchoolStaffLayout from "./layouts/SchoolStaffLayout";
@@ -38,6 +38,7 @@ import SchoolProfile from "./pages/SchoolProfile";
 import LearningProgress from "./pages/LearningProgress";
 import ExportImport from "./pages/system/ExportImport";
 import Communication from "./pages/Communication";
+import { MobileDashboard } from "@/pages/mobile-dashboard";
 
 interface User {
   id: string;
@@ -54,6 +55,34 @@ interface SchoolStaffPortalProps {
 export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [location, setLocation] = useLocation();
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile device
+  useEffect(() => {
+    const checkMobile = () => {
+      const isMobileDevice = window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      setIsMobile(isMobileDevice);
+      
+      // Auto-redirect mobile users to mobile dashboard on first visit
+      if (isMobileDevice && (location === "/" || location === "/dashboard")) {
+        const hasSeenMobileDashboard = localStorage.getItem("staffPortal_hasSeenMobileDashboard");
+        if (!hasSeenMobileDashboard) {
+          localStorage.setItem("staffPortal_hasSeenMobileDashboard", "true");
+          setLocation("/mobile");
+        }
+      }
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, [location, setLocation]);
+
+  // Render mobile dashboard without layout wrapper
+  if (location === "/mobile") {
+    return <MobileDashboard />;
+  }
 
   return (
     <SchoolStaffLayout

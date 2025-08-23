@@ -17,6 +17,7 @@ import PublicApplicationForm from "@/pages/PublicApplicationForm";
 
 // Portal router
 import PortalRouter from "@/portals/PortalRouter";
+import { MobileDashboard } from "@/pages/mobile-dashboard";
 
 function AppContent() {
   return (
@@ -30,6 +31,7 @@ function AppContent() {
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/landing" component={Landing} />
         <Route path="/apply/:schoolSlug/:token" component={PublicApplicationForm} />
+        <Route path="/mobile-dashboard" component={MobileDashboard} />
         
         {/* Portal routes - authenticated users get routed to their appropriate portal */}
         <Route>

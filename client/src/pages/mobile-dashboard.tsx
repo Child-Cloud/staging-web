@@ -1,0 +1,434 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Home,
+  Calendar,
+  Users,
+  MoreHorizontal,
+  UserCheck,
+  MessageSquare,
+  UserPlus,
+  CreditCard,
+  X,
+  CheckCircle,
+  Clock,
+  Mail,
+  Megaphone,
+  CalendarDays,
+  FileText,
+  Smartphone,
+  UsersRound,
+  GraduationCap,
+  Building2,
+  DollarSign,
+  Settings
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+type TabType = "home" | "attendance" | "calendar" | "more";
+
+interface QuickAction {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  color: string;
+  action: () => void;
+}
+
+interface LauncherItem {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  bgColor: string;
+  textColor: string;
+  action: () => void;
+}
+
+export function MobileDashboard() {
+  const [activeTab, setActiveTab] = useState<TabType>("home");
+  const [showLauncher, setShowLauncher] = useState(false);
+  const [isFirstLogin, setIsFirstLogin] = useState(false);
+
+  // Load persisted state on mount
+  useEffect(() => {
+    const savedTab = localStorage.getItem("mobileDashboard_activeTab") as TabType;
+    const hasSeenLauncher = localStorage.getItem("mobileDashboard_hasSeenLauncher");
+    
+    if (savedTab && ["home", "attendance", "calendar", "more"].includes(savedTab)) {
+      setActiveTab(savedTab);
+    }
+    
+    if (!hasSeenLauncher) {
+      setIsFirstLogin(true);
+      setShowLauncher(true);
+    }
+  }, []);
+
+  // Save active tab when it changes
+  useEffect(() => {
+    localStorage.setItem("mobileDashboard_activeTab", activeTab);
+  }, [activeTab]);
+
+  // Handle tab switching
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    if (tab === "more") {
+      setShowLauncher(true);
+    }
+  };
+
+  // Close launcher and mark as seen
+  const closeLauncher = () => {
+    setShowLauncher(false);
+    if (isFirstLogin) {
+      localStorage.setItem("mobileDashboard_hasSeenLauncher", "true");
+      setIsFirstLogin(false);
+    }
+  };
+
+  // Quick Actions
+  const quickActions: QuickAction[] = [
+    {
+      id: "attendance",
+      label: "Take Attendance",
+      icon: <UserCheck className="h-5 w-5" />,
+      color: "bg-emerald-500 hover:bg-emerald-600 text-white",
+      action: () => window.location.href = "/attendance"
+    },
+    {
+      id: "message",
+      label: "Compose Message",
+      icon: <MessageSquare className="h-5 w-5" />,
+      color: "bg-blue-500 hover:bg-blue-600 text-white",
+      action: () => window.location.href = "/messages"
+    },
+    {
+      id: "student",
+      label: "Add Student",
+      icon: <UserPlus className="h-5 w-5" />,
+      color: "bg-purple-500 hover:bg-purple-600 text-white",
+      action: () => window.location.href = "/students"
+    },
+    {
+      id: "payment",
+      label: "Record Payment",
+      icon: <CreditCard className="h-5 w-5" />,
+      color: "bg-orange-500 hover:bg-orange-600 text-white",
+      action: () => window.location.href = "/finance"
+    }
+  ];
+
+  // Launcher Items
+  const launcherItems: LauncherItem[] = [
+    {
+      id: "attendance",
+      label: "Attendance",
+      icon: <UserCheck className="h-8 w-8" />,
+      bgColor: "bg-emerald-100",
+      textColor: "text-emerald-700",
+      action: () => window.location.href = "/attendance"
+    },
+    {
+      id: "messenger",
+      label: "Messenger",
+      icon: <MessageSquare className="h-8 w-8" />,
+      bgColor: "bg-blue-100",
+      textColor: "text-blue-700",
+      action: () => window.location.href = "/messages"
+    },
+    {
+      id: "email",
+      label: "Email",
+      icon: <Mail className="h-8 w-8" />,
+      bgColor: "bg-red-100",
+      textColor: "text-red-700",
+      action: () => window.location.href = "/emails"
+    },
+    {
+      id: "news",
+      label: "News",
+      icon: <Megaphone className="h-8 w-8" />,
+      bgColor: "bg-yellow-100",
+      textColor: "text-yellow-700",
+      action: () => window.location.href = "/content"
+    },
+    {
+      id: "calendar",
+      label: "Calendar",
+      icon: <CalendarDays className="h-8 w-8" />,
+      bgColor: "bg-indigo-100",
+      textColor: "text-indigo-700",
+      action: () => window.location.href = "/events"
+    },
+    {
+      id: "forms",
+      label: "Forms",
+      icon: <FileText className="h-8 w-8" />,
+      bgColor: "bg-pink-100",
+      textColor: "text-pink-700",
+      action: () => window.location.href = "/applications"
+    },
+    {
+      id: "sms",
+      label: "SMS",
+      icon: <Smartphone className="h-8 w-8" />,
+      bgColor: "bg-green-100",
+      textColor: "text-green-700",
+      action: () => window.location.href = "/sms"
+    },
+    {
+      id: "parents",
+      label: "Parents",
+      icon: <UsersRound className="h-8 w-8" />,
+      bgColor: "bg-teal-100",
+      textColor: "text-teal-700",
+      action: () => window.location.href = "/parents"
+    },
+    {
+      id: "staff",
+      label: "Staff",
+      icon: <GraduationCap className="h-8 w-8" />,
+      bgColor: "bg-cyan-100",
+      textColor: "text-cyan-700",
+      action: () => window.location.href = "/staff"
+    },
+    {
+      id: "classes",
+      label: "Classes",
+      icon: <Building2 className="h-8 w-8" />,
+      bgColor: "bg-violet-100",
+      textColor: "text-violet-700",
+      action: () => window.location.href = "/classrooms"
+    },
+    {
+      id: "finance",
+      label: "Finance",
+      icon: <DollarSign className="h-8 w-8" />,
+      bgColor: "bg-amber-100",
+      textColor: "text-amber-700",
+      action: () => window.location.href = "/finance"
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      icon: <Settings className="h-8 w-8" />,
+      bgColor: "bg-gray-100",
+      textColor: "text-gray-700",
+      action: () => window.location.href = "/profile"
+    }
+  ];
+
+  // Mock data for today summary
+  const todaySummary = {
+    upcomingEvent: "Parent Meeting at 2:00 PM",
+    unreadMessages: 3
+  };
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case "home":
+        return (
+          <div className="space-y-4">
+            {/* Quick Actions */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Quick Actions</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {quickActions.map((action) => (
+                    <Button
+                      key={action.id}
+                      onClick={action.action}
+                      className={`${action.color} h-12 text-sm font-medium rounded-full flex items-center justify-center gap-2`}
+                      data-testid={`quick-action-${action.id}`}
+                    >
+                      {action.icon}
+                      {action.label}
+                    </Button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Today Summary */}
+            <Card>
+              <CardContent className="p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Today</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
+                    <Clock className="h-5 w-5 text-blue-600" />
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{todaySummary.upcomingEvent}</p>
+                      <p className="text-xs text-gray-500">Next event</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg">
+                    <MessageSquare className="h-5 w-5 text-emerald-600" />
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{todaySummary.unreadMessages} unread messages</p>
+                      <p className="text-xs text-gray-500">Tap to view</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case "attendance":
+        return (
+          <Card>
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Attendance</h3>
+              <p className="text-gray-500">Attendance management features coming soon...</p>
+            </CardContent>
+          </Card>
+        );
+
+      case "calendar":
+        return (
+          <Card>
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-gray-900 mb-3">Calendar</h3>
+              <p className="text-gray-500">Calendar view coming soon...</p>
+            </CardContent>
+          </Card>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 max-w-[390px] mx-auto relative">
+      {/* Header with gradient */}
+      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold">ChildCloud</h1>
+          <button
+            onClick={() => window.location.href = "/dashboard"}
+            className="text-sm bg-white/20 px-3 py-1 rounded-full hover:bg-white/30 transition-colors"
+            data-testid="desktop-version-link"
+          >
+            Desktop
+          </button>
+        </div>
+      </div>
+
+      {/* Content Area */}
+      <div className="pb-20 px-4 pt-4">
+        {renderTabContent()}
+      </div>
+
+      {/* Bottom Tab Bar */}
+      <div className="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[390px] bg-white border-t border-gray-200">
+        <div className="grid grid-cols-4">
+          <button
+            onClick={() => handleTabChange("home")}
+            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
+              activeTab === "home" ? "text-emerald-600" : "text-gray-500"
+            }`}
+            data-testid="tab-home"
+          >
+            <Home className="h-6 w-6 mb-1" />
+            <span className="text-xs font-medium">Home</span>
+          </button>
+          
+          <button
+            onClick={() => handleTabChange("attendance")}
+            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
+              activeTab === "attendance" ? "text-emerald-600" : "text-gray-500"
+            }`}
+            data-testid="tab-attendance"
+          >
+            <Users className="h-6 w-6 mb-1" />
+            <span className="text-xs font-medium">Attendance</span>
+          </button>
+          
+          <button
+            onClick={() => handleTabChange("calendar")}
+            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
+              activeTab === "calendar" ? "text-emerald-600" : "text-gray-500"
+            }`}
+            data-testid="tab-calendar"
+          >
+            <Calendar className="h-6 w-6 mb-1" />
+            <span className="text-xs font-medium">Calendar</span>
+          </button>
+          
+          <button
+            onClick={() => handleTabChange("more")}
+            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
+              activeTab === "more" ? "text-emerald-600" : "text-gray-500"
+            }`}
+            data-testid="tab-more"
+          >
+            <MoreHorizontal className="h-6 w-6 mb-1" />
+            <span className="text-xs font-medium">More</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Launcher Overlay */}
+      {showLauncher && (
+        <div className="fixed inset-0 bg-white z-50 max-w-[390px] mx-auto">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Quick Launcher</h2>
+              <button
+                onClick={closeLauncher}
+                className="p-2 hover:bg-white/20 rounded-full"
+                data-testid="launcher-close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Launcher Grid */}
+          <div className="p-6">
+            <div className="grid grid-cols-3 gap-6">
+              {launcherItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={item.action}
+                  className="flex flex-col items-center gap-2 min-h-[80px] min-w-[80px] p-3 hover:bg-gray-50 rounded-xl transition-colors"
+                  data-testid={`launcher-item-${item.id}`}
+                >
+                  <div className={`${item.bgColor} ${item.textColor} p-3 rounded-2xl`}>
+                    {item.icon}
+                  </div>
+                  <span className="text-xs font-medium text-gray-700 text-center">
+                    {item.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* First Login CTA */}
+            {isFirstLogin && (
+              <div className="mt-8 p-4 bg-emerald-50 rounded-xl">
+                <div className="flex items-center gap-3 mb-3">
+                  <CheckCircle className="h-6 w-6 text-emerald-600" />
+                  <h3 className="font-semibold text-emerald-900">Welcome to ChildCloud!</h3>
+                </div>
+                <p className="text-sm text-emerald-700 mb-4">
+                  Access all your school management tools from one place. Tap any icon above to get started.
+                </p>
+                <Button
+                  onClick={closeLauncher}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+                  data-testid="launcher-get-started"
+                >
+                  Got it – Let's get started
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

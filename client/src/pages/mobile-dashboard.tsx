@@ -358,7 +358,7 @@ export function MobileDashboard() {
       {/* Header with gradient */}
       <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">ChildCloud</h1>
+          <h1 className="text-xl font-bold">Home</h1>
           <div className="flex gap-2">
             <button
               onClick={() => window.location.href = "/profile"}

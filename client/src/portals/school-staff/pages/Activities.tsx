@@ -15,7 +15,7 @@ import { Calendar, Clock, User, MessageSquare, Plus, Filter, Search, BarChart3, 
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { Checkbox } from "@/components/ui/checkbox";
 import { format, parseISO, startOfWeek, endOfWeek, eachDayOfInterval, subDays, isWithinInterval } from "date-fns";
-import type { StudentActivity, Student, Classroom } from "@shared/schema";
+import type { StudentActivity, Student, Classroom, Group } from "@shared/schema";
 
 // Activity types with icons and colors
 const ACTIVITY_TYPES = [
@@ -337,6 +337,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
     priority: "normal",
     studentIds: [] as string[], // Changed from studentId to support multiple students
     attachments: [] as string[], // Store uploaded file URLs
+    groupId: "", // Selected group for the activity
   });
 
   // Student selection state
@@ -353,6 +354,11 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
   // Get classrooms for filtering
   const { data: classrooms = [] } = useQuery<Classroom[]>({
     queryKey: ["/api/classrooms"],
+  });
+
+  // Get groups for filtering
+  const { data: groups = [] } = useQuery<Group[]>({
+    queryKey: ["/api/groups"],
   });
 
   // Filter students based on search and filters
@@ -430,6 +436,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         priority: "normal",
         studentIds: [],
         attachments: [],
+        groupId: "",
       });
       setStudentSearch("");
       setSelectedClassroom("all");
@@ -464,6 +471,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         datetime: new Date(formData.datetime).toISOString(),
         napEndTime: formData.napEndTime || undefined,
         duration: calculatedDuration,
+        groupId: formData.groupId || null, // Include the selected group
       })
     );
 
@@ -489,6 +497,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         priority: "normal",
         studentIds: [],
         attachments: [],
+        groupId: "",
       });
       setStudentSearch("");
       setSelectedClassroom("all");
@@ -572,12 +581,15 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                   </Select>
                   <Select value={selectedGroup} onValueChange={setSelectedGroup}>
                     <SelectTrigger className="h-8 text-sm">
-                      <SelectValue placeholder="All Group" />
+                      <SelectValue placeholder="All Groups" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Group</SelectItem>
-                      <SelectItem value="checked-in">Checked-in</SelectItem>
-                      <SelectItem value="present">Present</SelectItem>
+                      <SelectItem value="all">All Groups</SelectItem>
+                      {groups.map((group) => (
+                        <SelectItem key={group.id} value={group.id}>
+                          {group.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -637,6 +649,27 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Group Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="group">Activity Group</Label>
+            <Select 
+              value={formData.groupId} 
+              onValueChange={(value) => setFormData(prev => ({ ...prev, groupId: value }))}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a group (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">No specific group</SelectItem>
+                {groups.map((group) => (
+                  <SelectItem key={group.id} value={group.id}>
+                    {group.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

@@ -1091,46 +1091,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getGroupsBySchoolId(schoolId: string): Promise<any[]> {
-    const groupList = await db.select().from(groups)
+    // Simple query to just get the basic group data for now
+    const groupList = await db
+      .select({
+        id: groups.id,
+        schoolId: groups.schoolId,
+        name: groups.name,
+        description: groups.description,
+        color: groups.color,
+        isActive: groups.isActive,
+        createdAt: groups.createdAt,
+        updatedAt: groups.updatedAt,
+      })
+      .from(groups)
       .where(and(eq(groups.schoolId, schoolId), eq(groups.isActive, true)))
       .orderBy(groups.name);
 
-    // For each group, fetch associated students and staff
-    const groupsWithMembers = await Promise.all(
-      groupList.map(async (group) => {
-        // Fetch students for this group
-        const groupStudentsList = await db
-          .select({
-            id: students.id,
-            name: students.name,
-            className: students.className,
-          })
-          .from(groupStudents)
-          .innerJoin(students, eq(groupStudents.studentId, students.id))
-          .where(eq(groupStudents.groupId, group.id));
-
-        // Fetch staff for this group
-        const groupStaffList = await db
-          .select({
-            id: staff.id,
-            name: [staff.firstName, staff.lastName].filter(Boolean).join(' '),
-            role: staff.role,
-          })
-          .from(groupStaff)
-          .innerJoin(staff, eq(groupStaff.staffId, staff.id))
-          .where(eq(groupStaff.groupId, group.id));
-
-        return {
-          ...group,
-          students: groupStudentsList,
-          staff: groupStaffList,
-          studentCount: groupStudentsList.length,
-          staffCount: groupStaffList.length,
-        };
-      })
-    );
-
-    return groupsWithMembers;
+    return groupList;
   }
 
   async createGroup(group: InsertGroup, studentIds: string[], staffIds: string[]): Promise<Group> {

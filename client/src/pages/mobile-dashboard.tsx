@@ -331,12 +331,12 @@ export function MobileDashboard() {
       </div>
 
       {/* Bottom Tab Bar */}
-      <div className="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[390px] bg-white border-t border-gray-200">
+      <div className="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[390px] bg-white border-t border-gray-200 shadow-lg">
         <div className="grid grid-cols-4">
           <button
             onClick={() => handleTabChange("home")}
-            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
-              activeTab === "home" ? "text-emerald-600" : "text-gray-500"
+            className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors ${
+              activeTab === "home" ? "text-blue-600" : "text-gray-500"
             }`}
             data-testid="tab-home"
           >
@@ -346,8 +346,8 @@ export function MobileDashboard() {
           
           <button
             onClick={() => handleTabChange("attendance")}
-            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
-              activeTab === "attendance" ? "text-emerald-600" : "text-gray-500"
+            className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors ${
+              activeTab === "attendance" ? "text-blue-600" : "text-gray-500"
             }`}
             data-testid="tab-attendance"
           >
@@ -357,8 +357,8 @@ export function MobileDashboard() {
           
           <button
             onClick={() => handleTabChange("calendar")}
-            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
-              activeTab === "calendar" ? "text-emerald-600" : "text-gray-500"
+            className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors ${
+              activeTab === "calendar" ? "text-blue-600" : "text-gray-500"
             }`}
             data-testid="tab-calendar"
           >
@@ -368,13 +368,18 @@ export function MobileDashboard() {
           
           <button
             onClick={() => handleTabChange("more")}
-            className={`flex flex-col items-center py-2 px-4 min-h-[48px] ${
-              activeTab === "more" ? "text-emerald-600" : "text-gray-500"
+            className={`flex flex-col items-center py-3 px-4 min-h-[60px] transition-colors relative ${
+              activeTab === "more" ? "text-blue-600" : "text-gray-500"
             }`}
-            data-testid="tab-more"
+            data-testid="tab-menu"
           >
-            <MoreHorizontal className="h-6 w-6 mb-1" />
-            <span className="text-xs font-medium">More</span>
+            <div className="relative">
+              <MoreHorizontal className="h-6 w-6 mb-1" />
+              <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                2
+              </div>
+            </div>
+            <span className="text-xs font-medium">Menu</span>
           </button>
         </div>
       </div>

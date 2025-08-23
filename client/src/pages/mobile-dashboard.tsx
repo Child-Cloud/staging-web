@@ -306,13 +306,22 @@ export function MobileDashboard() {
       <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold">ChildCloud</h1>
-          <button
-            onClick={() => window.location.href = "/dashboard"}
-            className="text-sm bg-white/20 px-3 py-1 rounded-full hover:bg-white/30 transition-colors"
-            data-testid="desktop-version-link"
-          >
-            Desktop
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => window.location.href = "/profile"}
+              className="text-xs bg-white/20 px-2 py-1 rounded-full hover:bg-white/30 transition-colors"
+              data-testid="settings-link"
+            >
+              Settings
+            </button>
+            <button
+              onClick={() => window.location.href = "/dashboard"}
+              className="text-xs bg-white/20 px-2 py-1 rounded-full hover:bg-white/30 transition-colors"
+              data-testid="desktop-version-link"
+            >
+              Desktop
+            </button>
+          </div>
         </div>
       </div>
 

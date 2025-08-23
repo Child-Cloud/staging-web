@@ -58,25 +58,46 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
   const [location, setLocation] = useLocation();
   const [isMobile, setIsMobile] = useState(false);
 
-  // Detect mobile device
+  // Detect mobile device and handle dashboard preference
   useEffect(() => {
-    const checkMobile = () => {
+    const checkMobileAndPreference = () => {
       const isMobileDevice = window.innerWidth <= 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
       setIsMobile(isMobileDevice);
       
-      // Auto-redirect mobile users to mobile dashboard on first visit
-      if (isMobileDevice && (location === "/" || location === "/dashboard")) {
-        const hasSeenMobileDashboard = localStorage.getItem("staffPortal_hasSeenMobileDashboard");
-        if (!hasSeenMobileDashboard) {
-          localStorage.setItem("staffPortal_hasSeenMobileDashboard", "true");
+      // Check user preference for mobile dashboard
+      const useMobileDashboard = localStorage.getItem("staffPortal_useMobileDashboard");
+      const shouldUseMobileDashboard = useMobileDashboard === null ? true : useMobileDashboard === 'true'; // Default to true
+      
+      // Auto-redirect to mobile dashboard if:
+      // 1. User has enabled mobile dashboard preference (or hasn't set it yet), OR
+      // 2. User is on mobile device and hasn't disabled the preference
+      if ((location === "/" || location === "/dashboard")) {
+        if (shouldUseMobileDashboard || (isMobileDevice && useMobileDashboard !== 'false')) {
+          const hasSeenMobileDashboard = localStorage.getItem("staffPortal_hasSeenMobileDashboard");
+          if (!hasSeenMobileDashboard) {
+            localStorage.setItem("staffPortal_hasSeenMobileDashboard", "true");
+          }
           setLocation("/mobile");
         }
       }
     };
 
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
+    checkMobileAndPreference();
+    window.addEventListener('resize', checkMobileAndPreference);
+    
+    // Listen for storage changes to update when preference changes
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'staffPortal_useMobileDashboard') {
+        checkMobileAndPreference();
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    
+    return () => {
+      window.removeEventListener('resize', checkMobileAndPreference);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, [location, setLocation]);
 
   // Render mobile dashboard without layout wrapper

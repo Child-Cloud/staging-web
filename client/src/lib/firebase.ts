@@ -1,5 +1,4 @@
 import { initializeApp } from 'firebase/app';
-import { getMessaging, getToken, onMessage } from 'firebase/messaging';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
@@ -13,28 +12,38 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firebase Cloud Messaging with browser support check
-let messaging: any = null;
-
 // Check if the browser supports Firebase messaging
 const isFirebaseMessagingSupported = () => {
-  return 'serviceWorker' in navigator && 
+  return typeof window !== 'undefined' && 
+         'serviceWorker' in navigator && 
          'PushManager' in window && 
          'Notification' in window &&
          'fetch' in window;
 };
 
-try {
-  if (isFirebaseMessagingSupported()) {
-    messaging = getMessaging(app);
-  } else {
-    console.warn('Firebase messaging not supported in this browser environment');
-  }
-} catch (error) {
-  console.warn('Failed to initialize Firebase messaging:', error);
-}
+// Lazy initialization of messaging to prevent blocking login
+let messagingPromise: Promise<any> | null = null;
 
-export { messaging };
+const getMessagingInstance = async () => {
+  if (messagingPromise) return messagingPromise;
+  
+  if (!isFirebaseMessagingSupported()) {
+    console.warn('Firebase messaging not supported in this browser environment');
+    return null;
+  }
+  
+  messagingPromise = (async () => {
+    try {
+      const { getMessaging } = await import('firebase/messaging');
+      return getMessaging(app);
+    } catch (error) {
+      console.warn('Failed to initialize Firebase messaging:', error);
+      return null;
+    }
+  })();
+  
+  return messagingPromise;
+};
 
 // Request notification permission and get FCM token
 export const requestNotificationPermission = async (): Promise<string | null> => {
@@ -45,7 +54,7 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
       return 'demo-token';
     }
 
-    // Check if messaging is available
+    const messaging = await getMessagingInstance();
     if (!messaging) {
       console.warn('Firebase messaging not supported in this browser');
       return null;
@@ -53,6 +62,7 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
 
     const permission = await Notification.requestPermission();
     if (permission === 'granted') {
+      const { getToken } = await import('firebase/messaging');
       const token = await getToken(messaging, {
         vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
       });
@@ -67,22 +77,37 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
 
 // Listen for foreground messages
 export const onForegroundMessage = (callback: (payload: any) => void) => {
-  try {
-    if (firebaseConfig.apiKey === 'demo-api-key') {
-      console.warn('Firebase not configured - demo mode, no real messages');
-      return () => {}; // Return empty unsubscribe function
+  // Return a promise-based unsubscribe function
+  let unsubscribe: (() => void) | null = null;
+  
+  const setupListener = async () => {
+    try {
+      if (firebaseConfig.apiKey === 'demo-api-key') {
+        console.warn('Firebase not configured - demo mode, no real messages');
+        return;
+      }
+      
+      const messaging = await getMessagingInstance();
+      if (!messaging) {
+        console.warn('Firebase messaging not supported in this browser');
+        return;
+      }
+      
+      const { onMessage } = await import('firebase/messaging');
+      unsubscribe = onMessage(messaging, callback);
+    } catch (error) {
+      console.error('Error setting up foreground message listener:', error);
     }
-    
-    if (!messaging) {
-      console.warn('Firebase messaging not supported in this browser');
-      return () => {};
+  };
+  
+  setupListener();
+  
+  // Return cleanup function
+  return () => {
+    if (unsubscribe) {
+      unsubscribe();
     }
-    
-    return onMessage(messaging, callback);
-  } catch (error) {
-    console.error('Error setting up foreground message listener:', error);
-    return () => {};
-  }
+  };
 };
 
 export { app };

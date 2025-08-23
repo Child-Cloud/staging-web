@@ -471,7 +471,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
         datetime: new Date(formData.datetime).toISOString(),
         napEndTime: formData.napEndTime || undefined,
         duration: calculatedDuration,
-        groupId: formData.groupId || null, // Include the selected group
+        groupId: formData.groupId === "none" ? null : formData.groupId || null, // Include the selected group
       })
     );
 
@@ -662,7 +662,7 @@ function CreateActivityDialog({ onActivityCreated }: { onActivityCreated: () => 
                 <SelectValue placeholder="Select a group (optional)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">No specific group</SelectItem>
+                <SelectItem value="none">No specific group</SelectItem>
                 {groups.map((group) => (
                   <SelectItem key={group.id} value={group.id}>
                     {group.name}

@@ -7,8 +7,12 @@ import admin from 'firebase-admin';
 export async function cleanupStalePresence() {
   try {
     // Only run if Firebase is properly configured
-    if (!process.env.FIREBASE_SERVICE_ACCOUNT_KEY || 
-        process.env.FIREBASE_SERVICE_ACCOUNT_KEY === 'your-service-account-key-json-here') {
+    const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    if (!serviceAccountKey || 
+        serviceAccountKey === 'your-service-account-key-json-here' ||
+        serviceAccountKey.trim() === '' || 
+        serviceAccountKey === '{}' || 
+        serviceAccountKey.includes('full JSON you download')) {
       return; // Silent return - no logging needed
     }
 
@@ -17,7 +21,13 @@ export async function cleanupStalePresence() {
       return; // Firebase not initialized
     }
 
-    const db = admin.firestore();
+    // Check if the app was initialized with real credentials (not dummy)
+    const app = admin.apps[0];
+    if (!app || app.name === 'messaging-app' || app.name === 'fallback-app') {
+      return; // Firebase initialized with dummy credentials
+    }
+
+    const db = admin.firestore(app);
     
     // Get all online presence records
     const presenceRef = db.collection('presence');
@@ -60,8 +70,12 @@ export async function cleanupStalePresence() {
 // Start the cleanup service - runs every 60 seconds
 export function startPresenceCleanupService() {
   // Only start if Firebase is configured
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT_KEY || 
-      process.env.FIREBASE_SERVICE_ACCOUNT_KEY === 'your-service-account-key-json-here') {
+  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+  if (!serviceAccountKey || 
+      serviceAccountKey === 'your-service-account-key-json-here' ||
+      serviceAccountKey.trim() === '' || 
+      serviceAccountKey === '{}' || 
+      serviceAccountKey.includes('full JSON you download')) {
     return; // Silent return - service not needed in demo mode
   }
 

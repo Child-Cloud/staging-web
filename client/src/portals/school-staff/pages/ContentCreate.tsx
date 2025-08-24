@@ -249,7 +249,7 @@ export default function ContentCreate() {
   };
 
   const currentType = form.watch('type');
-  const config = contentTypeConfigs[currentType];
+  const config = contentTypeConfigs[currentType] || contentTypeConfigs.news; // fallback to news
   const IconComponent = config.icon;
 
   if (isEditing && isLoadingContent) {

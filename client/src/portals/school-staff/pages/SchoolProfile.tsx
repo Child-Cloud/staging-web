@@ -109,7 +109,32 @@ export default function SchoolProfile() {
   const { user } = useUser();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState<Partial<School>>({});
+  const [formData, setFormData] = useState<Partial<School>>({
+    name: "",
+    registrationNumber: "",
+    schoolType: "",
+    address: "",
+    suburb: "",
+    province: "",
+    country: "",
+    postalCode: "",
+    timezone: "",
+    phone: "",
+    email: "",
+    bankName: "",
+    accountHolder: "",
+    accountNumber: "",
+    branchCode: "",
+    billingEmail: "",
+    academicFramework: "",
+    academicFrameworkOther: "",
+    logoUrl: "",
+    primaryColor: "#3b82f6",
+    secondaryColor: "#64748b",
+    websiteUrl: "",
+    facebookUrl: "",
+    instagramUrl: "",
+  });
   const [availableTimezones, setAvailableTimezones] = useState<Array<{ iana: string; name: string }>>([]);
   const queryClient = useQueryClient();
 

@@ -181,7 +181,7 @@ export function MobileDashboard() {
       label: "Add Student",
       icon: <UserPlus className="h-5 w-5" />,
       color: "bg-indigo-500 hover:bg-indigo-600 text-white",
-      action: () => window.location.href = "https://child-cloud.com/students"
+      action: () => window.location.href = "/students/add"
     },
     {
       id: "add-parent",

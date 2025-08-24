@@ -572,12 +572,7 @@ export default function ContentCreateModal({
 
           {/* Footer - Sticky */}
           <div className="flex-shrink-0 px-6 py-4 border-t bg-white">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <AlertCircle className="w-4 h-4" />
-                Content will be visible to parents immediately after publishing
-              </div>
-              
+            <div className="flex items-center justify-end">
               <div className="flex gap-3">
                 <Button
                   type="button"

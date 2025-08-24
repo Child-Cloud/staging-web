@@ -155,16 +155,59 @@ export default function StudentProfile() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-8">
-          <TabsTrigger value="student">Student</TabsTrigger>
-          <TabsTrigger value="parents">Parents</TabsTrigger>
-          <TabsTrigger value="medical">Medical</TabsTrigger>
-          <TabsTrigger value="emergency">Emergency</TabsTrigger>
-          <TabsTrigger value="consents">Consents</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
-          <TabsTrigger value="admin">Admin</TabsTrigger>
-        </TabsList>
+        {/* Mobile: Horizontal scrollable tabs */}
+        <div className="w-full overflow-x-auto md:overflow-x-visible">
+          <TabsList className="inline-flex md:grid w-max md:w-full grid-cols-1 md:grid-cols-8 h-auto md:h-10 p-1 bg-muted rounded-md gap-1">
+            <TabsTrigger 
+              value="student" 
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Student
+            </TabsTrigger>
+            <TabsTrigger 
+              value="parents"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Parents
+            </TabsTrigger>
+            <TabsTrigger 
+              value="medical"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Medical
+            </TabsTrigger>
+            <TabsTrigger 
+              value="emergency"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Emergency
+            </TabsTrigger>
+            <TabsTrigger 
+              value="consents"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Consents
+            </TabsTrigger>
+            <TabsTrigger 
+              value="documents"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Documents
+            </TabsTrigger>
+            <TabsTrigger 
+              value="billing"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Billing
+            </TabsTrigger>
+            <TabsTrigger 
+              value="admin"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Admin
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* Student Tab */}
         <TabsContent value="student" className="space-y-6">

@@ -142,8 +142,10 @@ export default function StudentProfile() {
         
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h1>
-            <p className="text-gray-600 mt-1">Student ID: {student.studentId || student.id}</p>
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 leading-tight">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h1>
+            <p className="text-sm sm:text-base text-gray-600 mt-1">
+              ID: {(student.studentId || student.id).slice(-8)}
+            </p>
           </div>
           <Link href={`/students/${id}/edit`}>
             <Button>
@@ -156,8 +158,8 @@ export default function StudentProfile() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         {/* Mobile: Horizontal scrollable tabs */}
-        <div className="w-full overflow-x-auto md:overflow-x-visible">
-          <TabsList className="inline-flex md:grid w-max md:w-full grid-cols-1 md:grid-cols-8 h-auto md:h-10 p-1 bg-muted rounded-md gap-1">
+        <div className="w-full overflow-x-auto md:overflow-x-visible pb-1">
+          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-8 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
             <TabsTrigger 
               value="student" 
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"

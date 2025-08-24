@@ -1,22 +1,13 @@
-import { useState } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import ContentLibrary from "../components/ContentLibrary";
-import ContentCreateModal from "../components/ContentCreateModal";
-import type { ActivityFeed } from "@shared/schema";
 
 export default function ContentManagement() {
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingContent, setEditingContent] = useState<ActivityFeed | null>(null);
+  const [, setLocation] = useLocation();
 
-  const handleEditContent = (content: ActivityFeed) => {
-    setEditingContent(content);
-    setShowCreateModal(true);
-  };
-
-  const handleCloseModal = () => {
-    setShowCreateModal(false);
-    setEditingContent(null);
+  const handleEditContent = (content: any) => {
+    setLocation(`/content/edit/${content.id}`);
   };
 
   return (
@@ -30,7 +21,7 @@ export default function ContentManagement() {
         </div>
         
         <Button 
-          onClick={() => setShowCreateModal(true)}
+          onClick={() => setLocation('/content/new')}
           className="flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
@@ -38,13 +29,8 @@ export default function ContentManagement() {
         </Button>
       </div>
 
-      <ContentLibrary onEditContent={handleEditContent} />
+      <ContentLibrary />
 
-      <ContentCreateModal
-        isOpen={showCreateModal}
-        onClose={handleCloseModal}
-        editData={editingContent}
-      />
     </div>
   );
 }

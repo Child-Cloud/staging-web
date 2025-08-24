@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,7 @@ import { ImageGalleryModal } from "@/components/ui/image-gallery-modal";
 import type { ActivityFeed } from "@shared/schema";
 
 interface ContentLibraryProps {
-  onEditContent?: (content: ActivityFeed) => void;
+  // No longer needed - using navigation
 }
 
 const contentTypeIcons = {
@@ -62,9 +63,10 @@ const statusColors = {
   archived: 'bg-gray-100 text-gray-600 border-gray-200'
 } as const;
 
-export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
+export default function ContentLibrary({ }: ContentLibraryProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [galleryModal, setGalleryModal] = useState<{
@@ -124,7 +126,7 @@ export default function ContentLibrary({ onEditContent }: ContentLibraryProps) {
   });
 
   const handleEdit = (item: ActivityFeed) => {
-    onEditContent?.(item);
+    setLocation(`/content/edit/${item.id}`);
   };
 
   const handleDelete = (id: string) => {

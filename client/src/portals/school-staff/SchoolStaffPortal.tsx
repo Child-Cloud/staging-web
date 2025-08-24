@@ -28,6 +28,7 @@ import Search from "@/pages/search";
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 import ContentManagement from "./pages/ContentManagement";
+import ContentCreate from "./pages/ContentCreate";
 import Applications from "./pages/Applications";
 import { Terms } from "./pages/Terms";
 import Finance from "./pages/Finance";
@@ -216,6 +217,8 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
           return null;
         }} />
         <Route path="/content" component={ContentManagement} />
+        <Route path="/content/new" component={ContentCreate} />
+        <Route path="/content/edit/:id" component={ContentCreate} />
         <Route path="/applications" component={Applications} />
         <Route path="/activities" component={Activities} />
         <Route path="/groups" component={Groups} />

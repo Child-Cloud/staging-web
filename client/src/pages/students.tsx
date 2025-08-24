@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Filter, Edit, Eye, Trash2, Download, GraduationCap } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import AddStudentModal from "@/components/modals/add-student-modal";
 import type { Student, School, Parent, Classroom } from "@shared/schema";
 
 export default function Students() {
@@ -18,7 +17,6 @@ export default function Students() {
   const [classFilter, setClassFilter] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
   const [schoolFilter, setSchoolFilter] = useState("");
-  const [showAddModal, setShowAddModal] = useState(false);
   const { toast } = useToast();
 
   const { data: students = [], isLoading: studentsLoading } = useQuery<Student[]>({
@@ -150,10 +148,12 @@ export default function Students() {
             <h2 className="text-3xl font-bold text-gray-900">Students Management</h2>
             <p className="text-gray-600 mt-2">Manage student profiles and enrollment</p>
           </div>
-          <Button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700">
-            <Plus className="w-4 h-4 mr-2" />
-            Add Student
-          </Button>
+          <Link href="/students/add">
+            <Button className="bg-blue-600 hover:bg-blue-700" data-testid="button-add-student">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Student
+            </Button>
+          </Link>
         </div>
 
         {/* Filters */}
@@ -271,7 +271,7 @@ export default function Students() {
                           <div className="text-sm">
                             {studentParents.map((parent, index) => (
                               <div key={parent.id} className={index === 0 ? "font-medium" : "text-gray-500"}>
-                                {parent.name}
+                                {parent.firstName} {parent.lastName}
                               </div>
                             ))}
                             {studentParents.length === 0 && (
@@ -325,10 +325,6 @@ export default function Students() {
           </div>
         )}
       </div>
-      <AddStudentModal
-        open={showAddModal}
-        onOpenChange={setShowAddModal}
-      />
     </section>
   );
 }

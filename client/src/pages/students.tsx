@@ -159,65 +159,72 @@ export default function Students() {
         {/* Filters */}
         <Card className="mb-6">
           <CardContent className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-center">
-              <Input
-                type="text"
-                placeholder="Search students..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+            {/* Mobile: Stack filters vertically, Desktop: Grid layout */}
+            <div className="space-y-4">
+              {/* Search bar - full width on all devices */}
+              <div className="w-full">
+                <Input
+                  type="text"
+                  placeholder="Search students..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
               
-              <Select value={classFilter} onValueChange={setClassFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Classes" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Classes</SelectItem>
-                  {classrooms
-                    .filter(classroom => classroom.isActive)
-                    .map(classroom => (
-                      <SelectItem key={classroom.id} value={classroom.name}>
-                        {classroom.name}
+              {/* Filter controls - responsive grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <Select value={classFilter} onValueChange={setClassFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Classes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Classes</SelectItem>
+                    {classrooms
+                      .filter(classroom => classroom.isActive)
+                      .map(classroom => (
+                        <SelectItem key={classroom.id} value={classroom.name}>
+                          {classroom.name}
+                        </SelectItem>
+                      ))
+                    }
+                  </SelectContent>
+                </Select>
+
+                <Select value={genderFilter} onValueChange={setGenderFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Genders" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Genders</SelectItem>
+                    <SelectItem value="Male">Male</SelectItem>
+                    <SelectItem value="Female">Female</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Schools" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Schools</SelectItem>
+                    {schools.map(school => (
+                      <SelectItem key={school.id} value={school.id}>
+                        {school.name}
                       </SelectItem>
-                    ))
-                  }
-                </SelectContent>
-              </Select>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-              <Select value={genderFilter} onValueChange={setGenderFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Genders" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Genders</SelectItem>
-                  <SelectItem value="Male">Male</SelectItem>
-                  <SelectItem value="Female">Female</SelectItem>
-                </SelectContent>
-              </Select>
+                <Button variant="outline" className="w-full">
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filter
+                </Button>
 
-              <Select value={schoolFilter} onValueChange={setSchoolFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Schools" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Schools</SelectItem>
-                  {schools.map(school => (
-                    <SelectItem key={school.id} value={school.id}>
-                      {school.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Button variant="outline" className="w-full">
-                <Filter className="w-4 h-4 mr-2" />
-                Filter
-              </Button>
-
-              <Button variant="outline" className="w-full">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
+                <Button variant="outline" className="w-full">
+                  <Download className="w-4 h-4 mr-2" />
+                  Export
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>

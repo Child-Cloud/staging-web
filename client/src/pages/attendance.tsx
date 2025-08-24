@@ -359,7 +359,7 @@ export function AttendancePage() {
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</div>
                       <div className="text-sm text-gray-500 truncate">
-                        {student.className ? `Class: ${student.className}` : 'No class assigned'} • ID: {student.id.slice(-6)}
+                        {student.className ? `Class: ${student.className}` : 'No class assigned'}
                       </div>
                     </div>
                   </div>

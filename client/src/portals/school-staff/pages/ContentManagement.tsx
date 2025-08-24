@@ -43,8 +43,7 @@ export default function ContentManagement() {
       <ContentCreateModal
         isOpen={showCreateModal}
         onClose={handleCloseModal}
-        // If editing, we could pass the content data here
-        // editData={editingContent}
+        editData={editingContent}
       />
     </div>
   );

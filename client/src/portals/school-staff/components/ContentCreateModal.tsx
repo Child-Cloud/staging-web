@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { createContentSchema, type CreateContentData } from "@shared/schema";
+import { createContentSchema, type CreateContentData, type ActivityFeed } from "@shared/schema";
 import { X, FileText, Bell, ImageIcon, Calendar, Upload, AlertCircle, Loader2 } from "lucide-react";
 import imageCompression from 'browser-image-compression';
 
@@ -20,6 +20,7 @@ interface ContentCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialType?: 'news' | 'reminder' | 'gallery' | 'event';
+  editData?: ActivityFeed | null;
 }
 
 const contentTypeConfigs = {
@@ -56,7 +57,8 @@ const contentTypeConfigs = {
 export default function ContentCreateModal({ 
   isOpen, 
   onClose, 
-  initialType = 'news' 
+  initialType = 'news',
+  editData = null
 }: ContentCreateModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -92,7 +94,16 @@ export default function ContentCreateModal({
 
   const form = useForm<CreateContentData>({
     resolver: zodResolver(createContentSchema),
-    defaultValues: {
+    defaultValues: editData ? {
+      type: editData.type as 'news' | 'reminder' | 'gallery' | 'event',
+      title: editData.title,
+      content: editData.content || '',
+      summary: editData.summary || '',
+      audience: (editData.audience as 'all' | 'class' | 'group' | 'individual') || 'all',
+      priority: editData.priority as 'low' | 'normal' | 'high' | 'urgent',
+      status: editData.status as 'draft' | 'published',
+      attachments: editData.attachments || [],
+    } : {
       type: initialType,
       audience: 'all',
       priority: 'normal',
@@ -100,6 +111,33 @@ export default function ContentCreateModal({
       attachments: [],
     },
   });
+
+  // Reset form when editData changes
+  useEffect(() => {
+    if (editData) {
+      form.reset({
+        type: editData.type as 'news' | 'reminder' | 'gallery' | 'event',
+        title: editData.title,
+        content: editData.content || '',
+        summary: editData.summary || '',
+        audience: (editData.audience as 'all' | 'class' | 'group' | 'individual') || 'all',
+        priority: editData.priority as 'low' | 'normal' | 'high' | 'urgent',
+        status: editData.status as 'draft' | 'published',
+        attachments: editData.attachments || [],
+      });
+      // Clear selected files since we're editing existing content
+      setSelectedFiles([]);
+    } else {
+      form.reset({
+        type: initialType,
+        audience: 'all',
+        priority: 'normal',
+        status: 'published',
+        attachments: [],
+      });
+      setSelectedFiles([]);
+    }
+  }, [editData, initialType, form]);
 
   const createContentMutation = useMutation({
     mutationFn: async (data: CreateContentData) => {
@@ -149,12 +187,17 @@ export default function ContentCreateModal({
         data.attachments = uploadedPaths;
       }
       
-      return apiRequest('/api/content', 'POST', data);
+      // Use PUT for editing, POST for creating
+      if (editData) {
+        return apiRequest(`/api/content/${editData.id}`, 'PUT', data);
+      } else {
+        return apiRequest('/api/content', 'POST', data);
+      }
     },
     onSuccess: () => {
       toast({
-        title: "Content published successfully",
-        description: "Your content is now visible to parents in the activity feed.",
+        title: editData ? "Content updated successfully" : "Content published successfully",
+        description: editData ? "Your content changes have been saved." : "Your content is now visible to parents in the activity feed.",
       });
       
       // Invalidate relevant queries
@@ -167,9 +210,9 @@ export default function ContentCreateModal({
       onClose();
     },
     onError: (error: any) => {
-      console.error('Create content error:', error);
+      console.error(editData ? 'Update content error:' : 'Create content error:', error);
       toast({
-        title: "Failed to publish content",
+        title: editData ? "Failed to update content" : "Failed to publish content",
         description: error.message || "An unexpected error occurred. Please try again.",
         variant: "destructive",
       });

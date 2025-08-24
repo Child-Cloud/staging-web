@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Eye, EyeOff, Shield } from 'lucide-react';
@@ -17,6 +18,7 @@ const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
   twoFAToken: z.string().optional(),
+  rememberMe: z.boolean().optional(),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -34,6 +36,7 @@ export default function LoginPage() {
       email: '',
       password: '',
       twoFAToken: '',
+      rememberMe: false,
     },
   });
 
@@ -152,6 +155,24 @@ export default function LoginPage() {
                 )}
               </div>
             )}
+
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="rememberMe"
+                checked={form.watch('rememberMe')}
+                onCheckedChange={(checked) => {
+                  form.setValue('rememberMe', checked as boolean);
+                }}
+                disabled={loginMutation.isPending}
+                data-testid="checkbox-remember-me"
+              />
+              <Label 
+                htmlFor="rememberMe" 
+                className="text-sm font-normal cursor-pointer select-none"
+              >
+                Keep me signed in for 30 days
+              </Label>
+            </div>
 
             <Button
               type="submit"

@@ -13,7 +13,7 @@ const router = Router();
 // Login endpoint
 router.post('/auth/login', auditLog('login'), async (req: Request, res: Response) => {
   try {
-    const { email, password, twoFAToken } = req.body;
+    const { email, password, twoFAToken, rememberMe } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
@@ -49,15 +49,26 @@ router.post('/auth/login', auditLog('login'), async (req: Request, res: Response
       delete req.session.pendingTwoFA;
     }
 
-    // Set session (removing slow updateLastLogin call)
+    // Set session with extended duration if Remember Me is checked
     req.session.userId = user.id;
     req.session.user = user;
+
+    // Configure session cookie duration based on Remember Me option
+    if (rememberMe) {
+      // Extend session to 30 days for "Remember Me"
+      req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000; // 30 days
+    } else {
+      // Default session duration (24 hours)
+      req.session.cookie.maxAge = 24 * 60 * 60 * 1000; // 24 hours
+    }
 
     // Debug logging for session
     console.log('Login session created:', {
       sessionID: req.sessionID,
       userId: user.id,
       role: user.role,
+      rememberMe: !!rememberMe,
+      maxAge: req.session.cookie.maxAge,
       secure: req.session.cookie.secure,
       sameSite: req.session.cookie.sameSite
     });

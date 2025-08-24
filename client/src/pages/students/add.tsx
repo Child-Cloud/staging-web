@@ -81,27 +81,38 @@ export default function AddStudentPage() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-3 sm:p-6">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
+        <div className="mb-4 sm:mb-6">
+          {/* Mobile: Back button at top */}
+          <div className="mb-3 sm:mb-4">
             <Button 
               variant="ghost" 
               size="sm"
               onClick={() => navigate('/students')}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 -ml-2 sm:ml-0 p-2 hover:bg-gray-100"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Students
+              <span className="text-sm sm:text-base">Back to Students</span>
             </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Add New Student</h1>
-              <p className="text-gray-600 mt-1">Enter the student's information to create their profile</p>
-            </div>
           </div>
-          <div className="flex items-center gap-2 text-blue-600">
-            <UserPlus className="w-5 h-5" />
+          
+          {/* Mobile: Title and description stacked */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 leading-tight">
+                Add New Student
+              </h1>
+              <p className="text-sm sm:text-base text-gray-600 mt-1 sm:mt-2">
+                Enter the student's information to create their profile
+              </p>
+            </div>
+            <div className="flex-shrink-0 mt-1">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                <UserPlus className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -111,11 +122,11 @@ export default function AddStudentPage() {
             <CardTitle>Student Information</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
               {/* Name Fields */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">Personal Details</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <h3 className="text-base sm:text-lg font-medium text-gray-900">Personal Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   <div>
                     <Label htmlFor="firstName">First Name *</Label>
                     <Input
@@ -156,7 +167,7 @@ export default function AddStudentPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <Label htmlFor="dateOfBirth">Date of Birth *</Label>
                     <Input
@@ -191,8 +202,8 @@ export default function AddStudentPage() {
 
               {/* School Assignment */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">School Assignment</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <h3 className="text-base sm:text-lg font-medium text-gray-900">School Assignment</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <Label htmlFor="schoolId">School *</Label>
                     <Select onValueChange={(value) => form.setValue("schoolId", value)}>
@@ -237,7 +248,7 @@ export default function AddStudentPage() {
 
               {/* Photo Upload */}
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">Profile Photo</h3>
+                <h3 className="text-base sm:text-lg font-medium text-gray-900">Profile Photo</h3>
                 <div>
                   <Label>Profile Photo (optional)</Label>
                   <div className="mt-1 space-y-2">
@@ -300,23 +311,27 @@ export default function AddStudentPage() {
               </div>
 
               {/* Form Actions */}
-              <div className="flex justify-end space-x-3 pt-6 border-t">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => navigate('/students')}
-                  data-testid="button-cancel"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={createStudentMutation.isPending}
-                  className="bg-blue-600 hover:bg-blue-700"
-                  data-testid="button-add-student"
-                >
-                  {createStudentMutation.isPending ? "Adding..." : "Add Student"}
-                </Button>
+              <div className="pt-4 sm:pt-6 border-t space-y-3 sm:space-y-0">
+                {/* Mobile: Stack buttons vertically */}
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 sm:space-x-3">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => navigate('/students')}
+                    className="w-full sm:w-auto"
+                    data-testid="button-cancel"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createStudentMutation.isPending}
+                    className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+                    data-testid="button-add-student"
+                  >
+                    {createStudentMutation.isPending ? "Adding..." : "Add Student"}
+                  </Button>
+                </div>
               </div>
             </form>
           </CardContent>

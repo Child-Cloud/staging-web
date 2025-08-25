@@ -80,12 +80,12 @@ export default function CurriculumManager() {
     file: null as File | null
   });
   const [filters, setFilters] = useState({
-    framework: '',
+    framework: 'all',
     stage: '',
     subject: '',
     term: '',
     week: '',
-    type: '',
+    type: 'all',
     search: ''
   });
 
@@ -103,7 +103,7 @@ export default function CurriculumManager() {
     queryFn: () => {
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([key, value]) => {
-        if (value) params.append(key, value);
+        if (value && value !== 'all') params.append(key, value);
       });
       return apiRequest(`/api/curriculum?${params.toString()}`);
     }
@@ -422,7 +422,7 @@ export default function CurriculumManager() {
                       <SelectValue placeholder="All frameworks" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All frameworks</SelectItem>
+                      <SelectItem value="all">All frameworks</SelectItem>
                       {frameworks.map((framework: any) => (
                         <SelectItem key={framework.id} value={framework.id}>
                           {framework.name}
@@ -439,7 +439,7 @@ export default function CurriculumManager() {
                       <SelectValue placeholder="All types" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All types</SelectItem>
+                      <SelectItem value="all">All types</SelectItem>
                       {CONTENT_TYPES.map(type => (
                         <SelectItem key={type} value={type}>
                           {type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
@@ -463,7 +463,7 @@ export default function CurriculumManager() {
                 </div>
 
                 <div className="flex items-end">
-                  <Button variant="outline" onClick={() => setFilters({ framework: '', stage: '', subject: '', term: '', week: '', type: '', search: '' })}>
+                  <Button variant="outline" onClick={() => setFilters({ framework: 'all', stage: '', subject: '', term: '', week: '', type: 'all', search: '' })}>
                     Clear Filters
                   </Button>
                 </div>

@@ -46,6 +46,7 @@ import {
   learningFrameworks,
   frameworkLessons,
   studentProgress,
+  lessonPlans,
   classroomFrameworks,
   classrooms,
   // Curriculum Management schemas
@@ -67,7 +68,7 @@ import { financeService } from "./finance-service";
 import { HomeworkService } from "./homework-service-simple";
 import { welcomeMessageService } from "./welcome-message-service";
 import { ActivitiesService } from "./activities-service";
-import { insertStudentActivitySchema, insertActivityCommentSchema, insertActivityTemplateSchema } from "@shared/schema";
+import { insertStudentActivitySchema, insertActivityCommentSchema, insertActivityTemplateSchema, insertLessonPlanSchema } from "@shared/schema";
 import multer from "multer";
 import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
@@ -6497,13 +6498,27 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         }
       });
 
-      // Organize progress by student and lesson (only for this framework)
+      // Get all lesson plans for these students
+      const lessonPlans = await db.query.lessonPlans.findMany({
+        where: (lessonPlans, { inArray }) => 
+          inArray(lessonPlans.studentId, students.map(s => s.id)),
+        with: {
+          lesson: true
+        }
+      });
+
+      // Organize progress and lesson plans by student and lesson (only for this framework)
       const studentsWithProgress = students.map(student => ({
         ...student,
         progress: progress.filter(p => 
           p.studentId === student.id && 
           p.lesson && 
           p.lesson.frameworkId === frameworkId
+        ),
+        lessonPlans: lessonPlans.filter(lp =>
+          lp.studentId === student.id &&
+          lp.lesson &&
+          lp.lesson.frameworkId === frameworkId
         )
       }));
 
@@ -6569,6 +6584,94 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Error updating student progress:', error);
       res.status(500).json({ error: 'Failed to update progress' });
+    }
+  });
+
+  // ========================================
+  // LESSON PLANS ROUTES
+  // ========================================
+
+  // Get lesson plans for a student
+  app.get('/api/lesson-plans/:studentId', async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const plans = await db.query.lessonPlans.findMany({
+        where: (lessonPlans, { eq }) => eq(lessonPlans.studentId, studentId),
+        with: {
+          lesson: true
+        }
+      });
+
+      res.json(plans);
+    } catch (error) {
+      console.error('Error fetching lesson plans:', error);
+      res.status(500).json({ error: 'Failed to fetch lesson plans' });
+    }
+  });
+
+  // Toggle lesson plan status
+  app.put('/api/lesson-plans/:studentId/:lessonId', async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId, lessonId } = req.params;
+      const { isPlanned } = req.body;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.id) {
+        return res.status(403).json({ message: "User session required" });
+      }
+
+      // Check if plan record exists
+      const existingPlan = await db.query.lessonPlans.findFirst({
+        where: (lessonPlans, { and, eq }) => and(
+          eq(lessonPlans.studentId, studentId),
+          eq(lessonPlans.lessonId, lessonId)
+        )
+      });
+
+      let result;
+      if (existingPlan) {
+        // Update existing record
+        result = await db.update(lessonPlans)
+          .set({
+            isPlanned,
+            plannedBy: currentUser.id,
+            updatedAt: new Date()
+          })
+          .where(and(
+            eq(lessonPlans.studentId, studentId),
+            eq(lessonPlans.lessonId, lessonId)
+          ))
+          .returning();
+      } else {
+        // Create new record
+        result = await db.insert(lessonPlans)
+          .values({
+            studentId,
+            lessonId,
+            isPlanned,
+            plannedBy: currentUser.id
+          })
+          .returning();
+      }
+
+      res.json(result[0]);
+    } catch (error) {
+      console.error('Error updating lesson plan:', error);
+      res.status(500).json({ error: 'Failed to update lesson plan' });
     }
   });
 

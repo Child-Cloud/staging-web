@@ -2824,6 +2824,16 @@ export const studentProgress = pgTable("student_progress", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const lessonPlans = pgTable("lesson_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  lessonId: varchar("lesson_id").references(() => frameworkLessons.id).notNull(),
+  isPlanned: boolean("is_planned").default(false),
+  plannedBy: varchar("planned_by").references(() => users.id).notNull(), // Staff who planned the lesson
+  plannedAt: timestamp("planned_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const classroomFrameworks = pgTable("classroom_frameworks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   classroomId: varchar("classroom_id").references(() => classrooms.id).notNull(),
@@ -2852,6 +2862,7 @@ export const frameworkLessonsRelations = relations(frameworkLessons, ({ one, man
     references: [learningFrameworks.id],
   }),
   studentProgress: many(studentProgress),
+  lessonPlans: many(lessonPlans),
 }));
 
 export const studentProgressRelations = relations(studentProgress, ({ one }) => ({
@@ -2865,6 +2876,21 @@ export const studentProgressRelations = relations(studentProgress, ({ one }) => 
   }),
   recordedBy: one(users, {
     fields: [studentProgress.recordedBy],
+    references: [users.id],
+  }),
+}));
+
+export const lessonPlansRelations = relations(lessonPlans, ({ one }) => ({
+  student: one(students, {
+    fields: [lessonPlans.studentId],
+    references: [students.id],
+  }),
+  lesson: one(frameworkLessons, {
+    fields: [lessonPlans.lessonId],
+    references: [frameworkLessons.id],
+  }),
+  plannedBy: one(users, {
+    fields: [lessonPlans.plannedBy],
     references: [users.id],
   }),
 }));
@@ -2908,6 +2934,12 @@ export const insertStudentProgressSchema = createInsertSchema(studentProgress).o
   updatedAt: true,
 });
 
+export const insertLessonPlanSchema = createInsertSchema(lessonPlans).omit({
+  id: true,
+  plannedAt: true,
+  updatedAt: true,
+});
+
 export const insertClassroomFrameworkSchema = createInsertSchema(classroomFrameworks).omit({
   id: true,
   createdAt: true,
@@ -2917,11 +2949,13 @@ export const insertClassroomFrameworkSchema = createInsertSchema(classroomFramew
 export type LearningFramework = typeof learningFrameworks.$inferSelect;
 export type FrameworkLesson = typeof frameworkLessons.$inferSelect;
 export type StudentProgress = typeof studentProgress.$inferSelect;
+export type LessonPlan = typeof lessonPlans.$inferSelect;
 export type ClassroomFramework = typeof classroomFrameworks.$inferSelect;
 
 export type InsertLearningFramework = z.infer<typeof insertLearningFrameworkSchema>;
 export type InsertFrameworkLesson = z.infer<typeof insertFrameworkLessonSchema>;
 export type InsertStudentProgress = z.infer<typeof insertStudentProgressSchema>;
+export type InsertLessonPlan = z.infer<typeof insertLessonPlanSchema>;
 export type InsertClassroomFramework = z.infer<typeof insertClassroomFrameworkSchema>;
 
 // Curriculum Management System Tables

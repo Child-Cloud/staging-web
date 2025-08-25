@@ -9,7 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { BookOpen, Users, ChevronRight, ChevronDown, X } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BookOpen, Users, ChevronRight, ChevronDown, X, Flag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface LearningFramework {
@@ -38,11 +39,20 @@ interface StudentProgress {
   recordedAt: string;
 }
 
+interface LessonPlan {
+  id: string;
+  studentId: string;
+  lessonId: string;
+  isPlanned: boolean;
+  plannedAt: string;
+}
+
 interface Student {
   id: string;
   name: string;
   photoUrl?: string;
   progress: StudentProgress[];
+  lessonPlans: LessonPlan[];
 }
 
 interface Classroom {
@@ -72,6 +82,7 @@ const STATUS_LABELS = {
 };
 
 export default function LearningProgress() {
+  const [mode, setMode] = useState<'record' | 'plan'>('record');
   const [selectedClassroom, setSelectedClassroom] = useState<string>('');
   const [selectedFramework, setSelectedFramework] = useState<string>('');
   const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
@@ -175,29 +186,78 @@ export default function LearningProgress() {
     }
   });
 
+  // Update lesson plan mutation
+  const updateLessonPlanMutation = useMutation({
+    mutationFn: async ({ studentId, lessonId, isPlanned }: {
+      studentId: string;
+      lessonId: string;
+      isPlanned: boolean;
+    }) => {
+      const response = await fetch(`/api/lesson-plans/${studentId}/${lessonId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPlanned })
+      });
+      if (!response.ok) throw new Error('Failed to update lesson plan');
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchStudents();
+      toast({
+        title: "Plan Updated",
+        description: "Lesson plan has been successfully updated.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update lesson plan. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const getStudentProgress = (studentId: string, lessonId: string): StudentProgress | undefined => {
     const student = students.find(s => s.id === studentId);
     return student?.progress.find(p => p.lessonId === lessonId);
   };
 
-  const handleCellClick = (studentId: string, lessonId: string) => {
+  const getLessonPlan = (studentId: string, lessonId: string): LessonPlan | undefined => {
     const student = students.find(s => s.id === studentId);
-    const lesson = lessons.find(l => l.id === lessonId);
-    const progress = getStudentProgress(studentId, lessonId);
-    
-    // Cycle through progress states on click
-    const statusCycle = ['not_introduced', 'introduced', 'practiced_alone', 'mastered', 'needs_more'];
-    const currentStatus = progress?.status || 'not_introduced';
-    const currentIndex = statusCycle.indexOf(currentStatus);
-    const nextStatus = statusCycle[(currentIndex + 1) % statusCycle.length];
-    
-    if (student && lesson) {
-      updateProgressMutation.mutate({
+    return student?.lessonPlans?.find(p => p.lessonId === lessonId);
+  };
+
+  const handleCellClick = (studentId: string, lessonId: string) => {
+    if (mode === 'plan') {
+      // Handle lesson planning mode
+      const lessonPlan = getLessonPlan(studentId, lessonId);
+      const isCurrentlyPlanned = lessonPlan?.isPlanned || false;
+      
+      updateLessonPlanMutation.mutate({
         studentId,
         lessonId,
-        status: nextStatus,
-        notes: progress?.notes || ''
+        isPlanned: !isCurrentlyPlanned
       });
+    } else {
+      // Handle progress recording mode
+      const student = students.find(s => s.id === studentId);
+      const lesson = lessons.find(l => l.id === lessonId);
+      const progress = getStudentProgress(studentId, lessonId);
+      
+      // Cycle through progress states on click
+      const statusCycle = ['not_introduced', 'introduced', 'practiced_alone', 'mastered', 'needs_more'];
+      const currentStatus = progress?.status || 'not_introduced';
+      const currentIndex = statusCycle.indexOf(currentStatus);
+      const nextStatus = statusCycle[(currentIndex + 1) % statusCycle.length];
+      
+      if (student && lesson) {
+        updateProgressMutation.mutate({
+          studentId,
+          lessonId,
+          status: nextStatus,
+          notes: progress?.notes || ''
+        });
+      }
     }
   };
 
@@ -234,7 +294,16 @@ export default function LearningProgress() {
     <div className="flex flex-col h-screen bg-gray-50" data-testid="learning-progress-page">
       {/* Header */}
       <div className="bg-white border-b p-6">
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">Learning Progress</h1>
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-2xl font-bold text-gray-900">Learning Progress</h1>
+          
+          <Tabs value={mode} onValueChange={(value) => setMode(value as 'record' | 'plan')} className="w-auto">
+            <TabsList>
+              <TabsTrigger value="plan" data-testid="tab-plan-mode">Plan Mode</TabsTrigger>
+              <TabsTrigger value="record" data-testid="tab-record-progress">Record Progress</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
         
         <div className="flex gap-4 items-center">
           <div className="flex-1">
@@ -362,22 +431,42 @@ export default function LearningProgress() {
                                       </div>
                                     </div>
                                     {students.map(student => {
-                                      const progress = getStudentProgress(student.id, lesson.id);
-                                      const status = progress?.status || 'not_introduced';
-                                      return (
-                                        <div
-                                          key={`${student.id}-${lesson.id}`}
-                                          className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
-                                          onClick={() => handleCellClick(student.id, lesson.id)}
-                                          onContextMenu={(e) => handleCellRightClick(e, student.id, lesson.id)}
-                                          data-testid={`progress-cell-${student.id}-${lesson.id}`}
-                                          title={`${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} (Click to advance, right-click for details)`}
-                                        >
-                                          <div className="w-full h-6 rounded flex items-center justify-center text-xs font-bold">
-                                            {status === 'not_introduced' ? '' : STATUS_LABELS[status]}
+                                      if (mode === 'plan') {
+                                        const lessonPlan = getLessonPlan(student.id, lesson.id);
+                                        const isPlanned = lessonPlan?.isPlanned || false;
+                                        return (
+                                          <div
+                                            key={`${student.id}-${lesson.id}`}
+                                            className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${isPlanned ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-200'}`}
+                                            onClick={() => handleCellClick(student.id, lesson.id)}
+                                            data-testid={`plan-cell-${student.id}-${lesson.id}`}
+                                            title={`${student.name}: ${isPlanned ? 'Planned' : 'Not Planned'} (Click to toggle)`}
+                                          >
+                                            <div className="w-full h-6 rounded flex items-center justify-center">
+                                              {isPlanned && (
+                                                <Flag className="w-4 h-4 text-blue-600" fill="currentColor" />
+                                              )}
+                                            </div>
                                           </div>
-                                        </div>
-                                      );
+                                        );
+                                      } else {
+                                        const progress = getStudentProgress(student.id, lesson.id);
+                                        const status = progress?.status || 'not_introduced';
+                                        return (
+                                          <div
+                                            key={`${student.id}-${lesson.id}`}
+                                            className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
+                                            onClick={() => handleCellClick(student.id, lesson.id)}
+                                            onContextMenu={(e) => handleCellRightClick(e, student.id, lesson.id)}
+                                            data-testid={`progress-cell-${student.id}-${lesson.id}`}
+                                            title={`${student.name}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} (Click to advance, right-click for details)`}
+                                          >
+                                            <div className="w-full h-6 rounded flex items-center justify-center text-xs font-bold">
+                                              {status === 'not_introduced' ? '' : STATUS_LABELS[status]}
+                                            </div>
+                                          </div>
+                                        );
+                                      }
                                     })}
                                   </div>
                                 ))}
@@ -483,23 +572,35 @@ export default function LearningProgress() {
       <div className="bg-white border-t p-4">
         <div className="flex items-center gap-6">
           <span className="text-sm font-medium text-gray-700">Legend:</span>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-blue-100 border border-blue-300 flex items-center justify-center text-xs font-bold text-blue-800">I</div>
-            <span className="text-xs text-gray-600">Introduced</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-yellow-100 border border-yellow-300 flex items-center justify-center text-xs font-bold text-yellow-800">P</div>
-            <span className="text-xs text-gray-600">Practiced Alone</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-green-100 border border-green-300 flex items-center justify-center text-xs font-bold text-green-800">M</div>
-            <span className="text-xs text-gray-600">Mastered</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-orange-100 border border-orange-300 flex items-center justify-center text-xs font-bold text-orange-800">N</div>
-            <span className="text-xs text-gray-600">Needs More</span>
-          </div>
-          <div className="ml-4 text-xs text-gray-500">Click cells to advance progress • Right-click for details</div>
+          {mode === 'plan' ? (
+            <>
+              <div className="flex items-center gap-2">
+                <Flag className="w-4 h-4 text-blue-600" fill="currentColor" />
+                <span className="text-xs text-gray-600">Planned</span>
+              </div>
+              <div className="ml-4 text-xs text-gray-500">Click cells to toggle lesson planning</div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-blue-100 border border-blue-300 flex items-center justify-center text-xs font-bold text-blue-800">I</div>
+                <span className="text-xs text-gray-600">Introduced</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-yellow-100 border border-yellow-300 flex items-center justify-center text-xs font-bold text-yellow-800">P</div>
+                <span className="text-xs text-gray-600">Practiced Alone</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-green-100 border border-green-300 flex items-center justify-center text-xs font-bold text-green-800">M</div>
+                <span className="text-xs text-gray-600">Mastered</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-orange-100 border border-orange-300 flex items-center justify-center text-xs font-bold text-orange-800">N</div>
+                <span className="text-xs text-gray-600">Needs More</span>
+              </div>
+              <div className="ml-4 text-xs text-gray-500">Click cells to advance progress • Right-click for details</div>
+            </>
+          )}
         </div>
       </div>
     </div>

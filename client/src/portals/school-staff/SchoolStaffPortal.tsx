@@ -229,6 +229,10 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/homework" component={() => <Homework onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/learning-progress" component={LearningProgress} />
         <Route path="/curriculum" component={Curriculum} />
+        <Route path="/academic/curriculum" component={() => {
+          setLocation('/curriculum');
+          return null;
+        }} />
         <Route path="/messages" component={Messages} />
         <Route path="/communication" component={Communication} />
         <Route path="/system/data-imports-exports" component={ExportImport} />

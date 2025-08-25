@@ -64,13 +64,13 @@ const navigation: NavigationItem[] = [
   { name: "Broadcast", href: "/content", icon: FileText },
   { name: "Applications", href: "/applications", icon: ClipboardList },
   { name: "School Terms", href: "/terms", icon: Calendar },
-  { name: "Homework", href: "/homework", icon: BookOpen },
-  { name: "Learning Progress", href: "/learning-progress", icon: TrendingUp },
   { 
     name: "Academic", 
     icon: LibraryBig,
     children: [
       { name: "Curriculum", href: "/curriculum", icon: Layers },
+      { name: "Homework", href: "/homework", icon: BookOpen },
+      { name: "Learning Progress", href: "/learning-progress", icon: TrendingUp },
     ]
   },
   { name: "Activities", href: "/activities", icon: Activity },

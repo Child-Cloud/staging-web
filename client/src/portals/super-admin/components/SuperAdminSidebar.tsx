@@ -1,8 +1,9 @@
 import { Link, useLocation } from "wouter";
-import { Building2, Users, Settings, BarChart3, Eye, X, Menu, Crown, Shield, Cloud, CreditCard, MessageCircle } from "lucide-react";
+import { Building2, Users, Settings, BarChart3, Eye, X, Menu, Crown, Shield, Cloud, CreditCard, MessageCircle, LibraryBig, Layers, UserCog, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 interface SuperAdminSidebarProps {
   collapsed: boolean;
@@ -11,10 +12,26 @@ interface SuperAdminSidebarProps {
   setMobileOpen: (open: boolean) => void;
 }
 
-const navigation = [
+interface NavigationItem {
+  name: string;
+  href?: string;
+  icon: any;
+  badge?: string | null;
+  children?: NavigationItem[];
+}
+
+const navigation: NavigationItem[] = [
   { name: 'Dashboard', href: '/', icon: BarChart3, badge: null },
   { name: 'Schools', href: '/schools', icon: Building2, badge: 'New' },
   { name: 'System Users', href: '/users', icon: Users, badge: null },
+  { 
+    name: 'Academic', 
+    icon: LibraryBig,
+    children: [
+      { name: 'Curriculum (View for schools)', href: '/academic/curriculum', icon: Layers },
+      { name: 'Curriculum Manager (Master Admin only)', href: '/academic/curriculum-manager', icon: UserCog },
+    ]
+  },
   { name: 'Messages', href: '/messages', icon: MessageCircle, badge: null },
   { name: 'SMS Credits', href: '/sms-credits', icon: CreditCard, badge: null },
   { name: 'Impersonate', href: '/impersonate', icon: Eye, badge: null },
@@ -29,6 +46,98 @@ export default function SuperAdminSidebar({
   setMobileOpen,
 }: SuperAdminSidebarProps) {
   const [location] = useLocation();
+  const [expandedItems, setExpandedItems] = useState<string[]>([]);
+
+  const toggleExpanded = (itemName: string) => {
+    setExpandedItems(prev => 
+      prev.includes(itemName) 
+        ? prev.filter(name => name !== itemName)
+        : [...prev, itemName]
+    );
+  };
+
+  const renderNavigationItem = (item: NavigationItem, level = 0) => {
+    const Icon = item.icon;
+    const isExpanded = expandedItems.includes(item.name);
+    const hasChildren = item.children && item.children.length > 0;
+    const isActive = item.href ? location === item.href || (item.href !== '/' && location.startsWith(item.href)) : false;
+    const isChildActive = hasChildren && item.children?.some(child => child.href && (location === child.href || (child.href !== '/' && location.startsWith(child.href))));
+
+    if (hasChildren) {
+      return (
+        <div key={item.name}>
+          <div
+            onClick={() => !collapsed && toggleExpanded(item.name)}
+            className={cn(
+              "group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer relative",
+              (isChildActive || isActive)
+                ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-600/25"
+                : "text-slate-300 hover:bg-slate-700/50 hover:text-white"
+            )}
+          >
+            <Icon className={cn(
+              "w-5 h-5 flex-shrink-0 transition-colors",
+              (isChildActive || isActive) ? "text-white" : "text-slate-400 group-hover:text-white"
+            )} />
+            {!collapsed && (
+              <>
+                <span className="flex-1">{item.name}</span>
+                <div className="ml-auto">
+                  {isExpanded ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                </div>
+              </>
+            )}
+            {(isChildActive || isActive) && (
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-700/20 rounded-xl animate-pulse"></div>
+            )}
+          </div>
+          
+          {isExpanded && !collapsed && (
+            <div className="ml-6 space-y-1 mt-1">
+              {item.children?.map((child) => renderNavigationItem(child, level + 1))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <Link key={item.name} href={item.href!}>
+        <div
+          className={cn(
+            "group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer relative",
+            isActive
+              ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-600/25"
+              : "text-slate-300 hover:bg-slate-700/50 hover:text-white",
+            level > 0 && "ml-2"
+          )}
+          onClick={() => setMobileOpen(false)}
+        >
+          <Icon className={cn(
+            "w-5 h-5 flex-shrink-0 transition-colors",
+            isActive ? "text-white" : "text-slate-400 group-hover:text-white"
+          )} />
+          {!collapsed && (
+            <>
+              <span className="flex-1">{item.name}</span>
+              {item.badge && (
+                <Badge variant="secondary" className="text-xs bg-blue-500/20 text-blue-300 border-blue-400/30">
+                  {item.badge}
+                </Badge>
+              )}
+            </>
+          )}
+          {isActive && (
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-700/20 rounded-xl animate-pulse"></div>
+          )}
+        </div>
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -87,40 +196,7 @@ export default function SuperAdminSidebar({
 
         {/* Navigation */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navigation.map((item) => {
-            const isActive = location === item.href || (item.href !== '/' && location.startsWith(item.href));
-            return (
-              <Link key={item.name} href={item.href}>
-                <div
-                  className={cn(
-                    "group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer relative",
-                    isActive
-                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-600/25"
-                      : "text-slate-300 hover:bg-slate-700/50 hover:text-white"
-                  )}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <item.icon className={cn(
-                    "w-5 h-5 flex-shrink-0 transition-colors",
-                    isActive ? "text-white" : "text-slate-400 group-hover:text-white"
-                  )} />
-                  {!collapsed && (
-                    <>
-                      <span className="flex-1">{item.name}</span>
-                      {item.badge && (
-                        <Badge variant="secondary" className="text-xs bg-blue-500/20 text-blue-300 border-blue-400/30">
-                          {item.badge}
-                        </Badge>
-                      )}
-                    </>
-                  )}
-                  {isActive && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-700/20 rounded-xl animate-pulse"></div>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
+          {navigation.map((item) => renderNavigationItem(item))}
         </nav>
 
         {/* Bottom Section */}

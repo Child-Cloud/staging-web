@@ -70,8 +70,10 @@ export default function SuperAdminSidebar({
             onClick={() => !collapsed && toggleExpanded(item.name)}
             className={cn(
               "group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer relative",
-              (isChildActive || isActive)
+              isActive
                 ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-600/25"
+                : isChildActive
+                ? "bg-slate-700/50 text-white"
                 : "text-slate-300 hover:bg-slate-700/50 hover:text-white"
             )}
           >
@@ -91,7 +93,7 @@ export default function SuperAdminSidebar({
                 </div>
               </>
             )}
-            {(isChildActive || isActive) && (
+            {isActive && (
               <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-blue-700/20 rounded-xl animate-pulse"></div>
             )}
           </div>

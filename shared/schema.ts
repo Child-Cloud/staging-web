@@ -2923,3 +2923,100 @@ export type InsertLearningFramework = z.infer<typeof insertLearningFrameworkSche
 export type InsertFrameworkLesson = z.infer<typeof insertFrameworkLessonSchema>;
 export type InsertStudentProgress = z.infer<typeof insertStudentProgressSchema>;
 export type InsertClassroomFramework = z.infer<typeof insertClassroomFrameworkSchema>;
+
+// Curriculum Management System Tables
+export const frameworks = pgTable("frameworks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  code: text("code").notNull().unique(), // CAPS, MONTESSORI, EYFS
+  name: text("name").notNull(),
+  stagesSchema: text("stages_schema").notNull(), // JSON string defining axes and values
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const frameworkVersions = pgTable("framework_versions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  frameworkId: varchar("framework_id").references(() => frameworks.id).notNull(),
+  version: text("version").notNull(),
+  notes: text("notes"),
+  isCurrent: boolean("is_current").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const curriculumItems = pgTable("curriculum_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  frameworkId: varchar("framework_id").references(() => frameworks.id).notNull(),
+  frameworkVersionId: varchar("framework_version_id").references(() => frameworkVersions.id),
+  stage: text("stage"), // Grade R, 3-6 years, Birth-3, etc.
+  subject: text("subject"), // Mathematics, Practical Life, etc.
+  term: integer("term"), // 1, 2, 3, 4 for term-based systems
+  week: integer("week"), // 1-10 for week-based systems
+  type: text("type").notNull(), // lesson_plan, worksheet, teacher_key, resource
+  title: text("title").notNull(),
+  description: text("description"),
+  fileUrl: text("file_url").notNull(),
+  thumbUrl: text("thumb_url"), // Optional thumbnail URL
+  fileType: text("file_type").notNull(), // pdf, png, jpg, zip, gdoc
+  visibility: text("visibility").notNull().default("staff"), // staff, public
+  version: text("version").default("1.0"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Curriculum system relations
+export const frameworksRelations = relations(frameworks, ({ many }) => ({
+  versions: many(frameworkVersions),
+  curriculumItems: many(curriculumItems),
+}));
+
+export const frameworkVersionsRelations = relations(frameworkVersions, ({ one, many }) => ({
+  framework: one(frameworks, {
+    fields: [frameworkVersions.frameworkId],
+    references: [frameworks.id],
+  }),
+  curriculumItems: many(curriculumItems),
+}));
+
+export const curriculumItemsRelations = relations(curriculumItems, ({ one }) => ({
+  framework: one(frameworks, {
+    fields: [curriculumItems.frameworkId],
+    references: [frameworks.id],
+  }),
+  frameworkVersion: one(frameworkVersions, {
+    fields: [curriculumItems.frameworkVersionId],
+    references: [frameworkVersions.id],
+  }),
+  createdBy: one(users, {
+    fields: [curriculumItems.createdBy],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas for curriculum management
+export const insertFrameworkSchema = createInsertSchema(frameworks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFrameworkVersionSchema = createInsertSchema(frameworkVersions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCurriculumItemSchema = createInsertSchema(curriculumItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Type exports for curriculum management
+export type Framework = typeof frameworks.$inferSelect;
+export type FrameworkVersion = typeof frameworkVersions.$inferSelect;
+export type CurriculumItem = typeof curriculumItems.$inferSelect;
+
+export type InsertFramework = z.infer<typeof insertFrameworkSchema>;
+export type InsertFrameworkVersion = z.infer<typeof insertFrameworkVersionSchema>;
+export type InsertCurriculumItem = z.infer<typeof insertCurriculumItemSchema>;

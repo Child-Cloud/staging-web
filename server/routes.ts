@@ -47,7 +47,14 @@ import {
   frameworkLessons,
   studentProgress,
   classroomFrameworks,
-  classrooms
+  classrooms,
+  // Curriculum Management schemas
+  frameworks,
+  frameworkVersions,
+  curriculumItems,
+  insertFrameworkSchema,
+  insertFrameworkVersionSchema,
+  insertCurriculumItemSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
 import { AuthService } from "./auth";
@@ -6622,6 +6629,169 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Error assigning framework to classroom:', error);
       res.status(500).json({ error: 'Failed to assign framework' });
+    }
+  });
+
+  // ===========================
+  // CURRICULUM MANAGEMENT API
+  // ===========================
+
+  // Authorization middleware for super admin / master admin only
+  const requireSuperAdmin = async (req: any, res: any, next: any) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'super_admin' && currentUser.role !== 'master_admin')) {
+        return res.status(403).json({ message: "Access denied - Super Admin or Master Admin only" });
+      }
+
+      next();
+    } catch (error) {
+      res.status(500).json({ message: "Authorization check failed" });
+    }
+  };
+
+  // Framework management routes
+  app.get("/api/curriculum/frameworks", requireSuperAdmin, async (req, res) => {
+    try {
+      const frameworks = await storage.getFrameworks();
+      res.json(frameworks);
+    } catch (error) {
+      console.error('Get frameworks error:', error);
+      res.status(500).json({ message: "Failed to fetch frameworks" });
+    }
+  });
+
+  app.post("/api/curriculum/frameworks", requireSuperAdmin, async (req, res) => {
+    try {
+      const validatedData = insertFrameworkSchema.parse(req.body);
+      const framework = await storage.createFramework(validatedData);
+      res.status(201).json(framework);
+    } catch (error) {
+      console.error('Create framework error:', error);
+      res.status(500).json({ message: "Failed to create framework" });
+    }
+  });
+
+  // Framework versions routes
+  app.get("/api/curriculum/framework-versions", requireSuperAdmin, async (req, res) => {
+    try {
+      const frameworkId = req.query.frameworkId as string;
+      const versions = await storage.getFrameworkVersions(frameworkId);
+      res.json(versions);
+    } catch (error) {
+      console.error('Get framework versions error:', error);
+      res.status(500).json({ message: "Failed to fetch framework versions" });
+    }
+  });
+
+  app.post("/api/curriculum/framework-versions", requireSuperAdmin, async (req, res) => {
+    try {
+      const validatedData = insertFrameworkVersionSchema.parse(req.body);
+      const version = await storage.createFrameworkVersion(validatedData);
+      res.status(201).json(version);
+    } catch (error) {
+      console.error('Create framework version error:', error);
+      res.status(500).json({ message: "Failed to create framework version" });
+    }
+  });
+
+  // Curriculum items routes
+  app.get("/api/curriculum", requireSuperAdmin, async (req, res) => {
+    try {
+      const filters = {
+        frameworkId: req.query.framework as string,
+        stage: req.query.stage as string,
+        subject: req.query.subject as string,
+        term: req.query.term ? parseInt(req.query.term as string) : undefined,
+        week: req.query.week ? parseInt(req.query.week as string) : undefined,
+        type: req.query.type as string,
+        search: req.query.search as string,
+      };
+
+      const items = await storage.getCurriculumItems(filters);
+      res.json(items);
+    } catch (error) {
+      console.error('Get curriculum items error:', error);
+      res.status(500).json({ message: "Failed to fetch curriculum items" });
+    }
+  });
+
+  app.post("/api/curriculum", requireSuperAdmin, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const validatedData = insertCurriculumItemSchema.parse({
+        ...req.body,
+        createdBy: req.session.userId
+      });
+      
+      const item = await storage.createCurriculumItem(validatedData);
+      res.status(201).json(item);
+    } catch (error) {
+      console.error('Create curriculum item error:', error);
+      res.status(500).json({ message: "Failed to create curriculum item" });
+    }
+  });
+
+  app.patch("/api/curriculum/:id", requireSuperAdmin, async (req, res) => {
+    try {
+      const id = req.params.id;
+      const updateData = req.body;
+      
+      const item = await storage.updateCurriculumItem(id, updateData);
+      if (!item) {
+        return res.status(404).json({ message: "Curriculum item not found" });
+      }
+      
+      res.json(item);
+    } catch (error) {
+      console.error('Update curriculum item error:', error);
+      res.status(500).json({ message: "Failed to update curriculum item" });
+    }
+  });
+
+  app.delete("/api/curriculum/:id", requireSuperAdmin, async (req, res) => {
+    try {
+      const id = req.params.id;
+      const success = await storage.deleteCurriculumItem(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Curriculum item not found" });
+      }
+      
+      res.json({ message: "Curriculum item deleted successfully" });
+    } catch (error) {
+      console.error('Delete curriculum item error:', error);
+      res.status(500).json({ message: "Failed to delete curriculum item" });
+    }
+  });
+
+  // File upload presign endpoint
+  app.post("/api/uploads/presign", requireSuperAdmin, async (req, res) => {
+    try {
+      const { filename, type } = req.query;
+      
+      if (!filename || !type) {
+        return res.status(400).json({ message: "Filename and type are required" });
+      }
+
+      // Use object storage service to get presigned URL
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      
+      res.json({
+        url: uploadURL,
+        fields: {}
+      });
+    } catch (error) {
+      console.error('Presign upload error:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
     }
   });
 

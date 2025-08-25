@@ -14,6 +14,7 @@ import ImpersonateUser from "./pages/ImpersonateUser";
 import SMSCreditManagement from "./pages/SMSCreditManagement";
 import SchoolDetails from "./pages/SchoolDetails";
 import SuperAdminMessages from "./pages/SuperAdminMessages";
+import CurriculumManager from "./pages/CurriculumManager";
 import NotFound from "@/pages/not-found";
 
 interface User {
@@ -51,6 +52,7 @@ export default function SuperAdminPortal({ user }: SuperAdminPortalProps) {
         <Route path="/sms-credits" component={SMSCreditManagement} />
         <Route path="/schools/:id" component={SchoolDetails} />
         <Route path="/impersonate" component={ImpersonateUser} />
+        <Route path="/academic/curriculum-manager" component={CurriculumManager} />
         <Route component={NotFound} />
       </Switch>
     </SuperAdminLayout>

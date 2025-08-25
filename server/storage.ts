@@ -89,6 +89,16 @@ import {
   type InsertConversationParticipant,
   type InsertMessage,
   type InsertMessageReceipt,
+  // Curriculum management types
+  frameworks,
+  frameworkVersions,
+  curriculumItems,
+  type Framework,
+  type FrameworkVersion,
+  type CurriculumItem,
+  type InsertFramework,
+  type InsertFrameworkVersion,
+  type InsertCurriculumItem,
 } from "@shared/schema";
 import { eq, and, sql, desc, ne } from "drizzle-orm";
 import { db } from "./db";
@@ -303,6 +313,36 @@ export interface IStorage {
   getMessageReceipts(messageId: string): Promise<MessageReceipt[]>;
   createMessageReceipt(receipt: InsertMessageReceipt): Promise<MessageReceipt>;
   markMessageAsRead(messageId: string, userId: string): Promise<boolean>;
+
+  // Curriculum Management
+  // Frameworks
+  getFrameworks(): Promise<Framework[]>;
+  getFramework(id: string): Promise<Framework | undefined>;
+  createFramework(framework: InsertFramework): Promise<Framework>;
+  updateFramework(id: string, framework: Partial<InsertFramework>): Promise<Framework | undefined>;
+  deleteFramework(id: string): Promise<boolean>;
+
+  // Framework Versions
+  getFrameworkVersions(frameworkId?: string): Promise<FrameworkVersion[]>;
+  getFrameworkVersion(id: string): Promise<FrameworkVersion | undefined>;
+  createFrameworkVersion(version: InsertFrameworkVersion): Promise<FrameworkVersion>;
+  updateFrameworkVersion(id: string, version: Partial<InsertFrameworkVersion>): Promise<FrameworkVersion | undefined>;
+  deleteFrameworkVersion(id: string): Promise<boolean>;
+
+  // Curriculum Items
+  getCurriculumItems(filters?: {
+    frameworkId?: string;
+    stage?: string;
+    subject?: string;
+    term?: number;
+    week?: number;
+    type?: string;
+    search?: string;
+  }): Promise<CurriculumItem[]>;
+  getCurriculumItem(id: string): Promise<CurriculumItem | undefined>;
+  createCurriculumItem(item: InsertCurriculumItem): Promise<CurriculumItem>;
+  updateCurriculumItem(id: string, item: Partial<InsertCurriculumItem>): Promise<CurriculumItem | undefined>;
+  deleteCurriculumItem(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -836,7 +876,7 @@ export class DatabaseStorage implements IStorage {
         username: staffMember.email,
         role: staffMember.role,
         schoolId: staffMember.schoolId,
-        name: staffMember.name,
+        name: `${staffMember.firstName} ${staffMember.lastName}`,
         email: staffMember.email,
         password: staffMember.password
       };
@@ -874,7 +914,7 @@ export class DatabaseStorage implements IStorage {
         password: staffMember.password,
         role: staffMember.role,
         schoolId: staffMember.schoolId,
-        name: staffMember.name,
+        name: `${staffMember.firstName} ${staffMember.lastName}`,
         email: staffMember.email
       };
     }
@@ -1946,6 +1986,145 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTermDate(id: string): Promise<boolean> {
     const result = await db.delete(schoolTerms).where(eq(schoolTerms.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Curriculum Management Implementation
+  // Frameworks
+  async getFrameworks(): Promise<Framework[]> {
+    return await db.select().from(frameworks).orderBy(frameworks.name);
+  }
+
+  async getFramework(id: string): Promise<Framework | undefined> {
+    const [framework] = await db.select().from(frameworks).where(eq(frameworks.id, id));
+    return framework || undefined;
+  }
+
+  async createFramework(insertFramework: InsertFramework): Promise<Framework> {
+    const [framework] = await db
+      .insert(frameworks)
+      .values(insertFramework)
+      .returning();
+    return framework;
+  }
+
+  async updateFramework(id: string, updateData: Partial<InsertFramework>): Promise<Framework | undefined> {
+    const [framework] = await db
+      .update(frameworks)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(frameworks.id, id))
+      .returning();
+    return framework || undefined;
+  }
+
+  async deleteFramework(id: string): Promise<boolean> {
+    const result = await db.delete(frameworks).where(eq(frameworks.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Framework Versions
+  async getFrameworkVersions(frameworkId?: string): Promise<FrameworkVersion[]> {
+    if (frameworkId) {
+      return await db.select().from(frameworkVersions)
+        .where(eq(frameworkVersions.frameworkId, frameworkId))
+        .orderBy(desc(frameworkVersions.createdAt));
+    }
+    return await db.select().from(frameworkVersions).orderBy(desc(frameworkVersions.createdAt));
+  }
+
+  async getFrameworkVersion(id: string): Promise<FrameworkVersion | undefined> {
+    const [version] = await db.select().from(frameworkVersions).where(eq(frameworkVersions.id, id));
+    return version || undefined;
+  }
+
+  async createFrameworkVersion(insertVersion: InsertFrameworkVersion): Promise<FrameworkVersion> {
+    const [version] = await db
+      .insert(frameworkVersions)
+      .values(insertVersion)
+      .returning();
+    return version;
+  }
+
+  async updateFrameworkVersion(id: string, updateData: Partial<InsertFrameworkVersion>): Promise<FrameworkVersion | undefined> {
+    const [version] = await db
+      .update(frameworkVersions)
+      .set(updateData)
+      .where(eq(frameworkVersions.id, id))
+      .returning();
+    return version || undefined;
+  }
+
+  async deleteFrameworkVersion(id: string): Promise<boolean> {
+    const result = await db.delete(frameworkVersions).where(eq(frameworkVersions.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Curriculum Items
+  async getCurriculumItems(filters?: {
+    frameworkId?: string;
+    stage?: string;
+    subject?: string;
+    term?: number;
+    week?: number;
+    type?: string;
+    search?: string;
+  }): Promise<CurriculumItem[]> {
+    let query = db.select().from(curriculumItems);
+    const conditions = [];
+
+    if (filters?.frameworkId) {
+      conditions.push(eq(curriculumItems.frameworkId, filters.frameworkId));
+    }
+    if (filters?.stage) {
+      conditions.push(eq(curriculumItems.stage, filters.stage));
+    }
+    if (filters?.subject) {
+      conditions.push(eq(curriculumItems.subject, filters.subject));
+    }
+    if (filters?.term) {
+      conditions.push(eq(curriculumItems.term, filters.term));
+    }
+    if (filters?.week) {
+      conditions.push(eq(curriculumItems.week, filters.week));
+    }
+    if (filters?.type) {
+      conditions.push(eq(curriculumItems.type, filters.type));
+    }
+    if (filters?.search) {
+      conditions.push(sql`${curriculumItems.title} ILIKE ${'%' + filters.search + '%'}`);
+    }
+
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+
+    return await query.orderBy(desc(curriculumItems.createdAt));
+  }
+
+  async getCurriculumItem(id: string): Promise<CurriculumItem | undefined> {
+    const [item] = await db.select().from(curriculumItems).where(eq(curriculumItems.id, id));
+    return item || undefined;
+  }
+
+  async createCurriculumItem(insertItem: InsertCurriculumItem): Promise<CurriculumItem> {
+    const [item] = await db
+      .insert(curriculumItems)
+      .values(insertItem)
+      .returning();
+    return item;
+  }
+
+  async updateCurriculumItem(id: string, updateData: Partial<InsertCurriculumItem>): Promise<CurriculumItem | undefined> {
+    const [item] = await db
+      .update(curriculumItems)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(curriculumItems.id, id))
+      .returning();
+    return item || undefined;
+  }
+
+  async deleteCurriculumItem(id: string): Promise<boolean> {
+    const result = await db.delete(curriculumItems).where(eq(curriculumItems.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 }

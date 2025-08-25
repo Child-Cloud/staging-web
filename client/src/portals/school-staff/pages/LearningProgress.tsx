@@ -434,17 +434,24 @@ export default function LearningProgress() {
                                       if (mode === 'plan') {
                                         const lessonPlan = getLessonPlan(student.id, lesson.id);
                                         const isPlanned = lessonPlan?.isPlanned || false;
+                                        const progress = getStudentProgress(student.id, lesson.id);
+                                        const status = progress?.status || 'not_introduced';
                                         return (
                                           <div
                                             key={`${student.id}-${lesson.id}`}
-                                            className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${isPlanned ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-200'}`}
+                                            className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${STATUS_COLORS[status]}`}
                                             onClick={() => handleCellClick(student.id, lesson.id)}
                                             data-testid={`plan-cell-${student.id}-${lesson.id}`}
-                                            title={`${student.name}: ${isPlanned ? 'Planned' : 'Not Planned'} (Click to toggle)`}
+                                            title={`${student.name}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} - ${isPlanned ? 'Planned' : 'Not Planned'} (Click to toggle plan)`}
                                           >
-                                            <div className="w-full h-6 rounded flex items-center justify-center">
+                                            <div className="w-full h-6 rounded flex items-center justify-center relative">
+                                              {/* Show progress status */}
+                                              <span className="text-xs font-bold">
+                                                {status === 'not_introduced' ? '' : STATUS_LABELS[status]}
+                                              </span>
+                                              {/* Show flag overlay when planned */}
                                               {isPlanned && (
-                                                <Flag className="w-4 h-4 text-blue-600" fill="currentColor" />
+                                                <Flag className="w-4 h-4 text-blue-600 absolute top-0 right-0 drop-shadow-sm" fill="currentColor" />
                                               )}
                                             </div>
                                           </div>

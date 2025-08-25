@@ -356,15 +356,9 @@ export default function LearningProgress() {
                                   .sort((a, b) => a.sequence - b.sequence)
                                   .map(lesson => (
                                   <div key={lesson.id} className="flex border-b hover:bg-gray-25">
-                                    <div className="w-80 p-3 border-r bg-white">
-                                      <div className="text-sm font-medium text-gray-900 pl-12">
-                                        {lesson.lessonKey}
-                                      </div>
-                                      <div className="text-xs text-gray-600 mt-1 pl-12">
-                                        {lesson.description.length > 60 
-                                          ? `${lesson.description.substring(0, 60)}...`
-                                          : lesson.description
-                                        }
+                                    <div className="w-80 py-3 px-3 border-r bg-white">
+                                      <div className="text-sm font-medium text-gray-900 pl-12 whitespace-nowrap overflow-hidden text-ellipsis">
+                                        {lesson.lessonKey} ({lesson.description})
                                       </div>
                                     </div>
                                     {students.map(student => {

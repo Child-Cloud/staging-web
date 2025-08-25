@@ -1,0 +1,180 @@
+Here’s the lean, future-proof plan.
+
+1) Data model (add these tables)
+
+frameworks
+
+id (uuid)
+
+code (e.g., caps, montessori, eyfs) unique
+
+name (e.g., “CAPS”, “Montessori”)
+
+stages_schema (JSON: what levels it uses, e.g., Grades vs Age Bands)
+
+is_active (bool)
+
+framework_versions
+
+id, framework_id (FK)
+
+version (e.g., 2025.1)
+
+notes
+
+is_current (bool)
+
+curriculum_items (the uploads; same table works for all frameworks)
+
+id, framework_id (FK), framework_version_id (FK nullable)
+
+taxonomy fields (normalized but stored denormalized for fast filtering):
+
+stage (e.g., Grade R, Age 4–5)
+
+subject (e.g., Life Skills, Practical Life, Communication & Language)
+
+term (int nullable), week (int nullable)
+
+type (lesson_plan | worksheet | teacher_key | resource)
+
+title, description
+
+file_url, thumb_url, file_type (pdf|png|zip|gdoc)
+
+visibility (staff|public)
+
+version (text, default 1.0)
+
+created_by, created_at, updated_at
+
+schools_framework
+
+id, school_id, framework_id, framework_version_id (nullable; default current)
+
+effective_from, effective_to (nullable)
+
+is_default (bool)
+
+This gives you uploads per framework and a simple “which framework does this school use?” switch.
+
+2) Upload UI (Master Admin → Curriculum Manager)
+
+Add two fields at the top of the upload form:
+
+Framework (select: CAPS, Montessori, EYFS …)
+
+Stage schema awareness: When a framework is chosen, the form swaps the taxon controls:
+
+CAPS: Grade (R–3), Subject (HL/Math/Life Skills), Term, Week
+
+Montessori: Age Band (3–6, 6–9…), Area (Practical Life, Sensorial, Language, Math…), optional Cycle
+
+EYFS: Area (Prime/Specific), Aspect, optional Theme/Term
+
+Other fields stay the same: Type, Title, File.
+
+Also add a Manage Content tab with filters: Framework, Stage, Subject/Area, Term/Week(optional), Type.
+
+3) School selection flow (Super Admin → Schools)
+
+For each school:
+
+New card/section: Curriculum Framework
+
+Dropdown: CAPS / Montessori / EYFS / …
+
+Version (default to current)
+
+Save → writes to schools_framework
+
+4) Staff portal logic
+
+When a staff member opens Academic → Curriculum:
+
+Get framework_id from schools_framework (fall back to platform default if none).
+
+Build filters UI based on that framework’s stages_schema.
+
+Query curriculum_items for that framework with selected filters.
+
+Render Lesson Plan / Worksheets / Teacher Keys tabs (exactly like your current UI), but now data-driven.
+
+5) Minimal stages_schema examples (stored on frameworks.stages_schema)
+
+CAPS
+
+{
+  "axes": ["grade", "subject", "term", "week"],
+  "grade": ["R","1","2","3"],
+  "subject": ["Home Language","Mathematics","Life Skills"],
+  "term": [1,2,3,4],
+  "week": [1,2,3,4,5,6,7,8,9,10]
+}
+
+
+Montessori (3–6)
+
+{
+  "axes": ["ageBand","area","cycle"],
+  "ageBand": ["3-6","6-9","9-12"],
+  "area": ["Practical Life","Sensorial","Language","Mathematics","Culture"],
+  "cycle": ["Cycle 1","Cycle 2","Cycle 3"]
+}
+
+
+EYFS
+
+{
+  "axes": ["ageBand","area","aspect","term"],
+  "ageBand": ["Birth-3","Nursery","Reception"],
+  "area": ["Communication and Language","PSED","Physical","Literacy","Maths","Understanding the World","Expressive Arts"],
+  "aspect": ["sub-area optional"],
+  "term": [1,2,3]
+}
+
+
+Your UI reads this JSON to draw the right filters.
+
+6) Endpoints (clean and simple)
+
+POST /api/uploads/presign?filename=&type= → pre-signed URL
+
+POST /api/curriculum → create item (body includes framework, stage fields, type, urls)
+
+GET /api/curriculum?framework=caps&grade=R&subject=Life%20Skills&term=1&week=1&type=worksheet
+
+GET /api/frameworks → list with stages_schema
+
+GET /api/schools/:id/framework → returns school’s framework selection
+
+Auth: Super/Master Admin only for uploads & deletes; staff can read.
+
+7) Next prompts for Replit (incremental, low-risk)
+
+Prompt A — Add framework support to upload form
+
+On the Master Admin “Curriculum Manager” page, add a Framework select (CAPS, Montessori, EYFS). When a framework is chosen, render the appropriate taxonomy controls based on frameworks.stages_schema. Submit to /api/curriculum with framework_id and the chosen taxonomy fields (grade/subject/term/week OR ageBand/area/cycle, etc.). Keep existing file upload via pre-signed URL.
+
+Prompt B — School framework selection
+
+On the School Details page, add a “Curriculum Framework” section with:
+
+Framework dropdown (from /api/frameworks)
+
+Version (default current)
+Save to /api/schools/:id/framework (table schools_framework). Use this selection when rendering the staff Curriculum view.
+
+Prompt C — Staff view reads per framework
+
+In the staff Curriculum page, fetch the current school’s framework and stages_schema. Replace the static Grade/Subject/Term/Week filters with dynamic filters derived from that schema. Query /api/curriculum accordingly and render Lesson Plan / Worksheets / Teacher Keys.
+
+8) Guardrails
+
+Don’t allow staff uploads to master; only Super/Master Admin.
+
+Validate uploads: type + size; generate thumbnails; keep audit log.
+
+Version everything: framework_versions and curriculum_items.version.
+
+Keep a migration that defaults all existing CAPS content to framework=caps.

@@ -2038,6 +2038,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Photo consent endpoints
+  app.get("/api/students/:id/photo-consent", requireAuth, async (req, res) => {
+    try {
+      const studentId = req.params.id;
+      const currentUser = req.session.user!;
+
+      // Verify user has access to this student
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Check authorization - only staff from same school can access
+      if (currentUser.role !== 'platform_admin' && student.schoolId !== currentUser.schoolId) {
+        return res.status(403).json({ message: "Access denied - not authorized for this school" });
+      }
+
+      const consent = await storage.getStudentPhotoConsent(studentId);
+      res.json(consent);
+    } catch (error) {
+      console.error("Error fetching photo consent:", error);
+      res.status(500).json({ message: "Failed to fetch photo consent" });
+    }
+  });
+
+  app.put("/api/students/:id/photo-consent", requireAuth, async (req, res) => {
+    try {
+      const studentId = req.params.id;
+      const currentUser = req.session.user!;
+
+      // Verify user has access to this student
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Check authorization - only staff from same school can modify
+      if (currentUser.role !== 'platform_admin' && student.schoolId !== currentUser.schoolId) {
+        return res.status(403).json({ message: "Access denied - not authorized for this school" });
+      }
+
+      const consentData = {
+        ...req.body,
+        updatedBy: currentUser.id,
+        updatedAt: new Date().toISOString()
+      };
+
+      const consent = await storage.updateStudentPhotoConsent(studentId, consentData);
+      res.json(consent);
+    } catch (error) {
+      console.error("Error updating photo consent:", error);
+      res.status(500).json({ message: "Failed to update photo consent" });
+    }
+  });
+
   // GDPR/POPIA Compliant parents routes - data isolation by user role
   app.get("/api/parents", async (req, res) => {
     try {

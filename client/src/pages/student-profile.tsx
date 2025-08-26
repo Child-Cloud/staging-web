@@ -24,7 +24,9 @@ import {
   Clock,
   Users,
   Edit,
-  Download
+  Download,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import type { 
   Student, 
@@ -60,6 +62,12 @@ export default function StudentProfile() {
 
   const { data, isLoading, error } = useQuery<StudentProfileData>({
     queryKey: ["/api/students", id, "profile"],
+    enabled: !!id,
+  });
+
+  // Fetch photo consent data
+  const { data: photoConsent } = useQuery({
+    queryKey: ["/api/students", id, "photo-consent"],
     enabled: !!id,
   });
 
@@ -146,6 +154,40 @@ export default function StudentProfile() {
             <p className="text-sm sm:text-base text-gray-600 mt-1">
               ID: {(student.studentId || student.id).slice(-8)}
             </p>
+            
+            {/* Photo Consent Badges */}
+            {photoConsent && (
+              <div className="flex gap-2 mt-2 flex-wrap">
+                <Badge 
+                  variant={photoConsent.parentApp === 'yes' ? 'default' : 'destructive'}
+                  className="text-xs"
+                >
+                  {photoConsent.parentApp === 'yes' ? (
+                    <>
+                      <Eye className="w-3 h-3 mr-1" />
+                      Parent App: Visible
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-3 h-3 mr-1" />
+                      Parent App: Hidden
+                    </>
+                  )}
+                </Badge>
+                
+                {photoConsent.blurRequired && (
+                  <Badge variant="outline" className="text-xs">
+                    Blur Required
+                  </Badge>
+                )}
+                
+                {Object.entries(photoConsent.external || {}).some(([_, allowed]) => allowed) && (
+                  <Badge variant="secondary" className="text-xs">
+                    External Use Allowed
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
           <Link href={`/students/${id}/edit`}>
             <Button>

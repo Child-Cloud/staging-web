@@ -368,6 +368,10 @@ export interface IStorage {
     compressionSavedBytes: number;
     compressionSavedPercentage: number;
   }>;
+
+  // Photo consent management
+  getStudentPhotoConsent(studentId: string): Promise<any>;
+  updateStudentPhotoConsent(studentId: string, consentData: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2294,6 +2298,77 @@ export class DatabaseStorage implements IStorage {
   async deleteMediaFile(id: string): Promise<boolean> {
     const result = await db.delete(mediaFiles).where(eq(mediaFiles.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Photo consent management
+  async getStudentPhotoConsent(studentId: string): Promise<any> {
+    try {
+      const { adminFirestore } = await import('./firebase-admin');
+      const docRef = adminFirestore.collection('students').doc(studentId);
+      const doc = await docRef.get();
+      
+      if (doc.exists) {
+        const data = doc.data();
+        return data?.photoConsent || {
+          parentApp: 'yes',
+          blurRequired: false,
+          external: {
+            schoolWebsite: false,
+            facebook: false,
+            youtube: false,
+            newsletter: false,
+            advertFlyer: false,
+            newspaper: false,
+          }
+        };
+      } else {
+        // Return default consent settings
+        return {
+          parentApp: 'yes',
+          blurRequired: false,
+          external: {
+            schoolWebsite: false,
+            facebook: false,
+            youtube: false,
+            newsletter: false,
+            advertFlyer: false,
+            newspaper: false,
+          }
+        };
+      }
+    } catch (error) {
+      console.error('Error fetching photo consent from Firestore:', error);
+      // Return default consent settings on error
+      return {
+        parentApp: 'yes',
+        blurRequired: false,
+        external: {
+          schoolWebsite: false,
+          facebook: false,
+          youtube: false,
+          newsletter: false,
+          advertFlyer: false,
+          newspaper: false,
+        }
+      };
+    }
+  }
+
+  async updateStudentPhotoConsent(studentId: string, consentData: any): Promise<any> {
+    try {
+      const { adminFirestore } = await import('./firebase-admin');
+      const docRef = adminFirestore.collection('students').doc(studentId);
+      
+      const updateData = {
+        photoConsent: consentData
+      };
+      
+      await docRef.set(updateData, { merge: true });
+      return consentData;
+    } catch (error) {
+      console.error('Error updating photo consent in Firestore:', error);
+      throw error;
+    }
   }
 
   async getMediaStats(schoolId?: string): Promise<{

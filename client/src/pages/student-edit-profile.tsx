@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { 
   ArrowLeft, 
   Save, 
@@ -26,12 +27,31 @@ import {
   Camera,
   Plus,
   Trash2,
-  Upload
+  Upload,
+  Shield,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Student, Parent, School, Group, Classroom } from "@shared/schema";
+
+// Media consent types
+type PhotoConsent = {
+  parentApp: 'yes' | 'no';
+  blurRequired: boolean;
+  external: {
+    schoolWebsite: boolean;
+    facebook: boolean;
+    youtube: boolean;
+    newsletter: boolean;
+    advertFlyer: boolean;
+    newspaper: boolean;
+  };
+  updatedAt?: string;
+  updatedBy?: string;
+};
 
 // Form validation schema based on comprehensive student profile requirements
 const studentEditSchema = z.object({
@@ -120,6 +140,22 @@ export default function StudentEditProfile() {
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const { toast } = useToast();
 
+  // Media consent state
+  const [photoConsent, setPhotoConsent] = useState<PhotoConsent>({
+    parentApp: 'yes',
+    blurRequired: false,
+    external: {
+      schoolWebsite: false,
+      facebook: false,
+      youtube: false,
+      newsletter: false,
+      advertFlyer: false,
+      newspaper: false,
+    }
+  });
+  const [consentDirty, setConsentDirty] = useState(false);
+  const [isSavingConsent, setIsSavingConsent] = useState(false);
+
   // Fetch student data
   const { data, isLoading, error } = useQuery<StudentProfileData>({
     queryKey: ["/api/students", id, "profile"],
@@ -139,6 +175,69 @@ export default function StudentEditProfile() {
 
   // Watch for form changes to enable autosave
   const watchedValues = form.watch();
+
+  // Load photo consent data
+  useEffect(() => {
+    if (id) {
+      loadPhotoConsent();
+    }
+  }, [id]);
+
+  const loadPhotoConsent = async () => {
+    try {
+      const response = await fetch(`/api/students/${id}/photo-consent`);
+      if (response.ok) {
+        const consent = await response.json();
+        setPhotoConsent(consent);
+      }
+    } catch (error) {
+      console.error('Failed to load photo consent:', error);
+    }
+  };
+
+  const savePhotoConsent = async () => {
+    if (!id) return;
+    
+    setIsSavingConsent(true);
+    try {
+      const response = await apiRequest(`/api/students/${id}/photo-consent`, {
+        method: 'PUT',
+        body: JSON.stringify(photoConsent),
+      });
+
+      if (response.ok) {
+        setConsentDirty(false);
+        toast({
+          title: "Success",
+          description: "Media consent settings saved successfully",
+        });
+      } else {
+        throw new Error('Failed to save consent');
+      }
+    } catch (error) {
+      console.error('Failed to save photo consent:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save consent settings. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingConsent(false);
+    }
+  };
+
+  const updateConsent = (updates: Partial<PhotoConsent>) => {
+    setPhotoConsent(prev => ({ ...prev, ...updates }));
+    setConsentDirty(true);
+  };
+
+  const updateExternalConsent = (channel: keyof PhotoConsent['external'], value: boolean) => {
+    setPhotoConsent(prev => ({
+      ...prev,
+      external: { ...prev.external, [channel]: value }
+    }));
+    setConsentDirty(true);
+  };
 
   useEffect(() => {
     if (data?.student) {
@@ -1242,10 +1341,165 @@ export default function StudentEditProfile() {
                     Consents & Permissions
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-gray-600">
-                    Consent management features will be implemented in a future update.
-                  </p>
+                <CardContent className="space-y-6">
+                  {/* Media Consent Section */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Camera className="w-5 h-5" />
+                        Media Consent
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      {/* Internal - Parent App/Gallery */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold flex items-center gap-2">
+                          <Shield className="w-4 h-4" />
+                          Internal (Parent App/Gallery)
+                        </h3>
+                        
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <div className="font-medium">Show in Parent App</div>
+                            <div className="text-sm text-gray-600">Allow photos of this student to appear in the parent portal gallery</div>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <Button
+                              type="button"
+                              variant={photoConsent.parentApp === 'no' ? 'default' : 'outline'}
+                              size="sm"
+                              onClick={() => updateConsent({ parentApp: 'no' })}
+                              data-testid="button-parent-app-no"
+                            >
+                              No
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={photoConsent.parentApp === 'yes' ? 'default' : 'outline'}
+                              size="sm"
+                              onClick={() => updateConsent({ parentApp: 'yes' })}
+                              data-testid="button-parent-app-yes"
+                            >
+                              Yes
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <div className="font-medium">Blur Required</div>
+                            <div className="text-sm text-gray-600">If on, faces must be blurred before visible to parents</div>
+                          </div>
+                          <Switch
+                            checked={photoConsent.blurRequired}
+                            onCheckedChange={(checked) => updateConsent({ blurRequired: checked })}
+                            data-testid="switch-blur-required"
+                          />
+                        </div>
+                      </div>
+
+                      {/* External Channels */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold flex items-center gap-2">
+                          <Eye className="w-4 h-4" />
+                          External Channels
+                        </h3>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">School Website</span>
+                            <Switch
+                              checked={photoConsent.external.schoolWebsite}
+                              onCheckedChange={(checked) => updateExternalConsent('schoolWebsite', checked)}
+                              data-testid="switch-school-website"
+                            />
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">Facebook</span>
+                            <Switch
+                              checked={photoConsent.external.facebook}
+                              onCheckedChange={(checked) => updateExternalConsent('facebook', checked)}
+                              data-testid="switch-facebook"
+                            />
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">YouTube</span>
+                            <Switch
+                              checked={photoConsent.external.youtube}
+                              onCheckedChange={(checked) => updateExternalConsent('youtube', checked)}
+                              data-testid="switch-youtube"
+                            />
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">Weekly Newsletter</span>
+                            <Switch
+                              checked={photoConsent.external.newsletter}
+                              onCheckedChange={(checked) => updateExternalConsent('newsletter', checked)}
+                              data-testid="switch-newsletter"
+                            />
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">Advert/Flyer</span>
+                            <Switch
+                              checked={photoConsent.external.advertFlyer}
+                              onCheckedChange={(checked) => updateExternalConsent('advertFlyer', checked)}
+                              data-testid="switch-advert-flyer"
+                            />
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">Newspaper/Magazine</span>
+                            <Switch
+                              checked={photoConsent.external.newspaper}
+                              onCheckedChange={(checked) => updateExternalConsent('newspaper', checked)}
+                              data-testid="switch-newspaper"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Save/Cancel Buttons */}
+                      <div className="flex items-center justify-between pt-4 border-t">
+                        <div className="flex items-center gap-2">
+                          {consentDirty && (
+                            <Badge variant="secondary">Unsaved changes</Badge>
+                          )}
+                          {photoConsent.updatedAt && (
+                            <span className="text-sm text-gray-500">
+                              Last updated: {new Date(photoConsent.updatedAt).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              loadPhotoConsent();
+                              setConsentDirty(false);
+                            }}
+                            disabled={!consentDirty || isSavingConsent}
+                            data-testid="button-cancel-consent"
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={savePhotoConsent}
+                            disabled={!consentDirty || isSavingConsent}
+                            data-testid="button-save-consent"
+                          >
+                            {isSavingConsent ? 'Saving...' : 'Save Consent'}
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </CardContent>
               </Card>
             </TabsContent>

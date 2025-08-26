@@ -16,6 +16,13 @@ export function PrivacyModal({ children, className }: PrivacyModalProps) {
   // Fetch privacy policy content
   const { data: privacyContent, isLoading, error } = useQuery({
     queryKey: ['/privacy-policy.txt'],
+    queryFn: async () => {
+      const response = await fetch('/privacy-policy.txt');
+      if (!response.ok) {
+        throw new Error('Failed to fetch privacy policy');
+      }
+      return await response.text();
+    },
     staleTime: 1000 * 60 * 10, // Cache for 10 minutes
   });
 

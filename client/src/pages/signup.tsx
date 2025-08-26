@@ -99,6 +99,7 @@ export default function SignUp() {
   const [countrySearchTerm, setCountrySearchTerm] = useState("");
   const [availableTimezones, setAvailableTimezones] = useState<Array<{id: string, label: string}>>([]);
   const [detectedTimezone, setDetectedTimezone] = useState("");
+  const [selectedGlobalCountries, setSelectedGlobalCountries] = useState<string[]>([]);
   const otherCountriesRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<SignupForm>({
@@ -350,10 +351,10 @@ export default function SignUp() {
                         {quickPickCountries.map((country) => (
                           <SelectItem key={country} value={country}>{country}</SelectItem>
                         ))}
-                        {/* Show selected country if it's not in quick-pick list */}
-                        {form.watch("country") && !quickPickCountries.includes(form.watch("country")) && (
-                          <SelectItem key={form.watch("country")} value={form.watch("country")}>{form.watch("country")}</SelectItem>
-                        )}
+                        {/* Previously selected global countries */}
+                        {selectedGlobalCountries.map((country) => (
+                          <SelectItem key={country} value={country}>{country}</SelectItem>
+                        ))}
                         <SelectItem value="Other Country">Other Country</SelectItem>
                       </SelectContent>
                     </Select>
@@ -382,9 +383,15 @@ export default function SignUp() {
                                     type="button"
                                     className="text-left text-sm p-2 hover:bg-gray-200 rounded"
                                     onClick={() => {
+                                      // Add country to selected global countries if not already there
+                                      if (!selectedGlobalCountries.includes(country) && !quickPickCountries.includes(country)) {
+                                        setSelectedGlobalCountries(prev => [...prev, country]);
+                                      }
+                                      
                                       form.setValue("country", country);
                                       setShowOtherCountries(false);
                                       setCountrySearchTerm("");
+                                      
                                       // Trigger timezone loading for the selected country
                                       const timezones = countryTimezones[country as keyof typeof countryTimezones];
                                       if (timezones) {

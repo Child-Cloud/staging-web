@@ -141,6 +141,7 @@ export default function SchoolProfile() {
   const [availableTimezones, setAvailableTimezones] = useState<Array<{ id: string; label: string }>>([]);
   const [showOtherCountries, setShowOtherCountries] = useState(false);
   const [countrySearchTerm, setCountrySearchTerm] = useState("");
+  const [selectedGlobalCountries, setSelectedGlobalCountries] = useState<string[]>([]);
   const otherCountriesRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
@@ -670,6 +671,11 @@ export default function SchoolProfile() {
                                   type="button"
                                   className="text-left text-sm p-2 hover:bg-gray-200 rounded"
                                   onClick={() => {
+                                    // Add country to selected global countries if not already there
+                                    if (!selectedGlobalCountries.includes(country) && !quickPickCountries.includes(country)) {
+                                      setSelectedGlobalCountries(prev => [...prev, country]);
+                                    }
+                                    
                                     setFormData(prev => ({ ...prev, country: country, timezone: "" }));
                                     setShowOtherCountries(false);
                                     setCountrySearchTerm("");

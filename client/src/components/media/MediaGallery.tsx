@@ -45,9 +45,16 @@ export default function MediaGallery({
   const [view, setView] = useState<'grid' | 'list'>('grid');
 
   // Fetch media files
+  const queryParams = new URLSearchParams();
+  if (schoolId) queryParams.append('schoolId', schoolId);
+  if (classroomId) queryParams.append('classroomId', classroomId);
+  if (galleryType) queryParams.append('galleryType', galleryType);
+  
+  const queryString = queryParams.toString();
+  const apiUrl = queryString ? `/api/media?${queryString}` : '/api/media';
+  
   const { data: mediaFiles = [], isLoading, error } = useQuery({
-    queryKey: ['/api/media', { schoolId, classroomId, galleryType }],
-    enabled: Boolean(schoolId || classroomId),
+    queryKey: [apiUrl],
   });
 
   // Format file size

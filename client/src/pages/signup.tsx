@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users } from "lucide-react";
+import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST } from "@/data/globalCountries";
+import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search } from "lucide-react";
 
 const signupSchema = z.object({
   // School Information
@@ -45,25 +46,7 @@ const signupSchema = z.object({
 
 type SignupForm = z.infer<typeof signupSchema>;
 
-const countries = [
-  "United Kingdom", 
-  "Australia", 
-  "Canada", 
-  "New Zealand", 
-  "United States",
-  "South Africa",
-  "Ireland"
-];
-
-const timezones = [
-  "GMT+0 (London)",
-  "GMT+1 (Paris, Berlin)", 
-  "GMT+2 (Cape Town)",
-  "AEST (Sydney, Melbourne)",
-  "EST (Toronto, New York)",
-  "PST (Los Angeles)",
-  "NZST (Auckland)"
-];
+// These are now imported from globalCountries.ts
 
 const studentCounts = [
   "0 – 29 students",
@@ -110,6 +93,13 @@ export default function SignUp() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Country and timezone states
+  const [showOtherCountries, setShowOtherCountries] = useState(false);
+  const [countrySearchTerm, setCountrySearchTerm] = useState("");
+  const [availableTimezones, setAvailableTimezones] = useState<Array<{id: string, label: string}>>([]);
+  const [detectedTimezone, setDetectedTimezone] = useState("");
+  const otherCountriesRef = useRef<HTMLDivElement>(null);
 
   const form = useForm<SignupForm>({
     resolver: zodResolver(signupSchema),
@@ -132,6 +122,65 @@ export default function SignUp() {
       agreePrivacy: false,
     },
   });
+
+  // Auto-detect user's timezone on component mount
+  useEffect(() => {
+    const userTimezone = getUserTimezone();
+    setDetectedTimezone(userTimezone);
+  }, []);
+
+  // Handle country selection and update available timezones
+  const handleCountryChange = (selectedCountry: string) => {
+    if (selectedCountry === "Other Country") {
+      setShowOtherCountries(true);
+      return;
+    }
+    
+    form.setValue("country", selectedCountry);
+    setShowOtherCountries(false);
+    
+    // Load timezones for the selected country
+    const timezones = countryTimezones[selectedCountry as keyof typeof countryTimezones];
+    if (timezones) {
+      setAvailableTimezones(timezones);
+      
+      // Auto-select timezone if only one available
+      if (timezones.length === 1) {
+        form.setValue("timezone", timezones[0].id);
+      } else {
+        // Try to auto-detect timezone if multiple available
+        const userTimezone = getUserTimezone();
+        const matchingTimezone = timezones.find(tz => tz.id === userTimezone);
+        if (matchingTimezone) {
+          form.setValue("timezone", matchingTimezone.id);
+        }
+      }
+    } else {
+      setAvailableTimezones([]);
+      form.setValue("timezone", "");
+    }
+  };
+
+  // Scroll to Africa section when "Other Country" is selected
+  useEffect(() => {
+    if (showOtherCountries && otherCountriesRef.current) {
+      const africaSection = otherCountriesRef.current.querySelector('[data-region="Africa"]');
+      if (africaSection) {
+        africaSection.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [showOtherCountries]);
+
+  // Filter countries based on search term
+  const filteredGlobalCountries = Object.entries(globalCountries).reduce((acc, [region, countries]) => {
+    const filtered = countries.filter(country =>
+      country.toLowerCase().includes(countrySearchTerm.toLowerCase())
+    );
+    if (filtered.length > 0) {
+      acc[region as keyof typeof globalCountries] = filtered;
+    }
+    return acc;
+  }, {} as Record<string, string[]>);
 
   const signupMutation = useMutation({
     mutationFn: async (data: SignupForm) => {
@@ -282,16 +331,57 @@ export default function SignUp() {
                 <div className="grid md:grid-cols-2 gap-4 mt-4">
                   <div className="space-y-2">
                     <Label htmlFor="country">Country *</Label>
-                    <Select onValueChange={(value) => form.setValue("country", value)}>
+                    <Select onValueChange={handleCountryChange} value={form.watch("country")}>
                       <SelectTrigger data-testid="select-country">
                         <SelectValue placeholder="Select country" />
                       </SelectTrigger>
-                      <SelectContent>
-                        {countries.map((country) => (
+                      <SelectContent className="max-h-[300px]">
+                        {/* Quick-pick countries */}
+                        {quickPickCountries.map((country) => (
                           <SelectItem key={country} value={country}>{country}</SelectItem>
                         ))}
+                        <SelectItem value="Other Country">Other Country</SelectItem>
                       </SelectContent>
                     </Select>
+                    
+                    {/* Other Countries Dropdown */}
+                    {showOtherCountries && (
+                      <div ref={otherCountriesRef} className="border rounded-md p-3 bg-gray-50 space-y-3">
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                          <Input
+                            type="text"
+                            placeholder="Search countries..."
+                            value={countrySearchTerm}
+                            onChange={(e) => setCountrySearchTerm(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                        <div className="max-h-60 overflow-y-auto space-y-2">
+                          {Object.entries(filteredGlobalCountries).map(([region, countries]) => (
+                            <div key={region} data-region={region}>
+                              <h4 className="font-semibold text-sm text-gray-700 mb-1">{region}</h4>
+                              <div className="grid grid-cols-2 gap-1 ml-2">
+                                {countries.map((country) => (
+                                  <button
+                                    key={country}
+                                    type="button"
+                                    className="text-left text-sm p-2 hover:bg-gray-200 rounded"
+                                    onClick={() => {
+                                      handleCountryChange(country);
+                                      setShowOtherCountries(false);
+                                      setCountrySearchTerm("");
+                                    }}
+                                  >
+                                    {country}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {form.formState.errors.country && (
                       <p className="text-sm text-red-600">{form.formState.errors.country.message}</p>
                     )}
@@ -299,16 +389,26 @@ export default function SignUp() {
                   
                   <div className="space-y-2">
                     <Label htmlFor="timezone">Timezone *</Label>
-                    <Select onValueChange={(value) => form.setValue("timezone", value)}>
+                    <Select onValueChange={(value) => form.setValue("timezone", value)} value={form.watch("timezone")}>
                       <SelectTrigger data-testid="select-timezone">
-                        <SelectValue placeholder="Select timezone" />
+                        <SelectValue placeholder={availableTimezones.length ? "Select timezone" : "Select country first"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {timezones.map((tz) => (
-                          <SelectItem key={tz} value={tz}>{tz}</SelectItem>
+                        {availableTimezones.map((tz) => (
+                          <SelectItem key={tz.id} value={tz.id}>
+                            {tz.label}
+                            {usesDST(tz.label) && (
+                              <span className="text-xs text-gray-500 ml-2">(DST applies)</span>
+                            )}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {detectedTimezone && (
+                      <p className="text-xs text-gray-600">
+                        Auto-detected: {detectedTimezone}
+                      </p>
+                    )}
                     {form.formState.errors.timezone && (
                       <p className="text-sm text-red-600">{form.formState.errors.timezone.message}</p>
                     )}

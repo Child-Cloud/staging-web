@@ -33,15 +33,15 @@ import {
   Trash2,
   Plus,
   CheckCircle,
-  Pencil
+  Pencil,
+  Search
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/useUser";
 import { ObjectUploader } from "../components/ObjectUploader";
 import { DocumentUploader } from "../components/DocumentUploader";
-import { countries } from "@/data/countries";
-import { timezonesByCountry, getTimezonesForCountry } from "@/data/timezones";
+import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST } from "@/data/globalCountries";
 import { getAcademicFrameworks, schoolTypes } from "@/data/academicFrameworks";
 import type { UploadResult } from "@uppy/core";
 
@@ -138,7 +138,10 @@ export default function SchoolProfile() {
     facebookUrl: "",
     instagramUrl: "",
   });
-  const [availableTimezones, setAvailableTimezones] = useState<Array<{ iana: string; name: string }>>([]);
+  const [availableTimezones, setAvailableTimezones] = useState<Array<{ id: string; label: string }>>([]);
+  const [showOtherCountries, setShowOtherCountries] = useState(false);
+  const [countrySearchTerm, setCountrySearchTerm] = useState("");
+  const otherCountriesRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
   // Get user data directly from API instead of useUser hook
@@ -168,7 +171,12 @@ export default function SchoolProfile() {
     setIsEditing(true);
     setFormData(school || {});
     if (school?.country) {
-      setAvailableTimezones(getTimezonesForCountry(school.country));
+      const timezones = countryTimezones[school.country as keyof typeof countryTimezones];
+      if (timezones) {
+        setAvailableTimezones(timezones);
+      } else {
+        setAvailableTimezones([]);
+      }
     }
   };
 
@@ -176,7 +184,12 @@ export default function SchoolProfile() {
     setIsEditing(true);
     setFormData(school || {});
     if (school?.country) {
-      setAvailableTimezones(getTimezonesForCountry(school.country));
+      const timezones = countryTimezones[school.country as keyof typeof countryTimezones];
+      if (timezones) {
+        setAvailableTimezones(timezones);
+      } else {
+        setAvailableTimezones([]);
+      }
     }
     
     // Scroll to section after a brief delay to ensure edit mode is rendered
@@ -277,15 +290,58 @@ export default function SchoolProfile() {
   };
 
   // Handle country change and update timezones
-  const handleCountryChange = (countryCode: string) => {
-    setFormData(prev => ({ ...prev, country: countryCode, timezone: "" }));
-    setAvailableTimezones(getTimezonesForCountry(countryCode));
+  const handleCountryChange = (countryName: string) => {
+    if (countryName === "Other Country") {
+      setShowOtherCountries(true);
+      return;
+    }
+    
+    setFormData(prev => ({ ...prev, country: countryName, timezone: "" }));
+    setShowOtherCountries(false);
+    
+    // Load timezones for the selected country
+    const timezones = countryTimezones[countryName as keyof typeof countryTimezones];
+    if (timezones) {
+      setAvailableTimezones(timezones);
+      // Auto-select timezone if only one available
+      if (timezones.length === 1) {
+        setFormData(prev => ({ ...prev, timezone: timezones[0].id }));
+      }
+    } else {
+      setAvailableTimezones([]);
+    }
   };
+
+  // Scroll to Africa section when "Other Country" is selected
+  useEffect(() => {
+    if (showOtherCountries && otherCountriesRef.current) {
+      const africaSection = otherCountriesRef.current.querySelector('[data-region="Africa"]');
+      if (africaSection) {
+        africaSection.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [showOtherCountries]);
+
+  // Filter countries based on search term
+  const filteredGlobalCountries = Object.entries(globalCountries).reduce((acc, [region, countries]) => {
+    const filtered = countries.filter(country =>
+      country.toLowerCase().includes(countrySearchTerm.toLowerCase())
+    );
+    if (filtered.length > 0) {
+      acc[region as keyof typeof globalCountries] = filtered;
+    }
+    return acc;
+  }, {} as Record<string, string[]>);
 
   // Initialize timezones when editing starts
   useEffect(() => {
     if (formData.country) {
-      setAvailableTimezones(getTimezonesForCountry(formData.country));
+      const timezones = countryTimezones[formData.country as keyof typeof countryTimezones];
+      if (timezones) {
+        setAvailableTimezones(timezones);
+      } else {
+        setAvailableTimezones([]);
+      }
     }
   }, [formData.country]);
 
@@ -567,12 +623,53 @@ export default function SchoolProfile() {
                     <SelectTrigger>
                       <SelectValue placeholder="Select country" />
                     </SelectTrigger>
-                    <SelectContent>
-                      {countries.map(country => (
-                        <SelectItem key={country.code} value={country.code}>{country.name}</SelectItem>
+                    <SelectContent className="max-h-[300px]">
+                      {/* Quick-pick countries */}
+                      {quickPickCountries.map((country) => (
+                        <SelectItem key={country} value={country}>{country}</SelectItem>
                       ))}
+                      <SelectItem value="Other Country">Other Country</SelectItem>
                     </SelectContent>
                   </Select>
+                  
+                  {/* Other Countries Dropdown */}
+                  {showOtherCountries && (
+                    <div ref={otherCountriesRef} className="border rounded-md p-3 bg-gray-50 space-y-3 mt-2">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <Input
+                          type="text"
+                          placeholder="Search countries..."
+                          value={countrySearchTerm}
+                          onChange={(e) => setCountrySearchTerm(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+                      <div className="max-h-60 overflow-y-auto space-y-2">
+                        {Object.entries(filteredGlobalCountries).map(([region, countries]) => (
+                          <div key={region} data-region={region}>
+                            <h4 className="font-semibold text-sm text-gray-700 mb-1">{region}</h4>
+                            <div className="grid grid-cols-2 gap-1 ml-2">
+                              {countries.map((country) => (
+                                <button
+                                  key={country}
+                                  type="button"
+                                  className="text-left text-sm p-2 hover:bg-gray-200 rounded"
+                                  onClick={() => {
+                                    handleCountryChange(country);
+                                    setShowOtherCountries(false);
+                                    setCountrySearchTerm("");
+                                  }}
+                                >
+                                  {country}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="postalCode">Postal Code</Label>
@@ -590,7 +687,12 @@ export default function SchoolProfile() {
                     </SelectTrigger>
                     <SelectContent>
                       {availableTimezones.map(tz => (
-                        <SelectItem key={tz.iana} value={tz.iana}>{tz.name}</SelectItem>
+                        <SelectItem key={tz.id} value={tz.id}>
+                          {tz.label}
+                          {usesDST(tz.label) && (
+                            <span className="text-xs text-gray-500 ml-2">(DST applies)</span>
+                          )}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

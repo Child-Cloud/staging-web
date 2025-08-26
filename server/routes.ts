@@ -288,6 +288,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Serve privacy policy file
+  app.get("/privacy-policy.txt", (req, res) => {
+    const privacyPath = path.join(import.meta.dirname, "../public/privacy-policy.txt");
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.sendFile(privacyPath, (err) => {
+      if (err) {
+        console.error('Error serving privacy policy file:', err);
+        res.status(404).send('Privacy policy file not found');
+      }
+    });
+  });
+
   // Object storage routes for student photos
   app.get("/objects/:objectPath(*)", async (req, res) => {
     const objectStorageService = new ObjectStorageService();

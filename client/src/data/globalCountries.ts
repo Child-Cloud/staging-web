@@ -115,9 +115,32 @@ export function usesDST(timezoneLabel: string): boolean {
 }
 
 // Default timezone mapping for countries not in our specific list
-// Most African countries use similar timezones
 export function getDefaultTimezoneForCountry(countryName: string): { id: string; label: string } | null {
-  // Default timezone mappings for regions
+  // Middle East and Israel
+  if (countryName === "Israel") {
+    return { id: "Asia/Jerusalem", label: "Israel Standard Time — IST" };
+  }
+
+  // Other Middle Eastern countries
+  const middleEastCountries: Record<string, { id: string; label: string }> = {
+    "Palestine": { id: "Asia/Gaza", label: "Palestine Standard Time — PST" },
+    "Jordan": { id: "Asia/Amman", label: "Eastern European Time — EET" },
+    "Lebanon": { id: "Asia/Beirut", label: "Eastern European Time — EET" },
+    "Syria": { id: "Asia/Damascus", label: "Eastern European Time — EET" },
+    "Iraq": { id: "Asia/Baghdad", label: "Arabia Standard Time — AST" },
+    "Iran": { id: "Asia/Tehran", label: "Iran Standard Time — IRST" },
+    "Saudi Arabia": { id: "Asia/Riyadh", label: "Arabia Standard Time — AST" },
+    "United Arab Emirates": { id: "Asia/Dubai", label: "Gulf Standard Time — GST" },
+    "Kuwait": { id: "Asia/Kuwait", label: "Arabia Standard Time — AST" },
+    "Qatar": { id: "Asia/Qatar", label: "Arabia Standard Time — AST" },
+    "Turkey": { id: "Europe/Istanbul", label: "Turkey Time — TRT" }
+  };
+
+  if (middleEastCountries[countryName]) {
+    return middleEastCountries[countryName];
+  }
+
+  // African countries
   const africanCountries = [
     "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Cameroon", "Cape Verde",
     "Central African Republic", "Chad", "Comoros", "Democratic Republic of the Congo", "Republic of the Congo",

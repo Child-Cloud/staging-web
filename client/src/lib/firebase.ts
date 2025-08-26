@@ -112,8 +112,8 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
   };
 };
 
-// Initialize Firebase Storage and Firestore
-export const storage = getStorage(app);
+// Initialize Firebase Storage with the correct bucket and Firestore
+export const storage = getStorage(app, `gs://${import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'childcloud-storage'}`);
 export const firestore = getFirestore(app);
 
 export { app };

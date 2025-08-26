@@ -359,8 +359,8 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
 
     const signupData: SignupData = validationResult.data;
 
-    // Check if school email already exists (normalize to lowercase)
-    const existingSchool = await db.select().from(schools).where(eq(schools.email, signupData.schoolEmail.toLowerCase().trim()));
+    // Check if contact email already exists as a school (normalize to lowercase)
+    const existingSchool = await db.select().from(schools).where(eq(schools.email, signupData.contactEmail.toLowerCase().trim()));
     if (existingSchool.length > 0) {
       return res.status(400).json({ error: 'A school with this email already exists' });
     }
@@ -387,7 +387,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       country: signupData.country,
       timezone: signupData.timezone,
       phone: signupData.schoolPhone,
-      email: signupData.schoolEmail.toLowerCase().trim(),
+      email: signupData.contactEmail.toLowerCase().trim(),
       studentCount: signupData.studentCount,
       isMainCampus: true, // First school is always main campus
       campusCode: 'MAIN',

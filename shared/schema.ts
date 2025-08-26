@@ -486,7 +486,6 @@ export type InsertStudentFee = z.infer<typeof insertStudentFeeSchema>;
 export const signupSchema = z.object({
   // School Information
   schoolName: z.string().min(2, "School name must be at least 2 characters"),
-  schoolEmail: z.string().email("Please enter a valid school email address"),
   schoolPhone: z.string().min(10, "Please enter a valid phone number"),
   schoolAddress: z.string().min(10, "Please enter the complete school address"),
   country: z.string().min(1, "Please select a country"),

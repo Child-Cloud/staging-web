@@ -20,7 +20,6 @@ import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search } from 
 const signupSchema = z.object({
   // School Information
   schoolName: z.string().min(2, "School name must be at least 2 characters"),
-  schoolEmail: z.string().email("Please enter a valid school email address"),
   schoolPhone: z.string().min(10, "Please enter a valid phone number"),
   schoolAddress: z.string().min(10, "Please enter the complete school address"),
   country: z.string().min(1, "Country is required"),
@@ -108,7 +107,6 @@ export default function SignUp() {
     resolver: zodResolver(signupSchema),
     defaultValues: {
       schoolName: "",
-      schoolEmail: "",
       schoolPhone: "",
       schoolAddress: "",
       country: "",
@@ -282,19 +280,6 @@ export default function SignUp() {
                     )}
                   </div>
                   
-                  <div className="space-y-2">
-                    <Label htmlFor="schoolEmail">School Email *</Label>
-                    <Input
-                      id="schoolEmail"
-                      type="email"
-                      data-testid="input-school-email"
-                      {...form.register("schoolEmail")}
-                      placeholder="admin@yourschool.edu"
-                    />
-                    {form.formState.errors.schoolEmail && (
-                      <p className="text-sm text-red-600">{form.formState.errors.schoolEmail.message}</p>
-                    )}
-                  </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="schoolPhone">School Phone *</Label>

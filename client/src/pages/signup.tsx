@@ -344,7 +344,7 @@ export default function SignUp() {
                     <Select onValueChange={handleCountryChange} value={form.watch("country") && quickPickCountries.includes(form.watch("country")) ? form.watch("country") : (form.watch("country") ? "Other Country" : "")}>
                       <SelectTrigger data-testid="select-country">
                         <SelectValue placeholder="Select country">
-                          {form.watch("country") && !quickPickCountries.includes(form.watch("country")) ? form.watch("country") : null}
+                          {form.watch("country") && !quickPickCountries.includes(form.watch("country")) ? form.watch("country") : undefined}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">

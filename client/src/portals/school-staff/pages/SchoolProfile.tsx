@@ -632,7 +632,7 @@ export default function SchoolProfile() {
                   <Select value={formData.country && quickPickCountries.includes(formData.country) ? formData.country : (formData.country ? "Other Country" : "")} onValueChange={handleCountryChange}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select country">
-                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : null}
+                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : undefined}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">

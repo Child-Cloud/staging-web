@@ -1427,7 +1427,7 @@ export const attendanceRecords = pgTable("attendance_records", {
   studentId: varchar("student_id").references(() => students.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   date: date("date").notNull(),
-  status: text("status").notNull(), // present, absent, late, excused
+  status: text("status").notNull(), // present, late, absent, excused, not_scheduled, left_early
   checkInTime: text("check_in_time"), // HH:MM format
   checkOutTime: text("check_out_time"), // HH:MM format
   notes: text("notes"),

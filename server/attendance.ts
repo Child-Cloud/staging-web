@@ -255,6 +255,8 @@ export function registerAttendanceRoutes(app: Express) {
       const absentCount = records.filter(r => r.status === 'absent').length;
       const lateCount = records.filter(r => r.status === 'late').length;
       const excusedCount = records.filter(r => r.status === 'excused').length;
+      const notScheduledCount = records.filter(r => r.status === 'not_scheduled').length;
+      const leftEarlyCount = records.filter(r => r.status === 'left_early').length;
 
       const summary = {
         totalStudents,
@@ -263,7 +265,9 @@ export function registerAttendanceRoutes(app: Express) {
         absent: absentCount,
         late: lateCount,
         excused: excusedCount,
-        attendanceRate: totalStudents > 0 ? ((presentCount + lateCount) / records.length * 100) : 0
+        notScheduled: notScheduledCount,
+        leftEarly: leftEarlyCount,
+        attendanceRate: totalStudents > 0 ? ((presentCount + lateCount + leftEarlyCount) / records.length * 100) : 0
       };
 
       res.json(summary);

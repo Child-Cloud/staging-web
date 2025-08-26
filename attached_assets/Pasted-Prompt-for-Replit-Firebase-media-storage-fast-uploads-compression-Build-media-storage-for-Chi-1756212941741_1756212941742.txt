@@ -1,0 +1,85 @@
+Prompt for Replit (Firebase media storage – fast uploads + compression)
+
+Build media storage for ChildCloud using Firebase:
+
+Scope
+
+Use Firebase Auth + Firebase Storage for photos & short videos.
+
+Uploads must be fast (client → Firebase direct upload) with a visible progress bar.
+
+All images must be compressed on upload and get thumbnail variants (no uncompressed originals served to the app).
+
+Functional requirements
+
+Client upload flow
+
+Authenticated users (teacher/parent) upload directly to Firebase Storage.
+
+Show file picker, file type validation (images: jpg/png/webp ≤ 8MB; videos: mp4 ≤ 200MB), upload progress %, cancel, retry.
+
+Store file metadata to Firestore: { schoolId, uploaderUserId, role, type: 'image'|'video', mime, size, width, height, duration?, createdAt, paths: { original, compressed?, thumb, poster? } }.
+
+Compression & derivatives (server-side)
+
+On images: Cloud Function trigger (finalize) compress to webp and create 3 sizes: thumb (256w), medium (1024w), large (1920w). Update Firestore with new paths and dimensions.
+
+On videos: generate poster frame (thumbnail) and write path to Firestore. (Actual transcoding can be added later.)
+
+Security Rules
+
+Bucket paths: schools/{schoolId}/users/{userId}/media/{fileId}.
+
+Write allowed only if auth.uid == userId and user belongs to schoolId.
+
+Read rules:
+
+staff can read media for their schoolId;
+
+parents can read only their classroom/child-linked media (use Firestore checks).
+
+Deny public reads by default.
+
+Performance
+
+Use resumable uploads.
+
+Serve compressed/thumbnail URLs in the app, never the original for images.
+
+Add Cache-Control headers on derivative files.
+
+Region & compliance
+
+Use africa-south1 (Johannesburg) bucket by default; keep region configurable.
+
+No PII in filenames; store PII only in Firestore.
+
+UI
+
+Reusable <MediaUploader> component with: drag/drop, file list, type/size validation, progress bar, success state (returns Firestore doc ref + URLs).
+
+Gallery view that displays thumbnails and opens full image/video on click.
+
+Error handling & retries
+
+Graceful errors for network/permission/size; auto-retry transient failures.
+
+Acceptance criteria
+
+A logged-in teacher can upload 5 photos; progress bars show; Firestore gets metadata; compressed/thumbnail URLs are written back within seconds; gallery displays thumbs.
+
+Security Rules block unauthenticated access and cross-school reads/writes.
+
+Downloaded images are compressed variants (inspect headers/size).
+
+Videos show a generated poster frame.
+
+Deliverables
+
+Firebase Security Rules for Storage + Firestore (media collection).
+
+Cloud Functions for image compression + thumbnails and video poster.
+
+<MediaUploader> UI + basic gallery.
+
+README with env setup and how to change bucket region.

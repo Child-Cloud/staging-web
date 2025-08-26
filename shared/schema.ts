@@ -3057,3 +3057,78 @@ export type CurriculumItem = typeof curriculumItems.$inferSelect;
 export type InsertFramework = z.infer<typeof insertFrameworkSchema>;
 export type InsertFrameworkVersion = z.infer<typeof insertFrameworkVersionSchema>;
 export type InsertCurriculumItem = z.infer<typeof insertCurriculumItemSchema>;
+
+// Media storage schema for Firebase-backed media management
+export const mediaFiles = pgTable("media_files", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  firebaseFileId: text("firebase_file_id").notNull().unique(), // Firebase storage file ID
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  uploaderUserId: varchar("uploader_user_id").references(() => users.id).notNull(),
+  uploaderRole: text("uploader_role").notNull(), // teacher, parent, admin
+  
+  // File metadata
+  type: text("type").notNull(), // image, video
+  mimeType: text("mime_type").notNull(), // image/jpeg, video/mp4, etc.
+  originalName: text("original_name").notNull(),
+  fileSize: integer("file_size").notNull(), // bytes
+  
+  // Media dimensions/duration
+  width: integer("width"), // for images and videos
+  height: integer("height"), // for images and videos  
+  duration: integer("duration"), // for videos (seconds)
+  
+  // Firebase Storage paths
+  originalPath: text("original_path").notNull(), // path in Firebase Storage
+  compressedPath: text("compressed_path"), // compressed image path
+  thumbPath: text("thumb_path"), // thumbnail path
+  posterPath: text("poster_path"), // video poster frame path
+  
+  // URLs (generated from paths)
+  originalUrl: text("original_url").notNull(),
+  compressedUrl: text("compressed_url"),
+  thumbUrl: text("thumb_url"),
+  posterUrl: text("poster_url"),
+  
+  // Metadata & organization
+  title: text("title"),
+  description: text("description"),
+  tags: text("tags").array(), // searchable tags
+  galleryType: text("gallery_type").notNull().default('general'), // general, classroom, event, etc.
+  
+  // Permissions & visibility
+  visibility: text("visibility").notNull().default('school'), // school, classroom, public
+  classroomId: varchar("classroom_id").references(() => classrooms.id), // if classroom-specific
+  
+  // Processing status
+  processingStatus: text("processing_status").notNull().default('pending'), // pending, processing, completed, failed
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Media file relations
+export const mediaFilesRelations = relations(mediaFiles, ({ one }) => ({
+  school: one(schools, {
+    fields: [mediaFiles.schoolId],
+    references: [schools.id],
+  }),
+  uploader: one(users, {
+    fields: [mediaFiles.uploaderUserId],
+    references: [users.id],
+  }),
+  classroom: one(classrooms, {
+    fields: [mediaFiles.classroomId],
+    references: [classrooms.id],
+  }),
+}));
+
+// Insert schema for media files
+export const insertMediaFileSchema = createInsertSchema(mediaFiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Type exports for media files
+export type MediaFile = typeof mediaFiles.$inferSelect;
+export type InsertMediaFile = z.infer<typeof insertMediaFileSchema>;

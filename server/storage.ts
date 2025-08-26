@@ -22,6 +22,7 @@ import {
   type ApplicationDraft,
   type SchoolTerm,
   type EmailAttachment,
+  type MediaFile,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertSchoolDocument,
@@ -44,6 +45,7 @@ import {
   type InsertApplication,
   type InsertApplicationDraft,
   type InsertSchoolTerm,
+  type InsertMediaFile,
   type SmsCreditAllocation,
   type InsertSmsCreditAllocation,
   schoolGroups,
@@ -69,6 +71,7 @@ import {
   applications,
   applicationDrafts,
   schoolTerms,
+  mediaFiles,
   smsCreditAllocations,
   homeworkSubmissions,
   contactStudents,
@@ -343,6 +346,21 @@ export interface IStorage {
   createCurriculumItem(item: InsertCurriculumItem): Promise<CurriculumItem>;
   updateCurriculumItem(id: string, item: Partial<InsertCurriculumItem>): Promise<CurriculumItem | undefined>;
   deleteCurriculumItem(id: string): Promise<boolean>;
+
+  // Media Files
+  getMediaFiles(filters?: {
+    schoolId?: string;
+    classroomId?: string;
+    galleryType?: string;
+    type?: 'image' | 'video';
+    visibility?: 'school' | 'classroom' | 'public';
+    limit?: number;
+    offset?: number;
+  }): Promise<(MediaFile & { uploader: { name: string; role: string } })[]>;
+  getMediaFileById(id: string): Promise<(MediaFile & { uploader: { name: string; role: string } }) | undefined>;
+  createMediaFile(mediaFile: InsertMediaFile): Promise<MediaFile>;
+  updateMediaFile(id: string, mediaFile: Partial<InsertMediaFile>): Promise<MediaFile | undefined>;
+  deleteMediaFile(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2125,6 +2143,149 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCurriculumItem(id: string): Promise<boolean> {
     const result = await db.delete(curriculumItems).where(eq(curriculumItems.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Media Files methods
+  async getMediaFiles(filters?: {
+    schoolId?: string;
+    classroomId?: string;
+    galleryType?: string;
+    type?: 'image' | 'video';
+    visibility?: 'school' | 'classroom' | 'public';
+    limit?: number;
+    offset?: number;
+  }): Promise<(MediaFile & { uploader: { name: string; role: string } })[]> {
+    let query = db
+      .select({
+        id: mediaFiles.id,
+        firebaseFileId: mediaFiles.firebaseFileId,
+        schoolId: mediaFiles.schoolId,
+        uploaderUserId: mediaFiles.uploaderUserId,
+        uploaderRole: mediaFiles.uploaderRole,
+        type: mediaFiles.type,
+        mimeType: mediaFiles.mimeType,
+        originalName: mediaFiles.originalName,
+        fileSize: mediaFiles.fileSize,
+        width: mediaFiles.width,
+        height: mediaFiles.height,
+        duration: mediaFiles.duration,
+        originalPath: mediaFiles.originalPath,
+        compressedPath: mediaFiles.compressedPath,
+        thumbPath: mediaFiles.thumbPath,
+        posterPath: mediaFiles.posterPath,
+        originalUrl: mediaFiles.originalUrl,
+        compressedUrl: mediaFiles.compressedUrl,
+        thumbUrl: mediaFiles.thumbUrl,
+        posterUrl: mediaFiles.posterUrl,
+        title: mediaFiles.title,
+        description: mediaFiles.description,
+        tags: mediaFiles.tags,
+        galleryType: mediaFiles.galleryType,
+        visibility: mediaFiles.visibility,
+        classroomId: mediaFiles.classroomId,
+        processingStatus: mediaFiles.processingStatus,
+        createdAt: mediaFiles.createdAt,
+        updatedAt: mediaFiles.updatedAt,
+        uploader: {
+          name: users.name,
+          role: users.role
+        }
+      })
+      .from(mediaFiles)
+      .leftJoin(users, eq(mediaFiles.uploaderUserId, users.id));
+
+    if (filters?.schoolId) {
+      query = query.where(eq(mediaFiles.schoolId, filters.schoolId));
+    }
+    if (filters?.classroomId) {
+      query = query.where(eq(mediaFiles.classroomId, filters.classroomId));
+    }
+    if (filters?.galleryType) {
+      query = query.where(eq(mediaFiles.galleryType, filters.galleryType));
+    }
+    if (filters?.type) {
+      query = query.where(eq(mediaFiles.type, filters.type));
+    }
+    if (filters?.visibility) {
+      query = query.where(eq(mediaFiles.visibility, filters.visibility));
+    }
+
+    query = query.orderBy(desc(mediaFiles.createdAt));
+
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+
+    return query;
+  }
+
+  async getMediaFileById(id: string): Promise<(MediaFile & { uploader: { name: string; role: string } }) | undefined> {
+    const [result] = await db
+      .select({
+        id: mediaFiles.id,
+        firebaseFileId: mediaFiles.firebaseFileId,
+        schoolId: mediaFiles.schoolId,
+        uploaderUserId: mediaFiles.uploaderUserId,
+        uploaderRole: mediaFiles.uploaderRole,
+        type: mediaFiles.type,
+        mimeType: mediaFiles.mimeType,
+        originalName: mediaFiles.originalName,
+        fileSize: mediaFiles.fileSize,
+        width: mediaFiles.width,
+        height: mediaFiles.height,
+        duration: mediaFiles.duration,
+        originalPath: mediaFiles.originalPath,
+        compressedPath: mediaFiles.compressedPath,
+        thumbPath: mediaFiles.thumbPath,
+        posterPath: mediaFiles.posterPath,
+        originalUrl: mediaFiles.originalUrl,
+        compressedUrl: mediaFiles.compressedUrl,
+        thumbUrl: mediaFiles.thumbUrl,
+        posterUrl: mediaFiles.posterUrl,
+        title: mediaFiles.title,
+        description: mediaFiles.description,
+        tags: mediaFiles.tags,
+        galleryType: mediaFiles.galleryType,
+        visibility: mediaFiles.visibility,
+        classroomId: mediaFiles.classroomId,
+        processingStatus: mediaFiles.processingStatus,
+        createdAt: mediaFiles.createdAt,
+        updatedAt: mediaFiles.updatedAt,
+        uploader: {
+          name: users.name,
+          role: users.role
+        }
+      })
+      .from(mediaFiles)
+      .leftJoin(users, eq(mediaFiles.uploaderUserId, users.id))
+      .where(eq(mediaFiles.id, id));
+
+    return result || undefined;
+  }
+
+  async createMediaFile(mediaFile: InsertMediaFile): Promise<MediaFile> {
+    const [result] = await db
+      .insert(mediaFiles)
+      .values(mediaFile)
+      .returning();
+    return result;
+  }
+
+  async updateMediaFile(id: string, updateData: Partial<InsertMediaFile>): Promise<MediaFile | undefined> {
+    const [result] = await db
+      .update(mediaFiles)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(mediaFiles.id, id))
+      .returning();
+    return result || undefined;
+  }
+
+  async deleteMediaFile(id: string): Promise<boolean> {
+    const result = await db.delete(mediaFiles).where(eq(mediaFiles.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 }

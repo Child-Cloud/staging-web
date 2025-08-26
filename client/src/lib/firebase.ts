@@ -1,4 +1,6 @@
 import { initializeApp } from 'firebase/app';
+import { getStorage } from 'firebase/storage';
+import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
@@ -109,6 +111,10 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
     }
   };
 };
+
+// Initialize Firebase Storage and Firestore
+export const storage = getStorage(app);
+export const firestore = getFirestore(app);
 
 export { app };
 export default app;

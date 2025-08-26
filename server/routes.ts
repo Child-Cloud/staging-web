@@ -68,6 +68,7 @@ import { financeService } from "./finance-service";
 import { HomeworkService } from "./homework-service-simple";
 import { welcomeMessageService } from "./welcome-message-service";
 import { ActivitiesService } from "./activities-service";
+import { MediaService } from "./media-service";
 import { insertStudentActivitySchema, insertActivityCommentSchema, insertActivityTemplateSchema, insertLessonPlanSchema } from "@shared/schema";
 import multer from "multer";
 import mimeTypes from "mime-types";
@@ -275,6 +276,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: error.message || "Failed to fetch content stats" });
     }
   });
+
+  // Media Files API routes
+  const mediaService = new MediaService(storage);
+  
+  // Get media files
+  app.get("/api/media", (req, res) => mediaService.getMediaFiles(req, res));
+  
+  // Get single media file
+  app.get("/api/media/:id", (req, res) => mediaService.getMediaFileById(req, res));
+  
+  // Create new media file
+  app.post("/api/media", (req, res) => mediaService.createMediaFile(req, res));
+  
+  // Update media file (for compression updates, metadata changes)
+  app.patch("/api/media/:id", (req, res) => mediaService.updateMediaFile(req, res));
+  
+  // Delete media file
+  app.delete("/api/media/:id", (req, res) => mediaService.deleteMediaFile(req, res));
 
   // Serve terms and conditions file
   app.get("/terms-and-conditions.txt", (req, res) => {

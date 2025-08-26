@@ -656,9 +656,19 @@ export default function SchoolProfile() {
                                   type="button"
                                   className="text-left text-sm p-2 hover:bg-gray-200 rounded"
                                   onClick={() => {
-                                    handleCountryChange(country);
+                                    setFormData(prev => ({ ...prev, country: country, timezone: "" }));
                                     setShowOtherCountries(false);
                                     setCountrySearchTerm("");
+                                    // Trigger timezone loading for the selected country
+                                    const timezones = countryTimezones[country as keyof typeof countryTimezones];
+                                    if (timezones) {
+                                      setAvailableTimezones(timezones);
+                                      if (timezones.length === 1) {
+                                        setFormData(prev => ({ ...prev, timezone: timezones[0].id }));
+                                      }
+                                    } else {
+                                      setAvailableTimezones([]);
+                                    }
                                   }}
                                 >
                                   {country}

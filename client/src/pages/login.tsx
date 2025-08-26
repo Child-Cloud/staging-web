@@ -193,10 +193,22 @@ export default function LoginPage() {
             </div>
           </form>
 
-          <div className="mt-6 text-center space-y-2">
+          <div className="mt-6 text-center space-y-4">
             <p className="text-xs text-gray-500">
               By logging in, I agree to the <TermsLink />
             </p>
+            
+            <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Don't have an account?{" "}
+                <Link href="/signup">
+                  <Button variant="link" className="p-0 h-auto text-sm text-blue-600 hover:text-blue-800 font-medium" data-testid="link-signup">
+                    Start your 30-day trial
+                  </Button>
+                </Link>
+              </p>
+            </div>
+            
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Secure school management platform with role-based access control
             </p>

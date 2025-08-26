@@ -19,7 +19,7 @@ export default function MediaManagement() {
 
   // Format file size for display
   const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return '0 B';
+    if (!bytes || bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -124,7 +124,7 @@ export default function MediaManagement() {
             <div className="flex items-center">
               <div>
                 <p className="text-2xl font-bold">
-                  {statsLoading ? '...' : `${stats?.compressionSavedPercentage || 0}%`}
+                  {statsLoading ? '...' : `${Math.max(0, stats?.compressionSavedPercentage || 0)}%`}
                 </p>
                 <p className="text-xs text-muted-foreground">Compression Saved</p>
               </div>

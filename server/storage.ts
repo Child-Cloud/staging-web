@@ -2309,13 +2309,7 @@ export class DatabaseStorage implements IStorage {
       .select({
         type: mediaFiles.type,
         fileSize: mediaFiles.fileSize,
-        compressedSize: sql<number>`
-          CASE 
-            WHEN ${mediaFiles.compressedUrl} IS NOT NULL 
-            THEN ${mediaFiles.fileSize} * 0.65 
-            ELSE ${mediaFiles.fileSize}
-          END
-        `.as('compressedSize')
+        hasCompressed: sql<boolean>`${mediaFiles.compressedUrl} IS NOT NULL`.as('hasCompressed')
       })
       .from(mediaFiles)
       .where(whereCondition);
@@ -2332,8 +2326,14 @@ export class DatabaseStorage implements IStorage {
         totalVideos++;
       }
       
-      totalStorageBytes += file.compressedSize;
       totalOriginalBytes += file.fileSize;
+      
+      // Estimate compressed size (images are compressed ~35%, videos aren't compressed)
+      if (file.type === 'image' && file.hasCompressed) {
+        totalStorageBytes += Math.round(file.fileSize * 0.65); // 35% compression
+      } else {
+        totalStorageBytes += file.fileSize; // No compression
+      }
     }
 
     const compressionSavedBytes = totalOriginalBytes - totalStorageBytes;

@@ -676,9 +676,15 @@ export default function SchoolProfile() {
                                       setSelectedGlobalCountries(prev => [...prev, country]);
                                     }
                                     
+                                    // Set country value and close dropdown immediately
                                     setFormData(prev => ({ ...prev, country: country, timezone: "" }));
                                     setShowOtherCountries(false);
                                     setCountrySearchTerm("");
+                                    
+                                    // Small delay to ensure Select component updates properly
+                                    setTimeout(() => {
+                                      setFormData(prev => ({ ...prev, country: country }));
+                                    }, 50);
                                     // Trigger timezone loading for the selected country
                                     const timezones = countryTimezones[country as keyof typeof countryTimezones];
                                     if (timezones) {

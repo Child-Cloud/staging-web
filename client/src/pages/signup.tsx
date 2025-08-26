@@ -388,9 +388,15 @@ export default function SignUp() {
                                         setSelectedGlobalCountries(prev => [...prev, country]);
                                       }
                                       
+                                      // Set country value and close dropdown immediately
                                       form.setValue("country", country);
                                       setShowOtherCountries(false);
                                       setCountrySearchTerm("");
+                                      
+                                      // Small delay to ensure state updates are processed
+                                      setTimeout(() => {
+                                        form.trigger("country");
+                                      }, 50);
                                       
                                       // Trigger timezone loading for the selected country
                                       const timezones = countryTimezones[country as keyof typeof countryTimezones];

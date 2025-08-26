@@ -21,7 +21,7 @@ const signupSchema = z.object({
   schoolEmail: z.string().email("Please enter a valid school email address"),
   schoolPhone: z.string().min(10, "Please enter a valid phone number"),
   schoolAddress: z.string().min(10, "Please enter the complete school address"),
-  country: z.string().min(1, "Please select a country"),
+  country: z.string().min(1, "Country is required"),
   timezone: z.string().min(1, "Please select a timezone"),
   
   // Contact Person Information  

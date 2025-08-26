@@ -223,6 +223,34 @@ export class MediaService {
     }
   }
 
+  // Get media statistics
+  async getMediaStats(req: Request, res: Response) {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Apply role-based access control
+      let schoolId = user.schoolId;
+      if (user.role === 'school_admin' || user.role === 'teacher') {
+        schoolId = user.schoolId!;
+      } else if (user.role === 'parent') {
+        schoolId = user.schoolId!;
+      }
+
+      if (!schoolId && user.role !== 'platform_admin') {
+        return res.status(400).json({ error: 'School ID required' });
+      }
+
+      const stats = await this.storage.getMediaStats(schoolId);
+      res.json(stats);
+    } catch (error) {
+      console.error('Get media stats error:', error);
+      res.status(500).json({ error: 'Failed to get media statistics' });
+    }
+  }
+
   // Upload media file directly via server
   async uploadMediaFile(req: Request, res: Response) {
     try {

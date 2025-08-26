@@ -283,6 +283,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get media files
   app.get("/api/media", requireAuth, (req, res) => mediaService.getMediaFiles(req, res));
   
+  // Get media statistics
+  app.get("/api/media/stats", requireAuth, (req, res) => mediaService.getMediaStats(req, res));
+  
   // Get single media file
   app.get("/api/media/:id", requireAuth, (req, res) => mediaService.getMediaFileById(req, res));
   

@@ -5,11 +5,26 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import MediaGallery from '@/components/media/MediaGallery';
 
 export default function MediaManagement() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState('all');
+
+  // Fetch media statistics
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ['/api/media/stats'],
+  });
+
+  // Format file size for display
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  };
 
   const galleryTypes = [
     { value: 'general', label: '📷 General Photos', description: 'School events, activities, announcements' },
@@ -54,7 +69,9 @@ export default function MediaManagement() {
           <CardContent className="p-6">
             <div className="flex items-center">
               <div>
-                <p className="text-2xl font-bold">156</p>
+                <p className="text-2xl font-bold">
+                  {statsLoading ? '...' : stats?.totalPhotos || 0}
+                </p>
                 <p className="text-xs text-muted-foreground">Total Photos</p>
               </div>
               <div className="ml-auto">
@@ -70,7 +87,9 @@ export default function MediaManagement() {
           <CardContent className="p-6">
             <div className="flex items-center">
               <div>
-                <p className="text-2xl font-bold">24</p>
+                <p className="text-2xl font-bold">
+                  {statsLoading ? '...' : stats?.totalVideos || 0}
+                </p>
                 <p className="text-xs text-muted-foreground">Total Videos</p>
               </div>
               <div className="ml-auto">
@@ -86,7 +105,9 @@ export default function MediaManagement() {
           <CardContent className="p-6">
             <div className="flex items-center">
               <div>
-                <p className="text-2xl font-bold">2.4GB</p>
+                <p className="text-2xl font-bold">
+                  {statsLoading ? '...' : formatFileSize(stats?.totalStorageBytes || 0)}
+                </p>
                 <p className="text-xs text-muted-foreground">Storage Used</p>
               </div>
               <div className="ml-auto">
@@ -102,7 +123,9 @@ export default function MediaManagement() {
           <CardContent className="p-6">
             <div className="flex items-center">
               <div>
-                <p className="text-2xl font-bold">89%</p>
+                <p className="text-2xl font-bold">
+                  {statsLoading ? '...' : `${stats?.compressionSavedPercentage || 0}%`}
+                </p>
                 <p className="text-xs text-muted-foreground">Compression Saved</p>
               </div>
               <div className="ml-auto">

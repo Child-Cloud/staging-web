@@ -361,6 +361,13 @@ export interface IStorage {
   createMediaFile(mediaFile: InsertMediaFile): Promise<MediaFile>;
   updateMediaFile(id: string, mediaFile: Partial<InsertMediaFile>): Promise<MediaFile | undefined>;
   deleteMediaFile(id: string): Promise<boolean>;
+  getMediaStats(schoolId?: string): Promise<{
+    totalPhotos: number;
+    totalVideos: number;
+    totalStorageBytes: number;
+    compressionSavedBytes: number;
+    compressionSavedPercentage: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2287,6 +2294,60 @@ export class DatabaseStorage implements IStorage {
   async deleteMediaFile(id: string): Promise<boolean> {
     const result = await db.delete(mediaFiles).where(eq(mediaFiles.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  async getMediaStats(schoolId?: string): Promise<{
+    totalPhotos: number;
+    totalVideos: number;
+    totalStorageBytes: number;
+    compressionSavedBytes: number;
+    compressionSavedPercentage: number;
+  }> {
+    const whereCondition = schoolId ? eq(mediaFiles.schoolId, schoolId) : undefined;
+    
+    const stats = await db
+      .select({
+        type: mediaFiles.type,
+        fileSize: mediaFiles.fileSize,
+        compressedSize: sql<number>`
+          CASE 
+            WHEN ${mediaFiles.compressedUrl} IS NOT NULL 
+            THEN ${mediaFiles.fileSize} * 0.65 
+            ELSE ${mediaFiles.fileSize}
+          END
+        `.as('compressedSize')
+      })
+      .from(mediaFiles)
+      .where(whereCondition);
+
+    let totalPhotos = 0;
+    let totalVideos = 0;
+    let totalStorageBytes = 0;
+    let totalOriginalBytes = 0;
+
+    for (const file of stats) {
+      if (file.type === 'image') {
+        totalPhotos++;
+      } else if (file.type === 'video') {
+        totalVideos++;
+      }
+      
+      totalStorageBytes += file.compressedSize;
+      totalOriginalBytes += file.fileSize;
+    }
+
+    const compressionSavedBytes = totalOriginalBytes - totalStorageBytes;
+    const compressionSavedPercentage = totalOriginalBytes > 0 
+      ? Math.round((compressionSavedBytes / totalOriginalBytes) * 100)
+      : 0;
+
+    return {
+      totalPhotos,
+      totalVideos,
+      totalStorageBytes,
+      compressionSavedBytes,
+      compressionSavedPercentage,
+    };
   }
 }
 

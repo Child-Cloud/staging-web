@@ -13,6 +13,7 @@ import { Eye, EyeOff, Shield } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { Link, useLocation } from 'wouter';
+import { TermsLink } from '@/components/TermsModal';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -192,7 +193,10 @@ export default function LoginPage() {
             </div>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-6 text-center space-y-2">
+            <p className="text-xs text-gray-500">
+              By logging in, I agree to the <TermsLink />
+            </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Secure school management platform with role-based access control
             </p>

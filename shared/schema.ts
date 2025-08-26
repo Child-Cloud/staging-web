@@ -58,6 +58,7 @@ export const schools = pgTable("schools", {
   
   // Student Information
   studentCount: text("student_count"), // Approximate student count from signup
+  preferredLanguage: text("preferred_language"), // School's preferred language
   
   // System fields
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus

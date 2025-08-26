@@ -540,12 +540,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/schools/:id", async (req, res) => {
     try {
-      // Debug logging
-      console.log('School update request body:', JSON.stringify(req.body, null, 2));
-      console.log('StudentCount in request body:', req.body.studentCount);
-      
       // Only validate fields that exist in the schema, ignore extra fields
-      const allowedFields = ['name', 'registrationNumber', 'schoolType', 'yearFounded', 'address', 'suburb', 'province', 'country', 'postalCode', 'timezone', 'googleMapsEmbed', 'phone', 'email', 'bankName', 'accountHolder', 'accountNumber', 'branchCode', 'billingEmail', 'academicFramework', 'academicFrameworkOther', 'studentCount', 'logoUrl', 'primaryColor', 'secondaryColor', 'websiteUrl', 'facebookUrl', 'instagramUrl', 'groupId', 'isMainCampus', 'campusCode'];
+      const allowedFields = ['name', 'registrationNumber', 'schoolType', 'yearFounded', 'address', 'suburb', 'province', 'country', 'postalCode', 'timezone', 'googleMapsEmbed', 'phone', 'email', 'bankName', 'accountHolder', 'accountNumber', 'branchCode', 'billingEmail', 'academicFramework', 'academicFrameworkOther', 'studentCount', 'preferredLanguage', 'logoUrl', 'primaryColor', 'secondaryColor', 'websiteUrl', 'facebookUrl', 'instagramUrl', 'groupId', 'isMainCampus', 'campusCode'];
       const filteredData = Object.keys(req.body)
         .filter(key => allowedFields.includes(key))
         .reduce((obj: any, key) => {
@@ -558,13 +554,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return obj;
         }, {});
       
-      console.log('Filtered data:', JSON.stringify(filteredData, null, 2));
-      console.log('StudentCount in filtered data:', filteredData.studentCount);
-      
       const validatedData = insertSchoolSchema.partial().parse(filteredData);
-      console.log('Validated data:', JSON.stringify(validatedData, null, 2));
-      console.log('StudentCount in validated data:', validatedData.studentCount);
-      
       const school = await storage.updateSchool(req.params.id, validatedData);
       if (!school) {
         return res.status(404).json({ message: "School not found" });

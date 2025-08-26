@@ -131,6 +131,7 @@ export default function SchoolProfile() {
     academicFramework: "",
     academicFrameworkOther: "",
     studentCount: "",
+    preferredLanguage: "",
     logoUrl: "",
     primaryColor: "#3b82f6",
     secondaryColor: "#64748b",
@@ -452,6 +453,10 @@ export default function SchoolProfile() {
                   <Label className="text-sm font-bold text-gray-900">Approximate Student Count</Label>
                   <p className="text-sm mt-1">{school?.studentCount || "-"}</p>
                 </div>
+                <div>
+                  <Label className="text-sm font-bold text-gray-900">Preferred Language</Label>
+                  <p className="text-sm mt-1">{school?.preferredLanguage || "-"}</p>
+                </div>
               </>
             ) : (
               <>
@@ -531,6 +536,60 @@ export default function SchoolProfile() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div>
+                  <Label htmlFor="preferredLanguage">Preferred Language</Label>
+                  <Select value={formData.preferredLanguage || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, preferredLanguage: value }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select preferred language" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[300px]">
+                      <div className="px-2 py-1 text-xs font-semibold text-gray-500 bg-gray-50">South Africa Priority</div>
+                      {[
+                        "English (UK)",
+                        "English (US)",
+                        "Afrikaans",
+                        "isiZulu",
+                        "isiXhosa",
+                        "Sesotho",
+                        "Setswana",
+                        "Xitsonga",
+                        "Sepedi",
+                        "isiNdebele",
+                        "Tshivenda",
+                        "siSwati"
+                      ].map(language => (
+                        <SelectItem key={language} value={language}>{language}</SelectItem>
+                      ))}
+                      <div className="px-2 py-1 text-xs font-semibold text-gray-500 bg-gray-50 mt-2">Global Common</div>
+                      {[
+                        "Arabic",
+                        "Bengali",
+                        "Chinese (Mandarin)",
+                        "Dutch",
+                        "French",
+                        "German",
+                        "Hindi",
+                        "Italian",
+                        "Japanese",
+                        "Korean",
+                        "Malay",
+                        "Portuguese",
+                        "Russian",
+                        "Spanish",
+                        "Swahili",
+                        "Tamil",
+                        "Telugu",
+                        "Turkish",
+                        "Ukrainian",
+                        "Urdu",
+                        "Vietnamese"
+                      ].map(language => (
+                        <SelectItem key={language} value={language}>{language}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">Select the preferred language you would like to use for your schools profile</p>
                 </div>
               </>
             )}

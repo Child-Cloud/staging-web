@@ -88,6 +88,7 @@ interface School {
   academicFrameworkOther?: string;
   // Student Information
   studentCount?: string;
+  preferredLanguage?: string;
   // Branding
   logoUrl?: string;
   primaryColor?: string;

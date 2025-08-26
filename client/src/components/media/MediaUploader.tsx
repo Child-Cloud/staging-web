@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import { nanoid } from 'nanoid';
+import { apiRequest } from '@/lib/queryClient';
 
 interface MediaFile {
   id: string;
@@ -204,18 +205,9 @@ export default function MediaUploader({
               processingStatus: type === 'image' ? 'pending' : 'completed', // Images need compression
             };
 
-            const response = await fetch('/api/media', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(mediaData),
-              credentials: 'include' // Include session cookie
-            });
-
-            if (!response.ok) {
-              throw new Error(`API error: ${response.status}`);
-            }
+            console.log('Sending media data to API:', mediaData);
+            const apiResponse = await apiRequest('/api/media', 'POST', mediaData);
+            console.log('API response:', apiResponse);
 
             // Update local state
             setFiles(prev => prev.map(f => 

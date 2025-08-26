@@ -276,6 +276,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Serve terms and conditions file
+  app.get("/terms-and-conditions.txt", (req, res) => {
+    const termsPath = path.join(import.meta.dirname, "../public/terms-and-conditions.txt");
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.sendFile(termsPath, (err) => {
+      if (err) {
+        console.error('Error serving terms file:', err);
+        res.status(404).send('Terms and conditions file not found');
+      }
+    });
+  });
+
   // Object storage routes for student photos
   app.get("/objects/:objectPath(*)", async (req, res) => {
     const objectStorageService = new ObjectStorageService();

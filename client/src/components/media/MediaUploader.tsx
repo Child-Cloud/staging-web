@@ -28,6 +28,7 @@ interface MediaUploaderProps {
   galleryType?: string;
   classroomId?: string;
   visibility?: 'school' | 'classroom' | 'public';
+  onViewGallery?: () => void;
 }
 
 export default function MediaUploader({
@@ -36,7 +37,8 @@ export default function MediaUploader({
   acceptedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'],
   galleryType = 'general',
   classroomId,
-  visibility = 'school'
+  visibility = 'school',
+  onViewGallery
 }: MediaUploaderProps) {
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -409,6 +411,27 @@ export default function MediaUploader({
                 </div>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* View Gallery Button - show when uploads are completed */}
+      {files.length > 0 && files.some(f => f.status === 'completed') && onViewGallery && (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="p-4 text-center">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Check className="w-5 h-5 text-green-600" />
+              <span className="text-green-800 font-medium">
+                {files.filter(f => f.status === 'completed').length} file(s) uploaded successfully!
+              </span>
+            </div>
+            <Button 
+              onClick={onViewGallery}
+              className="bg-green-600 hover:bg-green-700"
+              data-testid="button-view-gallery"
+            >
+              View in Gallery
+            </Button>
           </CardContent>
         </Card>
       )}

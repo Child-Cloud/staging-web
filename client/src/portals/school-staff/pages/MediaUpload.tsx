@@ -17,6 +17,11 @@ export default function MediaUpload() {
     setLocation('/media');
   };
 
+  const handleViewGallery = () => {
+    // Navigate to the media gallery page
+    setLocation('/media');
+  };
+
   const galleryTypes = [
     { value: 'general', label: '📷 General Photos', description: 'School events, activities, announcements' },
     { value: 'classroom', label: '👨‍🏫 Classroom Activities', description: 'Learning activities, student work, class events' },
@@ -108,6 +113,7 @@ export default function MediaUpload() {
           <h2 className="text-lg font-semibold mb-4">Upload Files</h2>
           <MediaUploader
             onUploadComplete={handleUploadComplete}
+            onViewGallery={handleViewGallery}
             maxFiles={20}
             galleryType={galleryType}
             classroomId={visibility === 'classroom' ? selectedClassroom : undefined}

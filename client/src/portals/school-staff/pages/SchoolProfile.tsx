@@ -629,20 +629,20 @@ export default function SchoolProfile() {
                 </div>
                 <div>
                   <Label htmlFor="country">Country *</Label>
-                  <Select value={formData.country && quickPickCountries.includes(formData.country) ? formData.country : (formData.country ? "Other Country" : "")} onValueChange={handleCountryChange}>
+                  <Select value={formData.country || ""} onValueChange={handleCountryChange}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select country">
-                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : null}
-                      </SelectValue>
+                      <SelectValue placeholder="Select country" />
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
                       {/* Quick-pick countries */}
                       {quickPickCountries.map((country) => (
                         <SelectItem key={country} value={country}>{country}</SelectItem>
                       ))}
-                      <SelectItem value="Other Country">
-                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : "Other Country"}
-                      </SelectItem>
+                      {/* Show selected country if it's not in quick-pick list */}
+                      {formData.country && !quickPickCountries.includes(formData.country) && (
+                        <SelectItem key={formData.country} value={formData.country}>{formData.country}</SelectItem>
+                      )}
+                      <SelectItem value="Other Country">Other Country</SelectItem>
                     </SelectContent>
                   </Select>
                   

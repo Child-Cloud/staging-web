@@ -5,8 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { storage } from '../../lib/firebase';
+// Firebase imports removed - now using server-side uploads
 import { nanoid } from 'nanoid';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -112,7 +111,7 @@ export default function MediaUploader({
     }
   }, [files.length, maxFiles, validateFile, toast]);
 
-  // Upload file to Firebase Storage
+  // Upload file via server
   const uploadFile = useCallback(async (mediaFile: MediaFile) => {
     const { file, id, type } = mediaFile;
     
@@ -122,101 +121,48 @@ export default function MediaUploader({
         f.id === id ? { ...f, status: 'uploading' } : f
       ));
 
-      // Generate Firebase file ID and use temp path for upload
+      // Generate Firebase file ID
       const firebaseFileId = nanoid();
-      const tempStoragePath = `temp/uploads/${firebaseFileId}`;
 
-      // Create Firebase Storage reference
-      const storageRef = ref(storage, tempStoragePath);
+      console.log('Starting server upload for:', file.name);
 
-      console.log('Starting Firebase upload for:', file.name);
+      // Create FormData for server upload
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('firebaseFileId', firebaseFileId);
+      formData.append('type', type);
+      formData.append('galleryType', galleryType);
+      formData.append('visibility', visibility);
+      if (classroomId) {
+        formData.append('classroomId', classroomId);
+      }
 
-      // Upload with progress tracking
-      const uploadTask = uploadBytesResumable(storageRef, file);
+      // Upload via server endpoint with progress tracking
+      const xhr = new XMLHttpRequest();
 
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          // Track upload progress
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+      // Set up progress tracking
+      xhr.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable) {
+          const progress = (event.loaded / event.total) * 100;
           setFiles(prev => prev.map(f => 
             f.id === id ? { ...f, progress } : f
           ));
-        },
-        (error) => {
-          // Handle upload error
-          console.error('Upload error:', error);
-          setFiles(prev => prev.map(f => 
-            f.id === id ? { ...f, status: 'error', error: error.message } : f
-          ));
-          
-          toast({
-            title: "Upload failed",
-            description: `${file.name}: ${error.message}`,
-            variant: "destructive"
-          });
-        },
-        async () => {
-          // Upload completed successfully
+        }
+      });
+
+      // Set up completion handler
+      xhr.addEventListener('load', () => {
+        if (xhr.status === 200) {
           try {
-            // Get download URL
-            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+            const response = JSON.parse(xhr.responseText);
             
-            // Get image/video dimensions if possible
-            let width: number | undefined;
-            let height: number | undefined;
-            let duration: number | undefined;
-
-            if (type === 'image') {
-              const img = new Image();
-              img.src = URL.createObjectURL(file);
-              await new Promise((resolve) => {
-                img.onload = () => {
-                  width = img.naturalWidth;
-                  height = img.naturalHeight;
-                  resolve(null);
-                };
-              });
-            } else if (type === 'video') {
-              const video = document.createElement('video');
-              video.src = URL.createObjectURL(file);
-              await new Promise((resolve) => {
-                video.onloadedmetadata = () => {
-                  width = video.videoWidth;
-                  height = video.videoHeight;
-                  duration = Math.round(video.duration);
-                  resolve(null);
-                };
-              });
-            }
-
-            // Save metadata via API
-            const mediaData = {
-              firebaseFileId,
-              type,
-              mimeType: file.type,
-              originalName: file.name,
-              fileSize: file.size,
-              width,
-              height,
-              duration,
-              originalPath: tempStoragePath,
-              originalUrl: downloadURL,
-              galleryType,
-              visibility,
-              classroomId: classroomId || null,
-              processingStatus: type === 'image' ? 'pending' : 'completed', // Images need compression
-            };
-
-            const apiResponse = await apiRequest('/api/media', 'POST', mediaData);
-
             // Update local state
             setFiles(prev => prev.map(f => 
               f.id === id ? { 
                 ...f, 
-                status: type === 'image' ? 'processing' : 'completed',
-                url: downloadURL,
-                firebaseFileId,
-                progress: 100
+                status: 'completed', 
+                progress: 100,
+                mediaFile: response 
               } : f
             ));
 
@@ -224,19 +170,69 @@ export default function MediaUploader({
               title: "Upload successful",
               description: `${file.name} uploaded successfully`,
             });
-
-          } catch (error) {
-            console.error('Firestore error:', error);
+          } catch (parseError) {
+            console.error('Response parse error:', parseError);
             setFiles(prev => prev.map(f => 
               f.id === id ? { 
                 ...f, 
                 status: 'error', 
-                error: 'Failed to save metadata' 
+                error: 'Failed to parse server response'
               } : f
             ));
+            
+            toast({
+              title: "Upload failed",
+              description: `${file.name}: Server response error`,
+              variant: "destructive"
+            });
           }
+        } else {
+          let errorMessage = 'Upload failed';
+          try {
+            const errorResponse = JSON.parse(xhr.responseText);
+            errorMessage = errorResponse.error || errorMessage;
+          } catch {
+            // Use default error message
+          }
+          
+          console.error('Upload error:', xhr.status, errorMessage);
+          setFiles(prev => prev.map(f => 
+            f.id === id ? { 
+              ...f, 
+              status: 'error', 
+              error: errorMessage
+            } : f
+          ));
+          
+          toast({
+            title: "Upload failed",
+            description: `${file.name}: ${errorMessage}`,
+            variant: "destructive"
+          });
         }
-      );
+      });
+
+      // Set up error handler
+      xhr.addEventListener('error', () => {
+        console.error('Upload network error');
+        setFiles(prev => prev.map(f => 
+          f.id === id ? { 
+            ...f, 
+            status: 'error', 
+            error: 'Network error during upload'
+          } : f
+        ));
+        
+        toast({
+          title: "Upload failed",
+          description: `${file.name}: Network error`,
+          variant: "destructive"
+        });
+      });
+
+      // Start the upload
+      xhr.open('POST', '/api/media/upload', true);
+      xhr.send(formData);
 
     } catch (error) {
       console.error('Upload preparation error:', error);

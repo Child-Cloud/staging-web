@@ -222,4 +222,86 @@ export class MediaService {
       res.status(500).json({ error: 'Failed to delete media file' });
     }
   }
+
+  // Upload media file directly via server
+  async uploadMediaFile(req: Request, res: Response) {
+    try {
+      const user = req.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Check if file was uploaded
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+      }
+
+      const file = req.file;
+      const { firebaseFileId, type, galleryType, visibility, classroomId } = req.body;
+
+      if (!firebaseFileId || !type || !galleryType || !visibility) {
+        return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      // Upload to Firebase Storage using admin SDK
+      const { adminStorage } = await import('./firebase-admin');
+      const bucket = adminStorage.bucket();
+      const fileName = `media/${user.schoolId}/${type}s/${firebaseFileId}`;
+      const fileUpload = bucket.file(fileName);
+
+      // Upload the file buffer
+      await fileUpload.save(file.buffer, {
+        metadata: {
+          contentType: file.mimetype,
+          metadata: {
+            originalName: file.originalname,
+            uploadedBy: user.id,
+            schoolId: user.schoolId!,
+          },
+        },
+      });
+
+      // Make the file publicly readable
+      await fileUpload.makePublic();
+
+      // Get the public URL
+      const publicUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+
+      // Get image/video dimensions if possible
+      let width: number | undefined;
+      let height: number | undefined;
+      let duration: number | undefined;
+
+      // For now, skip dimension detection on server-side (can be added later)
+
+      // Create media file record
+      const mediaFile = await this.storage.createMediaFile({
+        firebaseFileId,
+        type: type as 'image' | 'video',
+        mimeType: file.mimetype,
+        originalName: file.originalname,
+        fileSize: file.size,
+        width,
+        height,
+        duration,
+        originalPath: fileName,
+        originalUrl: publicUrl,
+        galleryType,
+        visibility: visibility as 'school' | 'classroom' | 'public',
+        classroomId: classroomId || null,
+        processingStatus: 'completed',
+        schoolId: user.schoolId!,
+        uploaderUserId: user.id,
+        uploaderRole: user.role,
+      });
+
+      // Fetch complete media file with uploader info
+      const completeMediaFile = await this.storage.getMediaFileById(mediaFile.id);
+      
+      res.json(completeMediaFile);
+    } catch (error) {
+      console.error('Upload media file error:', error);
+      res.status(500).json({ error: 'Failed to upload media file' });
+    }
+  }
 }

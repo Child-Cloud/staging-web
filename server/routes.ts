@@ -286,6 +286,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get single media file
   app.get("/api/media/:id", (req, res) => mediaService.getMediaFileById(req, res));
   
+  // Upload media file directly
+  app.post("/api/media/upload", upload.single('file'), (req, res) => mediaService.uploadMediaFile(req, res));
+  
   // Create new media file
   app.post("/api/media", (req, res) => mediaService.createMediaFile(req, res));
   

@@ -58,7 +58,7 @@ import {
   insertCurriculumItemSchema
 } from "@shared/schema";
 import authRoutes from "./auth-routes";
-import { AuthService } from "./auth";
+import { AuthService, requireAuth } from "./auth";
 import { activityService } from "./activity-service";
 import { EmailService } from "./email-service";
 import { smsService } from "./sms-service";
@@ -287,7 +287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/media/:id", (req, res) => mediaService.getMediaFileById(req, res));
   
   // Upload media file directly
-  app.post("/api/media/upload", upload.single('file'), (req, res) => mediaService.uploadMediaFile(req, res));
+  app.post("/api/media/upload", requireAuth, upload.single('file'), (req, res) => mediaService.uploadMediaFile(req, res));
   
   // Create new media file
   app.post("/api/media", (req, res) => mediaService.createMediaFile(req, res));

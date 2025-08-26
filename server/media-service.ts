@@ -54,7 +54,7 @@ export class MediaService {
   // Create new media file record
   async createMediaFile(req: Request, res: Response) {
     try {
-      const user = req.user;
+      const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
@@ -85,7 +85,7 @@ export class MediaService {
   // Update media file (for compression results, metadata updates)
   async updateMediaFile(req: Request, res: Response) {
     try {
-      const user = req.user;
+      const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
@@ -123,7 +123,7 @@ export class MediaService {
   // Get media files with filtering and pagination
   async getMediaFiles(req: Request, res: Response) {
     try {
-      const user = req.user;
+      const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
@@ -163,7 +163,7 @@ export class MediaService {
   // Get single media file by ID
   async getMediaFileById(req: Request, res: Response) {
     try {
-      const user = req.user;
+      const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
@@ -193,7 +193,7 @@ export class MediaService {
   // Delete media file
   async deleteMediaFile(req: Request, res: Response) {
     try {
-      const user = req.user;
+      const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
@@ -226,7 +226,7 @@ export class MediaService {
   // Upload media file directly via server
   async uploadMediaFile(req: Request, res: Response) {
     try {
-      const user = req.user;
+      const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }

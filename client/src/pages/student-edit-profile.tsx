@@ -200,25 +200,17 @@ export default function StudentEditProfile() {
     
     setIsSavingConsent(true);
     try {
-      const response = await apiRequest(`/api/students/${id}/photo-consent`, {
+      await apiRequest(`/api/students/${id}/photo-consent`, {
         method: 'PUT',
         body: JSON.stringify(photoConsent),
-        headers: {
-          'Content-Type': 'application/json',
-        },
       });
 
-      if (response.ok) {
-        setConsentDirty(false);
-        toast({
-          title: "Success",
-          description: "Media consent settings saved successfully",
-        });
-        return true;
-      } else {
-        const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(errorData.message || `Failed to save consent: ${response.status}`);
-      }
+      setConsentDirty(false);
+      toast({
+        title: "Success",
+        description: "Media consent settings saved successfully",
+      });
+      return true;
     } catch (error) {
       console.error('Failed to save photo consent:', error);
       toast({

@@ -307,16 +307,16 @@ export default function StudentEditProfile() {
     }
   }, [data, form]);
 
-  // Autosave functionality
+  // Autosave functionality (only for student form, not consent)
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      if (hasUnsavedChanges && data?.student) {
+      if (hasUnsavedChanges && !consentDirty && data?.student) {
         handleAutoSave();
       }
     }, 5000); // Autosave after 5 seconds of inactivity
 
     return () => clearTimeout(timeoutId);
-  }, [watchedValues, hasUnsavedChanges]);
+  }, [watchedValues, hasUnsavedChanges, consentDirty]);
 
   // Track changes
   useEffect(() => {

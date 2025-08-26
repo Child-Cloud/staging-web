@@ -1,0 +1,317 @@
+ChildCloud (Pty) Ltd — Privacy Policy (POPIA-first, GDPR-compatible)
+
+Effective date: 26 August 2025Last updated: 26 August 2025
+
+This policy is written to comply with South Africa’s POPIA and align with major global laws (GDPR/UK GDPR, COPPA, CPRA/CCPA, LGPD, DPDP, PIPL, nFADP). If you operate in a new jurisdiction, create/update the relevant Addendum section below.
+
+1) Who we are
+
+ChildCloud (Pty) Ltd ("ChildCloud", "we", "us")Address: 1676 Val de Vie, Paarl, South Africa, 7646Email: david@childcloud.co.zaTel: +27 76 915 3445Websites: childcloud.co.za and child-cloud.com
+
+Information Officer (POPIA): David Whitehead (default head of the organisation).Contact for privacy requests: david@childcloud.co.za (Subject line: Privacy Request).
+
+2) Scope & roles (Controller vs Processor)
+
+Schools (and similar education providers) are the Responsible Party/Controller for learner/parent/guardian/staff data processed in the ChildCloud platform.
+
+ChildCloud acts as the Operator/Processor for this data — we process it only on the School’s documented instructions and our agreement with the School (Data Processing Agreement, “DPA”).
+
+For our own business data (e.g., customer accounts, billing, support, marketing, website analytics), ChildCloud is the Responsible Party/Controller.
+
+If a term conflicts between this Policy and a School’s contract/DPA, the DPA prevails for School-controlled data.
+
+3) Data we collect
+
+A) School-managed data (Controller: School; Processor: ChildCloud)
+
+Learners/Students: identification info (name, date of birth, identifiers), class/enrolment, attendance, academic records, behaviour/incident notes, uploaded documents, media (photos/videos where enabled).
+
+Parents/Guardians/Carers: names, relationship to learner, contact details, addresses, communication preferences, consent records, payment preferences (tokenised; we do not store full card/bank details), optional identity/authority proofs when required by the School.
+
+Staff: names, roles, contact details, employment identifiers provided by the School, activity logs in the platform.
+
+Special personal information / sensitive data (where the School enables collection): health/medical info (e.g., allergies, medication), disability and accommodations, religion/faith-based preferences only where needed by the School, biometric templates only if explicitly enabled (e.g., face sign-in) — processed under strict controls.
+
+B) ChildCloud business data (Controller: ChildCloud)
+
+Account & subscription: customer names, emails, phone numbers, company/school details, billing contacts.
+
+Support: tickets, call/chat logs, screenshots the user provides.
+
+Device/usage: IP address, device type, browser, operating system, in-app events, crash logs, date/time stamps.
+
+Cookies/online identifiers: session IDs (strictly necessary), and (with consent) analytics/functional cookies. We do not store names/emails in cookies.
+
+Marketing: newsletter sign-ups, engagement metrics; we don’t buy/sell marketing lists.
+
+Sources
+
+We collect information from: (i) the School (including staff), (ii) the parent/guardian/learner (where applicable), (iii) platform usage and device telemetry, and (iv) integrated services (e.g., payments, email/SMS) as instructed by the School or by you.
+
+4) Purposes & lawful bases
+
+We process data to provide and improve the platform, fulfil contracts, meet legal duties, and protect users. Our legal bases:
+
+POPIA: consent, contractual necessity, legal obligation, legitimate interests (balanced), and public interest where applicable.
+
+GDPR/UK GDPR: Art. 6(1)(a)-(f) and Art. 9(2) for special categories; children’s data under appropriate safeguards.
+
+Purpose matrix (indicative)
+
+Purpose
+
+Examples
+
+Lawful basis
+
+Core service delivery
+
+enrolment, attendance, academic records, messaging
+
+Contract (School ↔ ChildCloud); Legitimate interests (platform operation)
+
+Safety & safeguarding
+
+access controls, audit logs, abuse prevention
+
+Legitimate interests; Legal obligation (where applicable)
+
+Health & special needs (if enabled)
+
+allergy/medication info, care plans
+
+Consent of competent person; Vital interests; Legal obligation (where applicable)
+
+Communications
+
+service notifications, parent-teacher messages
+
+Contract; Legitimate interests
+
+Payments (if enabled)
+
+invoices, reconciliations, tokens
+
+Contract; Legal obligation
+
+Analytics & improvement
+
+usage metrics, performance, crash data
+
+Consent (non-essential cookies); Legitimate interests (aggregated analytics)
+
+Marketing (ChildCloud as controller)
+
+newsletters, product updates
+
+Consent or soft opt‑in (where permitted); Opt‑out any time
+
+5) Children’s data & consent
+
+We support parent/guardian (competent person) consent for processing children’s data where required by law.
+
+Schools are responsible for obtaining/verifying consent or another lawful basis and must configure the platform accordingly.
+
+ChildCloud provides consent capture tools (e.g., digital forms, signature/ID upload) and keeps auditable logs. Uploaded identity/authority documents are retained only as long as necessary for verification (see Retention).
+
+We do not allow targeted advertising to children or sale/sharing of children’s personal information.
+
+6) Cookies & tracking
+
+Strictly necessary cookies: session and security cookies; no PII stored in cookies.
+
+Optional cookies (with consent, where required): analytics/functional.
+
+Users can manage preferences via our cookie banner/settings. Browser controls may also be used to block cookies.
+
+7) Sharing & disclosures
+
+We share data only as needed:
+
+With the School (controller) and its authorised staff.
+
+Sub‑processors under written DPAs for hosting, messaging, analytics, support and payments (see §15).
+
+Legal & safety: to comply with law, court orders, law enforcement requests, or to protect users/platform.
+
+Corporate transactions: if we undergo a merger/acquisition, we will notify Schools and honour existing data protections.
+
+We do not sell personal information.
+
+8) International transfers
+
+Data may be processed outside South Africa. Where we transfer personal information internationally, we use recognised transfer tools (e.g., EU Standard Contractual Clauses / UK IDTA, adequacy, or equivalent mechanisms) and implement additional safeguards (encryption, access controls). Hosting and key sub‑processors and their main regions are listed in §15.
+
+9) Security
+
+We apply layered security: encryption in transit and at rest, least‑privilege access, MFA for staff, role‑based access for Schools, audit logging, regular backups, vulnerability management and vendor risk reviews. Incident response processes are in place. If a breach creates a risk to individuals, we will notify the Information Regulator and affected persons in line with POPIA s22 (and other applicable laws, e.g., GDPR Arts 33–34).
+
+10) Retention
+
+We retain personal information only as long as necessary for the purposes below or as instructed by the School/required by law, then delete or anonymise.
+
+Category
+
+Typical retention
+
+Learner/parent records (School data)
+
+For the School’s subscription term + up to 3 years after termination (or per School policy/regulation), then delete/anonymise
+
+Uploaded IDs/authority documents
+
+30–90 days post‑verification, then delete
+
+Attendance/academic records
+
+Per School instruction/legal obligations
+
+Logs & security events
+
+12–24 months
+
+Support tickets
+
+24 months after closure
+
+Billing/tax records
+
+5–7 years (statutory)
+
+Marketing contacts
+
+Until opt‑out or 24 months of inactivity
+
+11) Your rights
+
+South Africa (POPIA & PAIA)
+
+You may request access, correction, deletion (subject to legal retention), objection to processing, withdrawal of consent, and preferences for direct marketing. Submit requests to david@childcloud.co.za. We verify identity (and guardian authority for children) and respond within legally required timeframes.Information Regulator (SA): JD House, 27 Stiemens St, Braamfontein, Johannesburg — inforeg@justice.gov.za / complaints.IR@justice.gov.za.
+
+EEA/UK (GDPR/UK GDPR)
+
+Where GDPR/UK GDPR applies, you have rights to access, rectification, erasure, restriction, objection, and portability, and to complain to your DPA/ICO. If you are in the EEA/UK and we do not have an establishment there, we will appoint an EU/UK Representative; see the Addendum below for details and contact.
+
+Other regions
+
+See Addenda (§16) for regional specifics (US COPPA/CPRA, Brazil LGPD, India DPDP, China PIPL, Switzerland nFADP).
+
+12) Marketing
+
+We send service messages as part of the platform. We send marketing only with consent or as permitted by law (e.g., ECTA soft opt‑in). Every message includes an unsubscribe option. We do not provide your contact details to third parties for their marketing without your explicit consent.
+
+13) Automated decision‑making
+
+We do not use automated decision‑making that produces legal or similarly significant effects on learners or parents. Any analytics or recommendations are assistive and subject to human review by the School.
+
+14) School responsibilities vs ChildCloud responsibilities
+
+School (Controller): configure lawful bases, obtain/record consent where required, define retention, respond to data subject requests (we assist), and ensure notices to parents/learners align with their local law.
+
+ChildCloud (Processor): process only on School instructions, implement security, assist with data subject requests/breach notifications, maintain sub‑processor contracts and transfer safeguards, and delete/return data at contract end.
+
+15) Sub‑processors (current as of Effective date)
+
+This list is indicative; keep a live list at /legal/subprocessors and notify Schools before material changes.
+
+Provider
+
+Purpose
+
+Primary regions
+
+Google Cloud / Firebase
+
+Hosting, database, auth, messaging
+
+EU/US/ZA where available (region selection per deployment)
+
+SendGrid (Twilio)
+
+Transactional email
+
+US/EU
+
+Twilio / BulkSMS
+
+SMS/WhatsApp messaging (if enabled)
+
+US/EU/ZA
+
+Stripe / Netcash
+
+Payments (if enabled by School)
+
+US/EU/ZA
+
+Xero
+
+Accounting integration (if enabled by School)
+
+AU/NZ/US/EU
+
+Cloud CDN/Storage
+
+Media delivery and storage
+
+per deployment
+
+Error tracking/Analytics (e.g., Sentry/GA)
+
+Crash reporting / analytics (cookie-consented)
+
+per vendor
+
+We execute Data Processing Agreements (DPAs) with all sub‑processors and assess security and privacy practices regularly.
+
+16) Regional Addenda (if applicable)
+
+16.1 European Union / EEA & United Kingdom
+
+Controller vs Processor: as per §2.
+
+EU/UK Representatives (Art. 27):
+
+EU Rep: [Name and address] — Contact: [email]
+
+UK Rep: [Name and address] — Contact: [email]
+
+Transfer tools: EU SCCs/UK IDTA + supplementary measures for third‑country transfers.
+
+Children: We follow age‑appropriate design principles and obtain competent-person consent where required.
+
+16.2 United States
+
+COPPA: For under‑13 users, the School/parent must provide verifiable parental consent before collection. We honour parental rights to review/delete a child’s information and to refuse further collection.
+
+State privacy (e.g., CPRA/CCPA): We do not sell or share personal information as defined by CPRA. California residents can exercise access/correction/deletion rights and limit the use of sensitive information. Submit requests per §11.
+
+16.3 Brazil (LGPD)
+
+We align with LGPD legal bases and data subject rights (access, correction, deletion, portability, anonymisation, information on sharing). Contact per §11.
+
+16.4 India (DPDP Act 2023)
+
+We process data for lawful purposes with consent or legitimate uses, honour data principal rights (access, correction, erasure, grievance redressal), and apply heightened protections for children’s data (verifiable consent).
+
+16.5 China (PIPL)
+
+Where PIPL applies, we obtain separate consents where required, minimise data, and use approved cross‑border mechanisms (e.g., standard contracts/security assessments) with additional safeguards.
+
+16.6 Switzerland (nFADP)
+
+We honour Swiss‑specific rights/disclosures and use EU‑equivalent safeguards for transfers.
+
+17) How to exercise your rights
+
+Email david@childcloud.co.za with your request. We will: (i) verify identity (and, for children, competent person status), (ii) coordinate with the School where the School is the Controller, and (iii) respond within legal timelines. If your request relates to School data and we are the Processor, we will forward the request to the School and assist them.
+
+18) Changes to this Policy
+
+We may update this Policy to reflect legal/technical changes. Material changes will be notified in‑app or by email, with the updated version posted on our website showing a new “Last updated” date.
+
+19) Contact
+
+ChildCloud (Pty) LtdAddress: 1676 Val de Vie, Paarl, South Africa, 7646Email: david@childcloud.co.zaTel: +27 76 915 3445
+
+If unresolved, you may contact the Information Regulator (South Africa) at inforeg@justice.gov.za / complaints.IR@justice.gov.za.

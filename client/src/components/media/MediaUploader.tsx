@@ -5,6 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 // Firebase imports removed - now using server-side uploads
 import { nanoid } from 'nanoid';
 import { apiRequest } from '@/lib/queryClient';
@@ -41,6 +42,7 @@ export default function MediaUploader({
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   // File validation
   const validateFile = useCallback((file: File): string | null => {
@@ -170,6 +172,9 @@ export default function MediaUploader({
               title: "Upload successful",
               description: `${file.name} uploaded successfully`,
             });
+
+            // Invalidate media queries to refresh the gallery
+            queryClient.invalidateQueries({ queryKey: ['/api/media'] });
           } catch (parseError) {
             console.error('Response parse error:', parseError);
             setFiles(prev => prev.map(f => 

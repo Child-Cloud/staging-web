@@ -541,7 +541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/schools/:id", async (req, res) => {
     try {
       // Only validate fields that exist in the schema, ignore extra fields
-      const allowedFields = ['name', 'registrationNumber', 'schoolType', 'yearFounded', 'address', 'suburb', 'province', 'country', 'postalCode', 'timezone', 'googleMapsEmbed', 'phone', 'email', 'bankName', 'accountHolder', 'accountNumber', 'branchCode', 'billingEmail', 'academicFramework', 'academicFrameworkOther', 'logoUrl', 'primaryColor', 'secondaryColor', 'websiteUrl', 'facebookUrl', 'instagramUrl', 'groupId', 'isMainCampus', 'campusCode'];
+      const allowedFields = ['name', 'registrationNumber', 'schoolType', 'yearFounded', 'address', 'suburb', 'province', 'country', 'postalCode', 'timezone', 'googleMapsEmbed', 'phone', 'email', 'bankName', 'accountHolder', 'accountNumber', 'branchCode', 'billingEmail', 'academicFramework', 'academicFrameworkOther', 'studentCount', 'logoUrl', 'primaryColor', 'secondaryColor', 'websiteUrl', 'facebookUrl', 'instagramUrl', 'groupId', 'isMainCampus', 'campusCode'];
       const filteredData = Object.keys(req.body)
         .filter(key => allowedFields.includes(key))
         .reduce((obj: any, key) => {

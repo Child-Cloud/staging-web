@@ -216,8 +216,8 @@ export default function StudentEditProfile() {
         });
         return true;
       } else {
-        const errorText = await response.text();
-        throw new Error(`Failed to save consent: ${response.status} - ${errorText}`);
+        const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
+        throw new Error(errorData.message || `Failed to save consent: ${response.status}`);
       }
     } catch (error) {
       console.error('Failed to save photo consent:', error);
@@ -379,17 +379,31 @@ export default function StudentEditProfile() {
 
   const handleSave = async () => {
     const formData = form.getValues();
+    let studentSaved = false;
+    let consentSaved = false;
     
     try {
       // Save student data
       await updateMutation.mutateAsync(formData);
+      studentSaved = true;
       
       // Save consent data if there are changes
       if (consentDirty) {
-        await savePhotoConsent();
+        consentSaved = await savePhotoConsent();
+      } else {
+        consentSaved = true; // No changes to save
+      }
+      
+      // Show success message only if everything saved successfully
+      if (studentSaved && consentSaved) {
+        toast({
+          title: "Success",
+          description: "Student profile and consent settings saved successfully",
+        });
       }
     } catch (error) {
       console.error('Error saving student and consent data:', error);
+      // Don't show additional error toast here since individual functions handle their own errors
     }
   };
 

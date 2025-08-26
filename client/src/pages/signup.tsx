@@ -156,18 +156,28 @@ export default function SignUp() {
         }
       }
     } else {
-      setAvailableTimezones([]);
-      form.setValue("timezone", "");
+      // Try to get default timezone for the country
+      const defaultTz = getDefaultTimezoneForCountry(selectedCountry);
+      if (defaultTz) {
+        setAvailableTimezones([defaultTz]);
+        form.setValue("timezone", defaultTz.id);
+      } else {
+        setAvailableTimezones([]);
+        form.setValue("timezone", "");
+      }
     }
   };
 
   // Scroll to Africa section when "Other Country" is selected
   useEffect(() => {
     if (showOtherCountries && otherCountriesRef.current) {
-      const africaSection = otherCountriesRef.current.querySelector('[data-region="Africa"]');
-      if (africaSection) {
-        africaSection.scrollIntoView({ behavior: 'smooth' });
-      }
+      setTimeout(() => {
+        const africaSection = otherCountriesRef.current?.querySelector('[data-region="Africa"]');
+        if (africaSection) {
+          // Scroll within the dropdown container, not the entire page
+          africaSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }, 100);
     }
   }, [showOtherCountries]);
 

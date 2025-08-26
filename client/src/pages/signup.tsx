@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST } from "@/data/globalCountries";
+import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST, getDefaultTimezoneForCountry } from "@/data/globalCountries";
 import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search } from "lucide-react";
 
 const signupSchema = z.object({
@@ -340,6 +340,10 @@ export default function SignUp() {
                         {quickPickCountries.map((country) => (
                           <SelectItem key={country} value={country}>{country}</SelectItem>
                         ))}
+                        {/* Show selected country if it's not in quick-pick list */}
+                        {form.watch("country") && !quickPickCountries.includes(form.watch("country")) && form.watch("country") !== "Other Country" && (
+                          <SelectItem key={form.watch("country")} value={form.watch("country")}>{form.watch("country")}</SelectItem>
+                        )}
                         <SelectItem value="Other Country">Other Country</SelectItem>
                       </SelectContent>
                     </Select>
@@ -379,8 +383,15 @@ export default function SignUp() {
                                           form.setValue("timezone", timezones[0].id);
                                         }
                                       } else {
-                                        setAvailableTimezones([]);
-                                        form.setValue("timezone", "");
+                                        // Try to get default timezone for the country
+                                        const defaultTz = getDefaultTimezoneForCountry(country);
+                                        if (defaultTz) {
+                                          setAvailableTimezones([defaultTz]);
+                                          form.setValue("timezone", defaultTz.id);
+                                        } else {
+                                          setAvailableTimezones([]);
+                                          form.setValue("timezone", "");
+                                        }
                                       }
                                     }}
                                   >

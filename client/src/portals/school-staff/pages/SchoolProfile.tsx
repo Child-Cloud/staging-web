@@ -41,7 +41,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/useUser";
 import { ObjectUploader } from "../components/ObjectUploader";
 import { DocumentUploader } from "../components/DocumentUploader";
-import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST } from "@/data/globalCountries";
+import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST, getDefaultTimezoneForCountry } from "@/data/globalCountries";
 import { getAcademicFrameworks, schoolTypes } from "@/data/academicFrameworks";
 import type { UploadResult } from "@uppy/core";
 
@@ -628,6 +628,10 @@ export default function SchoolProfile() {
                       {quickPickCountries.map((country) => (
                         <SelectItem key={country} value={country}>{country}</SelectItem>
                       ))}
+                      {/* Show selected country if it's not in quick-pick list */}
+                      {formData.country && !quickPickCountries.includes(formData.country) && formData.country !== "Other Country" && (
+                        <SelectItem key={formData.country} value={formData.country}>{formData.country}</SelectItem>
+                      )}
                       <SelectItem value="Other Country">Other Country</SelectItem>
                     </SelectContent>
                   </Select>
@@ -667,7 +671,14 @@ export default function SchoolProfile() {
                                         setFormData(prev => ({ ...prev, timezone: timezones[0].id }));
                                       }
                                     } else {
-                                      setAvailableTimezones([]);
+                                      // Try to get default timezone for the country
+                                      const defaultTz = getDefaultTimezoneForCountry(country);
+                                      if (defaultTz) {
+                                        setAvailableTimezones([defaultTz]);
+                                        setFormData(prev => ({ ...prev, timezone: defaultTz.id }));
+                                      } else {
+                                        setAvailableTimezones([]);
+                                      }
                                     }
                                   }}
                                 >

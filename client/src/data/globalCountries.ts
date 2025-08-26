@@ -113,3 +113,39 @@ export function getUserTimezone(): string {
 export function usesDST(timezoneLabel: string): boolean {
   return timezoneLabel.includes("/") && !timezoneLabel.includes("(no DST)");
 }
+
+// Default timezone mapping for countries not in our specific list
+// Most African countries use similar timezones
+export function getDefaultTimezoneForCountry(countryName: string): { id: string; label: string } | null {
+  // Default timezone mappings for regions
+  const africanCountries = [
+    "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Cameroon", "Cape Verde",
+    "Central African Republic", "Chad", "Comoros", "Democratic Republic of the Congo", "Republic of the Congo",
+    "Djibouti", "Egypt", "Equatorial Guinea", "Eritrea", "Eswatini", "Ethiopia", "Gabon", "Gambia",
+    "Ghana", "Guinea", "Guinea-Bissau", "Ivory Coast", "Kenya", "Lesotho", "Liberia", "Libya",
+    "Madagascar", "Malawi", "Mali", "Mauritania", "Mauritius", "Morocco", "Mozambique", "Namibia",
+    "Niger", "Nigeria", "Rwanda", "São Tomé and Príncipe", "Senegal", "Seychelles", "Sierra Leone",
+    "Somalia", "South Sudan", "Sudan", "Tanzania", "Togo", "Tunisia", "Uganda", "Zambia", "Zimbabwe"
+  ];
+
+  if (africanCountries.includes(countryName)) {
+    // Most of Africa uses similar timezone patterns
+    if (["Morocco", "Algeria", "Tunisia"].includes(countryName)) {
+      return { id: "Africa/Casablanca", label: "West Africa Time — WAT" };
+    } else if (["Angola", "Namibia", "Democratic Republic of the Congo", "Republic of the Congo"].includes(countryName)) {
+      return { id: "Africa/Luanda", label: "West Africa Time — WAT" };
+    } else if (["Nigeria", "Niger", "Chad", "Cameroon", "Central African Republic"].includes(countryName)) {
+      return { id: "Africa/Lagos", label: "West Africa Time — WAT" };
+    } else if (["Kenya", "Uganda", "Tanzania", "Ethiopia", "Somalia", "Eritrea", "Djibouti"].includes(countryName)) {
+      return { id: "Africa/Nairobi", label: "East Africa Time — EAT" };
+    } else if (["Egypt", "Libya", "Sudan", "South Sudan"].includes(countryName)) {
+      return { id: "Africa/Cairo", label: "Eastern European Time — EET" };
+    } else {
+      // Default for other African countries
+      return { id: "Africa/Johannesburg", label: "South Africa Standard Time — SAST" };
+    }
+  }
+
+  // For other regions, return null and let them handle manual timezone selection
+  return null;
+}

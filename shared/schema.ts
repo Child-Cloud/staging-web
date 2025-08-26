@@ -67,6 +67,22 @@ export const schools = pgTable("schools", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Student Photo Consent table
+export const studentPhotoConsent = pgTable("student_photo_consent", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id),
+  parentApp: text("parent_app").notNull().default('yes'), // 'yes', 'no', 'blur'
+  blurRequired: boolean("blur_required").default(false),
+  schoolWebsite: boolean("school_website").default(false),
+  facebook: boolean("facebook").default(false),
+  youtube: boolean("youtube").default(false),
+  newsletter: boolean("newsletter").default(false),
+  advertFlyer: boolean("advert_flyer").default(false),
+  newspaper: boolean("newspaper").default(false),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // School Documents table  
 export const schoolDocuments = pgTable("school_documents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -366,6 +382,12 @@ export const insertSchoolDocumentSchema = createInsertSchema(schoolDocuments).om
   updatedAt: true,
 });
 
+export const insertStudentPhotoConsentSchema = createInsertSchema(studentPhotoConsent).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertStaffSchema = createInsertSchema(staff).omit({
   id: true,
   createdAt: true,
@@ -468,6 +490,8 @@ export type StudentFee = typeof studentFees.$inferSelect;
 export type InsertSchoolGroup = z.infer<typeof insertSchoolGroupSchema>;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type InsertSchoolDocument = z.infer<typeof insertSchoolDocumentSchema>;
+export type StudentPhotoConsent = typeof studentPhotoConsent.$inferSelect;
+export type InsertStudentPhotoConsent = z.infer<typeof insertStudentPhotoConsentSchema>;
 export type InsertStaff = z.infer<typeof insertStaffSchema>;
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type InsertParent = z.infer<typeof insertParentSchema>;

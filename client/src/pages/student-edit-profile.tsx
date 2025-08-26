@@ -196,13 +196,16 @@ export default function StudentEditProfile() {
   };
 
   const savePhotoConsent = async () => {
-    if (!id) return;
+    if (!id) return false;
     
     setIsSavingConsent(true);
     try {
       const response = await apiRequest(`/api/students/${id}/photo-consent`, {
         method: 'PUT',
         body: JSON.stringify(photoConsent),
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
 
       if (response.ok) {
@@ -211,16 +214,19 @@ export default function StudentEditProfile() {
           title: "Success",
           description: "Media consent settings saved successfully",
         });
+        return true;
       } else {
-        throw new Error('Failed to save consent');
+        const errorText = await response.text();
+        throw new Error(`Failed to save consent: ${response.status} - ${errorText}`);
       }
     } catch (error) {
       console.error('Failed to save photo consent:', error);
       toast({
         title: "Error",
-        description: "Failed to save consent settings. Please try again.",
+        description: "Failed to save consent settings. This may be due to a connection issue. Please try again.",
         variant: "destructive",
       });
+      throw error; // Re-throw so the main save function can handle it
     } finally {
       setIsSavingConsent(false);
     }

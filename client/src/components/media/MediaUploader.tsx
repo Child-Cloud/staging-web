@@ -129,6 +129,15 @@ export default function MediaUploader({
       // Create Firebase Storage reference
       const storageRef = ref(storage, tempStoragePath);
 
+      console.log('Starting Firebase upload for:', file.name);
+      console.log('Storage ref path:', storageRef.fullPath);
+      console.log('Firebase config check:', {
+        projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+        hasApiKey: !!import.meta.env.VITE_FIREBASE_API_KEY,
+        hasAppId: !!import.meta.env.VITE_FIREBASE_APP_ID,
+        hasMessagingSenderId: !!import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      });
+
       // Upload with progress tracking
       const uploadTask = uploadBytesResumable(storageRef, file);
 

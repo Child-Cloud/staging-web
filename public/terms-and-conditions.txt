@@ -1,0 +1,111 @@
+By accessing or using our Service, you agree to be bound to all of the terms and conditions described in these Terms, including the ChildCloud Privacy Policy. If you do not agree to all of these terms and conditions, do not use our Service. We reserve the right, at our discretion, to change these Terms at any time. If they do change, we will do our best to notify you in advance by placing a notification on the ChildCloud website or by sending you an email. You may also check these Terms periodically to be aware of any changes. Your continued use of the Service constitutes your acceptance of any changes to these Terms.
+
+1. Eligibility
+
+You must be at least eighteen (18) years old to use the Service. By agreeing to the Terms, you represent and warrant to us that you are at least eighteen (18) years old and that your registration and your use of the Service is in compliance with any and all applicable laws and regulations.
+
+2. Privacy Policy
+
+Please read the ChildCloud Privacy Policy carefully for information regarding our collection, use, and disclosure of your personal information. If any conflict exists between the Terms and our Privacy Policy, the Terms will prevail. ChildCloud recognizes the importance of protecting children's privacy in the interactive online world. ChildCloud complies with all applicable data protection laws, including the Protection of Personal Information Act (POPIA) in South Africa.
+
+3. Accounts and Registration
+
+You promise to provide us with accurate, complete, and updated registration information about yourself. You will also be asked to provide a password. You are solely responsible for maintaining the confidentiality of your account and password. You are fully responsible for all activities that occur under your account, whether or not you authorized them. You agree to accept responsibility for all activities that occur under your account. You may not transfer your account to anyone else without our prior written permission.
+
+If you suspect any unauthorized use of your account, you agree to notify ChildCloud immediately. You are responsible for ensuring the security of your account.
+
+4. Intellectual Property Rights
+
+4.1 Content
+
+The materials displayed or performed on the Service, (including, but not limited to, text, graphics, articles, photos, images, illustrations, User Submissions (defined below), and so forth (the "Content") and the trademarks, service marks and logos contained on the Service ("Marks"), are protected by copyright and other intellectual property laws. Content is provided for your information and personal use only and may not be used, copied, distributed, transmitted, displayed, sold, licensed, or otherwise exploited for any other purposes whatsoever without the prior written consent of the respective owners.
+
+4.2 User Submissions
+
+Anything you post, upload, share, store, or otherwise provide through the Service is your "User Submission." You retain copyright and any other proprietary rights you hold in the User Submission that you post to the Service. You are solely responsible for your User Submissions and the consequences of posting or publishing User Submissions. By posting and publishing User Submissions, you affirm, represent, and warrant that:
+
+You are the creator and owner of, or have the necessary rights, consents, and permissions to use and distribute your User Submissions to communicate between parents, students, and school staff. School administrators and teachers are allowed to utilize the data to track student performance.
+
+Your User Submissions, and the use thereof as contemplated herein, does not and will not: (a) infringe, violate, or misappropriate any third-party right, including any copyright, trademark, patent, trade secret, moral right, privacy right, right of publicity, or any other intellectual property or proprietary right; (b) slander, defame, libel, or invade the right of privacy, publicity or other property rights of any other person; (c) contain any viruses, adware, spyware, worms, or other malicious code; or (d) be unlawful, threatening, abusive, harassing, defamatory, deceptive, misleading, fraudulent, invasive of another's privacy, tortious, obscene, vulgar, pornographic, offensive, profane, hateful, racially or ethnically offensive, or otherwise inappropriate.
+
+ChildCloud is under no obligation to edit or control User Submissions that you and other users post or publish and will not be in any way responsible or liable for User Submissions. You understand that when using the Service, you will be exposed to User Submissions from a variety of sources and acknowledge that User Submissions may be inaccurate or objectionable. You agree to waive, and hereby do waive, any legal or equitable rights or remedies you have or may have against ChildCloud with respect to any User Submissions.
+
+5. Prohibited Conduct
+
+BY USING THE SERVICE YOU AGREE NOT TO:
+
+Rent, lease, loan, sell, resell, sublicense, distribute, or otherwise transfer the licenses granted herein or any Materials (as defined below).
+Post, upload, or distribute any defamatory, libelous, or inaccurate User Submission or other content.
+Publish the private information of any third party without the consent of that third party.
+Post, upload, or distribute any User Submission or other Content that is unlawful or that a reasonable person could deem to be objectionable, profane, offensive, indecent, pornographic, harassing, threatening, embarrassing, distressing, vulgar, hateful, racially or ethnically offensive, or otherwise inappropriate.
+Impersonate any person or entity, falsely claim an affiliation with any person or entity, or access the Service accounts of others without permission, forge another person's digital signature, misrepresent the source, identity, or content of information transmitted via the Service, or perform any other similar fraudulent activity.
+Delete the copyright or other proprietary rights on the Service or any User Submission.
+Make unsolicited offers, advertisements, proposals, or send junk mail or spam to other users of the Service. This includes, but is not limited to, unsolicited advertising, promotional materials, or other solicitation material, bulk mailing of commercial advertising, chain mail, informational announcements, charity requests, and petitions for signatures.
+Use the Service for any illegal purpose, or in violation of any local, state, national, or international law, laws governing intellectual property and other proprietary rights, and data protection and privacy.
+Defame, harass, abuse, threaten, or defraud users of the Service, or collect, or attempt to collect, personal information about users or third parties without their consent.
+Remove, circumvent, disable, damage or otherwise interfere with security-related features of the Service or User Submission, features that prevent or restrict use or copying of any content accessible through the Service, or features that enforce limitations on the use of the Service or User Submission.
+Reverse engineer, decompile, disassemble, or otherwise attempt to discover the source code of the Service or any part thereof (including any App), except and only to the extent that such activity is expressly permitted by applicable law notwithstanding this limitation.
+Modify, adapt, translate, or create derivative works based upon the Service or any part thereof, except and only to the extent the foregoing restriction is expressly prohibited by applicable law.
+Intentionally interfere with or damage the operation of the Service or any user's enjoyment of it, by any means, including uploading or otherwise disseminating viruses, adware, spyware, worms, or other malicious code.
+
+6. Third Party Services and Websites
+
+ChildCloud may provide tools through the Service that enable you to export information to third-party services, including through use of an API or by linking your account on ChildCloud with an account on the third-party service, such as Twitter or Facebook. By using these tools, you agree that we may transfer such User Submissions and information to the applicable third-party service. Such third-party services are not under our control, and we are not responsible for the contents of any third-party service or any link contained in a third-party service.
+
+7. Termination of Use
+
+It is free to terminate your use of the Service or your account, for any reason, including your breach of these Terms. ChildCloud has the sole right to decide whether you are in violation of any of the restrictions set forth in these Terms. Account termination may result in destruction of any content associated with your account, so keep that in mind before you decide to terminate your account. We will try to provide advance notice to you prior to our terminating your account so that you are able to retrieve any important User Submissions you may have stored in your account.
+
+8. Ownership; Proprietary Rights
+
+The Service is owned and operated by ChildCloud. The visual interfaces, graphics, design, compilation, information, computer code (including source code or object code), products, software, services, and all other elements of the Service provided by ChildCloud (the "Materials") are protected by South African copyright, trade dress, and trademark laws, international conventions, and all other relevant intellectual property and proprietary rights, and applicable laws. Except for any User Submissions that you may provide, you acknowledge that you do not acquire any ownership rights in or to the Materials. All rights in and to the Materials are and will remain the exclusive property of ChildCloud and its licensors.
+
+9. Indemnity
+
+You agree that you will be personally responsible for your use of the Service and you agree to defend, indemnify and hold harmless ChildCloud, its affiliates, and their respective officers, directors, employees, and agents, from and against any and all claims, damages, obligations, losses, liabilities, costs, and expenses (including but not limited to attorney's fees) arising from: (i) your use of the Service; (ii) your violation of these Terms; (iii) your violation of any third-party right, including without limitation any copyright, property, or privacy right; and (iv) any claim that your User Submission caused damage to a third party.
+
+10. Refund Policy
+
+ChildCloud offers a subscription-based service, and all payments made for the use of the Service are non-refundable. By subscribing to the Service, you acknowledge and agree that you are not entitled to a refund for any fees paid, including but not limited to annual or monthly subscription fees, unless otherwise required by applicable law.
+
+In the event that ChildCloud terminates your account or suspends your access to the Service due to a breach of these Terms, no refund will be provided. However, if you experience a technical issue or error with the Service that prevents you from using the Service, please contact our support team at support@ChildCloud.co.za. We will review your issue on a case-by-case basis and determine if a refund or credit is warranted, at our sole discretion.
+
+Refunds or credits may be considered in exceptional circumstances, such as service outages or technical failures, that are not caused by the user's actions or negligence. All refund requests must be made within 30 days of the payment date.
+
+11. Cancellations
+
+If a school wishes to cancel its subscription to ChildCloud, a minimum of one full calendar month's notice is required. The notice must be provided in writing to ChildCloud at support@ChildCloud.co.za. Cancellations will take effect at the end of the calendar month in which the notice is received.
+
+Failure to provide the required notice will result in the school being liable for the next month's subscription fee. No refund will be issued for any remaining time after the cancellation notice is received, unless otherwise required by applicable law.
+
+12. Updating of These Terms and Conditions
+
+ChildCloud reserves the right to change, modify, add to, or remove from portions or the whole of these terms and conditions of use from time to time. Changes to these terms and conditions of use will take effect upon such changes being posted to this website. It is the user's obligation to periodically check these terms and conditions of use at this website for changes or updates. The user's continued use of this website following the posting of changes or updates will be considered as acceptance of such changes or updates.
+
+13. Disclosure to Third Parties
+
+Although ChildCloud may provide users' information to service-providers that handle information on its behalf, it will not share the information with third parties or other public entities for secondary or unrelated purposes unless otherwise disclosed at the point of collection.
+
+Where appropriate, personal information may be disclosed to law enforcement, regulatory or other government agencies, or third parties where necessary or desirable to comply with legal or regulatory obligations or requests or for the purposes identified above.
+
+14. Cookies
+
+ChildCloud may use cookies to ensure that the website is well-managed and to facilitate improvement of the site. These cookies collect personal information such as the user's name or e-mail address. A user may reject cookies as most browsers permit individuals to decline cookies. Under certain circumstances, users may be denied access to some parts of this website if their browsers are set to decline cookies.
+
+15. Applicable Law
+
+The Laws of the Republic of South Africa shall govern this agreement.
+
+16. Assignment
+
+ChildCloud may assign this agreement, in whole or in part, at any time to any person or entity. You may not assign this agreement without ChildCloud's prior written consent, and any unauthorized assignment shall be null and void.
+
+Contact Information
+
+If you have any questions about these Terms and Conditions, please contact us at:
+
+ChildCloud
+Email: support@childcloud.co.za
+Website: www.childcloud.co.za
+
+Last updated: January 2025

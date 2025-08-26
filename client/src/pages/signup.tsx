@@ -13,6 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST, getDefaultTimezoneForCountry } from "@/data/globalCountries";
+import { TermsLink } from "@/components/TermsModal";
+import { PrivacyLink } from "@/components/PrivacyModal";
 import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search } from "lucide-react";
 
 const signupSchema = z.object({
@@ -584,7 +586,7 @@ export default function SignUp() {
                     onCheckedChange={(checked) => form.setValue("agreeTerms", checked as boolean)}
                   />
                   <Label htmlFor="agreeTerms" className="text-sm">
-                    I agree to the <a href="#" className="text-blue-600 hover:underline">Terms and Conditions</a> *
+                    I agree to the <TermsLink /> *
                   </Label>
                 </div>
                 {form.formState.errors.agreeTerms && (
@@ -599,7 +601,7 @@ export default function SignUp() {
                     onCheckedChange={(checked) => form.setValue("agreePrivacy", checked as boolean)}
                   />
                   <Label htmlFor="agreePrivacy" className="text-sm">
-                    I agree to the <a href="#" className="text-blue-600 hover:underline">Privacy Policy</a> *
+                    I agree to the <PrivacyLink /> *
                   </Label>
                 </div>
                 {form.formState.errors.agreePrivacy && (

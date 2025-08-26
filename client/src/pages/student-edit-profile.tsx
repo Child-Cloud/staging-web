@@ -371,14 +371,25 @@ export default function StudentEditProfile() {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const formData = form.getValues();
-    updateMutation.mutate(formData);
+    
+    try {
+      // Save student data
+      await updateMutation.mutateAsync(formData);
+      
+      // Save consent data if there are changes
+      if (consentDirty) {
+        await savePhotoConsent();
+      }
+    } catch (error) {
+      console.error('Error saving student and consent data:', error);
+    }
   };
 
   // Handle navigation with unsaved changes warning
   const handleNavigation = (path: string) => {
-    if (hasUnsavedChanges) {
+    if (hasUnsavedChanges || consentDirty) {
       const proceed = confirm("You have unsaved changes. Are you sure you want to leave?");
       if (!proceed) return;
     }
@@ -1492,40 +1503,17 @@ export default function StudentEditProfile() {
                         </div>
                       </div>
 
-                      {/* Save/Cancel Buttons */}
-                      <div className="flex items-center justify-between pt-4 border-t">
+                      {/* Status Information */}
+                      <div className="pt-4 border-t">
                         <div className="flex items-center gap-2">
                           {consentDirty && (
-                            <Badge variant="secondary">Unsaved changes</Badge>
+                            <Badge variant="secondary">Consent changes pending save</Badge>
                           )}
                           {photoConsent.updatedAt && (
                             <span className="text-sm text-gray-500">
                               Last updated: {new Date(photoConsent.updatedAt).toLocaleDateString()}
                             </span>
                           )}
-                        </div>
-                        
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                              loadPhotoConsent();
-                              setConsentDirty(false);
-                            }}
-                            disabled={!consentDirty || isSavingConsent}
-                            data-testid="button-cancel-consent"
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            type="button"
-                            onClick={savePhotoConsent}
-                            disabled={!consentDirty || isSavingConsent}
-                            data-testid="button-save-consent"
-                          >
-                            {isSavingConsent ? 'Saving...' : 'Save Consent'}
-                          </Button>
                         </div>
                       </div>
                     </CardContent>
@@ -1622,7 +1610,7 @@ export default function StudentEditProfile() {
                 Auto-saving...
               </span>
             )}
-            {hasUnsavedChanges && !isAutoSaving && (
+            {(hasUnsavedChanges || consentDirty) && !isAutoSaving && (
               <Badge variant="secondary">Unsaved changes</Badge>
             )}
           </div>

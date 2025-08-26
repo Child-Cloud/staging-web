@@ -632,7 +632,7 @@ export default function SchoolProfile() {
                   <Select value={formData.country && quickPickCountries.includes(formData.country) ? formData.country : (formData.country ? "Other Country" : "")} onValueChange={handleCountryChange}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select country">
-                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : undefined}
+                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : null}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
@@ -640,7 +640,9 @@ export default function SchoolProfile() {
                       {quickPickCountries.map((country) => (
                         <SelectItem key={country} value={country}>{country}</SelectItem>
                       ))}
-                      <SelectItem value="Other Country">Other Country</SelectItem>
+                      <SelectItem value="Other Country">
+                        {formData.country && !quickPickCountries.includes(formData.country) ? formData.country : "Other Country"}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                   

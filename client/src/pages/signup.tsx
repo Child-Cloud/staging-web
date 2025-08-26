@@ -344,7 +344,7 @@ export default function SignUp() {
                     <Select onValueChange={handleCountryChange} value={form.watch("country") && quickPickCountries.includes(form.watch("country")) ? form.watch("country") : (form.watch("country") ? "Other Country" : "")}>
                       <SelectTrigger data-testid="select-country">
                         <SelectValue placeholder="Select country">
-                          {form.watch("country") && !quickPickCountries.includes(form.watch("country")) ? form.watch("country") : undefined}
+                          {form.watch("country") && !quickPickCountries.includes(form.watch("country")) ? form.watch("country") : null}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
@@ -352,7 +352,9 @@ export default function SignUp() {
                         {quickPickCountries.map((country) => (
                           <SelectItem key={country} value={country}>{country}</SelectItem>
                         ))}
-                        <SelectItem value="Other Country">Other Country</SelectItem>
+                        <SelectItem value="Other Country">
+                          {form.watch("country") && !quickPickCountries.includes(form.watch("country")) ? form.watch("country") : "Other Country"}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     

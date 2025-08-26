@@ -4,22 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import MediaUploader from '@/components/media/MediaUploader';
+import { useLocation } from 'wouter';
 import MediaGallery from '@/components/media/MediaGallery';
 
 export default function MediaManagement() {
-  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState('all');
-  const [galleryType, setGalleryType] = useState('general');
-  const [visibility, setVisibility] = useState<'school' | 'classroom' | 'public'>('school');
-  const [selectedClassroom, setSelectedClassroom] = useState<string>('');
-
-  const handleUploadComplete = (files: any[]) => {
-    console.log('Upload completed:', files);
-    setShowUploadModal(false);
-    // Refresh gallery or show success message
-  };
 
   const galleryTypes = [
     { value: 'general', label: '📷 General Photos', description: 'School events, activities, announcements' },
@@ -47,82 +37,14 @@ export default function MediaManagement() {
             Settings
           </Button>
           
-          <Dialog open={showUploadModal} onOpenChange={setShowUploadModal}>
-            <DialogTrigger asChild>
-              <Button size="sm" data-testid="button-upload-media">
-                <Upload className="w-4 h-4 mr-2" />
-                Upload Media
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh]">
-              <DialogHeader>
-                <DialogTitle>Upload Media Files</DialogTitle>
-                <DialogDescription>
-                  Upload photos and videos to share with parents and staff
-                </DialogDescription>
-              </DialogHeader>
-              
-              <div className="space-y-4">
-                {/* Upload Options */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-sm font-medium">Gallery Type</label>
-                    <Select value={galleryType} onValueChange={setGalleryType}>
-                      <SelectTrigger className="mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {galleryTypes.map(type => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium">Visibility</label>
-                    <Select value={visibility} onValueChange={(value: any) => setVisibility(value)}>
-                      <SelectTrigger className="mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="school">🏫 School Wide</SelectItem>
-                        <SelectItem value="classroom">👨‍🏫 Specific Classroom</SelectItem>
-                        <SelectItem value="public">🌍 Public</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  {visibility === 'classroom' && (
-                    <div>
-                      <label className="text-sm font-medium">Classroom</label>
-                      <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="Select classroom" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="class-1">3-6 Class</SelectItem>
-                          <SelectItem value="class-2">6-9 Class</SelectItem>
-                          <SelectItem value="class-3">9-12 Class</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                </div>
-                
-                {/* MediaUploader Component */}
-                <MediaUploader
-                  onUploadComplete={handleUploadComplete}
-                  maxFiles={20}
-                  galleryType={galleryType}
-                  classroomId={visibility === 'classroom' ? selectedClassroom : undefined}
-                  visibility={visibility}
-                />
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Button 
+            size="sm" 
+            onClick={() => setLocation('/media/upload')}
+            data-testid="button-upload-media"
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Upload Media
+          </Button>
         </div>
       </div>
 

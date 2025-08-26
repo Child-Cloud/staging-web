@@ -43,6 +43,7 @@ import Communication from "./pages/Communication";
 import Curriculum from "./pages/Curriculum";
 import { MobileDashboard } from "@/pages/mobile-dashboard";
 import MediaManagement from "./pages/MediaManagement";
+import MediaUpload from "./pages/MediaUpload";
 
 interface User {
   id: string;
@@ -222,6 +223,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/content/new" component={ContentCreate} />
         <Route path="/content/edit/:id" component={ContentCreate} />
         <Route path="/media" component={MediaManagement} />
+        <Route path="/media/upload" component={MediaUpload} />
         <Route path="/applications" component={Applications} />
         <Route path="/activities" component={Activities} />
         <Route path="/groups" component={Groups} />

@@ -1,168 +1,277 @@
-CHILDCLOUD (PTY) LTD PRIVACY POLICY
-ChildCloud (Pty) Ltd services, including (without limitation) our website and other interactive properties through which the services are delivered (collectively, the "Service") are owned, operated and distributed by ChildCloud (Pty) Ltd (referred to in this Privacy Notice as ChildCloud (Pty) Ltd or "we" and through similar words such as "us," "our," etc.). This Privacy Notice outlines the personal information that ChildCloud (Pty) Ltd may collect, how ChildCloud (Pty) Ltd uses and safeguards that information, and with whom we may share it.
-ChildCloud (Pty) Ltd encourages our customers, visitors, business associates, and other interested parties to read this Privacy Notice, which applies to all users. By using our Service or submitting personal information to ChildCloud (Pty) Ltd by any other means, you acknowledge that you understand and agree to be bound by this Privacy Notice and agree that ChildCloud (Pty) Ltd may collect, process, transfer, use, and disclose your personal information as described in this Notice. Further, by accessing any part of the Service, you are agreeing to THE TERMS AND CONDITIONS OF OUR TERMS OF SERVICE (the "Terms of Service"). IF YOU DO NOT AGREE WITH ANY PART OF THIS PRIVACY NOTICE OR OUR TERMS OF SERVICE, PLEASE DO NOT USE ANY OF THE SERVICES.
+ChildCloud (Pty) Ltd — Privacy Policy (POPIA-first, GDPR-compatible)
 
-What personal information do we collect about you?
-Personal information (also commonly known as personally identifiable information (PII) or personal data) is information that can be used to identify you, or any other individual to whom the information may relate.
-The personal information that we collect directly from those registering for the Service includes the following categories:
-Student Details (e.g., name, date of birth, student ID)
+Effective date: 26 August 2025
+Last updated: 26 August 2025
 
-Sibling Details (e.g., name, relationship to student)
+This policy is written to comply with South Africa's POPIA and align with major global laws (GDPR/UK GDPR, COPPA, CPRA/CCPA, LGPD, DPDP, PIPL, nFADP). If you operate in a new jurisdiction, create/update the relevant Addendum section below.
 
-Previous School Details
+1) Who we are
 
-Parent / Guardian 1 Details (e.g., name, contact details)
-
-Parent / Guardian 2 Details
-
-Other Contacts (e.g., emergency contacts)
-
-Medical Permissions (e.g., medical history, consent for treatments)
-
-Other supporting documents (e.g., proof of identity, consent forms, medical certificates)
-
-A full detailed list of the personal information can be requested from david@childcloud.co.za.
-
-Collection of User Generated Content
-We may invite you to post content on the Service, including your comments and any other information that you would like to be available on the Service, which may become public ("User Generated Content"). If you post User Generated Content, all of the information that you post will be available to authorized personnel of ChildCloud (Pty) Ltd. You expressly acknowledge and agree that we may access in real-time, record, and store archives of any User Generated Content on our servers to make use of them in connection with the Service. If you submit a review, recommendation, endorsement, or other User Generated Content through the Service, or through other websites including Facebook, Instagram, Google, Yelp, and other similar channels, we may share that review, recommendation, endorsement or content publicly on the Service.
-
-What are the sources of personal information collected by ChildCloud (Pty) Ltd?
-When providing personal information to ChildCloud (Pty) Ltd as described in this Notice, that personal information is collected directly from you, and you will know the precise personal information being collected by us. ChildCloud (Pty) Ltd does not collect personal information from any other sources, except where it may automatically be collected as described in the section titled "Cookies, Device Data, and How it is Used", if the information in that section is considered personal information.
-
-Why does ChildCloud (Pty) Ltd collect your personal information?
-Subject to the terms of this Privacy Notice, ChildCloud (Pty) Ltd uses the above-described categories of personal information in several ways. Unless otherwise stated specifically, the above information may be used for any of the following purposes:
-to administer the Service to you;
-
-to respond to your requests;
-
-to distribute communications relevant to your use of the Service, such as system updates or information about your use of the Service;
-
-as may be necessary to support the operation of the Service, such as account maintenance, and record-keeping purposes;
-
-to send to you ChildCloud (Pty) Ltd solicitations, product announcements, and the like that we feel may be of interest to you. Please note that you may "opt-out" of receiving these marketing materials in other manners after subsequent notice is provided to you and/or your consent is obtained, if necessary.
-
-How do we share your Personal Information with third parties?
-If you agree to this in writing, we may provide any of the described categories of personal information to ChildCloud (Pty) Ltd employees, consultants, affiliates, or other businesses or persons for the purpose of processing such information on our behalf in order to provide the Service to you. In such circumstances, we require that these parties agree to protect the confidentiality of such information consistent with the terms of this Privacy Notice.
-We will not share your personal information with other, third-party companies for their commercial or marketing use without your consent or except as part of a specific program or feature which you will specifically be able to opt-out of.
-In addition, we may release personal information:
-(i) to the extent we have a good-faith belief that such action is necessary to comply with any applicable law;
-
-(ii) to enforce any provision of the Terms of Service, protect ourselves against any liability, defend ourselves against any claims, protect the rights, property, and personal safety of any user, or protect the public welfare;
-
-(iii) when disclosure is required to maintain the security and integrity of the Service, or to protect any user's security or the security of other persons, consistent with applicable laws;
-
-(iv) to respond to a court order, subpoena, search warrant, or other legal processes, to the extent permitted and as restricted by law; or
-
-(v) in the event that we go through a business transition, such as a merger, divestiture, acquisition, liquidation or sale of all or a portion of our assets.
-
-Direct Marketing Communications
-We may communicate with you using email, SMS, and other channels (sometimes through automated means) as part of our effort to market our products or services, administer or improve our products or services, or for other reasons stated in this Privacy Notice. You have an opportunity to withdraw consent to receive such direct marketing communications, as permitted by law.
-If you no longer wish to receive correspondence, emails, or other communications from us, you may opt out by submitting a request through david@childcloud.co.za, or by using the UNSUBSCRIBE link in any email communication you may have received. Further, you may express your communication preferences by:
-Noting your preferences at the time you register your account with the Site [or our mobile application];
-
-Logging into your account settings and updating your preferences;
-
-Contacting us using the contact information provided below.
-
-Please note that you may continue to receive non-marketing communications as may be required to maintain your relationship with ChildCloud (Pty) Ltd.
-In addition to the communication described here, you may receive third-party marketing communications from providers we have engaged to market or promote our products and services. These third-party providers may be using communications lists they have acquired on their own, and you may have opted-in to those lists through other channels. If you no longer wish to receive emails, SMSs, or other communications from such third parties, you may need to contact that third party directly.
-
-Retention of Data
-ChildCloud (Pty) Ltd will retain your personal information only for as long as is necessary for the purposes set out in this Notice. We will retain and use personal information to the extent necessary to comply with our legal obligations (for example, if we are required to retain your data to comply with applicable laws), resolve disputes, and enforce our legal agreements and policies.
-ChildCloud (Pty) Ltd will also retain usage data for internal analysis purposes. Usage Data is generally retained for a shorter period of time, except when this data is used to strengthen the security or to improve the functionality of our Sites and/or Portals, or we are legally obligated to retain this data for longer periods.
-
-Cookies, Device Data, and How it is Used
-When you use our Service, we may record unique identifiers associated with your device (such as the device ID and IP address), your activity within the Service, and your network location. ChildCloud (Pty) Ltd uses aggregated information (such as anonymous user usage information, cookies, IP addresses, browser type, clickstream information, etc.) to improve the quality and design of the Service and to create new features, promotions, functionality, and services by storing, tracking, and analyzing User preferences and trends. Specifically, we may automatically collect the following information about your use of Service through cookies, web beacons, and other technologies:
-Domain name
-
-Browser type and operating system
-
-Web pages you view
-
-Links you click
-
-IP address
-
-The length of time you visit the Sites, Portals, and/or Services
-
-The referring URL or the webpage that led you to the Sites
-
-We may also collect information regarding application-level events, such as crashes, and associate that temporarily with your account to provide customer service. In some circumstances, we may combine this information with personal information collected from you (and third-party service providers may do so on behalf of us).
-In addition, we may use "cookies," clear gifs, and log file information that help us determine the type of content and pages to which you link, the length of time you spend at any particular area of the Service, and the portion of the Service you choose to use. A cookie is a small text file that is sent by a website to your computer or mobile device where it is stored by your web browser. A cookie contains limited information, usually a unique identifier and the name of the site. Your browser has options to accept, reject or provide you with notice when a cookie is sent. Our cookies can only be read by ChildCloud (Pty) Ltd; they do not execute any code or virus, and they only contain the parent's email address and name. Cookies allow ChildCloud (Pty) Ltd to serve you better and more efficiently, and to personalize your experience with the Service. We may use cookies for many purposes, including (without limitation) to save your password so you don't have to re-enter it each time you visit the Service, and to deliver content (which may include third-party advertisements) specific to your interests.
-We may use third-party service providers to help us analyze certain online activities. For example, these service providers may help us measure the performance of our online campaigns or analyze visitor activity on the Service. We may permit these service providers to use cookies and other technologies to perform these services for ChildCloud (Pty) Ltd. We do not share any personal information about our customers with these third-party service providers, and these service providers do not collect such personal information on our behalf. Our third-party service providers are required to comply fully with this Privacy Notice.
-
-International Data Transfer
-We may use third-party service providers to help us deliver certain services, and it may result in the processing of personal information in data centres and locations outside of South Africa. For example, these service providers may provide us with essential information technology or tools we use to run our business. We may permit these service providers to process our business information and/or your personal information. We do not permit these service providers to process any personal information outside of a contract, and these service providers may collect personal information on our behalf. Our third-party service providers are required to comply fully with this Privacy Notice.
-
-European Union Data Privacy Rights
-If you are located in the EEA, the General Data Protection Regulation ("GDPR") grants you certain rights under the law. In particular, the right to access, correct, and delete the personal information we hold about you. ChildCloud (Pty) Ltd will retain your personal information for the length of time you engage with our services as described in the retention section of this Notice until you request deletion of such personal information.
-In certain circumstances, you have the following data protection rights:
-The right to access, update or delete the personal information we have on you.
-
-The right of rectification. You have the right to have your personal information rectified if that information is inaccurate or incomplete.
-
-The right to object. You have the right to object to our processing of your personal information.
-
-The right of restriction. You have the right to request that we restrict the processing of your personal information.
-
-The right to data portability. You have the right to be provided with a copy of the personal information we have on you in a structured, machine-readable and commonly used format.
-
-The right to withdraw consent. You also have the right to withdraw your consent at any time where we relied on your consent to process your personal information.
-
-In order to make a request regarding your personal information, please contact david@childcloud.co.za.
-If you have a comment, question, or complaint about how we are handling your personal information, we hope that you contact us at david@childcloud.co.za in order to allow us to resolve the matter. In addition, if you are located in the EEA, you may submit a complaint regarding the processing of your personal information to the EU data protection authorities (each a "DPA"). The following link may assist you in finding the appropriate DPA: https://ec.europa.eu/justice/data-protection/bodies/authorities/index_en.htm.
-
-Legal Basis for Processing under GDPR
-If you are located in the EEA, our legal basis for collecting and using the personal information described in this Notice depends on the personal information we collect and the specific context in which we collect it.
-
-We may process personal information because:
-We need to perform a contract with you;
-You have given us consent to do so;
-The processing is in our legitimate interest to offer the Service, when that legitimate interest is not overridden by your rights;
-To comply with the law.
-
-Where personal information is processed based on consent, EU residents have the right to withdraw such consent at any time. To do so, please contact us as described in this Notice. If there is a different legal basis that would permit us to continue processing your personal information after withdrawing consent, we will notify you of that legal basis at the time of your request.
-
-South African Privacy Rights
-If you are a South African resident, South African law may provide you with certain rights with regard to your personal information under the Protection of Personal Information Act ("POPIA") and Promotion of Access to Information Act ("PAIA"), as well as the Consumer Protection Act. Throughout this Privacy Notice, you will find the information required by POPIA regarding the categories of personal information collected from you, the purposes for which we use personal information, and the categories of third parties your data may be shared with. This information is current as of the date of the Notice and is applicable in the 12 months preceding the effective date of the Notice.
-As a South African resident, the POPIA and PAIA provide you the ability to make inquiries regarding your personal information. Specifically, the degree to which the information is not already provided in this Privacy Notice, you have the right to request disclosure or action regarding your personal information, including:
-If your personal information is collected by us.
-
-The specific pieces of personal information collected about you.
-
-The ability to correct or delete certain personal information collected about you.
-
-The ability to delete all the personal information collected about you, subject to certain exceptions.
-
-To opt-in or opt-out of direct marketing to you.
-
-To object to the processing of your personal information, or appeal any rejection of access to your personal information.
-
-You may submit a request regarding your rights under POPIA or PAIA by submitting a request by contacting us at david@childcloud.co.za.
-If we receive a POPIA request from you, we will first make a determination regarding the applicability of the law, and we will then take steps to verify your identity prior to responding. The steps to verify your identity may vary based on our relationship with you, but at a minimum, it will take the form of confirming and matching the information submitted in the request with information already held by ChildCloud (Pty) Ltd and/or contacting you through previously used channels to confirm that you submitted the request.
-The ChildCloud (Pty) Ltd does not collect or process special personal information such as your religious or philosophical beliefs, race or ethnic origins, and health.
-
-Information Storage and Security
-We employ industry-standard and/or generally accepted security measures designed to secure the integrity and confidentiality of all information submitted through the Service. However, the security of information transmitted through the internet or via a mobile device can never be guaranteed. We are not responsible for any interception or interruption of any communications through the internet or for changes to or losses of data.
-Users of the Service are responsible for maintaining the security of any password, user ID, or other forms of authentication involved in obtaining access to password-protected or secure areas of the Service. In order to protect you and your information, we may suspend your use of any of the Service, without notice, pending an investigation if any breach of security is suspected.
-
-External Links
-The Service may contain links to other websites maintained by third parties. Please be aware that we exercise no control over linked sites, and ChildCloud (Pty) Ltd is not responsible for the privacy practices or the content of such sites. Each linked site maintains its own independent privacy and data collection policies and procedures, and you are encouraged to view the privacy policies of these other sites before providing any personal information.
-You hereby acknowledge and agree that ChildCloud (Pty) Ltd is not responsible for the privacy practices, data collection policies and procedures, or the content of such third-party sites, and you hereby release ChildCloud (Pty) Ltd from any and all claims arising out of or related to the privacy practices, data collection policies and procedures, and/or the content of such third-party sites.
-
-Children's Privacy
-ChildCloud (Pty) Ltd collects personal information regarding children under 18. The information is collected with consent directly from the data subject's parents, or you have the parents "authorize" the data subject's consent. No processing of personal data may be performed before one of these two options has been played out.
-Parents' consent is collected by including:
-The provision of a passport or ID copy via upload onto the system;
-
-The provision of a consent or authorization letter signed by the parents via upload onto the system.
-
-Changes to this Privacy Notice
-ChildCloud (Pty) Ltd reserves the right to modify this Privacy Notice from time to time to ensure it accurately reflects the regulatory environment and our data collection principles. When material changes are made to this Privacy Notice, ChildCloud (Pty) Ltd will post the revised Notice on our website. This Privacy Notice was last modified as of 3 June 2021.
-
-Contact Us
-If you have any questions or comments about this Privacy Notice or the Service provided by ChildCloud (Pty) Ltd, please contact us at:
-
+ChildCloud (Pty) Ltd ("ChildCloud", "we", "us")
 Address: 1676 Val de Vie, Paarl, South Africa, 7646
-Email: david@ChildCloud.co.za
+Email: david@childcloud.co.za
 Tel: +27 76 915 3445
+Websites: childcloud.co.za and child-cloud.com
+
+Information Officer (POPIA): David Whitehead (default head of the organisation).
+Contact for privacy requests: david@childcloud.co.za (Subject line: Privacy Request).
+
+2) Scope & roles (Controller vs Processor)
+
+Schools (and similar education providers) are the Responsible Party/Controller for learner/parent/guardian/staff data processed in the ChildCloud platform.
+
+ChildCloud acts as the Operator/Processor for this data — we process it only on the School's documented instructions and our agreement with the School (Data Processing Agreement, "DPA").
+
+For our own business data (e.g., customer accounts, billing, support, marketing, website analytics), ChildCloud is the Responsible Party/Controller.
+
+If a term conflicts between this Policy and a School's contract/DPA, the DPA prevails for School-controlled data.
+
+3) Data we collect
+
+A) School-managed data (Controller: School; Processor: ChildCloud)
+
+Learners/Students: identification info (name, date of birth, identifiers), class/enrolment, attendance, academic records, behaviour/incident notes, uploaded documents, media (photos/videos where enabled).
+
+Parents/Guardians/Carers: names, relationship to learner, contact details, addresses, communication preferences, consent records, payment preferences (tokenised; we do not store full card/bank details), optional identity/authority proofs when required by the School.
+
+Staff: names, roles, contact details, employment identifiers provided by the School, activity logs in the platform.
+
+Special personal information / sensitive data (where the School enables collection): health/medical info (e.g., allergies, medication), disability and accommodations, religion/faith-based preferences only where needed by the School, biometric templates only if explicitly enabled (e.g., face sign-in) — processed under strict controls.
+
+B) ChildCloud business data (Controller: ChildCloud)
+
+Account & subscription: customer names, emails, phone numbers, company/school details, billing contacts.
+
+Support: tickets, call/chat logs, screenshots the user provides.
+
+Device/usage: IP address, device type, browser, operating system, in-app events, crash logs, date/time stamps.
+
+Cookies/online identifiers: session IDs (strictly necessary), and (with consent) analytics/functional cookies. We do not store names/emails in cookies.
+
+Marketing: newsletter sign-ups, engagement metrics; we don't buy/sell marketing lists.
+
+Sources
+
+We collect information from: (i) the School (including staff), (ii) the parent/guardian/learner (where applicable), (iii) platform usage and device telemetry, and (iv) integrated services (e.g., payments, email/SMS) as instructed by the School or by you.
+
+4) Purposes & lawful bases
+
+We process data to provide and improve the platform, fulfil contracts, meet legal duties, and protect users. Our legal bases:
+
+POPIA: consent, contractual necessity, legal obligation, legitimate interests (balanced), and public interest where applicable.
+
+GDPR/UK GDPR: Art. 6(1)(a)-(f) and Art. 9(2) for special categories; children's data under appropriate safeguards.
+
+Purpose matrix (indicative)
+
+Purpose: Core service delivery
+Examples: enrolment, attendance, academic records, messaging
+Lawful basis: Contract (School ↔ ChildCloud); Legitimate interests (platform operation)
+
+Purpose: Safety & safeguarding
+Examples: access controls, audit logs, abuse prevention
+Lawful basis: Legitimate interests; Legal obligation (where applicable)
+
+Purpose: Health & special needs (if enabled)
+Examples: allergy/medication info, care plans
+Lawful basis: Consent of competent person; Vital interests; Legal obligation (where applicable)
+
+Purpose: Communications
+Examples: service notifications, parent-teacher messages
+Lawful basis: Contract; Legitimate interests
+
+Purpose: Payments (if enabled)
+Examples: invoices, reconciliations, tokens
+Lawful basis: Contract; Legal obligation
+
+Purpose: Analytics & improvement
+Examples: usage metrics, performance, crash data
+Lawful basis: Consent (non-essential cookies); Legitimate interests (aggregated analytics)
+
+Purpose: Marketing (ChildCloud as controller)
+Examples: newsletters, product updates
+Lawful basis: Consent or soft opt‑in (where permitted); Opt‑out any time
+
+5) Children's data & consent
+
+We support parent/guardian (competent person) consent for processing children's data where required by law.
+
+Schools are responsible for obtaining/verifying consent or another lawful basis and must configure the platform accordingly.
+
+ChildCloud provides consent capture tools (e.g., digital forms, signature/ID upload) and keeps auditable logs. Uploaded identity/authority documents are retained only as long as necessary for verification (see Retention).
+
+We do not allow targeted advertising to children or sale/sharing of children's personal information.
+
+6) Cookies & tracking
+
+Strictly necessary cookies: session and security cookies; no PII stored in cookies.
+
+Optional cookies (with consent, where required): analytics/functional.
+
+Users can manage preferences via our cookie banner/settings. Browser controls may also be used to block cookies.
+
+7) Sharing & disclosures
+
+We share data only as needed:
+
+With the School (controller) and its authorised staff.
+
+Sub‑processors under written DPAs for hosting, messaging, analytics, support and payments (see §15).
+
+Legal & safety: to comply with law, court orders, law enforcement requests, or to protect users/platform.
+
+Corporate transactions: if we undergo a merger/acquisition, we will notify Schools and honour existing data protections.
+
+We do not sell personal information.
+
+8) International transfers
+
+Data may be processed outside South Africa. Where we transfer personal information internationally, we use recognised transfer tools (e.g., EU Standard Contractual Clauses / UK IDTA, adequacy, or equivalent mechanisms) and implement additional safeguards (encryption, access controls). Hosting and key sub‑processors and their main regions are listed in §15.
+
+9) Security
+
+We apply layered security: encryption in transit and at rest, least‑privilege access, MFA for staff, role‑based access for Schools, audit logging, regular backups, vulnerability management and vendor risk reviews. Incident response processes are in place. If a breach creates a risk to individuals, we will notify the Information Regulator and affected persons in line with POPIA s22 (and other applicable laws, e.g., GDPR Arts 33–34).
+
+10) Retention
+
+We retain personal information only as long as necessary for the purposes below or as instructed by the School/required by law, then delete or anonymise.
+
+Category: Learner/parent records (School data)
+Typical retention: For the School's subscription term + up to 3 years after termination (or per School policy/regulation), then delete/anonymise
+
+Category: Uploaded IDs/authority documents
+Typical retention: 30–90 days post‑verification, then delete
+
+Category: Attendance/academic records
+Typical retention: Per School instruction/legal obligations
+
+Category: Logs & security events
+Typical retention: 12–24 months
+
+Category: Support tickets
+Typical retention: 24 months after closure
+
+Category: Billing/tax records
+Typical retention: 5–7 years (statutory)
+
+Category: Marketing contacts
+Typical retention: Until opt‑out or 24 months of inactivity
+
+11) Your rights
+
+South Africa (POPIA & PAIA)
+
+You may request access, correction, deletion (subject to legal retention), objection to processing, withdrawal of consent, and preferences for direct marketing. Submit requests to david@childcloud.co.za. We verify identity (and guardian authority for children) and respond within legally required timeframes.
+
+Information Regulator (SA): JD House, 27 Stiemens St, Braamfontein, Johannesburg — inforeg@justice.gov.za / complaints.IR@justice.gov.za.
+
+EEA/UK (GDPR/UK GDPR)
+
+Where GDPR/UK GDPR applies, you have rights to access, rectification, erasure, restriction, objection, and portability, and to complain to your DPA/ICO. If you are in the EEA/UK and we do not have an establishment there, we will appoint an EU/UK Representative; see the Addendum below for details and contact.
+
+Other regions
+
+See Addenda (§16) for regional specifics (US COPPA/CPRA, Brazil LGPD, India DPDP, China PIPL, Switzerland nFADP).
+
+12) Marketing
+
+We send service messages as part of the platform. We send marketing only with consent or as permitted by law (e.g., ECTA soft opt‑in). Every message includes an unsubscribe option. We do not provide your contact details to third parties for their marketing without your explicit consent.
+
+13) Automated decision‑making
+
+We do not use automated decision‑making that produces legal or similarly significant effects on learners or parents. Any analytics or recommendations are assistive and subject to human review by the School.
+
+14) School responsibilities vs ChildCloud responsibilities
+
+School (Controller): configure lawful bases, obtain/record consent where required, define retention, respond to data subject requests (we assist), and ensure notices to parents/learners align with their local law.
+
+ChildCloud (Processor): process only on School instructions, implement security, assist with data subject requests/breach notifications, maintain sub‑processor contracts and transfer safeguards, and delete/return data at contract end.
+
+15) Sub‑processors (current as of Effective date)
+
+This list is indicative; keep a live list at /legal/subprocessors and notify Schools before material changes.
+
+Provider: Google Cloud / Firebase
+Purpose: Hosting, database, auth, messaging
+Primary regions: EU/US/ZA where available (region selection per deployment)
+
+Provider: SendGrid (Twilio)
+Purpose: Transactional email
+Primary regions: US/EU
+
+Provider: Twilio / BulkSMS
+Purpose: SMS/WhatsApp messaging (if enabled)
+Primary regions: US/EU/ZA
+
+Provider: Stripe / Netcash
+Purpose: Payments (if enabled by School)
+Primary regions: US/EU/ZA
+
+Provider: Xero
+Purpose: Accounting integration (if enabled by School)
+Primary regions: AU/NZ/US/EU
+
+Provider: Cloud CDN/Storage
+Purpose: Media delivery and storage
+Primary regions: per deployment
+
+Provider: Error tracking/Analytics (e.g., Sentry/GA)
+Purpose: Crash reporting / analytics (cookie-consented)
+Primary regions: per vendor
+
+We execute Data Processing Agreements (DPAs) with all sub‑processors and assess security and privacy practices regularly.
+
+16) Regional Addenda (if applicable)
+
+16.1 European Union / EEA & United Kingdom
+
+Controller vs Processor: as per §2.
+
+EU/UK Representatives (Art. 27):
+
+EU Rep: [Name and address] — Contact: [email]
+
+UK Rep: [Name and address] — Contact: [email]
+
+Transfer tools: EU SCCs/UK IDTA + supplementary measures for third‑country transfers.
+
+Children: We follow age‑appropriate design principles and obtain competent-person consent where required.
+
+16.2 United States
+
+COPPA: For under‑13 users, the School/parent must provide verifiable parental consent before collection. We honour parental rights to review/delete a child's information and to refuse further collection.
+
+State privacy (e.g., CPRA/CCPA): We do not sell or share personal information as defined by CPRA. California residents can exercise access/correction/deletion rights and limit the use of sensitive information. Submit requests per §11.
+
+16.3 Brazil (LGPD)
+
+We align with LGPD legal bases and data subject rights (access, correction, deletion, portability, anonymisation, information on sharing). Contact per §11.
+
+16.4 India (DPDP Act 2023)
+
+We process data for lawful purposes with consent or legitimate uses, honour data principal rights (access, correction, erasure, grievance redressal), and apply heightened protections for children's data (verifiable consent).
+
+16.5 China (PIPL)
+
+Where PIPL applies, we obtain separate consents where required, minimise data, and use approved cross‑border mechanisms (e.g., standard contracts/security assessments) with additional safeguards.
+
+16.6 Switzerland (nFADP)
+
+We honour Swiss‑specific rights/disclosures and use EU‑equivalent safeguards for transfers.
+
+17) How to exercise your rights
+
+Email david@childcloud.co.za with your request. We will: (i) verify identity (and, for children, competent person status), (ii) coordinate with the School where the School is the Controller, and (iii) respond within legal timelines. If your request relates to School data and we are the Processor, we will forward the request to the School and assist them.
+
+18) Changes to this Policy
+
+We may update this Policy to reflect legal/technical changes. Material changes will be notified in‑app or by email, with the updated version posted on our website showing a new "Last updated" date.
+
+19) Contact
+
+ChildCloud (Pty) Ltd
+Address: 1676 Val de Vie, Paarl, South Africa, 7646
+Email: david@childcloud.co.za
+Tel: +27 76 915 3445
+
+If unresolved, you may contact the Information Regulator (South Africa) at inforeg@justice.gov.za / complaints.IR@justice.gov.za.

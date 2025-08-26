@@ -1498,7 +1498,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create student record
       const studentData = {
         schoolId: application.schoolId,
-        name: `${application.firstName} ${application.lastName}`,
+        firstName: application.firstName,
+        lastName: application.lastName,
         dateOfBirth: application.birthdate,
         className: classroom.name,
         gender: application.gender,
@@ -1510,7 +1511,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create parent record using application data
       const parentData = {
         studentId: student.id,
-        name: "Parent", // We'll extract from comments if available
+        firstName: "Parent", // We'll extract from comments if available
+        lastName: "",
         email: application.parentEmail,
         phone: application.parentPhone || "",
         relationship: "Parent",
@@ -1521,7 +1523,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (application.comments) {
         const parentMatch = application.comments.match(/Parent 1: ([^-]+)/);
         if (parentMatch) {
-          parentData.name = parentMatch[1].trim();
+          const fullName = parentMatch[1].trim();
+          const nameParts = fullName.split(' ');
+          parentData.firstName = nameParts[0] || "Parent";
+          parentData.lastName = nameParts.slice(1).join(' ') || "";
         }
       }
       
@@ -2093,7 +2098,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const student = allStudents.find(s => s.id === parent.studentId);
             return {
               id: parent.id,
-              name: parent.name || 'Unknown Parent',
+              name: `${parent.firstName} ${parent.lastName}`.trim() || 'Unknown Parent',
               childName: student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') || 'Unknown Student' : 'Unknown Student',
               email: parent.email || '',
               phone: parent.phone || ''
@@ -2124,7 +2129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const student = allStudents.find(s => s.id === parent.studentId);
           return {
             id: parent.id,
-            name: parent.name || 'Unknown Parent',
+            name: `${parent.firstName} ${parent.lastName}`.trim() || 'Unknown Parent',
             childName: student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') || 'Unknown Student' : 'Unknown Student',
             email: parent.email || '',
             phone: parent.phone || ''
@@ -2279,7 +2284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const hashedPassword = await AuthService.hashPassword(tempPassword);
           
           const userData = {
-            name: validatedData.name,
+            name: `${validatedData.firstName} ${validatedData.lastName}`.trim(),
             email: validatedData.email,
             passwordHash: hashedPassword,
             role: 'parent',
@@ -2324,7 +2329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                      </div>
                      
                      <div style="padding: 30px;">
-                       <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.name},</p>
+                       <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.firstName} ${parent.lastName},</p>
                        <p style="font-size: 16px; line-height: 1.6; color: #374151;">Your parent account has been successfully created! You can now access your child's school communications, updates, and important announcements.</p>
                        
                        <div style="background: #f8fafc; border: 2px solid #e0e7ff; padding: 25px; border-radius: 12px; margin: 25px 0;">
@@ -2350,7 +2355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                      <p style="font-size: 16px; line-height: 1.6; color: #374151;">Best regards,<br><strong>The ChildCloud Team</strong></p>
                    </div>
                  </div>`,
-          bodyPlain: `🎓 Welcome to ChildCloud - Your Login Details Inside\n\nDear ${parent.name},\n\nYour parent account has been successfully created! You can now access your child's school communications, updates, and important announcements.\n\n🔑 Your Login Details:\nLogin Website: ${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login\nEmail: ${parent.email}\nTemporary Password: ${tempPassword}\n\n🔒 IMPORTANT SECURITY NOTICE: Please log in and change your password immediately for security. This temporary password will expire in 30 days.\n\nLogin to Parent Portal: ${loginUrl}\n\nIf you have any questions or need assistance, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
+          bodyPlain: `🎓 Welcome to ChildCloud - Your Login Details Inside\n\nDear ${parent.firstName} ${parent.lastName},\n\nYour parent account has been successfully created! You can now access your child's school communications, updates, and important announcements.\n\n🔑 Your Login Details:\nLogin Website: ${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login\nEmail: ${parent.email}\nTemporary Password: ${tempPassword}\n\n🔒 IMPORTANT SECURITY NOTICE: Please log in and change your password immediately for security. This temporary password will expire in 30 days.\n\nLogin to Parent Portal: ${loginUrl}\n\nIf you have any questions or need assistance, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
           recipients: [parent.email],
           recipientType: 'parents',
           status: 'sending',
@@ -2363,7 +2368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Actually send the email
         try {
           await EmailService.sendEmail(email.id);
-          console.log(`Welcome email with login credentials sent to ${parent.name}: ${parent.email}`);
+          console.log(`Welcome email with login credentials sent to ${parent.firstName} ${parent.lastName}: ${parent.email}`);
         } catch (emailError) {
           console.error('Failed to send welcome email to new parent:', emailError);
         }
@@ -2399,7 +2404,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // If email was changed, update the corresponding user account
       if (validatedData.email && validatedData.email !== currentParent.email && parent.userId) {
         try {
-          console.log(`Updating user email from ${currentParent.email} to ${validatedData.email} for parent ${parent.name}`);
+          console.log(`Updating user email from ${currentParent.email} to ${validatedData.email} for parent ${parent.firstName} ${parent.lastName}`);
           await storage.updateUserEmail(parent.userId, validatedData.email);
         } catch (userUpdateError) {
           console.error('Failed to update user email:', userUpdateError);
@@ -2505,7 +2510,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                  </div>
                  
                  <div style="padding: 30px;">
-                   <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.name},</p>
+                   <p style="font-size: 16px; line-height: 1.6; color: #374151;">Dear ${parent.firstName} ${parent.lastName},</p>
                    <p style="font-size: 16px; line-height: 1.6; color: #374151;">Welcome to ChildCloud! Your parent account is ready and you can now access your child's school communications, updates, and important announcements.</p>
                    
                    <div style="background: #f8fafc; border: 2px solid #e0e7ff; padding: 25px; border-radius: 12px; margin: 25px 0;">
@@ -2527,7 +2532,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                    <p style="font-size: 16px; line-height: 1.6; color: #374151;">Best regards,<br><strong>The ChildCloud Team</strong></p>
                  </div>
                </div>`,
-        bodyPlain: `🎓 Welcome to ChildCloud - Access Your Parent Portal\n\nDear ${parent.name},\n\nWelcome to ChildCloud! Your parent account is ready and you can now access your child's school communications, updates, and important announcements.\n\n🔑 Access Your Parent Portal:\nLogin Website: ${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login\nYour Email: ${parent.email}\n\nUse the password from your original welcome email, or contact school administration if you need a password reset.\n\nAccess Parent Portal: ${loginUrl}\n\nIf you have any questions or need assistance, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
+        bodyPlain: `🎓 Welcome to ChildCloud - Access Your Parent Portal\n\nDear ${parent.firstName} ${parent.lastName},\n\nWelcome to ChildCloud! Your parent account is ready and you can now access your child's school communications, updates, and important announcements.\n\n🔑 Access Your Parent Portal:\nLogin Website: ${process.env.REPLIT_DEV_DOMAIN || 'child-cloud.com'}/parent-login\nYour Email: ${parent.email}\n\nUse the password from your original welcome email, or contact school administration if you need a password reset.\n\nAccess Parent Portal: ${loginUrl}\n\nIf you have any questions or need assistance, please don't hesitate to contact the school administration.\n\nBest regards,\nThe ChildCloud Team`,
         recipients: [parent.email],
         recipientType: 'parents',
         status: 'sending',
@@ -3211,7 +3216,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Convert staff record to user-like format for session
           staffMember = {
             id: staffRecord.id,
-            name: staffRecord.name,
+            name: `${staffRecord.firstName} ${staffRecord.lastName}`.trim(),
             email: staffRecord.email,
             role: staffRecord.role || 'staff',
             schoolId: staffRecord.schoolId,
@@ -3847,7 +3852,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activities.push({
             id: `parent-${parent.id}`,
             type: 'parent',
-            message: `Parent registered: ${parent.name}`,
+            message: `Parent registered: ${parent.firstName} ${parent.lastName}`,
             timestamp: formatTimestamp(parent.createdAt),
             schoolName: school?.name
           });
@@ -3904,7 +3909,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activities.push({
             id: `parent-${parent.id}`,
             type: 'parent',
-            message: `Parent registered: ${parent.name}`,
+            message: `Parent registered: ${parent.firstName} ${parent.lastName}`,
             timestamp: formatTimestamp(parent.createdAt)
           });
         });
@@ -5632,11 +5637,11 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const activitiesWithNames = await Promise.all(filteredActivities.map(async (activity) => {
         // Get student name
         const student = await db.select().from(students).where(eq(students.id, activity.studentId)).limit(1);
-        const studentName = student[0]?.name || 'Unknown Student';
+        const studentName = student[0] ? `${student[0].firstName} ${student[0].lastName}`.trim() : 'Unknown Student';
         
         // Get staff name  
         const staffMember = await db.select().from(staff).where(eq(staff.id, activity.staffId)).limit(1);
-        const staffName = staffMember[0]?.name || 'Unknown Staff';
+        const staffName = staffMember[0] ? `${staffMember[0].firstName} ${staffMember[0].lastName}`.trim() : 'Unknown Staff';
         
         return {
           ...activity,
@@ -5840,14 +5845,14 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       (req.session as any).isImpersonating = true;
 
       // Log the impersonation for audit
-      console.log(`Platform admin ${currentUser.name} is impersonating staff ${staffMember.name} (${staffMember.id})`);
+      console.log(`Platform admin ${currentUser.name} is impersonating staff ${staffMember.firstName} ${staffMember.lastName} (${staffMember.id})`);
 
       res.json({ 
         success: true, 
-        message: `Now impersonating ${staffMember.name}`,
+        message: `Now impersonating ${staffMember.firstName} ${staffMember.lastName}`,
         staffMember: {
           id: staffMember.id,
-          name: staffMember.name,
+          name: `${staffMember.firstName} ${staffMember.lastName}`.trim(),
           role: staffMember.role,
           schoolId: staffMember.schoolId
         }
@@ -5916,7 +5921,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       await storage.updateStaff(req.params.staffId, { password: hashedPassword });
 
       // In a real system, you'd send this via email
-      console.log(`Password reset for ${staffMember.name} (${staffMember.email}). Temporary password: ${tempPassword}`);
+      console.log(`Password reset for ${staffMember.firstName} ${staffMember.lastName} (${staffMember.email}). Temporary password: ${tempPassword}`);
       
       // TODO: Send email with temporary password
       // await emailService.sendPasswordReset(staffMember.email, tempPassword);
@@ -6505,17 +6510,17 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Get students in the classroom
-      const students = await db.query.students.findMany({
-        where: (students, { eq, and }) => and(
+      const studentList = await db.select().from(students).where(
+        and(
           eq(students.schoolId, currentUser.schoolId),
           eq(students.className, classroom.name)
         )
-      });
+      );
 
       // Get all progress for these students and this framework
       const progress = await db.query.studentProgress.findMany({
         where: (studentProgress, { and, inArray }) => and(
-          inArray(studentProgress.studentId, students.map(s => s.id))
+          inArray(studentProgress.studentId, studentList.map(s => s.id))
         ),
         with: {
           lesson: true
@@ -6525,14 +6530,14 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       // Get all lesson plans for these students
       const lessonPlans = await db.query.lessonPlans.findMany({
         where: (lessonPlans, { inArray }) => 
-          inArray(lessonPlans.studentId, students.map(s => s.id)),
+          inArray(lessonPlans.studentId, studentList.map(s => s.id)),
         with: {
           lesson: true
         }
       });
 
       // Organize progress and lesson plans by student and lesson (only for this framework)
-      const studentsWithProgress = students.map(student => ({
+      const studentsWithProgress = studentList.map(student => ({
         ...student,
         progress: progress.filter(p => 
           p.studentId === student.id && 

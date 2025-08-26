@@ -1370,6 +1370,7 @@ export default function StudentEditProfile() {
                               size="sm"
                               onClick={() => updateConsent({ parentApp: 'no' })}
                               data-testid="button-parent-app-no"
+                              className={photoConsent.parentApp === 'no' ? 'bg-red-600 hover:bg-red-700 text-white' : ''}
                             >
                               No
                             </Button>
@@ -1379,6 +1380,7 @@ export default function StudentEditProfile() {
                               size="sm"
                               onClick={() => updateConsent({ parentApp: 'yes' })}
                               data-testid="button-parent-app-yes"
+                              className={photoConsent.parentApp === 'yes' ? 'bg-green-600 hover:bg-green-700 text-white' : ''}
                             >
                               Yes
                             </Button>
@@ -1394,6 +1396,10 @@ export default function StudentEditProfile() {
                             checked={photoConsent.blurRequired}
                             onCheckedChange={(checked) => updateConsent({ blurRequired: checked })}
                             data-testid="switch-blur-required"
+                            className={photoConsent.blurRequired ? 
+                              "data-[state=checked]:bg-green-600" : 
+                              "data-[state=unchecked]:bg-red-600"
+                            }
                           />
                         </div>
                       </div>
@@ -1412,15 +1418,23 @@ export default function StudentEditProfile() {
                               checked={photoConsent.external.schoolWebsite}
                               onCheckedChange={(checked) => updateExternalConsent('schoolWebsite', checked)}
                               data-testid="switch-school-website"
+                              className={photoConsent.external.schoolWebsite ? 
+                                "data-[state=checked]:bg-green-600" : 
+                                "data-[state=unchecked]:bg-red-600"
+                              }
                             />
                           </div>
                           
                           <div className="flex items-center justify-between">
-                            <span className="font-medium">Facebook</span>
+                            <span className="font-medium">Facebook / Instagram</span>
                             <Switch
                               checked={photoConsent.external.facebook}
                               onCheckedChange={(checked) => updateExternalConsent('facebook', checked)}
                               data-testid="switch-facebook"
+                              className={photoConsent.external.facebook ? 
+                                "data-[state=checked]:bg-green-600" : 
+                                "data-[state=unchecked]:bg-red-600"
+                              }
                             />
                           </div>
                           
@@ -1430,6 +1444,10 @@ export default function StudentEditProfile() {
                               checked={photoConsent.external.youtube}
                               onCheckedChange={(checked) => updateExternalConsent('youtube', checked)}
                               data-testid="switch-youtube"
+                              className={photoConsent.external.youtube ? 
+                                "data-[state=checked]:bg-green-600" : 
+                                "data-[state=unchecked]:bg-red-600"
+                              }
                             />
                           </div>
                           
@@ -1439,6 +1457,10 @@ export default function StudentEditProfile() {
                               checked={photoConsent.external.newsletter}
                               onCheckedChange={(checked) => updateExternalConsent('newsletter', checked)}
                               data-testid="switch-newsletter"
+                              className={photoConsent.external.newsletter ? 
+                                "data-[state=checked]:bg-green-600" : 
+                                "data-[state=unchecked]:bg-red-600"
+                              }
                             />
                           </div>
                           
@@ -1448,6 +1470,10 @@ export default function StudentEditProfile() {
                               checked={photoConsent.external.advertFlyer}
                               onCheckedChange={(checked) => updateExternalConsent('advertFlyer', checked)}
                               data-testid="switch-advert-flyer"
+                              className={photoConsent.external.advertFlyer ? 
+                                "data-[state=checked]:bg-green-600" : 
+                                "data-[state=unchecked]:bg-red-600"
+                              }
                             />
                           </div>
                           
@@ -1457,6 +1483,10 @@ export default function StudentEditProfile() {
                               checked={photoConsent.external.newspaper}
                               onCheckedChange={(checked) => updateExternalConsent('newspaper', checked)}
                               data-testid="switch-newspaper"
+                              className={photoConsent.external.newspaper ? 
+                                "data-[state=checked]:bg-green-600" : 
+                                "data-[state=unchecked]:bg-red-600"
+                              }
                             />
                           </div>
                         </div>

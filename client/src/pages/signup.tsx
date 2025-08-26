@@ -66,12 +66,24 @@ const timezones = [
 ];
 
 const studentCounts = [
-  "1-50 students",
-  "51-100 students", 
-  "101-250 students",
-  "251-500 students",
-  "501-1000 students",
-  "1000+ students"
+  "0 – 29 students",
+  "30 – 59 students",
+  "60 – 89 students",
+  "90 – 119 students",
+  "120 – 149 students",
+  "150 – 179 students",
+  "180 – 209 students",
+  "210 – 239 students",
+  "240 – 269 students",
+  "270 – 299 students",
+  "300 – 329 students",
+  "330 – 359 students",
+  "360 – 389 students",
+  "390 – 419 students",
+  "420 – 449 students",
+  "450 – 479 students",
+  "480 – 509 students",
+  "510+ students"
 ];
 
 const positions = [

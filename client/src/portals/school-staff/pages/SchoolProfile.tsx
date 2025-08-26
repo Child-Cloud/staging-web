@@ -86,6 +86,8 @@ interface School {
   // Academic Framework
   academicFramework?: string;
   academicFrameworkOther?: string;
+  // Student Information
+  studentCount?: string;
   // Branding
   logoUrl?: string;
   primaryColor?: string;
@@ -128,6 +130,7 @@ export default function SchoolProfile() {
     billingEmail: "",
     academicFramework: "",
     academicFrameworkOther: "",
+    studentCount: "",
     logoUrl: "",
     primaryColor: "#3b82f6",
     secondaryColor: "#64748b",
@@ -378,6 +381,10 @@ export default function SchoolProfile() {
                   <Label className="text-sm font-bold text-gray-900">Year Founded</Label>
                   <p className="text-sm mt-1">{school?.yearFounded || "-"}</p>
                 </div>
+                <div>
+                  <Label className="text-sm font-bold text-gray-900">Approximate Student Count</Label>
+                  <p className="text-sm mt-1">{school?.studentCount || "-"}</p>
+                </div>
               </>
             ) : (
               <>
@@ -423,6 +430,38 @@ export default function SchoolProfile() {
                           <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
                         );
                       })}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="studentCount">Approximate Student Count</Label>
+                  <Select value={formData.studentCount || ""} onValueChange={(value) => setFormData(prev => ({ ...prev, studentCount: value }))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select student count range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[
+                        "0 – 29 students",
+                        "30 – 59 students", 
+                        "60 – 89 students",
+                        "90 – 119 students",
+                        "120 – 149 students",
+                        "150 – 179 students",
+                        "180 – 209 students",
+                        "210 – 239 students",
+                        "240 – 269 students",
+                        "270 – 299 students",
+                        "300 – 329 students",
+                        "330 – 359 students",
+                        "360 – 389 students",
+                        "390 – 419 students",
+                        "420 – 449 students",
+                        "450 – 479 students",
+                        "480 – 509 students",
+                        "510+ students"
+                      ].map(count => (
+                        <SelectItem key={count} value={count}>{count}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

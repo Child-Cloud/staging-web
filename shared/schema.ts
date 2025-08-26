@@ -56,6 +56,9 @@ export const schools = pgTable("schools", {
   facebookUrl: text("facebook_url"),
   instagramUrl: text("instagram_url"),
   
+  // Student Information
+  studentCount: text("student_count"), // Approximate student count from signup
+  
   // System fields
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
   isMainCampus: boolean("is_main_campus").default(false), // Identify the main campus

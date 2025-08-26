@@ -388,6 +388,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       timezone: signupData.timezone,
       phone: signupData.schoolPhone,
       email: signupData.schoolEmail.toLowerCase().trim(),
+      studentCount: signupData.studentCount,
       isMainCampus: true, // First school is always main campus
       campusCode: 'MAIN',
     }).returning();

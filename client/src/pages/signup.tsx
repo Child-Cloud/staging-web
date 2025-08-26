@@ -341,19 +341,17 @@ export default function SignUp() {
                 <div className="grid md:grid-cols-2 gap-4 mt-4">
                   <div className="space-y-2">
                     <Label htmlFor="country">Country *</Label>
-                    <Select onValueChange={handleCountryChange} value={form.watch("country")}>
+                    <Select onValueChange={handleCountryChange} value={form.watch("country") && quickPickCountries.includes(form.watch("country")) ? form.watch("country") : (form.watch("country") ? "Other Country" : "")}>
                       <SelectTrigger data-testid="select-country">
-                        <SelectValue placeholder="Select country" />
+                        <SelectValue placeholder="Select country">
+                          {form.watch("country") && !quickPickCountries.includes(form.watch("country")) ? form.watch("country") : null}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
                         {/* Quick-pick countries */}
                         {quickPickCountries.map((country) => (
                           <SelectItem key={country} value={country}>{country}</SelectItem>
                         ))}
-                        {/* Show selected country if it's not in quick-pick list */}
-                        {form.watch("country") && !quickPickCountries.includes(form.watch("country")) && form.watch("country") !== "Other Country" && (
-                          <SelectItem key={form.watch("country")} value={form.watch("country")}>{form.watch("country")}</SelectItem>
-                        )}
                         <SelectItem value="Other Country">Other Country</SelectItem>
                       </SelectContent>
                     </Select>

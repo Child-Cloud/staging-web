@@ -206,6 +206,16 @@ export default function MediaUploader({
             };
 
             console.log('Sending media data to API:', mediaData);
+            
+            // First check if we're authenticated
+            try {
+              const authCheck = await apiRequest('/api/auth/me');
+              console.log('Auth check successful:', authCheck);
+            } catch (authError) {
+              console.error('Authentication failed:', authError);
+              throw new Error('Authentication failed. Please refresh and log in again.');
+            }
+            
             const apiResponse = await apiRequest('/api/media', 'POST', mediaData);
             console.log('API response:', apiResponse);
 

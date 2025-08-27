@@ -314,11 +314,14 @@ export default function MediaGallery({
             data-testid="button-toggle-selection"
           >
             {selectionMode ? <CheckSquare className="w-4 h-4 mr-2" /> : <Square className="w-4 h-4 mr-2" />}
-            {selectionMode ? 'Exit Selection' : 'Select Multiple'}
+            {selectionMode ? 'Exit' : 'Select Multiple'}
           </Button>
           
           {selectionMode && (
             <>
+              {/* Divider */}
+              <div className="w-px h-6 bg-gray-300 mx-1"></div>
+              
               <Button
                 variant="outline"
                 size="sm"
@@ -335,7 +338,7 @@ export default function MediaGallery({
                 disabled={selectedFiles.size === 0}
                 data-testid="button-clear-selection"
               >
-                Clear Selection
+                Clear
               </Button>
             </>
           )}
@@ -346,6 +349,8 @@ export default function MediaGallery({
             <span className="text-sm text-gray-600">
               {selectedFiles.size} file(s) selected
             </span>
+            
+            {/* Bulk Actions Group - Priority: Tag Students first */}
             <Button
               variant="outline"
               size="sm"
@@ -373,6 +378,11 @@ export default function MediaGallery({
               <Users className="w-4 h-4 mr-2" />
               Assign Gallery
             </Button>
+            
+            {/* Divider */}
+            <div className="w-px h-6 bg-gray-300 mx-1"></div>
+            
+            {/* Destructive Action */}
             <Button
               variant="destructive"
               size="sm"

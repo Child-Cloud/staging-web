@@ -193,7 +193,7 @@ export default function MediaGallery({
       setIsUpdatingVisibility(true);
       
       await apiRequest(`/api/media/${selectedMedia.id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: { visibility }
       });
       
@@ -528,10 +528,9 @@ export default function MediaGallery({
       const visibilityPromises = Array.from(selectedFiles).map(fileId =>
         apiRequest(`/api/media/${fileId}`, {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
+          body: { 
             visibility: bulkVisibilityValue 
-          })
+          }
         })
       );
 

@@ -382,6 +382,45 @@ export default function MediaUploader({
 
   return (
     <div className="space-y-6">
+      {/* Drop Zone */}
+      <Card>
+        <CardContent className="p-6">
+          <div
+            className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+              isDragOver 
+                ? 'border-blue-500 bg-blue-50' 
+                : 'border-gray-300 hover:border-gray-400'
+            }`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <div className="text-lg font-medium text-gray-900 mb-2">
+              Drop files here or click to browse
+            </div>
+            <div className="text-sm text-gray-500 mb-4">
+              Drag & drop your photos and videos, or click to select files manually
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="button-select-files"
+            >
+              Select Files
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.mp4,.mov,video/mp4,video/quicktime,image/heic,image/heif,image/jpeg,image/png,image/webp"
+              onChange={(e) => handleFileSelect(e.target.files)}
+              className="hidden"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Upload Guidelines */}
       <Card className="border-blue-200 bg-blue-50">
         <CardContent className="p-6">
@@ -431,45 +470,6 @@ export default function MediaUploader({
                 <li>• Duplicate names are automatically handled</li>
               </ul>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Drop Zone */}
-      <Card>
-        <CardContent className="p-6">
-          <div
-            className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-              isDragOver 
-                ? 'border-blue-500 bg-blue-50' 
-                : 'border-gray-300 hover:border-gray-400'
-            }`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <div className="text-lg font-medium text-gray-900 mb-2">
-              Drop files here or click to browse
-            </div>
-            <div className="text-sm text-gray-500 mb-4">
-              Drag & drop your photos and videos, or click to select files manually
-            </div>
-            <Button
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              data-testid="button-select-files"
-            >
-              Select Files
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.mp4,.mov,video/mp4,video/quicktime,image/heic,image/heif,image/jpeg,image/png,image/webp"
-              onChange={(e) => handleFileSelect(e.target.files)}
-              className="hidden"
-            />
           </div>
         </CardContent>
       </Card>

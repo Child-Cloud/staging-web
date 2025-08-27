@@ -1,21 +1,30 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Upload, FolderOpen, Settings, Filter } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLocation } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import MediaGallery from '@/components/media/MediaGallery';
 
 export default function MediaManagement() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState('all');
+  const queryClient = useQueryClient();
 
   // Fetch media statistics
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['/api/media/stats'],
   });
+
+  // Refresh media galleries when stats change (indicating new uploads)
+  useEffect(() => {
+    if (stats) {
+      // Invalidate all media queries to ensure galleries refresh
+      queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+    }
+  }, [stats, queryClient]);
 
   // Format file size for display
   const formatFileSize = (bytes: number): string => {

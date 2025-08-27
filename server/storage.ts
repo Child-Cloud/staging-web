@@ -23,6 +23,10 @@ import {
   type SchoolTerm,
   type EmailAttachment,
   type MediaFile,
+  type Gallery,
+  type InsertGallery,
+  type GalleryMediaFile,
+  type InsertGalleryMediaFile,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertSchoolDocument,
@@ -72,6 +76,8 @@ import {
   applicationDrafts,
   schoolTerms,
   mediaFiles,
+  galleries,
+  galleryMediaFiles,
   studentPhotoConsent,
   smsCreditAllocations,
   homeworkSubmissions,
@@ -2591,6 +2597,243 @@ export class DatabaseStorage implements IStorage {
       compressionSavedBytes,
       compressionSavedPercentage,
     };
+  }
+
+  // Gallery management methods
+  async getGalleries(filters?: {
+    schoolId?: string;
+    classroomId?: string;
+    galleryType?: string;
+    visibility?: 'school' | 'classroom' | 'public';
+  }): Promise<(Gallery & { 
+    createdBy: { name: string; role: string };
+    mediaCount: number;
+    coverImage?: { thumbUrl: string | null; originalUrl: string };
+  })[]> {
+    let query = db
+      .select({
+        id: galleries.id,
+        name: galleries.name,
+        description: galleries.description,
+        schoolId: galleries.schoolId,
+        classroomId: galleries.classroomId,
+        createdByUserId: galleries.createdByUserId,
+        visibility: galleries.visibility,
+        galleryType: galleries.galleryType,
+        coverImageId: galleries.coverImageId,
+        isDefault: galleries.isDefault,
+        createdAt: galleries.createdAt,
+        updatedAt: galleries.updatedAt,
+        createdBy: {
+          name: users.name,
+          role: users.role
+        }
+      })
+      .from(galleries)
+      .leftJoin(users, eq(galleries.createdByUserId, users.id));
+
+    if (filters?.schoolId) {
+      query = query.where(eq(galleries.schoolId, filters.schoolId));
+    }
+    if (filters?.classroomId) {
+      query = query.where(eq(galleries.classroomId, filters.classroomId));
+    }
+    if (filters?.galleryType) {
+      query = query.where(eq(galleries.galleryType, filters.galleryType));
+    }
+    if (filters?.visibility) {
+      query = query.where(eq(galleries.visibility, filters.visibility));
+    }
+
+    query = query.orderBy(desc(galleries.createdAt));
+    const galleriesData = await query;
+
+    // Get media count and cover image for each gallery
+    const enrichedGalleries = await Promise.all(
+      galleriesData.map(async (gallery) => {
+        // Get media count
+        const mediaCountResult = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(galleryMediaFiles)
+          .where(eq(galleryMediaFiles.galleryId, gallery.id));
+        
+        const mediaCount = mediaCountResult[0]?.count || 0;
+
+        // Get cover image if exists
+        let coverImage = undefined;
+        if (gallery.coverImageId) {
+          const coverResult = await db
+            .select({
+              thumbUrl: mediaFiles.thumbUrl,
+              originalUrl: mediaFiles.originalUrl
+            })
+            .from(mediaFiles)
+            .where(eq(mediaFiles.id, gallery.coverImageId))
+            .limit(1);
+          
+          coverImage = coverResult[0];
+        }
+
+        return {
+          ...gallery,
+          mediaCount,
+          coverImage
+        };
+      })
+    );
+
+    return enrichedGalleries;
+  }
+
+  async getGalleryById(id: string): Promise<(Gallery & { 
+    createdBy: { name: string; role: string };
+    mediaFiles: Array<MediaFile & { uploader: { name: string; role: string } }>;
+  }) | undefined> {
+    const galleryResult = await db
+      .select({
+        id: galleries.id,
+        name: galleries.name,
+        description: galleries.description,
+        schoolId: galleries.schoolId,
+        classroomId: galleries.classroomId,
+        createdByUserId: galleries.createdByUserId,
+        visibility: galleries.visibility,
+        galleryType: galleries.galleryType,
+        coverImageId: galleries.coverImageId,
+        isDefault: galleries.isDefault,
+        createdAt: galleries.createdAt,
+        updatedAt: galleries.updatedAt,
+        createdBy: {
+          name: users.name,
+          role: users.role
+        }
+      })
+      .from(galleries)
+      .leftJoin(users, eq(galleries.createdByUserId, users.id))
+      .where(eq(galleries.id, id))
+      .limit(1);
+
+    if (galleryResult.length === 0) return undefined;
+
+    const gallery = galleryResult[0];
+
+    // Get media files in this gallery
+    const mediaFilesResult = await db
+      .select({
+        id: mediaFiles.id,
+        firebaseFileId: mediaFiles.firebaseFileId,
+        schoolId: mediaFiles.schoolId,
+        uploaderUserId: mediaFiles.uploaderUserId,
+        uploaderRole: mediaFiles.uploaderRole,
+        type: mediaFiles.type,
+        mimeType: mediaFiles.mimeType,
+        originalName: mediaFiles.originalName,
+        fileSize: mediaFiles.fileSize,
+        width: mediaFiles.width,
+        height: mediaFiles.height,
+        duration: mediaFiles.duration,
+        originalPath: mediaFiles.originalPath,
+        compressedPath: mediaFiles.compressedPath,
+        thumbPath: mediaFiles.thumbPath,
+        posterPath: mediaFiles.posterPath,
+        originalUrl: mediaFiles.originalUrl,
+        compressedUrl: mediaFiles.compressedUrl,
+        thumbUrl: mediaFiles.thumbUrl,
+        posterUrl: mediaFiles.posterUrl,
+        title: mediaFiles.title,
+        description: mediaFiles.description,
+        tags: mediaFiles.tags,
+        galleryType: mediaFiles.galleryType,
+        visibility: mediaFiles.visibility,
+        classroomId: mediaFiles.classroomId,
+        processingStatus: mediaFiles.processingStatus,
+        createdAt: mediaFiles.createdAt,
+        updatedAt: mediaFiles.updatedAt,
+        uploader: {
+          name: users.name,
+          role: users.role
+        }
+      })
+      .from(galleryMediaFiles)
+      .innerJoin(mediaFiles, eq(galleryMediaFiles.mediaFileId, mediaFiles.id))
+      .leftJoin(users, eq(mediaFiles.uploaderUserId, users.id))
+      .where(eq(galleryMediaFiles.galleryId, id))
+      .orderBy(desc(galleryMediaFiles.createdAt));
+
+    return {
+      ...gallery,
+      mediaFiles: mediaFilesResult
+    };
+  }
+
+  async createGallery(gallery: InsertGallery): Promise<Gallery> {
+    const result = await db.insert(galleries).values(gallery).returning();
+    return result[0];
+  }
+
+  async updateGallery(id: string, gallery: Partial<InsertGallery>): Promise<Gallery | undefined> {
+    const result = await db
+      .update(galleries)
+      .set({ ...gallery, updatedAt: new Date() })
+      .where(eq(galleries.id, id))
+      .returning();
+    
+    return result[0];
+  }
+
+  async deleteGallery(id: string): Promise<boolean> {
+    const result = await db.delete(galleries).where(eq(galleries.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async addMediaToGallery(galleryId: string, mediaFileId: string, addedByUserId: string): Promise<boolean> {
+    try {
+      await db.insert(galleryMediaFiles).values({
+        galleryId,
+        mediaFileId,
+        addedByUserId
+      });
+      return true;
+    } catch (error) {
+      console.error('Error adding media to gallery:', error);
+      return false;
+    }
+  }
+
+  async removeMediaFromGallery(galleryId: string, mediaFileId: string): Promise<boolean> {
+    const result = await db
+      .delete(galleryMediaFiles)
+      .where(
+        and(
+          eq(galleryMediaFiles.galleryId, galleryId),
+          eq(galleryMediaFiles.mediaFileId, mediaFileId)
+        )
+      );
+    
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async getMediaGalleries(mediaFileId: string): Promise<Gallery[]> {
+    const result = await db
+      .select({
+        id: galleries.id,
+        name: galleries.name,
+        description: galleries.description,
+        schoolId: galleries.schoolId,
+        classroomId: galleries.classroomId,
+        createdByUserId: galleries.createdByUserId,
+        visibility: galleries.visibility,
+        galleryType: galleries.galleryType,
+        coverImageId: galleries.coverImageId,
+        isDefault: galleries.isDefault,
+        createdAt: galleries.createdAt,
+        updatedAt: galleries.updatedAt,
+      })
+      .from(galleryMediaFiles)
+      .innerJoin(galleries, eq(galleryMediaFiles.galleryId, galleries.id))
+      .where(eq(galleryMediaFiles.mediaFileId, mediaFileId));
+
+    return result;
   }
 }
 

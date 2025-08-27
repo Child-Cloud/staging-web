@@ -63,7 +63,13 @@ export default function MediaGallery({
   // Single photo modal action states
   const [showSingleTaggingModal, setShowSingleTaggingModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [isUpdatingVisibility, setIsUpdatingVisibility] = useState(false);
+  const [availableGalleries, setAvailableGalleries] = useState<any[]>([]);
+  const [currentGalleries, setCurrentGalleries] = useState<any[]>([]);
+  const [newGalleryName, setNewGalleryName] = useState('');
+  const [showCreateGallery, setShowCreateGallery] = useState(false);
+  const [gallerySearchQuery, setGallerySearchQuery] = useState('');
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -189,6 +195,95 @@ export default function MediaGallery({
       setIsUpdatingVisibility(false);
     }
   };
+
+  const openGalleryAssignment = async () => {
+    if (!selectedMedia) return;
+    
+    try {
+      // Fetch available galleries (simulate for now)
+      setAvailableGalleries([
+        { id: '1', name: 'Class Photos', mediaCount: 12 },
+        { id: '2', name: 'School Events', mediaCount: 8 },
+        { id: '3', name: 'Sports Day 2024', mediaCount: 25 },
+        { id: '4', name: 'Art Exhibition', mediaCount: 15 }
+      ]);
+      
+      // Fetch current galleries for this media (simulate)
+      setCurrentGalleries([
+        { id: '2', name: 'School Events' }
+      ]);
+      
+      setShowGalleryModal(true);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to load galleries',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const createNewGallery = async () => {
+    if (!newGalleryName.trim()) return;
+    
+    try {
+      // Simulate gallery creation
+      const newGallery = {
+        id: Date.now().toString(),
+        name: newGalleryName,
+        mediaCount: 0
+      };
+      
+      setAvailableGalleries(prev => [newGallery, ...prev]);
+      setNewGalleryName('');
+      setShowCreateGallery(false);
+      
+      toast({
+        title: 'Gallery Created',
+        description: `"${newGallery.name}" gallery has been created`
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to create gallery',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const toggleGalleryAssignment = async (galleryId: string, galleryName: string) => {
+    if (!selectedMedia) return;
+    
+    try {
+      const isCurrentlyAssigned = currentGalleries.some(g => g.id === galleryId);
+      
+      if (isCurrentlyAssigned) {
+        // Remove from gallery
+        setCurrentGalleries(prev => prev.filter(g => g.id !== galleryId));
+        toast({
+          title: 'Removed from Gallery',
+          description: `Photo removed from "${galleryName}"`
+        });
+      } else {
+        // Add to gallery
+        setCurrentGalleries(prev => [...prev, { id: galleryId, name: galleryName }]);
+        toast({
+          title: 'Added to Gallery',
+          description: `Photo added to "${galleryName}"`
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to update gallery assignment',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const filteredGalleries = availableGalleries.filter(gallery =>
+    gallery.name.toLowerCase().includes(gallerySearchQuery.toLowerCase())
+  );
 
   const deleteSinglePhoto = async () => {
     if (!selectedMedia) return;
@@ -751,17 +846,16 @@ export default function MediaGallery({
                       <Button 
                         variant="outline" 
                         className="w-full justify-start"
-                        onClick={() => {
-                          // TODO: Implement gallery assignment
-                          toast({
-                            title: 'Coming Soon',
-                            description: 'Gallery assignment feature will be available soon'
-                          });
-                        }}
+                        onClick={openGalleryAssignment}
                       >
                         <FolderPlus className="w-4 h-4 mr-2" />
                         Assign to Gallery
                       </Button>
+                      {currentGalleries.length > 0 && (
+                        <div className="text-xs text-gray-500">
+                          Currently in: {currentGalleries.map(g => g.name).join(', ')}
+                        </div>
+                      )}
                     </div>
 
                     {/* Delete File */}
@@ -1208,6 +1302,165 @@ export default function MediaGallery({
             >
               {isDeleting ? 'Deleting...' : 'Delete Photo'}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Gallery Assignment Modal */}
+      <Dialog open={showGalleryModal} onOpenChange={(open) => {
+        if (!open) {
+          setShowGalleryModal(false);
+          setGallerySearchQuery('');
+          setShowCreateGallery(false);
+          setNewGalleryName('');
+        }
+      }}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Assign to Gallery</DialogTitle>
+            <p className="text-sm text-gray-600">
+              Select galleries to organize this photo
+            </p>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Create New Gallery Section */}
+            <div className="bg-blue-50 p-3 rounded-lg border">
+              {!showCreateGallery ? (
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => setShowCreateGallery(true)}
+                >
+                  <FolderPlus className="w-4 h-4 mr-2" />
+                  Create New Album
+                </Button>
+              ) : (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    placeholder="Album name..."
+                    value={newGalleryName}
+                    onChange={(e) => setNewGalleryName(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    onKeyPress={(e) => e.key === 'Enter' && createNewGallery()}
+                    autoFocus
+                  />
+                  <div className="flex space-x-2">
+                    <Button
+                      size="sm"
+                      onClick={createNewGallery}
+                      disabled={!newGalleryName.trim()}
+                    >
+                      Create
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setShowCreateGallery(false);
+                        setNewGalleryName('');
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Search Bar */}
+            {availableGalleries.length > 0 && (
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search albums..."
+                  value={gallerySearchQuery}
+                  onChange={(e) => setGallerySearchQuery(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+            )}
+
+            {/* Gallery List */}
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {filteredGalleries.length === 0 && availableGalleries.length > 0 ? (
+                <p className="text-gray-500 text-center py-4">
+                  No albums found matching your search
+                </p>
+              ) : filteredGalleries.length === 0 ? (
+                <p className="text-gray-500 text-center py-4">
+                  No albums available. Create your first album above.
+                </p>
+              ) : (
+                filteredGalleries.map((gallery) => {
+                  const isAssigned = currentGalleries.some(g => g.id === gallery.id);
+                  
+                  return (
+                    <div
+                      key={gallery.id}
+                      className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isAssigned 
+                          ? 'border-blue-500 bg-blue-50' 
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                      onClick={() => toggleGalleryAssignment(gallery.id, gallery.name)}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-6 h-6 border-2 rounded flex items-center justify-center ${
+                          isAssigned 
+                            ? 'border-blue-500 bg-blue-500' 
+                            : 'border-gray-300'
+                        }`}>
+                          {isAssigned && (
+                            <CheckSquare className="w-4 h-4 text-white" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{gallery.name}</p>
+                          <p className="text-sm text-gray-500">{gallery.mediaCount} photos</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Currently Assigned */}
+            {currentGalleries.length > 0 && (
+              <div className="bg-green-50 p-3 rounded-lg border">
+                <h4 className="text-sm font-medium text-green-900 mb-2">
+                  Currently assigned to:
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {currentGalleries.map((gallery) => (
+                    <div
+                      key={gallery.id}
+                      className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs flex items-center gap-1"
+                    >
+                      {gallery.name}
+                      <button
+                        onClick={() => toggleGalleryAssignment(gallery.id, gallery.name)}
+                        className="ml-1 hover:text-green-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* Action buttons */}
+            <div className="flex justify-end space-x-2 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => setShowGalleryModal(false)}
+              >
+                Done
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

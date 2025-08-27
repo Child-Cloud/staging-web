@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, date, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, date, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -3181,8 +3181,96 @@ export const insertStudentMediaTagSchema = createInsertSchema(studentMediaTags).
   createdAt: true,
 });
 
-// Type exports for media files
+// Gallery/Albums schema for organizing media into collections
+export const galleries = pgTable("galleries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  classroomId: varchar("classroom_id").references(() => classrooms.id), // optional, for class-specific galleries
+  createdByUserId: varchar("created_by_user_id").references(() => users.id).notNull(),
+  
+  // Visibility and access control
+  visibility: text("visibility").notNull().default('school'), // school, classroom, public
+  
+  // Gallery type for categorization
+  galleryType: text("gallery_type").notNull().default('custom'), // custom, class, event, student
+  
+  // Metadata
+  coverImageId: varchar("cover_image_id").references(() => mediaFiles.id), // optional cover image
+  isDefault: boolean("is_default").default(false), // for default galleries like "All Photos"
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Junction table for media files assigned to galleries
+export const galleryMediaFiles = pgTable("gallery_media_files", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  galleryId: varchar("gallery_id").references(() => galleries.id, { onDelete: 'cascade' }).notNull(),
+  mediaFileId: varchar("media_file_id").references(() => mediaFiles.id, { onDelete: 'cascade' }).notNull(),
+  addedByUserId: varchar("added_by_user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  // Ensure a media file can only be in a gallery once
+  unique: unique().on(table.galleryId, table.mediaFileId),
+}));
+
+// Gallery relations
+export const galleriesRelations = relations(galleries, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [galleries.schoolId],
+    references: [schools.id],
+  }),
+  classroom: one(classrooms, {
+    fields: [galleries.classroomId],
+    references: [classrooms.id],
+  }),
+  createdBy: one(users, {
+    fields: [galleries.createdByUserId],
+    references: [users.id],
+  }),
+  coverImage: one(mediaFiles, {
+    fields: [galleries.coverImageId],
+    references: [mediaFiles.id],
+  }),
+  mediaFiles: many(galleryMediaFiles),
+}));
+
+// Gallery media files relations
+export const galleryMediaFilesRelations = relations(galleryMediaFiles, ({ one }) => ({
+  gallery: one(galleries, {
+    fields: [galleryMediaFiles.galleryId],
+    references: [galleries.id],
+  }),
+  mediaFile: one(mediaFiles, {
+    fields: [galleryMediaFiles.mediaFileId],
+    references: [mediaFiles.id],
+  }),
+  addedBy: one(users, {
+    fields: [galleryMediaFiles.addedByUserId],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas for galleries
+export const insertGallerySchema = createInsertSchema(galleries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertGalleryMediaFileSchema = createInsertSchema(galleryMediaFiles).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Type exports for media files and galleries
 export type MediaFile = typeof mediaFiles.$inferSelect;
 export type InsertMediaFile = z.infer<typeof insertMediaFileSchema>;
 export type StudentMediaTag = typeof studentMediaTags.$inferSelect;
 export type InsertStudentMediaTag = z.infer<typeof insertStudentMediaTagSchema>;
+export type Gallery = typeof galleries.$inferSelect;
+export type InsertGallery = z.infer<typeof insertGallerySchema>;
+export type GalleryMediaFile = typeof galleryMediaFiles.$inferSelect;
+export type InsertGalleryMediaFile = z.infer<typeof insertGalleryMediaFileSchema>;

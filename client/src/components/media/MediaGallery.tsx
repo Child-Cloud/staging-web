@@ -678,26 +678,24 @@ export default function MediaGallery({
                 </div>
               )}
 
-              {/* Status Overlays */}
-              {!selectionMode && (
-                <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
-                  {/* Tagged Status - Green Check with Label */}
-                  {isTaggedWithStudents(file) && (
-                    <div className="bg-green-500 text-white text-xs px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
-                      <Check className="w-3 h-3" />
-                      <span className="font-medium">Tagged</span>
-                    </div>
-                  )}
-                  
-                  {/* Staff Only - Grey Lock with Label */}
-                  {isStaffOnly(file) && (
-                    <div className="bg-gray-600 text-white text-xs px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
-                      <Lock className="w-3 h-3" />
-                      <span className="font-medium">Staff Only</span>
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* Status Overlays - Always visible */}
+              <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
+                {/* Tagged Status - Green Check with Label */}
+                {isTaggedWithStudents(file) && (
+                  <div className="bg-green-500 text-white text-xs px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
+                    <Check className="w-3 h-3" />
+                    <span className="font-medium">Tagged</span>
+                  </div>
+                )}
+                
+                {/* Staff Only - Grey Lock with Label */}
+                {isStaffOnly(file) && (
+                  <div className="bg-gray-600 text-white text-xs px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
+                    <Lock className="w-3 h-3" />
+                    <span className="font-medium">Staff Only</span>
+                  </div>
+                )}
+              </div>
 
               {file.type === 'image' ? (
                 <img

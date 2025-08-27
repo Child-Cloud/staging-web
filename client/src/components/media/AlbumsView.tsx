@@ -66,19 +66,37 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     queryKey: ['/api/galleries', albumType],
     queryFn: async () => {
       try {
-        // First, let's get all media files to build album associations
+        // Fetch actual galleries from API
+        const galleriesResponse = await fetch('/api/galleries');
+        if (!galleriesResponse.ok) {
+          throw new Error('Failed to fetch galleries');
+        }
+        const apiGalleries = await galleriesResponse.json();
+        
+        // Get all media files to build album associations for existing albums
         const mediaResponse = await fetch('/api/media');
         if (!mediaResponse.ok) {
           throw new Error('Failed to fetch media');
         }
         const mediaFiles = await mediaResponse.json();
         
-        // Group media files by albums they're assigned to
+        // Combine API galleries with legacy mock albums
         const albumsMap = new Map();
         
-        // Add David Test Album with actual media if it exists
+        // Add API galleries first
+        apiGalleries.forEach((gallery: any) => {
+          if (gallery.galleryType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
+            albumsMap.set(gallery.id, {
+              ...gallery,
+              coverImage: null, // Will be set if media files are available
+              mediaItems: []
+            });
+          }
+        });
+        
+        // Add legacy mock albums for demo purposes
         if (mediaFiles.length > 0) {
-          const davidAlbumMedia = mediaFiles.slice(0, 2); // First 2 media files for David Test Album
+          const davidAlbumMedia = mediaFiles.slice(0, 2);
           albumsMap.set('david-test-album', {
             id: 'david-test-album',
             name: 'David Test Album',
@@ -94,81 +112,31 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
             createdBy: { name: 'User', role: 'staff' },
             mediaItems: davidAlbumMedia
           });
+          
+          if (albumType === 'school') {
+            const sportsAlbumMedia = mediaFiles.slice(2, 5);
+            const coverMedia = sportsAlbumMedia[0];
+            albumsMap.set('sports-day-2024', {
+              id: 'sports-day-2024',
+              name: 'Sports Day 2024',
+              description: 'Annual sports day photos and videos',
+              mediaCount: sportsAlbumMedia.length,
+              coverImage: coverMedia ? { 
+                thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
+                originalUrl: coverMedia.originalUrl 
+              } : null,
+              galleryType: 'event',
+              visibility: 'public',
+              createdAt: new Date(Date.now() - 86400000).toISOString(),
+              createdBy: { name: 'Sarah Johnson', role: 'teacher' },
+              mediaItems: sportsAlbumMedia
+            });
+          }
         }
         
-        // Add some other example albums with actual media as cover images
-        const availableMedia = mediaFiles.slice(1); // Use remaining media for other albums
-        
-        if (!albumsMap.has('sports-day-2024')) {
-          const sportsAlbumMedia = mediaFiles.slice(2, 5); // Next 3 media files for Sports Day
-          const coverMedia = sportsAlbumMedia[0];
-          albumsMap.set('sports-day-2024', {
-            id: 'sports-day-2024',
-            name: 'Sports Day 2024',
-            description: 'Annual sports day photos and videos',
-            mediaCount: sportsAlbumMedia.length,
-            coverImage: coverMedia ? { 
-              thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
-              originalUrl: coverMedia.originalUrl 
-            } : null,
-            galleryType: 'event',
-            visibility: 'public',
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-            createdBy: { name: 'Sarah Johnson', role: 'teacher' },
-            mediaItems: sportsAlbumMedia
-          });
-        }
-        
-        if (!albumsMap.has('class-activities') && albumType === 'class') {
-          const coverMedia = availableMedia[1]; // Use second available media
-          albumsMap.set('class-activities', {
-            id: 'class-activities',
-            name: 'Class 3-6 Activities',
-            description: 'Daily classroom activities and projects',
-            mediaCount: availableMedia.length > 1 ? 2 : 0,
-            coverImage: coverMedia ? { 
-              thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
-              originalUrl: coverMedia.originalUrl 
-            } : null,
-            galleryType: 'classroom',
-            visibility: 'classroom',
-            createdAt: new Date(Date.now() - 172800000).toISOString(),
-            createdBy: { name: 'John Smith', role: 'teacher' }
-          });
-        }
-        
-        // Add a student-specific album
-        if (!albumsMap.has('student-portfolio') && albumType === 'student') {
-          const coverMedia = availableMedia[2]; // Use third available media
-          albumsMap.set('student-portfolio', {
-            id: 'student-portfolio',
-            name: 'Student Portfolio',
-            description: 'Individual student work and progress photos',
-            mediaCount: availableMedia.length > 2 ? 4 : 0,
-            coverImage: coverMedia ? { 
-              thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
-              originalUrl: coverMedia.originalUrl 
-            } : null,
-            galleryType: 'student',
-            visibility: 'public',
-            createdAt: new Date(Date.now() - 259200000).toISOString(),
-            createdBy: { name: 'Maria Garcia', role: 'teacher' }
-          });
-        }
-        
-        const allAlbums = Array.from(albumsMap.values());
-        
-        // Filter by album type if specified
-        if (albumType === 'class') {
-          return allAlbums.filter(album => album.galleryType === 'classroom' || album.galleryType === 'class');
-        } else if (albumType === 'student') {
-          return allAlbums.filter(album => album.galleryType === 'student');
-        }
-
-        return allAlbums;
+        return Array.from(albumsMap.values());
       } catch (error) {
         console.error('Failed to fetch albums:', error);
-        // Fallback to empty array if API fails
         return [];
       }
     }

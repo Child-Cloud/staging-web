@@ -414,6 +414,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // In-memory storage for galleries (in a real app, this would be in a database)
+  const galleries: any[] = [];
+
   // Galleries/Albums endpoints
   app.get("/api/galleries", requireAuth, async (req, res) => {
     try {
@@ -422,9 +425,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      // For now, return empty array since we don't have a galleries table yet
-      // In the frontend, albums are created dynamically from media files
-      res.json([]);
+      // Filter galleries by user's school (unless platform admin)
+      const userGalleries = user.role === 'platform_admin' 
+        ? galleries 
+        : galleries.filter(gallery => gallery.schoolId === user.schoolId);
+
+      res.json(userGalleries);
     } catch (error) {
       console.error('Get galleries error:', error);
       res.status(500).json({ error: 'Failed to get galleries' });
@@ -440,8 +446,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { name, description, visibility, galleryType } = req.body;
 
-      // For now, just return success since we don't have a galleries table yet
-      // In a real implementation, this would create a gallery record
+      // Create new gallery and store in memory
       const newGallery = {
         id: `gallery-${Date.now()}`,
         name,
@@ -453,6 +458,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdBy: { name: user.name, role: user.role },
         schoolId: user.schoolId
       };
+
+      // Add to in-memory storage
+      galleries.push(newGallery);
 
       res.status(201).json(newGallery);
     } catch (error) {

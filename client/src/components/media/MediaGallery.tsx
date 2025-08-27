@@ -3,8 +3,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Play, Download, Eye } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { Play, Download, Eye, Trash2, CheckSquare, Square } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/utils';
 
 interface MediaFile {
   id: string;
@@ -43,6 +45,11 @@ export default function MediaGallery({
 }: MediaGalleryProps) {
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
   const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
+  const [isDeleting, setIsDeleting] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Fetch media files
   const queryParams = new URLSearchParams();
@@ -88,6 +95,82 @@ export default function MediaGallery({
     return getDisplayUrl(file);
   };
 
+  // Toggle selection mode
+  const toggleSelectionMode = () => {
+    setSelectionMode(!selectionMode);
+    setSelectedFiles(new Set());
+  };
+
+  // Toggle file selection
+  const toggleFileSelection = (fileId: string) => {
+    const newSelection = new Set(selectedFiles);
+    if (newSelection.has(fileId)) {
+      newSelection.delete(fileId);
+    } else {
+      newSelection.add(fileId);
+    }
+    setSelectedFiles(newSelection);
+  };
+
+  // Select all files
+  const selectAllFiles = () => {
+    const allFileIds = new Set(mediaFiles.map((file: MediaFile) => file.id));
+    setSelectedFiles(allFileIds);
+  };
+
+  // Clear selection
+  const clearSelection = () => {
+    setSelectedFiles(new Set());
+  };
+
+  // Delete selected files
+  const deleteSelectedFiles = async () => {
+    if (selectedFiles.size === 0) return;
+
+    setIsDeleting(true);
+    try {
+      const deletePromises = Array.from(selectedFiles).map(fileId =>
+        apiRequest(`/api/media/${fileId}`, {
+          method: 'DELETE'
+        })
+      );
+
+      await Promise.all(deletePromises);
+
+      // Refresh the media list
+      queryClient.invalidateQueries({ queryKey: [apiUrl] });
+      queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+
+      toast({
+        title: "Success",
+        description: `${selectedFiles.size} file(s) deleted successfully`,
+      });
+
+      // Exit selection mode and clear selection
+      setSelectionMode(false);
+      setSelectedFiles(new Set());
+    } catch (error) {
+      console.error('Error deleting files:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete some files",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Handle card click
+  const handleCardClick = (file: MediaFile, e: React.MouseEvent) => {
+    if (selectionMode) {
+      e.stopPropagation();
+      toggleFileSelection(file.id);
+    } else {
+      setSelectedMedia(file);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -130,16 +213,88 @@ export default function MediaGallery({
 
   return (
     <>
+      {/* Bulk Selection Controls */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Button
+            variant={selectionMode ? "default" : "outline"}
+            size="sm"
+            onClick={toggleSelectionMode}
+            data-testid="button-toggle-selection"
+          >
+            {selectionMode ? <CheckSquare className="w-4 h-4 mr-2" /> : <Square className="w-4 h-4 mr-2" />}
+            {selectionMode ? 'Exit Selection' : 'Select Multiple'}
+          </Button>
+          
+          {selectionMode && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={selectAllFiles}
+                disabled={selectedFiles.size === mediaFiles.length}
+                data-testid="button-select-all"
+              >
+                Select All ({mediaFiles.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={clearSelection}
+                disabled={selectedFiles.size === 0}
+                data-testid="button-clear-selection"
+              >
+                Clear Selection
+              </Button>
+            </>
+          )}
+        </div>
+
+        {selectionMode && selectedFiles.size > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">
+              {selectedFiles.size} file(s) selected
+            </span>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={deleteSelectedFiles}
+              disabled={isDeleting}
+              data-testid="button-delete-selected"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              {isDeleting ? 'Deleting...' : `Delete ${selectedFiles.size} file(s)`}
+            </Button>
+          </div>
+        )}
+      </div>
+
       {/* Gallery Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {mediaFiles.map((file: MediaFile) => (
           <Card
             key={file.id}
-            className="cursor-pointer hover:shadow-md transition-shadow"
-            onClick={() => setSelectedMedia(file)}
+            className={`cursor-pointer hover:shadow-md transition-all ${
+              selectionMode && selectedFiles.has(file.id) 
+                ? 'ring-2 ring-blue-500 bg-blue-50' 
+                : ''
+            }`}
+            onClick={(e) => handleCardClick(file, e)}
             data-testid={`media-item-${file.id}`}
           >
             <div className="relative aspect-square overflow-hidden rounded-t-lg">
+              {/* Selection Checkbox */}
+              {selectionMode && (
+                <div className="absolute top-2 right-2 z-10">
+                  <div className="bg-white rounded-full p-1 shadow-md">
+                    {selectedFiles.has(file.id) ? (
+                      <CheckSquare className="w-5 h-5 text-blue-600" />
+                    ) : (
+                      <Square className="w-5 h-5 text-gray-400" />
+                    )}
+                  </div>
+                </div>
+              )}
               {file.type === 'image' ? (
                 <img
                   src={getThumbnailUrl(file)}
@@ -167,7 +322,7 @@ export default function MediaGallery({
               )}
               
               <Badge 
-                className="absolute top-2 left-2"
+                className={`absolute top-2 ${selectionMode ? 'left-2' : 'left-2'}`}
                 variant={file.type === 'image' ? 'default' : 'secondary'}
               >
                 {file.type}

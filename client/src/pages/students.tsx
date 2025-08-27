@@ -143,17 +143,19 @@ export default function Students() {
   return (
     <section className="p-6">
       <div className="container-fluid">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h2 className="text-3xl font-bold text-gray-900">Students Management</h2>
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+          <div className="flex-1">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Students Management</h2>
             <p className="text-gray-600 mt-2">Manage student profiles and enrollment</p>
           </div>
-          <Link href="/students/add">
-            <Button className="bg-blue-600 hover:bg-blue-700" data-testid="button-add-student">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Student
-            </Button>
-          </Link>
+          <div className="flex-shrink-0">
+            <Link href="/students/add">
+              <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto" data-testid="button-add-student">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Student
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Filters */}

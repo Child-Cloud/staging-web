@@ -160,25 +160,6 @@ export default function MediaManagement() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">All Media Files</h2>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  // Force refresh all media queries
-                  queryClient.invalidateQueries({ 
-                    predicate: (query) => {
-                      const queryKey = query.queryKey;
-                      return Array.isArray(queryKey) && 
-                             queryKey.length > 0 && 
-                             typeof queryKey[0] === 'string' && 
-                             queryKey[0].includes('/api/media');
-                    }
-                  });
-                }}
-                data-testid="button-refresh-media"
-              >
-                🔄 Refresh
-              </Button>
               <Filter className="w-4 h-4" />
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-40">
@@ -199,29 +180,9 @@ export default function MediaManagement() {
 
         {/* Untagged Tab */}
         <TabsContent value="untagged" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">🏷️ Untagged Media</h2>
-              <p className="text-sm text-muted-foreground">Media files without student tags</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                queryClient.invalidateQueries({ 
-                  predicate: (query) => {
-                    const queryKey = query.queryKey;
-                    return Array.isArray(queryKey) && 
-                           queryKey.length > 0 && 
-                           typeof queryKey[0] === 'string' && 
-                           queryKey[0].includes('/api/media');
-                  }
-                });
-              }}
-              data-testid="button-refresh-untagged"
-            >
-              🔄 Refresh
-            </Button>
+          <div>
+            <h2 className="text-lg font-semibold">🏷️ Untagged Media</h2>
+            <p className="text-sm text-muted-foreground">Media files without student tags</p>
           </div>
           
           <MediaGallery
@@ -232,29 +193,9 @@ export default function MediaManagement() {
 
         {/* Tagged Tab */}
         <TabsContent value="tagged" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">✅ Tagged Media</h2>
-              <p className="text-sm text-muted-foreground">Media files tagged with students</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                queryClient.invalidateQueries({ 
-                  predicate: (query) => {
-                    const queryKey = query.queryKey;
-                    return Array.isArray(queryKey) && 
-                           queryKey.length > 0 && 
-                           typeof queryKey[0] === 'string' && 
-                           queryKey[0].includes('/api/media');
-                  }
-                });
-              }}
-              data-testid="button-refresh-tagged"
-            >
-              🔄 Refresh
-            </Button>
+          <div>
+            <h2 className="text-lg font-semibold">✅ Tagged Media</h2>
+            <p className="text-sm text-muted-foreground">Media files tagged with students</p>
           </div>
           
           <MediaGallery
@@ -265,29 +206,9 @@ export default function MediaManagement() {
 
         {/* Albums Tab with nested structure */}
         <TabsContent value="albums" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">📁 Albums</h2>
-              <p className="text-sm text-muted-foreground">Organized collections by School, Class, Student</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                queryClient.invalidateQueries({ 
-                  predicate: (query) => {
-                    const queryKey = query.queryKey;
-                    return Array.isArray(queryKey) && 
-                           queryKey.length > 0 && 
-                           typeof queryKey[0] === 'string' && 
-                           queryKey[0].includes('/api/media');
-                  }
-                });
-              }}
-              data-testid="button-refresh-albums"
-            >
-              🔄 Refresh
-            </Button>
+          <div>
+            <h2 className="text-lg font-semibold">📁 Albums</h2>
+            <p className="text-sm text-muted-foreground">Organized collections by School, Class, Student</p>
           </div>
           
           {/* Albums Sub-navigation */}

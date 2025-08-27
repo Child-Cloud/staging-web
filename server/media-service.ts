@@ -328,29 +328,39 @@ export class MediaService {
         return res.status(400).json({ error: 'Video files must be under 200MB' });
       }
 
-      // Process the file based on type
-      let processedResults;
-      if (isImage) {
-        processedResults = await this.processImage(file, firebaseFileId, user.schoolId!);
-      } else {
-        processedResults = await this.processVideo(file, firebaseFileId, user.schoolId!);
-      }
+      // Upload to Firebase Storage using admin SDK
+      const { adminStorage } = await import('./firebase-admin');
+      const bucket = adminStorage.bucket();
+      const fileName = `media/${user.schoolId}/${type}s/${firebaseFileId}`;
+      const fileUpload = bucket.file(fileName);
 
-      // Create media file record with processed results
+      // Upload the file buffer
+      await fileUpload.save(file.buffer, {
+        metadata: {
+          contentType: file.mimetype,
+          metadata: {
+            originalName: file.originalname,
+            uploadedBy: user.id,
+            schoolId: user.schoolId!,
+          },
+        },
+      });
+
+      // Make the file publicly readable
+      await fileUpload.makePublic();
+
+      // Get the public URL
+      const publicUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+
+      // Create media file record
       const mediaFile = await this.storage.createMediaFile({
         firebaseFileId,
         type: type as 'image' | 'video',
-        mimeType: processedResults.displayMimeType,
+        mimeType: file.mimetype,
         originalName: file.originalname,
-        fileSize: processedResults.displaySize,
-        width: processedResults.width,
-        height: processedResults.height,
-        duration: processedResults.duration,
-        originalPath: processedResults.originalPath,
-        originalUrl: processedResults.originalUrl,
-        displayUrl: processedResults.displayUrl,
-        thumbUrl: processedResults.thumbUrl,
-        posterUrl: processedResults.posterUrl,
+        fileSize: file.size,
+        originalPath: fileName,
+        originalUrl: publicUrl,
         galleryType,
         visibility: visibility as 'school' | 'classroom' | 'public',
         classroomId: classroomId || null,
@@ -370,195 +380,4 @@ export class MediaService {
     }
   }
 
-  // Process image files with HEIC/HEIF support, conversion to WebP, EXIF processing
-  private async processImage(file: Express.Multer.File, fileId: string, schoolId: string) {
-    const sharp = require('sharp');
-    const { exifr } = require('exifr');
-    const { adminStorage } = await import('./firebase-admin');
-    const bucket = adminStorage.bucket();
-
-    try {
-      // Read EXIF data before processing (to get date taken)
-      let exifData;
-      try {
-        exifData = await exifr.parse(file.buffer);
-      } catch {
-        // Ignore EXIF parse errors
-      }
-
-      // Process with Sharp: auto-rotate, strip GPS, convert to WebP
-      let sharpInstance = sharp(file.buffer)
-        .rotate() // Auto-rotate based on EXIF orientation
-        .withMetadata(false); // Strip all metadata including GPS
-
-      // Get original dimensions
-      const metadata = await sharpInstance.metadata();
-      const { width, height } = metadata;
-
-      // Convert to WebP for display (quality 80)
-      const displayBuffer = await sharpInstance
-        .webp({ quality: 80 })
-        .toBuffer();
-
-      // Create thumbnail (512px max dimension)
-      const thumbBuffer = await sharp(file.buffer)
-        .rotate()
-        .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 75 })
-        .toBuffer();
-
-      // Upload original file (optional, based on keepOriginal setting)
-      const originalPath = `media/${schoolId}/images/original/${fileId}`;
-      const originalFile = bucket.file(originalPath);
-      await originalFile.save(file.buffer, {
-        metadata: { contentType: file.mimetype }
-      });
-      await originalFile.makePublic();
-
-      // Upload display version (WebP)
-      const displayPath = `media/${schoolId}/images/display/${fileId}.webp`;
-      const displayFile = bucket.file(displayPath);
-      await displayFile.save(displayBuffer, {
-        metadata: { contentType: 'image/webp' }
-      });
-      await displayFile.makePublic();
-
-      // Upload thumbnail
-      const thumbPath = `media/${schoolId}/images/thumb/${fileId}.webp`;
-      const thumbFile = bucket.file(thumbPath);
-      await thumbFile.save(thumbBuffer, {
-        metadata: { contentType: 'image/webp' }
-      });
-      await thumbFile.makePublic();
-
-      return {
-        originalPath,
-        originalUrl: `https://storage.googleapis.com/${bucket.name}/${originalPath}`,
-        displayUrl: `https://storage.googleapis.com/${bucket.name}/${displayPath}`,
-        thumbUrl: `https://storage.googleapis.com/${bucket.name}/${thumbPath}`,
-        displayMimeType: 'image/webp',
-        displaySize: displayBuffer.length,
-        width,
-        height,
-        takenAt: exifData?.DateTimeOriginal || exifData?.DateTime || null
-      };
-    } catch (error) {
-      console.error('Image processing error:', error);
-      throw new Error('Failed to process image');
-    }
-  }
-
-  // Process video files with MOV to MP4 conversion, poster generation
-  private async processVideo(file: Express.Multer.File, fileId: string, schoolId: string) {
-    const ffmpeg = require('fluent-ffmpeg');
-    const { adminStorage } = await import('./firebase-admin');
-    const bucket = adminStorage.bucket();
-    const fs = require('fs');
-    const path = require('path');
-    const os = require('os');
-
-    try {
-      // Create temp files
-      const tempDir = os.tmpdir();
-      const inputPath = path.join(tempDir, `input_${fileId}`);
-      const outputPath = path.join(tempDir, `output_${fileId}.mp4`);
-      const posterPath = path.join(tempDir, `poster_${fileId}.jpg`);
-
-      // Write input file to temp
-      fs.writeFileSync(inputPath, file.buffer);
-
-      // Get video metadata
-      const metadata = await new Promise<any>((resolve, reject) => {
-        ffmpeg.ffprobe(inputPath, (err: any, metadata: any) => {
-          if (err) reject(err);
-          else resolve(metadata);
-        });
-      });
-
-      const videoStream = metadata.streams.find((s: any) => s.codec_type === 'video');
-      const { width, height, duration } = videoStream;
-
-      // Convert video to MP4 (H.264 + AAC), max 1080p
-      await new Promise<void>((resolve, reject) => {
-        let command = ffmpeg(inputPath)
-          .videoCodec('libx264')
-          .audioCodec('aac')
-          .format('mp4');
-
-        // Limit to 1080p if larger
-        if (height > 1080) {
-          command = command.size('?x1080');
-        }
-
-        command
-          .videoBitrate('2000k') // Bitrate cap
-          .audioBitrate('128k')
-          .output(outputPath)
-          .on('end', resolve)
-          .on('error', reject)
-          .run();
-      });
-
-      // Generate poster (thumbnail at 2 seconds)
-      await new Promise<void>((resolve, reject) => {
-        ffmpeg(inputPath)
-          .seekInput(2)
-          .frames(1)
-          .size('1280x720')
-          .output(posterPath)
-          .on('end', resolve)
-          .on('error', reject)
-          .run();
-      });
-
-      // Read processed files
-      const processedBuffer = fs.readFileSync(outputPath);
-      const posterBuffer = fs.readFileSync(posterPath);
-
-      // Upload original (optional)
-      const originalPath = `media/${schoolId}/videos/original/${fileId}`;
-      const originalFile = bucket.file(originalPath);
-      await originalFile.save(file.buffer, {
-        metadata: { contentType: file.mimetype }
-      });
-      await originalFile.makePublic();
-
-      // Upload processed MP4
-      const displayPath = `media/${schoolId}/videos/display/${fileId}.mp4`;
-      const displayFile = bucket.file(displayPath);
-      await displayFile.save(processedBuffer, {
-        metadata: { contentType: 'video/mp4' }
-      });
-      await displayFile.makePublic();
-
-      // Upload poster
-      const posterStoragePath = `media/${schoolId}/videos/poster/${fileId}.jpg`;
-      const posterFile = bucket.file(posterStoragePath);
-      await posterFile.save(posterBuffer, {
-        metadata: { contentType: 'image/jpeg' }
-      });
-      await posterFile.makePublic();
-
-      // Cleanup temp files
-      [inputPath, outputPath, posterPath].forEach(file => {
-        try { fs.unlinkSync(file); } catch {}
-      });
-
-      return {
-        originalPath,
-        originalUrl: `https://storage.googleapis.com/${bucket.name}/${originalPath}`,
-        displayUrl: `https://storage.googleapis.com/${bucket.name}/${displayPath}`,
-        posterUrl: `https://storage.googleapis.com/${bucket.name}/${posterStoragePath}`,
-        thumbUrl: `https://storage.googleapis.com/${bucket.name}/${posterStoragePath}`, // Use poster as thumb
-        displayMimeType: 'video/mp4',
-        displaySize: processedBuffer.length,
-        width,
-        height,
-        duration: parseFloat(duration)
-      };
-    } catch (error) {
-      console.error('Video processing error:', error);
-      throw new Error('Failed to process video');
-    }
-  }
 }

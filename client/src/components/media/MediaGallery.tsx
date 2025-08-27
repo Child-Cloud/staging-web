@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe } from 'lucide-react';
+import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe, Lock, Check } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
@@ -23,6 +23,8 @@ interface MediaFile {
   width?: number;
   height?: number;
   duration?: number;
+  tags?: string[];
+  visibility: 'school' | 'classroom' | 'public';
   createdAt: string;
   uploader: {
     name: string;
@@ -87,6 +89,15 @@ export default function MediaGallery({
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Helper functions for status overlays
+  const isTaggedWithStudents = (file: MediaFile) => {
+    return file.tags?.some(tag => tag.startsWith('student:')) || false;
+  };
+
+  const isStaffOnly = (file: MediaFile) => {
+    return file.visibility === 'school';
   };
 
   // Get display URL (prefer compressed over original for images)
@@ -431,7 +442,7 @@ export default function MediaGallery({
             <div className="relative aspect-square overflow-hidden rounded-t-lg">
               {/* Selection Checkbox */}
               {selectionMode && (
-                <div className="absolute top-2 right-2 z-10">
+                <div className="absolute top-2 right-2 z-20">
                   <div className="bg-white rounded-full p-1 shadow-md">
                     {selectedFiles.has(file.id) ? (
                       <CheckSquare className="w-5 h-5 text-blue-600" />
@@ -441,6 +452,27 @@ export default function MediaGallery({
                   </div>
                 </div>
               )}
+
+              {/* Status Overlays */}
+              {!selectionMode && (
+                <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
+                  {/* Tagged Status - Green Check */}
+                  {isTaggedWithStudents(file) && (
+                    <div className="bg-green-500 rounded-full p-1 shadow-lg">
+                      <Check className="w-4 h-4 text-white" />
+                    </div>
+                  )}
+                  
+                  {/* Staff Only - Grey Lock with Label */}
+                  {isStaffOnly(file) && (
+                    <div className="bg-gray-600 text-white text-xs px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      <span className="font-medium">Staff Only</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {file.type === 'image' ? (
                 <img
                   src={getThumbnailUrl(file)}

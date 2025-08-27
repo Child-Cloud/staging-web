@@ -34,7 +34,7 @@ interface MediaUploaderProps {
 export default function MediaUploader({
   onUploadComplete,
   maxFiles = 10,
-  acceptedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'],
+  acceptedTypes = ['.heic','.heif','.jpg','.jpeg','.png','.webp','.mp4','.mov','video/mp4','video/quicktime','image/heic','image/heif','image/jpeg','image/png','image/webp'],
   galleryType = 'general',
   classroomId,
   visibility = 'school',
@@ -48,24 +48,35 @@ export default function MediaUploader({
 
   // File validation
   const validateFile = useCallback((file: File): string | null => {
-    // Check file type
-    if (!acceptedTypes.includes(file.type)) {
-      return `File type ${file.type} not supported`;
+    // Get file extension
+    const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+    
+    // Check supported image extensions
+    const supportedImageExtensions = ['.heic', '.heif', '.jpg', '.jpeg', '.png', '.webp'];
+    const supportedVideoExtensions = ['.mp4', '.mov'];
+    const supportedImageMimes = ['image/heic', 'image/heif', 'image/jpeg', 'image/png', 'image/webp'];
+    const supportedVideoMimes = ['video/mp4', 'video/quicktime'];
+    
+    const isImage = supportedImageExtensions.includes(extension) || supportedImageMimes.includes(file.type);
+    const isVideo = supportedVideoExtensions.includes(extension) || supportedVideoMimes.includes(file.type);
+    
+    if (!isImage && !isVideo) {
+      return `File type not supported. Supported formats: HEIC, HEIF, JPG, JPEG, PNG, WebP, MP4, MOV`;
     }
 
     // Check file size limits
-    if (file.type.startsWith('image/')) {
+    if (isImage) {
       if (file.size > 8 * 1024 * 1024) { // 8MB for images
         return 'Image files must be under 8MB';
       }
-    } else if (file.type.startsWith('video/')) {
+    } else if (isVideo) {
       if (file.size > 200 * 1024 * 1024) { // 200MB for videos
         return 'Video files must be under 200MB';
       }
     }
 
     return null;
-  }, [acceptedTypes]);
+  }, []);
 
   // Check for duplicate filenames in existing media
   const checkForDuplicates = useCallback(async (fileName: string): Promise<boolean> => {
@@ -371,7 +382,7 @@ export default function MediaUploader({
               Drop files here or click to browse
             </div>
             <div className="text-sm text-gray-500 mb-4">
-              Upload up to {maxFiles} files. Images (JPG, PNG, WebP) up to 8MB, Videos (MP4, MOV) up to 200MB.
+              Upload up to {maxFiles} files. Images (HEIC, HEIF, JPG, JPEG, PNG, WebP) up to 8MB, Videos (MP4, MOV) up to 200MB.
             </div>
             <Button
               variant="outline"
@@ -384,7 +395,7 @@ export default function MediaUploader({
               ref={fileInputRef}
               type="file"
               multiple
-              accept={acceptedTypes.join(',')}
+              accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.mp4,.mov,video/mp4,video/quicktime,image/heic,image/heif,image/jpeg,image/png,image/webp"
               onChange={(e) => handleFileSelect(e.target.files)}
               className="hidden"
             />

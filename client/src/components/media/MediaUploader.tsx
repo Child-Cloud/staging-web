@@ -67,12 +67,33 @@ export default function MediaUploader({
     return null;
   }, [acceptedTypes]);
 
+  // Check for duplicate filenames in existing media
+  const checkForDuplicates = useCallback(async (fileName: string): Promise<boolean> => {
+    try {
+      const queryParams = new URLSearchParams();
+      if (galleryType) queryParams.append('galleryType', galleryType);
+      if (classroomId) queryParams.append('classroomId', classroomId);
+      
+      const queryString = queryParams.toString();
+      const apiUrl = queryString ? `/api/media?${queryString}` : '/api/media';
+      
+      const response = await apiRequest(apiUrl);
+      const existingFiles = response as any[];
+      
+      return existingFiles.some(existingFile => existingFile.originalName === fileName);
+    } catch (error) {
+      console.error('Error checking for duplicates:', error);
+      return false;
+    }
+  }, [galleryType, classroomId]);
+
   // Handle file selection
-  const handleFileSelect = useCallback((selectedFiles: FileList | null) => {
+  const handleFileSelect = useCallback(async (selectedFiles: FileList | null) => {
     if (!selectedFiles) return;
 
     const newFiles: MediaFile[] = [];
     const errors: string[] = [];
+    const duplicateWarnings: string[] = [];
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
@@ -87,6 +108,21 @@ export default function MediaUploader({
       const error = validateFile(file);
       if (error) {
         errors.push(`${file.name}: ${error}`);
+        continue;
+      }
+
+      // Check for duplicate filename
+      const isDuplicate = await checkForDuplicates(file.name);
+      if (isDuplicate) {
+        duplicateWarnings.push(`${file.name}: A file with this name already exists`);
+        continue;
+      }
+
+      // Check if file is already in current upload queue
+      const isInQueue = files.some(f => f.file.name === file.name) || 
+                       newFiles.some(f => f.file.name === file.name);
+      if (isInQueue) {
+        duplicateWarnings.push(`${file.name}: Already selected for upload`);
         continue;
       }
 
@@ -108,12 +144,20 @@ export default function MediaUploader({
       });
     }
 
+    if (duplicateWarnings.length > 0) {
+      toast({
+        title: "Duplicate files detected",
+        description: duplicateWarnings.join(', '),
+        variant: "destructive"
+      });
+    }
+
     if (newFiles.length > 0) {
       setFiles(prev => [...prev, ...newFiles]);
       // Start uploads automatically
       newFiles.forEach(mediaFile => uploadFile(mediaFile));
     }
-  }, [files.length, maxFiles, validateFile, toast]);
+  }, [files.length, maxFiles, validateFile, toast, checkForDuplicates]);
 
   // Upload file via server
   const uploadFile = useCallback(async (mediaFile: MediaFile) => {

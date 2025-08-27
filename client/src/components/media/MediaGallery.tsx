@@ -456,10 +456,11 @@ export default function MediaGallery({
               {/* Status Overlays */}
               {!selectionMode && (
                 <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
-                  {/* Tagged Status - Green Check */}
+                  {/* Tagged Status - Green Check with Label */}
                   {isTaggedWithStudents(file) && (
-                    <div className="bg-green-500 rounded-full p-1 shadow-lg">
-                      <Check className="w-4 h-4 text-white" />
+                    <div className="bg-green-500 text-white text-xs px-2 py-1 rounded-md shadow-lg flex items-center gap-1">
+                      <Check className="w-3 h-3" />
+                      <span className="font-medium">Tagged</span>
                     </div>
                   )}
                   

@@ -192,10 +192,7 @@ export default function MediaGallery({
     try {
       setIsUpdatingVisibility(true);
       
-      await apiRequest(`/api/media/${selectedMedia.id}`, {
-        method: 'PATCH',
-        body: { visibility }
-      });
+      await apiRequest(`/api/media/${selectedMedia.id}`, 'PATCH', { visibility });
       
       queryClient.invalidateQueries({ queryKey: [apiUrl] });
       
@@ -526,11 +523,8 @@ export default function MediaGallery({
     setIsBulkUpdatingVisibility(true);
     try {
       const visibilityPromises = Array.from(selectedFiles).map(fileId =>
-        apiRequest(`/api/media/${fileId}`, {
-          method: 'PATCH',
-          body: { 
-            visibility: bulkVisibilityValue 
-          }
+        apiRequest(`/api/media/${fileId}`, 'PATCH', { 
+          visibility: bulkVisibilityValue 
         })
       );
 

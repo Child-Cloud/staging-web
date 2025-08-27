@@ -301,6 +301,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete media file
   app.delete("/api/media/:id", (req, res) => mediaService.deleteMediaFile(req, res));
 
+  // Student media tagging routes
+  app.post("/api/media/:id/tags", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { id } = req.params;
+      const { studentIds } = req.body;
+
+      if (!studentIds || !Array.isArray(studentIds)) {
+        return res.status(400).json({ error: 'studentIds array is required' });
+      }
+
+      // Check if user has permission to tag students in this media
+      const mediaFile = await storage.getMediaFileById(id);
+      if (!mediaFile) {
+        return res.status(404).json({ error: 'Media file not found' });
+      }
+
+      // Check permissions - staff from same school can tag
+      if (
+        user.role !== 'platform_admin' &&
+        mediaFile.schoolId !== user.schoolId
+      ) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      const success = await storage.tagStudentsInMedia(id, studentIds);
+      if (success) {
+        res.json({ success: true, message: `Tagged ${studentIds.length} students in media` });
+      } else {
+        res.status(500).json({ error: 'Failed to tag students' });
+      }
+    } catch (error) {
+      console.error('Tag students in media error:', error);
+      res.status(500).json({ error: 'Failed to tag students in media' });
+    }
+  });
+
+  // Get student tags for media file
+  app.get("/api/media/:id/tags", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { id } = req.params;
+
+      // Check if user has permission to view tags for this media
+      const mediaFile = await storage.getMediaFileById(id);
+      if (!mediaFile) {
+        return res.status(404).json({ error: 'Media file not found' });
+      }
+
+      // Check permissions - staff from same school can view tags
+      if (
+        user.role !== 'platform_admin' &&
+        mediaFile.schoolId !== user.schoolId
+      ) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      const studentTags = await storage.getStudentTagsForMedia(id);
+      res.json(studentTags);
+    } catch (error) {
+      console.error('Get student tags error:', error);
+      res.status(500).json({ error: 'Failed to get student tags' });
+    }
+  });
+
+  // Remove student tags from media file
+  app.delete("/api/media/:id/tags", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { id } = req.params;
+      const { studentIds } = req.body; // Optional - if not provided, removes all student tags
+
+      // Check if user has permission to remove tags from this media
+      const mediaFile = await storage.getMediaFileById(id);
+      if (!mediaFile) {
+        return res.status(404).json({ error: 'Media file not found' });
+      }
+
+      // Check permissions - staff from same school can remove tags
+      if (
+        user.role !== 'platform_admin' &&
+        mediaFile.schoolId !== user.schoolId
+      ) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      const success = await storage.removeStudentTagsFromMedia(id, studentIds);
+      if (success) {
+        const message = studentIds 
+          ? `Removed tags for ${studentIds.length} students` 
+          : 'Removed all student tags';
+        res.json({ success: true, message });
+      } else {
+        res.status(500).json({ error: 'Failed to remove student tags' });
+      }
+    } catch (error) {
+      console.error('Remove student tags error:', error);
+      res.status(500).json({ error: 'Failed to remove student tags' });
+    }
+  });
+
   // Serve terms and conditions file
   app.get("/terms-and-conditions.txt", (req, res) => {
     const termsPath = path.join(import.meta.dirname, "../public/terms-and-conditions.txt");

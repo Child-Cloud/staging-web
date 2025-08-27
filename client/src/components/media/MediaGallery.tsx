@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Play, Download, Eye, Trash2, CheckSquare, Square } from 'lucide-react';
+import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
@@ -48,6 +48,10 @@ export default function MediaGallery({
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showTaggingModal, setShowTaggingModal] = useState(false);
+  const [students, setStudents] = useState<any[]>([]);
+  const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
+  const [isTagging, setIsTagging] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -62,6 +66,11 @@ export default function MediaGallery({
   
   const { data: mediaFiles = [], isLoading, error } = useQuery({
     queryKey: [apiUrl],
+  });
+
+  // Fetch students for tagging
+  const { data: allStudents = [] } = useQuery({
+    queryKey: ['/api/students'],
   });
 
   // Format file size
@@ -168,6 +177,81 @@ export default function MediaGallery({
     }
   };
 
+  // Handle opening tagging modal and loading students
+  const openTaggingModal = () => {
+    setSelectedStudents(new Set());
+    setShowTaggingModal(true);
+  };
+
+  // Toggle student selection in tagging modal
+  const toggleStudentSelection = (studentId: string) => {
+    const newSelection = new Set(selectedStudents);
+    if (newSelection.has(studentId)) {
+      newSelection.delete(studentId);
+    } else {
+      newSelection.add(studentId);
+    }
+    setSelectedStudents(newSelection);
+  };
+
+  // Apply tags to selected media files
+  const applyTags = async () => {
+    if (selectedFiles.size === 0 || selectedStudents.size === 0) {
+      toast({
+        title: "Invalid Selection",
+        description: "Please select both media files and students",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsTagging(true);
+    try {
+      const tagPromises = Array.from(selectedFiles).map(fileId =>
+        apiRequest(`/api/media/${fileId}/tags`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            studentIds: Array.from(selectedStudents) 
+          })
+        })
+      );
+
+      await Promise.all(tagPromises);
+
+      // Refresh the media list
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const queryKey = query.queryKey;
+          return Array.isArray(queryKey) && 
+                 queryKey.length > 0 && 
+                 typeof queryKey[0] === 'string' && 
+                 queryKey[0].includes('/api/media');
+        }
+      });
+
+      toast({
+        title: "Success",
+        description: `Tagged ${selectedFiles.size} file(s) with ${selectedStudents.size} student(s)`,
+      });
+
+      // Close modal and clear selections
+      setShowTaggingModal(false);
+      setSelectionMode(false);
+      setSelectedFiles(new Set());
+      setSelectedStudents(new Set());
+    } catch (error) {
+      console.error('Error tagging files:', error);
+      toast({
+        title: "Error",
+        description: "Failed to tag some files",
+        variant: "destructive"
+      });
+    } finally {
+      setIsTagging(false);
+    }
+  };
+
   // Handle card click
   const handleCardClick = (file: MediaFile, e: React.MouseEvent) => {
     if (selectionMode) {
@@ -262,6 +346,33 @@ export default function MediaGallery({
             <span className="text-sm text-gray-600">
               {selectedFiles.size} file(s) selected
             </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowTaggingModal(true)}
+              data-testid="button-tag-students"
+            >
+              <Tag className="w-4 h-4 mr-2" />
+              Tag Students
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {/* TODO: Set Visibility */}}
+              data-testid="button-set-visibility"
+            >
+              <Globe className="w-4 h-4 mr-2" />
+              Set Visibility
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {/* TODO: Assign Gallery */}}
+              data-testid="button-assign-gallery"
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Assign Gallery
+            </Button>
             <Button
               variant="destructive"
               size="sm"
@@ -427,6 +538,106 @@ export default function MediaGallery({
               </div>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Tagging Modal */}
+      <Dialog open={showTaggingModal} onOpenChange={(open) => {
+        if (!open) {
+          setShowTaggingModal(false);
+          setSelectedStudents(new Set());
+        }
+      }}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Tag Students in Media</DialogTitle>
+            <p className="text-sm text-gray-600">
+              Select students to tag in {selectedFiles.size} selected file(s)
+            </p>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Search bar */}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search students..."
+                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                onChange={(e) => {
+                  // TODO: Add search functionality
+                }}
+              />
+            </div>
+            
+            {/* Students list */}
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {allStudents.length === 0 ? (
+                <p className="text-gray-500 text-center py-4">No students found</p>
+              ) : (
+                allStudents.map((student: any) => {
+                  const fullName = `${student.firstName} ${student.lastName}`;
+                  const isSelected = selectedStudents.has(student.id);
+                  
+                  return (
+                    <div
+                      key={student.id}
+                      className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50' 
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                      onClick={() => toggleStudentSelection(student.id)}
+                      data-testid={`student-item-${student.id}`}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-6 h-6 border-2 rounded flex items-center justify-center ${
+                          isSelected 
+                            ? 'border-blue-500 bg-blue-500' 
+                            : 'border-gray-300'
+                        }`}>
+                          {isSelected && (
+                            <CheckSquare className="w-4 h-4 text-white" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{fullName}</p>
+                          <p className="text-sm text-gray-500">{student.className}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            
+            {/* Selected count */}
+            {selectedStudents.size > 0 && (
+              <p className="text-sm text-gray-600">
+                {selectedStudents.size} student(s) selected
+              </p>
+            )}
+            
+            {/* Action buttons */}
+            <div className="flex justify-end space-x-2 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowTaggingModal(false);
+                  setSelectedStudents(new Set());
+                }}
+                data-testid="button-cancel-tagging"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={applyTags}
+                disabled={selectedStudents.size === 0 || isTagging}
+                data-testid="button-apply-tags"
+              >
+                {isTagging ? 'Tagging...' : `Tag ${selectedFiles.size} file(s)`}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </>

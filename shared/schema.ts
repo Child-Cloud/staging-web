@@ -3130,8 +3130,36 @@ export const mediaFiles = pgTable("media_files", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Media file relations
-export const mediaFilesRelations = relations(mediaFiles, ({ one }) => ({
+
+// Insert schema for media files
+export const insertMediaFileSchema = createInsertSchema(mediaFiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Student media tags junction table for tagging students in media files
+export const studentMediaTags = pgTable("student_media_tags", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  mediaFileId: varchar("media_file_id").references(() => mediaFiles.id, { onDelete: 'cascade' }).notNull(),
+  studentId: varchar("student_id").references(() => students.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student media tags relations
+export const studentMediaTagsRelations = relations(studentMediaTags, ({ one }) => ({
+  mediaFile: one(mediaFiles, {
+    fields: [studentMediaTags.mediaFileId],
+    references: [mediaFiles.id],
+  }),
+  student: one(students, {
+    fields: [studentMediaTags.studentId],
+    references: [students.id],
+  }),
+}));
+
+// Update media files relations to include student tags
+export const mediaFilesRelations = relations(mediaFiles, ({ one, many }) => ({
   school: one(schools, {
     fields: [mediaFiles.schoolId],
     references: [schools.id],
@@ -3144,15 +3172,17 @@ export const mediaFilesRelations = relations(mediaFiles, ({ one }) => ({
     fields: [mediaFiles.classroomId],
     references: [classrooms.id],
   }),
+  studentTags: many(studentMediaTags),
 }));
 
-// Insert schema for media files
-export const insertMediaFileSchema = createInsertSchema(mediaFiles).omit({
+// Insert schema for student media tags
+export const insertStudentMediaTagSchema = createInsertSchema(studentMediaTags).omit({
   id: true,
   createdAt: true,
-  updatedAt: true,
 });
 
 // Type exports for media files
 export type MediaFile = typeof mediaFiles.$inferSelect;
 export type InsertMediaFile = z.infer<typeof insertMediaFileSchema>;
+export type StudentMediaTag = typeof studentMediaTags.$inferSelect;
+export type InsertStudentMediaTag = z.infer<typeof insertStudentMediaTagSchema>;

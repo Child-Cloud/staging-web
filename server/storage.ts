@@ -362,6 +362,12 @@ export interface IStorage {
   createMediaFile(mediaFile: InsertMediaFile): Promise<MediaFile>;
   updateMediaFile(id: string, mediaFile: Partial<InsertMediaFile>): Promise<MediaFile | undefined>;
   deleteMediaFile(id: string): Promise<boolean>;
+  
+  // Student media tagging
+  tagStudentsInMedia(mediaFileId: string, studentIds: string[]): Promise<boolean>;
+  removeStudentTagsFromMedia(mediaFileId: string, studentIds?: string[]): Promise<boolean>;
+  getStudentTagsForMedia(mediaFileId: string): Promise<{ studentId: string; studentName: string }[]>;
+  getMediaFilesForStudent(studentId: string): Promise<string[]>;
   getMediaStats(schoolId?: string): Promise<{
     totalPhotos: number;
     totalVideos: number;
@@ -2299,6 +2305,108 @@ export class DatabaseStorage implements IStorage {
   async deleteMediaFile(id: string): Promise<boolean> {
     const result = await db.delete(mediaFiles).where(eq(mediaFiles.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Student media tagging methods
+  async tagStudentsInMedia(mediaFileId: string, studentIds: string[]): Promise<boolean> {
+    try {
+      // For now, we'll use the tags field to store student IDs prefixed with 'student:'
+      const studentTags = studentIds.map(id => `student:${id}`);
+      
+      // Get current tags
+      const mediaFile = await this.getMediaFileById(mediaFileId);
+      if (!mediaFile) return false;
+      
+      const currentTags = mediaFile.tags || [];
+      // Remove existing student tags and add new ones
+      const nonStudentTags = currentTags.filter(tag => !tag.startsWith('student:'));
+      const newTags = [...nonStudentTags, ...studentTags];
+      
+      const result = await db
+        .update(mediaFiles)
+        .set({ tags: newTags })
+        .where(eq(mediaFiles.id, mediaFileId));
+        
+      return (result.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error('Error tagging students in media:', error);
+      return false;
+    }
+  }
+
+  async removeStudentTagsFromMedia(mediaFileId: string, studentIds?: string[]): Promise<boolean> {
+    try {
+      const mediaFile = await this.getMediaFileById(mediaFileId);
+      if (!mediaFile) return false;
+      
+      const currentTags = mediaFile.tags || [];
+      let newTags: string[];
+      
+      if (studentIds) {
+        // Remove specific student tags
+        const studentTagsToRemove = studentIds.map(id => `student:${id}`);
+        newTags = currentTags.filter(tag => !studentTagsToRemove.includes(tag));
+      } else {
+        // Remove all student tags
+        newTags = currentTags.filter(tag => !tag.startsWith('student:'));
+      }
+      
+      const result = await db
+        .update(mediaFiles)
+        .set({ tags: newTags })
+        .where(eq(mediaFiles.id, mediaFileId));
+        
+      return (result.rowCount ?? 0) > 0;
+    } catch (error) {
+      console.error('Error removing student tags from media:', error);
+      return false;
+    }
+  }
+
+  async getStudentTagsForMedia(mediaFileId: string): Promise<{ studentId: string; studentName: string }[]> {
+    try {
+      const mediaFile = await this.getMediaFileById(mediaFileId);
+      if (!mediaFile) return [];
+      
+      const currentTags = mediaFile.tags || [];
+      const studentTags = currentTags.filter(tag => tag.startsWith('student:'));
+      const studentIds = studentTags.map(tag => tag.replace('student:', ''));
+      
+      if (studentIds.length === 0) return [];
+      
+      // Get student names
+      const studentsData = await db
+        .select({
+          id: students.id,
+          firstName: students.firstName,
+          lastName: students.lastName,
+        })
+        .from(students)
+        .where(sql`${students.id} = ANY(${studentIds})`);
+      
+      return studentsData.map(student => ({
+        studentId: student.id,
+        studentName: `${student.firstName} ${student.lastName}`,
+      }));
+    } catch (error) {
+      console.error('Error getting student tags for media:', error);
+      return [];
+    }
+  }
+
+  async getMediaFilesForStudent(studentId: string): Promise<string[]> {
+    try {
+      const studentTag = `student:${studentId}`;
+      const files = await db
+        .select({ id: mediaFiles.id })
+        .from(mediaFiles)
+        .where(sql`${studentTag} = ANY(${mediaFiles.tags})`);
+      
+      return files.map(file => file.id);
+    } catch (error) {
+      console.error('Error getting media files for student:', error);
+      return [];
+    }
   }
 
   // Photo consent management

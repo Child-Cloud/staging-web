@@ -175,7 +175,7 @@ export default function MediaGallery({
           visibility === 'public' 
             ? 'Public (Parents) – Visible to parents of tagged students' 
             : visibility === 'school' 
-            ? 'Staff Only – Visible to staff (entire school or admin only)'
+            ? 'Staff Only – Visible to staff in whole school'
             : 'Classroom – Visible to staff of that class only'
         }`
       });
@@ -735,7 +735,7 @@ export default function MediaGallery({
                         <option value="" disabled>Please choose</option>
                         <option value="public">Public (Parents) – Visible to parents of tagged students</option>
                         <option value="classroom">Classroom – Visible to staff of that class only</option>
-                        <option value="school">Staff Only – Visible to staff (entire school or admin only)</option>
+                        <option value="school">Staff Only – Visible to staff in whole school</option>
                       </select>
                       {!selectedMedia.visibility && (
                         <p className="text-xs text-red-600">Visibility is required</p>

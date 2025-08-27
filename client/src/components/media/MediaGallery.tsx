@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe, Lock, Check } from 'lucide-react';
+import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe, Lock, Check, X, ChevronDown } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
@@ -54,6 +54,11 @@ export default function MediaGallery({
   const [students, setStudents] = useState<any[]>([]);
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
   const [isTagging, setIsTagging] = useState(false);
+  
+  // Enhanced UX state for tagging modal
+  const [filterType, setFilterType] = useState<'school' | 'class' | 'group'>('school');
+  const [selectedClass, setSelectedClass] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -89,6 +94,52 @@ export default function MediaGallery({
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Helper functions for enhanced tagging UX
+  const getUniqueClasses = () => {
+    const classes = allStudents.map((student: any) => student.className).filter(Boolean);
+    return [...new Set(classes)].sort();
+  };
+
+  const getFilteredStudents = () => {
+    let filtered = allStudents;
+
+    // Filter by type (school/class/group)
+    if (filterType === 'class' && selectedClass) {
+      filtered = filtered.filter((student: any) => student.className === selectedClass);
+    }
+
+    // Filter by search query
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((student: any) => {
+        const fullName = `${student.firstName} ${student.lastName}`.toLowerCase();
+        return fullName.includes(query) || student.className?.toLowerCase().includes(query);
+      });
+    }
+
+    return filtered;
+  };
+
+  const selectAllInClass = () => {
+    const classStudents = getFilteredStudents().filter((student: any) => 
+      filterType === 'class' && selectedClass ? student.className === selectedClass : true
+    );
+    const classStudentIds = classStudents.map((student: any) => student.id);
+    setSelectedStudents(new Set([...selectedStudents, ...classStudentIds]));
+  };
+
+  const removeSelectedStudent = (studentId: string) => {
+    const newSelected = new Set(selectedStudents);
+    newSelected.delete(studentId);
+    setSelectedStudents(newSelected);
+  };
+
+  const getSelectedStudentNames = () => {
+    return allStudents
+      .filter((student: any) => selectedStudents.has(student.id))
+      .map((student: any) => ({ id: student.id, name: `${student.firstName} ${student.lastName}` }));
   };
 
   // Helper functions for status overlays
@@ -607,6 +658,9 @@ export default function MediaGallery({
         if (!open) {
           setShowTaggingModal(false);
           setSelectedStudents(new Set());
+          setFilterType('school');
+          setSelectedClass('');
+          setSearchQuery('');
         }
       }}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
@@ -618,24 +672,110 @@ export default function MediaGallery({
           </DialogHeader>
           
           <div className="space-y-4">
-            {/* Search bar */}
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search students..."
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                onChange={(e) => {
-                  // TODO: Add search functionality
-                }}
-              />
+            {/* Step 1: Filter Dropdown */}
+            <div className="flex flex-col space-y-2">
+              <label className="text-sm font-medium text-gray-700">Filter by:</label>
+              <div className="flex space-x-2">
+                <select
+                  value={filterType}
+                  onChange={(e) => {
+                    setFilterType(e.target.value as 'school' | 'class' | 'group');
+                    setSelectedClass('');
+                  }}
+                  className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="school">Entire School</option>
+                  <option value="class">Class</option>
+                  <option value="group">Group</option>
+                </select>
+                
+                {/* Class selector when filter type is 'class' */}
+                {filterType === 'class' && (
+                  <select
+                    value={selectedClass}
+                    onChange={(e) => setSelectedClass(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="">Select a class...</option>
+                    {getUniqueClasses().map((className) => (
+                      <option key={className} value={className}>{className}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            {/* Selection Pill Bar - Show at top when students are selected */}
+            {selectedStudents.size > 0 && (
+              <div className="bg-blue-50 p-3 rounded-lg border">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-blue-900">
+                    {selectedStudents.size} student(s) selected
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedStudents(new Set())}
+                    className="text-blue-700 hover:text-blue-900"
+                  >
+                    Clear All
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {getSelectedStudentNames().map((student) => (
+                    <div
+                      key={student.id}
+                      className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs flex items-center gap-1"
+                    >
+                      {student.name}
+                      <button
+                        onClick={() => removeSelectedStudent(student.id)}
+                        className="ml-1 hover:text-blue-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Search and Actions */}
+            <div className="space-y-2">
+              {/* Search bar with live search */}
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search students by name or class..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              
+              {/* Select All in Class button */}
+              {(filterType === 'class' && selectedClass) || filterType === 'school' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={selectAllInClass}
+                  className="w-full"
+                  disabled={getFilteredStudents().length === 0}
+                >
+                  <Users className="w-4 h-4 mr-2" />
+                  Select All {filterType === 'class' ? `in ${selectedClass}` : 'Students'}
+                </Button>
+              ) : null}
             </div>
             
-            {/* Students list */}
-            <div className="space-y-2 max-h-96 overflow-y-auto">
-              {allStudents.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">No students found</p>
+            {/* Students list with filtered results */}
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {getFilteredStudents().length === 0 ? (
+                <p className="text-gray-500 text-center py-4">
+                  {searchQuery ? 'No students found matching your search' : 'No students found'}
+                </p>
               ) : (
-                allStudents.map((student: any) => {
+                getFilteredStudents().map((student: any) => {
                   const fullName = `${student.firstName} ${student.lastName}`;
                   const isSelected = selectedStudents.has(student.id);
                   
@@ -671,13 +811,6 @@ export default function MediaGallery({
               )}
             </div>
             
-            {/* Selected count */}
-            {selectedStudents.size > 0 && (
-              <p className="text-sm text-gray-600">
-                {selectedStudents.size} student(s) selected
-              </p>
-            )}
-            
             {/* Action buttons */}
             <div className="flex justify-end space-x-2 pt-4 border-t">
               <Button
@@ -685,6 +818,9 @@ export default function MediaGallery({
                 onClick={() => {
                   setShowTaggingModal(false);
                   setSelectedStudents(new Set());
+                  setFilterType('school');
+                  setSelectedClass('');
+                  setSearchQuery('');
                 }}
                 data-testid="button-cancel-tagging"
               >

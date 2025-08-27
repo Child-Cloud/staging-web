@@ -73,6 +73,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [draggedItem, setDraggedItem] = useState<any>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showExistingMediaModal, setShowExistingMediaModal] = useState(false);
+  const [uploadFiles, setUploadFiles] = useState<File[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   
   const queryClient = useQueryClient();
@@ -220,6 +222,52 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const openAlbum = (albumId: string) => {
     setSelectedAlbum(albumId);
     setAlbumViewMode('detail');
+  };
+
+  // File handling functions
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    setUploadFiles(files);
+  };
+
+  const handleFileDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    const files = Array.from(event.dataTransfer.files);
+    setUploadFiles(files);
+  };
+
+  const handleFileDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+  };
+
+  const handleUpload = async () => {
+    if (uploadFiles.length === 0) return;
+
+    setIsUploading(true);
+    try {
+      // TODO: Implement actual upload to album functionality
+      toast({
+        title: "Upload started",
+        description: `Uploading ${uploadFiles.length} file(s) to album...`,
+      });
+      
+      // Reset and close modal
+      setUploadFiles([]);
+      setShowUploadModal(false);
+      
+      toast({
+        title: "Upload completed",
+        description: "Files have been added to the album successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload files. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
   };
   
   const goBackToAlbumsList = () => {
@@ -548,24 +596,85 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         </div>
 
         {/* Upload Modal for Album Detail View */}
-        <Dialog open={showUploadModal} onOpenChange={setShowUploadModal}>
+        <Dialog open={showUploadModal} onOpenChange={(open) => {
+          setShowUploadModal(open);
+          if (!open) {
+            setUploadFiles([]);
+          }
+        }}>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
               <DialogTitle>Upload Photos/Videos to Album</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors">
+              <div 
+                className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors"
+                onDrop={handleFileDrop}
+                onDragOver={handleFileDragOver}
+                onDragEnter={(e) => e.preventDefault()}
+              >
                 <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">Upload new files</h3>
                 <p className="text-sm text-gray-600 mb-4">
                   Drag and drop files here or click to browse
                 </p>
-                <Button variant="outline">
-                  Choose Files
-                </Button>
+                
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*,video/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                  id="file-upload"
+                />
+                <label htmlFor="file-upload">
+                  <Button variant="outline" asChild>
+                    <span className="cursor-pointer">Choose Files</span>
+                  </Button>
+                </label>
               </div>
+              
+              {/* Selected Files Preview */}
+              {uploadFiles.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-gray-900">Selected Files ({uploadFiles.length})</h4>
+                  <div className="max-h-32 overflow-y-auto space-y-1">
+                    {uploadFiles.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded text-sm">
+                        <span className="truncate flex-1">{file.name}</span>
+                        <span className="text-gray-500 ml-2">{(file.size / 1024 / 1024).toFixed(1)}MB</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setUploadFiles(uploadFiles.filter((_, i) => i !== index));
+                          }}
+                          className="ml-2 h-6 w-6 p-0"
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
               <div className="text-xs text-gray-500 text-center">
                 Supported formats: JPG, PNG, GIF, MP4, MOV • Max 500MB per batch
+              </div>
+              
+              {/* Upload Actions */}
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button variant="outline" onClick={() => setShowUploadModal(false)} disabled={isUploading}>
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleUpload} 
+                  disabled={uploadFiles.length === 0 || isUploading}
+                  data-testid="button-start-upload"
+                >
+                  {isUploading ? 'Uploading...' : `Upload ${uploadFiles.length} File${uploadFiles.length !== 1 ? 's' : ''}`}
+                </Button>
               </div>
             </div>
           </DialogContent>

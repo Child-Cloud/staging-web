@@ -60,14 +60,20 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           }
         });
         
-        // Add some other example albums
+        // Add some other example albums with actual media as cover images
+        const availableMedia = mediaFiles.slice(1); // Use remaining media for other albums
+        
         if (!albumsMap.has('sports-day-2024')) {
+          const coverMedia = availableMedia[0]; // Use first available media
           albumsMap.set('sports-day-2024', {
             id: 'sports-day-2024',
             name: 'Sports Day 2024',
             description: 'Annual sports day photos and videos',
-            mediaCount: 0,
-            coverImage: null,
+            mediaCount: availableMedia.length > 0 ? 3 : 0,
+            coverImage: coverMedia ? { 
+              thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
+              originalUrl: coverMedia.originalUrl 
+            } : null,
             galleryType: 'event',
             visibility: 'public',
             createdAt: new Date(Date.now() - 86400000).toISOString(),
@@ -76,16 +82,39 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         }
         
         if (!albumsMap.has('class-activities') && albumType === 'class') {
+          const coverMedia = availableMedia[1]; // Use second available media
           albumsMap.set('class-activities', {
             id: 'class-activities',
             name: 'Class 3-6 Activities',
             description: 'Daily classroom activities and projects',
-            mediaCount: 0,
-            coverImage: null,
+            mediaCount: availableMedia.length > 1 ? 2 : 0,
+            coverImage: coverMedia ? { 
+              thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
+              originalUrl: coverMedia.originalUrl 
+            } : null,
             galleryType: 'classroom',
             visibility: 'classroom',
             createdAt: new Date(Date.now() - 172800000).toISOString(),
             createdBy: { name: 'John Smith', role: 'teacher' }
+          });
+        }
+        
+        // Add a student-specific album
+        if (!albumsMap.has('student-portfolio') && albumType === 'student') {
+          const coverMedia = availableMedia[2]; // Use third available media
+          albumsMap.set('student-portfolio', {
+            id: 'student-portfolio',
+            name: 'Student Portfolio',
+            description: 'Individual student work and progress photos',
+            mediaCount: availableMedia.length > 2 ? 4 : 0,
+            coverImage: coverMedia ? { 
+              thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
+              originalUrl: coverMedia.originalUrl 
+            } : null,
+            galleryType: 'student',
+            visibility: 'public',
+            createdAt: new Date(Date.now() - 259200000).toISOString(),
+            createdBy: { name: 'Maria Garcia', role: 'teacher' }
           });
         }
         

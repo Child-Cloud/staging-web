@@ -106,9 +106,17 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   });
 
   const openAlbum = (albumId: string) => {
-    // TODO: Navigate to album view or open album modal
+    // Navigate to album detail view - for now we'll use a modal
     setSelectedAlbum(albumId);
-    console.log('Opening album:', albumId);
+    
+    // In a full implementation, you might navigate to a dedicated album page:
+    // navigate(`/media/albums/${albumId}`);
+    
+    // For now, we'll show an alert with album info
+    const album = albums.find(a => a.id === albumId);
+    if (album) {
+      alert(`Opening "${album.name}" album with ${album.mediaCount} files. In a full implementation, this would show the album's photos in a gallery view.`);
+    }
   };
 
   const createNewAlbum = () => {
@@ -166,8 +174,9 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           {albums.map((album) => (
             <Card 
               key={album.id} 
-              className="cursor-pointer hover:shadow-lg transition-shadow"
+              className="cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-200 border-2 hover:border-blue-300"
               onClick={() => openAlbum(album.id)}
+              title={`Click to open ${album.name}`}
             >
               <CardContent className="p-4">
                 {/* Album Cover */}

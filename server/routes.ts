@@ -444,7 +444,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const { name, description, visibility, galleryType } = req.body;
+      const { name, description, visibility, galleryType, albumType } = req.body;
 
       // Create new gallery and store in memory
       const newGallery = {
@@ -453,6 +453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description,
         visibility,
         galleryType,
+        albumType: albumType || 'whole_school', // Default to whole_school
         mediaCount: 0,
         createdAt: new Date().toISOString(),
         createdBy: { name: user.name, role: user.role },
@@ -466,6 +467,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Create gallery error:', error);
       res.status(500).json({ error: 'Failed to create gallery' });
+    }
+  });
+
+  // Album target endpoints (placeholder implementations for now)
+  app.post("/api/album-targets/classrooms", requireAuth, async (req, res) => {
+    try {
+      const { galleryId, classroomId } = req.body;
+      // For now, just return success as we're using in-memory storage
+      res.status(201).json({ id: `target-${Date.now()}`, galleryId, classroomId });
+    } catch (error) {
+      console.error('Create classroom target error:', error);
+      res.status(500).json({ error: 'Failed to create classroom target' });
+    }
+  });
+
+  app.post("/api/album-targets/groups", requireAuth, async (req, res) => {
+    try {
+      const { galleryId, groupId } = req.body;
+      // For now, just return success as we're using in-memory storage
+      res.status(201).json({ id: `target-${Date.now()}`, galleryId, groupId });
+    } catch (error) {
+      console.error('Create group target error:', error);
+      res.status(500).json({ error: 'Failed to create group target' });
+    }
+  });
+
+  app.post("/api/album-targets/students", requireAuth, async (req, res) => {
+    try {
+      const { galleryId, studentId } = req.body;
+      // For now, just return success as we're using in-memory storage
+      res.status(201).json({ id: `target-${Date.now()}`, galleryId, studentId });
+    } catch (error) {
+      console.error('Create student target error:', error);
+      res.status(500).json({ error: 'Failed to create student target' });
     }
   });
 

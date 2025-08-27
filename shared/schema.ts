@@ -3193,8 +3193,9 @@ export const galleries = pgTable("galleries", {
   // Visibility and access control
   visibility: text("visibility").notNull().default('school'), // school, classroom, public
   
-  // Gallery type for categorization
-  galleryType: text("gallery_type").notNull().default('custom'), // custom, class, event, student
+  // Gallery type for categorization - updated for new album types
+  galleryType: text("gallery_type").notNull().default('custom'), // custom, class, event, student, whole_school
+  albumType: text("album_type").notNull().default('whole_school'), // whole_school, class, group, student
   
   // Metadata
   coverImageId: varchar("cover_image_id").references(() => mediaFiles.id), // optional cover image
@@ -3216,6 +3217,36 @@ export const galleryMediaFiles = pgTable("gallery_media_files", {
   unique: unique().on(table.galleryId, table.mediaFileId),
 }));
 
+// Junction table for album target classrooms
+export const albumTargetClassrooms = pgTable("album_target_classrooms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  galleryId: varchar("gallery_id").references(() => galleries.id, { onDelete: 'cascade' }).notNull(),
+  classroomId: varchar("classroom_id").references(() => classrooms.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  unique: unique().on(table.galleryId, table.classroomId),
+}));
+
+// Junction table for album target groups
+export const albumTargetGroups = pgTable("album_target_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  galleryId: varchar("gallery_id").references(() => galleries.id, { onDelete: 'cascade' }).notNull(),
+  groupId: varchar("group_id").references(() => groups.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  unique: unique().on(table.galleryId, table.groupId),
+}));
+
+// Junction table for album target students
+export const albumTargetStudents = pgTable("album_target_students", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  galleryId: varchar("gallery_id").references(() => galleries.id, { onDelete: 'cascade' }).notNull(),
+  studentId: varchar("student_id").references(() => students.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  unique: unique().on(table.galleryId, table.studentId),
+}));
+
 // Gallery relations
 export const galleriesRelations = relations(galleries, ({ one, many }) => ({
   school: one(schools, {
@@ -3235,6 +3266,43 @@ export const galleriesRelations = relations(galleries, ({ one, many }) => ({
     references: [mediaFiles.id],
   }),
   mediaFiles: many(galleryMediaFiles),
+  targetClassrooms: many(albumTargetClassrooms),
+  targetGroups: many(albumTargetGroups),
+  targetStudents: many(albumTargetStudents),
+}));
+
+// Album target relations
+export const albumTargetClassroomsRelations = relations(albumTargetClassrooms, ({ one }) => ({
+  gallery: one(galleries, {
+    fields: [albumTargetClassrooms.galleryId],
+    references: [galleries.id],
+  }),
+  classroom: one(classrooms, {
+    fields: [albumTargetClassrooms.classroomId],
+    references: [classrooms.id],
+  }),
+}));
+
+export const albumTargetGroupsRelations = relations(albumTargetGroups, ({ one }) => ({
+  gallery: one(galleries, {
+    fields: [albumTargetGroups.galleryId],
+    references: [galleries.id],
+  }),
+  group: one(groups, {
+    fields: [albumTargetGroups.groupId],
+    references: [groups.id],
+  }),
+}));
+
+export const albumTargetStudentsRelations = relations(albumTargetStudents, ({ one }) => ({
+  gallery: one(galleries, {
+    fields: [albumTargetStudents.galleryId],
+    references: [galleries.id],
+  }),
+  student: one(students, {
+    fields: [albumTargetStudents.studentId],
+    references: [students.id],
+  }),
 }));
 
 // Gallery media files relations
@@ -3261,6 +3329,22 @@ export const insertGallerySchema = createInsertSchema(galleries).omit({
 });
 
 export const insertGalleryMediaFileSchema = createInsertSchema(galleryMediaFiles).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Insert schemas for album targets
+export const insertAlbumTargetClassroomSchema = createInsertSchema(albumTargetClassrooms).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAlbumTargetGroupSchema = createInsertSchema(albumTargetGroups).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAlbumTargetStudentSchema = createInsertSchema(albumTargetStudents).omit({
   id: true,
   createdAt: true,
 });

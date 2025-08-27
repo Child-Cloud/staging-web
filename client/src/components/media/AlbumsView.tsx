@@ -7,8 +7,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye } from 'lucide-react';
+import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -35,9 +37,30 @@ interface AlbumsViewProps {
 const createAlbumSchema = z.object({
   name: z.string().min(1, 'Album name is required').max(100, 'Album name must be less than 100 characters'),
   description: z.string().optional(),
+  albumType: z.enum(['whole_school', 'class', 'group', 'student'], {
+    required_error: 'Please select an album type',
+  }),
   visibility: z.enum(['public', 'classroom', 'school'], {
     required_error: 'Please select a visibility level',
   }),
+  targetClassrooms: z.array(z.string()).optional(),
+  targetGroups: z.array(z.string()).optional(),
+  targetStudents: z.array(z.string()).optional(),
+}).refine((data) => {
+  // Require targets for class, group, and student album types
+  if (data.albumType === 'class' && (!data.targetClassrooms || data.targetClassrooms.length === 0)) {
+    return false;
+  }
+  if (data.albumType === 'group' && (!data.targetGroups || data.targetGroups.length === 0)) {
+    return false;
+  }
+  if (data.albumType === 'student' && (!data.targetStudents || data.targetStudents.length === 0)) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Please select at least one target for the selected album type",
+  path: ["targetClassrooms"], // Will be overridden by validation logic
 });
 
 type CreateAlbumForm = z.infer<typeof createAlbumSchema>;
@@ -59,7 +82,42 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     defaultValues: {
       name: '',
       description: '',
+      albumType: 'whole_school',
       visibility: 'school',
+      targetClassrooms: [],
+      targetGroups: [],
+      targetStudents: [],
+    },
+  });
+
+  // Watch album type to show/hide target selectors
+  const watchedAlbumType = form.watch('albumType');
+
+  // Fetch data for target selectors
+  const { data: classrooms = [] } = useQuery({
+    queryKey: ['/api/classrooms'],
+    queryFn: async () => {
+      const response = await fetch('/api/classrooms');
+      if (!response.ok) throw new Error('Failed to fetch classrooms');
+      return response.json();
+    },
+  });
+
+  const { data: groups = [] } = useQuery({
+    queryKey: ['/api/groups'],
+    queryFn: async () => {
+      const response = await fetch('/api/groups');
+      if (!response.ok) throw new Error('Failed to fetch groups');
+      return response.json();
+    },
+  });
+
+  const { data: students = [] } = useQuery({
+    queryKey: ['/api/students'],
+    queryFn: async () => {
+      const response = await fetch('/api/students');
+      if (!response.ok) throw new Error('Failed to fetch students');
+      return response.json();
     },
   });
 
@@ -230,16 +288,59 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     setIsCreating(true);
     try {
       // Create new album via API
-      await apiRequest('/api/galleries', {
+      const albumData = {
+        name: data.name,
+        description: data.description,
+        visibility: data.visibility,
+        albumType: data.albumType,
+        galleryType: albumType, // Keep for backward compatibility
+      };
+
+      const result = await apiRequest('/api/galleries', {
         method: 'POST',
-        body: JSON.stringify({
-          ...data,
-          galleryType: albumType,
-        }),
+        body: JSON.stringify(albumData),
         headers: {
           'Content-Type': 'application/json',
         }
       });
+
+      // If album was created successfully and has targets, create the target relationships
+      if (result && result.id) {
+        const galleryId = result.id;
+
+        // Create classroom targets
+        if (data.albumType === 'class' && data.targetClassrooms?.length) {
+          for (const classroomId of data.targetClassrooms) {
+            await apiRequest('/api/album-targets/classrooms', {
+              method: 'POST',
+              body: JSON.stringify({ galleryId, classroomId }),
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+        }
+
+        // Create group targets
+        if (data.albumType === 'group' && data.targetGroups?.length) {
+          for (const groupId of data.targetGroups) {
+            await apiRequest('/api/album-targets/groups', {
+              method: 'POST',
+              body: JSON.stringify({ galleryId, groupId }),
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+        }
+
+        // Create student targets
+        if (data.albumType === 'student' && data.targetStudents?.length) {
+          for (const studentId of data.targetStudents) {
+            await apiRequest('/api/album-targets/students', {
+              method: 'POST',
+              body: JSON.stringify({ galleryId, studentId }),
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+        }
+      }
 
       // Refresh albums list
       queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] });
@@ -544,6 +645,169 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
               <FormField
                 control={form.control}
+                name="albumType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-album-type">
+                          <SelectValue placeholder="Select album type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="whole_school">Whole School</SelectItem>
+                        <SelectItem value="class">Class</SelectItem>
+                        <SelectItem value="group">Group</SelectItem>
+                        <SelectItem value="student">Student</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Target Classrooms - shown for class type */}
+              {watchedAlbumType === 'class' && (
+                <FormField
+                  control={form.control}
+                  name="targetClassrooms"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Select Classes</FormLabel>
+                      <FormControl>
+                        <div className="space-y-2">
+                          {classrooms.map((classroom: any) => (
+                            <div key={classroom.id} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`classroom-${classroom.id}`}
+                                checked={field.value?.includes(classroom.id) || false}
+                                onCheckedChange={(checked) => {
+                                  const currentValue = field.value || [];
+                                  if (checked) {
+                                    field.onChange([...currentValue, classroom.id]);
+                                  } else {
+                                    field.onChange(currentValue.filter((id: string) => id !== classroom.id));
+                                  }
+                                }}
+                                data-testid={`checkbox-classroom-${classroom.id}`}
+                              />
+                              <label htmlFor={`classroom-${classroom.id}`} className="text-sm">
+                                {classroom.name}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {/* Target Groups - shown for group type */}
+              {watchedAlbumType === 'group' && (
+                <FormField
+                  control={form.control}
+                  name="targetGroups"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Select Groups</FormLabel>
+                      <FormControl>
+                        <div className="space-y-2">
+                          {groups.map((group: any) => (
+                            <div key={group.id} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`group-${group.id}`}
+                                checked={field.value?.includes(group.id) || false}
+                                onCheckedChange={(checked) => {
+                                  const currentValue = field.value || [];
+                                  if (checked) {
+                                    field.onChange([...currentValue, group.id]);
+                                  } else {
+                                    field.onChange(currentValue.filter((id: string) => id !== group.id));
+                                  }
+                                }}
+                                data-testid={`checkbox-group-${group.id}`}
+                              />
+                              <label htmlFor={`group-${group.id}`} className="text-sm">
+                                {group.name}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {/* Target Students - shown for student type */}
+              {watchedAlbumType === 'student' && (
+                <FormField
+                  control={form.control}
+                  name="targetStudents"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Add Students</FormLabel>
+                      <FormControl>
+                        <div className="space-y-3">
+                          {/* Selected students as badges */}
+                          {field.value && field.value.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {field.value.map((studentId: string) => {
+                                const student = students.find((s: any) => s.id === studentId);
+                                return (
+                                  <Badge key={studentId} variant="secondary" className="flex items-center gap-1">
+                                    {student?.firstName} {student?.lastName}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        field.onChange((field.value || []).filter((id: string) => id !== studentId));
+                                      }}
+                                      className="ml-1 hover:text-destructive"
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </Badge>
+                                );
+                              })}
+                            </div>
+                          )}
+                          
+                          {/* Student selector */}
+                          <Select
+                            onValueChange={(studentId) => {
+                              const currentValue = field.value || [];
+                              if (!currentValue.includes(studentId)) {
+                                field.onChange([...currentValue, studentId]);
+                              }
+                            }}
+                          >
+                            <SelectTrigger data-testid="select-students">
+                              <SelectValue placeholder="Select students to add..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {students
+                                .filter((student: any) => !field.value?.includes(student.id))
+                                .map((student: any) => (
+                                  <SelectItem key={student.id} value={student.id}>
+                                    {student.firstName} {student.lastName} - {student.className}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              <FormField
+                control={form.control}
                 name="visibility"
                 render={({ field }) => (
                   <FormItem>
@@ -556,7 +820,11 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="public">Public - Visible to parents of tagged students</SelectItem>
-                        <SelectItem value="classroom">Classroom - Visible to class staff only</SelectItem>
+                        <SelectItem value="classroom">
+                          {watchedAlbumType === 'class' || watchedAlbumType === 'group' 
+                            ? 'Selected Class/Group staff' 
+                            : 'Classroom - Visible to class staff only'}
+                        </SelectItem>
                         <SelectItem value="school">Staff Only - Visible to all school staff</SelectItem>
                       </SelectContent>
                     </Select>
@@ -580,7 +848,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                 </Button>
                 <Button 
                   type="submit" 
-                  disabled={isCreating}
+                  disabled={isCreating || !form.formState.isValid}
                   data-testid="button-create-album"
                 >
                   {isCreating ? 'Creating...' : 'Create Album'}

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Play, Download, Eye, Trash2, CheckSquare, Square } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { apiRequest } from '@/lib/utils';
+import { apiRequest } from '@/lib/queryClient';
 
 interface MediaFile {
   id: string;

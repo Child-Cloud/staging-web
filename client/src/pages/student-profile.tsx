@@ -26,7 +26,11 @@ import {
   Edit,
   Download,
   Eye,
-  EyeOff
+  EyeOff,
+  Image,
+  Filter,
+  Play,
+  X
 } from "lucide-react";
 import type { 
   Student, 
@@ -39,7 +43,8 @@ import type {
   StudentDocument,
   StudentFee,
   School,
-  Group
+  Group,
+  MediaFile
 } from "@shared/schema";
 
 interface StudentProfileData {
@@ -59,6 +64,8 @@ interface StudentProfileData {
 export default function StudentProfile() {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState("student");
+  const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
+  const [galleryFilter, setGalleryFilter] = useState<'all' | 'events' | 'classroom'>('all');
 
   const { data, isLoading, error } = useQuery<StudentProfileData>({
     queryKey: ["/api/students", id, "profile"],
@@ -68,6 +75,17 @@ export default function StudentProfile() {
   // Fetch photo consent data
   const { data: photoConsent } = useQuery({
     queryKey: ["/api/students", id, "photo-consent"],
+    enabled: !!id,
+  });
+
+  // Fetch media gallery for this student
+  const { data: mediaFiles = [] } = useQuery<MediaFile[]>({
+    queryKey: ["/api/media", "student", id],
+    queryFn: async () => {
+      const response = await fetch(`/api/media?studentId=${id}`);
+      if (!response.ok) throw new Error('Failed to fetch media');
+      return response.json();
+    },
     enabled: !!id,
   });
 
@@ -105,6 +123,33 @@ export default function StudentProfile() {
       month: 'long',
       day: 'numeric',
     });
+  };
+
+  // Filter media files based on selected filter
+  const filteredMediaFiles = mediaFiles.filter(file => {
+    if (galleryFilter === 'all') return true;
+    if (galleryFilter === 'events') return file.galleryType === 'event';
+    if (galleryFilter === 'classroom') return file.galleryType === 'classroom';
+    return true;
+  });
+
+  // Handle media download
+  const handleDownload = async (file: MediaFile) => {
+    try {
+      const response = await fetch(file.url);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = file.originalName || `media-${file.id}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
   };
 
   if (isLoading) {
@@ -201,7 +246,7 @@ export default function StudentProfile() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         {/* Mobile: Horizontal scrollable tabs */}
         <div className="w-full overflow-x-auto md:overflow-x-visible pb-1">
-          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-8 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
+          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-9 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
             <TabsTrigger 
               value="student" 
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
@@ -237,6 +282,12 @@ export default function StudentProfile() {
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
             >
               Documents
+            </TabsTrigger>
+            <TabsTrigger 
+              value="gallery"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Gallery
             </TabsTrigger>
             <TabsTrigger 
               value="billing"
@@ -645,6 +696,110 @@ export default function StudentProfile() {
           </Card>
         </TabsContent>
 
+        {/* Gallery Tab */}
+        <TabsContent value="gallery" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Image className="w-5 h-5" />
+                Gallery
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Filter Controls */}
+              <div className="flex items-center gap-4 mb-6">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-gray-500" />
+                  <span className="text-sm font-medium">Filter:</span>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant={galleryFilter === 'all' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setGalleryFilter('all')}
+                    data-testid="filter-all"
+                  >
+                    All
+                  </Button>
+                  <Button
+                    variant={galleryFilter === 'events' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setGalleryFilter('events')}
+                    data-testid="filter-events"
+                  >
+                    Events
+                  </Button>
+                  <Button
+                    variant={galleryFilter === 'classroom' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setGalleryFilter('classroom')}
+                    data-testid="filter-classroom"
+                  >
+                    Classroom
+                  </Button>
+                </div>
+              </div>
+
+              {/* Gallery Grid */}
+              {filteredMediaFiles.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {filteredMediaFiles.map((file) => (
+                    <Card 
+                      key={file.id} 
+                      className="cursor-pointer hover:shadow-lg transition-shadow"
+                      onClick={() => setSelectedMedia(file)}
+                      data-testid={`media-card-${file.id}`}
+                    >
+                      <div className="aspect-square relative overflow-hidden rounded-t-lg">
+                        {file.type === 'image' ? (
+                          <img 
+                            src={file.thumbnailUrl || file.url}
+                            alt={file.originalName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+                            <Play className="w-8 h-8 text-gray-400" />
+                          </div>
+                        )}
+                        {/* Download overlay for staff */}
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="bg-black/50 text-white hover:bg-black/70"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDownload(file);
+                            }}
+                            data-testid={`download-${file.id}`}
+                          >
+                            <Download className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <CardContent className="p-3">
+                        <p className="text-sm font-medium truncate">{file.originalName}</p>
+                        <p className="text-xs text-gray-500">{formatDate(file.uploadedAt)}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Image className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">No photos or videos</h3>
+                  <p className="text-gray-500">
+                    {galleryFilter === 'all' 
+                      ? 'Photos and videos of this student will appear here.'
+                      : `No ${galleryFilter} photos or videos found.`}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Billing Tab */}
         <TabsContent value="billing" className="space-y-6">
           <Card>
@@ -853,6 +1008,52 @@ export default function StudentProfile() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Media Viewer Modal */}
+      {selectedMedia && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50" onClick={() => setSelectedMedia(null)}>
+          <div className="max-w-7xl max-h-full p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="relative">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
+                onClick={() => setSelectedMedia(null)}
+              >
+                <X className="w-6 h-6" />
+              </Button>
+              
+              <Button
+                variant="ghost" 
+                size="icon"
+                className="absolute top-4 right-16 z-10 text-white hover:bg-white/20"
+                onClick={() => handleDownload(selectedMedia)}
+              >
+                <Download className="w-6 h-6" />
+              </Button>
+
+              {selectedMedia.type === 'image' ? (
+                <img 
+                  src={selectedMedia.url}
+                  alt={selectedMedia.originalName}
+                  className="max-w-full max-h-[90vh] object-contain"
+                />
+              ) : (
+                <video 
+                  src={selectedMedia.url}
+                  controls
+                  className="max-w-full max-h-[90vh]"
+                />
+              )}
+              
+              <div className="absolute bottom-4 left-4 bg-black/50 text-white px-3 py-2 rounded-lg">
+                <div className="text-sm font-medium">{selectedMedia.originalName}</div>
+                <div className="text-xs opacity-80">{formatDate(selectedMedia.uploadedAt)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

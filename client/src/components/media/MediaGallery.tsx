@@ -67,6 +67,11 @@ export default function MediaGallery({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [isUpdatingVisibility, setIsUpdatingVisibility] = useState(false);
+  
+  // Bulk visibility modal states
+  const [showBulkVisibilityModal, setShowBulkVisibilityModal] = useState(false);
+  const [bulkVisibilityValue, setBulkVisibilityValue] = useState<'school' | 'classroom' | 'public'>('school');
+  const [isBulkUpdatingVisibility, setIsBulkUpdatingVisibility] = useState(false);
   const [availableGalleries, setAvailableGalleries] = useState<any[]>([]);
   const [currentGalleries, setCurrentGalleries] = useState<any[]>([]);
   const [newGalleryName, setNewGalleryName] = useState('');
@@ -488,6 +493,63 @@ export default function MediaGallery({
     }
   };
 
+  // Apply bulk visibility to selected media files
+  const applyBulkVisibility = async () => {
+    if (selectedFiles.size === 0) {
+      toast({
+        title: "Invalid Selection",
+        description: "Please select media files first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsBulkUpdatingVisibility(true);
+    try {
+      const visibilityPromises = Array.from(selectedFiles).map(fileId =>
+        apiRequest(`/api/media/${fileId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            visibility: bulkVisibilityValue 
+          })
+        })
+      );
+
+      await Promise.all(visibilityPromises);
+
+      // Refresh the media list
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const queryKey = query.queryKey;
+          return Array.isArray(queryKey) && 
+                 queryKey.length > 0 && 
+                 typeof queryKey[0] === 'string' && 
+                 queryKey[0].includes('/api/media');
+        }
+      });
+
+      toast({
+        title: "Success",
+        description: `Updated visibility for ${selectedFiles.size} file(s) to ${bulkVisibilityValue}`,
+      });
+
+      // Close modal and clear selections
+      setShowBulkVisibilityModal(false);
+      setSelectionMode(false);
+      setSelectedFiles(new Set());
+    } catch (error) {
+      console.error('Error updating visibility:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update visibility for some files",
+        variant: "destructive"
+      });
+    } finally {
+      setIsBulkUpdatingVisibility(false);
+    }
+  };
+
   // Handle card click
   const handleCardClick = (file: MediaFile, e: React.MouseEvent) => {
     if (selectionMode) {
@@ -606,7 +668,7 @@ export default function MediaGallery({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {/* TODO: Set Visibility */}}
+                onClick={() => setShowBulkVisibilityModal(true)}
                 data-testid="button-set-visibility"
                 className="justify-center sm:justify-start"
               >
@@ -1460,6 +1522,65 @@ export default function MediaGallery({
                 onClick={() => setShowGalleryModal(false)}
               >
                 Done
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Visibility Modal */}
+      <Dialog open={showBulkVisibilityModal} onOpenChange={(open) => {
+        if (!open) {
+          setShowBulkVisibilityModal(false);
+          setBulkVisibilityValue('school');
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Set Visibility</DialogTitle>
+            <p className="text-sm text-gray-600">
+              Set visibility for {selectedFiles.size} selected file(s)
+            </p>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Visibility Level</label>
+              <select
+                value={bulkVisibilityValue}
+                onChange={(e) => setBulkVisibilityValue(e.target.value as 'school' | 'classroom' | 'public')}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="public">Public (Parents) – Visible to parents of tagged students</option>
+                <option value="classroom">Classroom – Visible to staff of that class only</option>
+                <option value="school">Staff Only – Visible to staff in whole school</option>
+              </select>
+            </div>
+
+            {/* Preview of selected files */}
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-sm font-medium text-gray-700 mb-2">
+                Files to update:
+              </p>
+              <p className="text-sm text-gray-600">
+                {selectedFiles.size} file(s) will be set to <strong>{bulkVisibilityValue}</strong> visibility
+              </p>
+            </div>
+            
+            {/* Action buttons */}
+            <div className="flex justify-end space-x-2 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => setShowBulkVisibilityModal(false)}
+                disabled={isBulkUpdatingVisibility}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={applyBulkVisibility}
+                disabled={isBulkUpdatingVisibility}
+              >
+                {isBulkUpdatingVisibility ? 'Updating...' : `Update ${selectedFiles.size} file(s)`}
               </Button>
             </div>
           </div>

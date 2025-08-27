@@ -36,6 +36,7 @@ const updateMediaFileSchema = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   tags: z.array(z.string()).optional(),
+  visibility: z.enum(['school', 'classroom', 'public']).optional(),
 });
 
 const queryMediaFilesSchema = z.object({

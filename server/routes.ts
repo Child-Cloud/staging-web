@@ -301,6 +301,251 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete media file
   app.delete("/api/media/:id", (req, res) => mediaService.deleteMediaFile(req, res));
 
+  // Media Tagging API Routes
+  // Update media tags
+  app.patch("/api/media/:id/tags", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const mediaFile = await storage.updateMediaTags(id, updates);
+      if (!mediaFile) {
+        return res.status(404).json({ message: "Media file not found" });
+      }
+      
+      res.json(mediaFile);
+    } catch (error) {
+      console.error("Error updating media tags:", error);
+      res.status(500).json({ message: "Failed to update media tags" });
+    }
+  });
+
+  // Check student photo consent for media visibility
+  app.post("/api/media/check-consent", requireAuth, async (req, res) => {
+    try {
+      const { studentIds, visibility } = req.body;
+      
+      if (!Array.isArray(studentIds)) {
+        return res.status(400).json({ message: "studentIds must be an array" });
+      }
+      
+      const consentCheck = await storage.checkStudentPhotoConsent(studentIds, visibility);
+      res.json(consentCheck);
+    } catch (error) {
+      console.error("Error checking photo consent:", error);
+      res.status(500).json({ message: "Failed to check photo consent" });
+    }
+  });
+
+  // Lessons API Routes
+  app.get("/api/lessons", requireAuth, async (req, res) => {
+    try {
+      const schoolId = (req.session.user as any)?.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School context required" });
+      }
+      
+      const lessons = await storage.getLessons(schoolId);
+      res.json(lessons);
+    } catch (error) {
+      console.error("Error fetching lessons:", error);
+      res.status(500).json({ message: "Failed to fetch lessons" });
+    }
+  });
+
+  app.post("/api/lessons", requireAuth, async (req, res) => {
+    try {
+      const schoolId = (req.session.user as any)?.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School context required" });
+      }
+      
+      const lessonData = { ...req.body, schoolId };
+      const lesson = await storage.createLesson(lessonData);
+      res.json(lesson);
+    } catch (error) {
+      console.error("Error creating lesson:", error);
+      res.status(500).json({ message: "Failed to create lesson" });
+    }
+  });
+
+  app.put("/api/lessons/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const lesson = await storage.updateLesson(id, req.body);
+      
+      if (!lesson) {
+        return res.status(404).json({ message: "Lesson not found" });
+      }
+      
+      res.json(lesson);
+    } catch (error) {
+      console.error("Error updating lesson:", error);
+      res.status(500).json({ message: "Failed to update lesson" });
+    }
+  });
+
+  app.delete("/api/lessons/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteLesson(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Lesson not found" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting lesson:", error);
+      res.status(500).json({ message: "Failed to delete lesson" });
+    }
+  });
+
+  // Albums API Routes
+  app.get("/api/albums", requireAuth, async (req, res) => {
+    try {
+      const schoolId = (req.session.user as any)?.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School context required" });
+      }
+      
+      const classroomId = req.query.classroomId as string;
+      const albums = await storage.getAlbums(schoolId, classroomId);
+      res.json(albums);
+    } catch (error) {
+      console.error("Error fetching albums:", error);
+      res.status(500).json({ message: "Failed to fetch albums" });
+    }
+  });
+
+  app.get("/api/albums/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const album = await storage.getAlbum(id);
+      
+      if (!album) {
+        return res.status(404).json({ message: "Album not found" });
+      }
+      
+      res.json(album);
+    } catch (error) {
+      console.error("Error fetching album:", error);
+      res.status(500).json({ message: "Failed to fetch album" });
+    }
+  });
+
+  app.post("/api/albums", requireAuth, async (req, res) => {
+    try {
+      const schoolId = (req.session.user as any)?.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School context required" });
+      }
+      
+      const albumData = { ...req.body, schoolId };
+      const album = await storage.createAlbum(albumData);
+      res.json(album);
+    } catch (error) {
+      console.error("Error creating album:", error);
+      res.status(500).json({ message: "Failed to create album" });
+    }
+  });
+
+  app.put("/api/albums/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const album = await storage.updateAlbum(id, req.body);
+      
+      if (!album) {
+        return res.status(404).json({ message: "Album not found" });
+      }
+      
+      res.json(album);
+    } catch (error) {
+      console.error("Error updating album:", error);
+      res.status(500).json({ message: "Failed to update album" });
+    }
+  });
+
+  app.delete("/api/albums/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteAlbum(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Album not found" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting album:", error);
+      res.status(500).json({ message: "Failed to delete album" });
+    }
+  });
+
+  // Custom Tags API Routes
+  app.get("/api/custom-tags", requireAuth, async (req, res) => {
+    try {
+      const schoolId = (req.session.user as any)?.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School context required" });
+      }
+      
+      const customTags = await storage.getCustomTags(schoolId);
+      res.json(customTags);
+    } catch (error) {
+      console.error("Error fetching custom tags:", error);
+      res.status(500).json({ message: "Failed to fetch custom tags" });
+    }
+  });
+
+  app.post("/api/custom-tags", requireAuth, async (req, res) => {
+    try {
+      const schoolId = (req.session.user as any)?.schoolId;
+      if (!schoolId) {
+        return res.status(403).json({ message: "School context required" });
+      }
+      
+      const tagData = { ...req.body, schoolId };
+      const customTag = await storage.createCustomTag(tagData);
+      res.json(customTag);
+    } catch (error) {
+      console.error("Error creating custom tag:", error);
+      res.status(500).json({ message: "Failed to create custom tag" });
+    }
+  });
+
+  app.put("/api/custom-tags/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const customTag = await storage.updateCustomTag(id, req.body);
+      
+      if (!customTag) {
+        return res.status(404).json({ message: "Custom tag not found" });
+      }
+      
+      res.json(customTag);
+    } catch (error) {
+      console.error("Error updating custom tag:", error);
+      res.status(500).json({ message: "Failed to update custom tag" });
+    }
+  });
+
+  app.delete("/api/custom-tags/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteCustomTag(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Custom tag not found" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting custom tag:", error);
+      res.status(500).json({ message: "Failed to delete custom tag" });
+    }
+  });
+
   // Serve terms and conditions file
   app.get("/terms-and-conditions.txt", (req, res) => {
     const termsPath = path.join(import.meta.dirname, "../public/terms-and-conditions.txt");

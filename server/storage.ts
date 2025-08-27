@@ -46,6 +46,14 @@ import {
   type InsertApplicationDraft,
   type InsertSchoolTerm,
   type InsertMediaFile,
+  type Lesson,
+  type InsertLesson,
+  type Album,
+  type InsertAlbum,
+  type StudentMediaRef,
+  type InsertStudentMediaRef,
+  type CustomTag,
+  type InsertCustomTag,
   type SmsCreditAllocation,
   type InsertSmsCreditAllocation,
   schoolGroups,
@@ -72,6 +80,10 @@ import {
   applicationDrafts,
   schoolTerms,
   mediaFiles,
+  lessons,
+  albums,
+  studentMediaRefs,
+  customTags,
   studentPhotoConsent,
   smsCreditAllocations,
   homeworkSubmissions,
@@ -368,6 +380,50 @@ export interface IStorage {
     totalStorageBytes: number;
     compressionSavedBytes: number;
     compressionSavedPercentage: number;
+  }>;
+
+  // Media Tagging System
+  // Lessons
+  getLessons(schoolId: string): Promise<Lesson[]>;
+  createLesson(lesson: InsertLesson): Promise<Lesson>;
+  updateLesson(id: string, lesson: Partial<InsertLesson>): Promise<Lesson | undefined>;
+  deleteLesson(id: string): Promise<boolean>;
+
+  // Albums
+  getAlbums(schoolId: string, classroomId?: string): Promise<Album[]>;
+  getAlbum(id: string): Promise<Album | undefined>;
+  createAlbum(album: InsertAlbum): Promise<Album>;
+  updateAlbum(id: string, album: Partial<InsertAlbum>): Promise<Album | undefined>;
+  deleteAlbum(id: string): Promise<boolean>;
+
+  // Custom Tags
+  getCustomTags(schoolId: string): Promise<CustomTag[]>;
+  createCustomTag(tag: InsertCustomTag): Promise<CustomTag>;
+  updateCustomTag(id: string, tag: Partial<InsertCustomTag>): Promise<CustomTag | undefined>;
+  deleteCustomTag(id: string): Promise<boolean>;
+
+  // Student Media Refs (for reverse index)
+  getStudentMediaRefs(studentId: string): Promise<StudentMediaRef[]>;
+  createStudentMediaRef(ref: InsertStudentMediaRef): Promise<StudentMediaRef>;
+  deleteStudentMediaRef(studentId: string, mediaId: string): Promise<boolean>;
+  bulkUpdateStudentMediaRefs(mediaId: string, studentIds: string[]): Promise<void>;
+
+  // Media Tagging
+  updateMediaTags(mediaId: string, updates: {
+    taggedStudentIds?: string[];
+    lessonTagIds?: string[];
+    albumIds?: string[];
+    visibility?: string;
+    dateTaken?: string;
+    description?: string;
+    needsBlur?: boolean;
+  }): Promise<MediaFile | undefined>;
+
+  // Consent Checking
+  checkStudentPhotoConsent(studentIds: string[], visibility: string): Promise<{
+    allowed: boolean;
+    blockedStudents: { id: string; name: string; reason: string }[];
+    blurRequired: string[];
   }>;
 
   // Photo consent management
@@ -2398,6 +2454,271 @@ export class DatabaseStorage implements IStorage {
       console.error('Error updating photo consent in database:', error);
       throw error;
     }
+  }
+
+  // Media Tagging System Implementation
+
+  // Lessons
+  async getLessons(schoolId: string): Promise<Lesson[]> {
+    return await db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.schoolId, schoolId))
+      .orderBy(lessons.title);
+  }
+
+  async createLesson(lesson: InsertLesson): Promise<Lesson> {
+    const [result] = await db
+      .insert(lessons)
+      .values(lesson)
+      .returning();
+    return result;
+  }
+
+  async updateLesson(id: string, lesson: Partial<InsertLesson>): Promise<Lesson | undefined> {
+    const [result] = await db
+      .update(lessons)
+      .set({ ...lesson, updatedAt: new Date() })
+      .where(eq(lessons.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteLesson(id: string): Promise<boolean> {
+    const result = await db.delete(lessons).where(eq(lessons.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Albums
+  async getAlbums(schoolId: string, classroomId?: string): Promise<Album[]> {
+    let query = db
+      .select()
+      .from(albums)
+      .where(eq(albums.schoolId, schoolId));
+
+    if (classroomId) {
+      query = query.where(eq(albums.classroomId, classroomId));
+    }
+
+    return await query.orderBy(albums.name);
+  }
+
+  async getAlbum(id: string): Promise<Album | undefined> {
+    const [result] = await db
+      .select()
+      .from(albums)
+      .where(eq(albums.id, id))
+      .limit(1);
+    return result;
+  }
+
+  async createAlbum(album: InsertAlbum): Promise<Album> {
+    const [result] = await db
+      .insert(albums)
+      .values(album)
+      .returning();
+    return result;
+  }
+
+  async updateAlbum(id: string, album: Partial<InsertAlbum>): Promise<Album | undefined> {
+    const [result] = await db
+      .update(albums)
+      .set({ ...album, updatedAt: new Date() })
+      .where(eq(albums.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteAlbum(id: string): Promise<boolean> {
+    const result = await db.delete(albums).where(eq(albums.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Custom Tags
+  async getCustomTags(schoolId: string): Promise<CustomTag[]> {
+    return await db
+      .select()
+      .from(customTags)
+      .where(eq(customTags.schoolId, schoolId))
+      .orderBy(customTags.name);
+  }
+
+  async createCustomTag(tag: InsertCustomTag): Promise<CustomTag> {
+    const [result] = await db
+      .insert(customTags)
+      .values(tag)
+      .returning();
+    return result;
+  }
+
+  async updateCustomTag(id: string, tag: Partial<InsertCustomTag>): Promise<CustomTag | undefined> {
+    const [result] = await db
+      .update(customTags)
+      .set(tag)
+      .where(eq(customTags.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteCustomTag(id: string): Promise<boolean> {
+    const result = await db.delete(customTags).where(eq(customTags.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Student Media Refs (for reverse index)
+  async getStudentMediaRefs(studentId: string): Promise<StudentMediaRef[]> {
+    return await db
+      .select()
+      .from(studentMediaRefs)
+      .where(eq(studentMediaRefs.studentId, studentId))
+      .orderBy(desc(studentMediaRefs.createdAt));
+  }
+
+  async createStudentMediaRef(ref: InsertStudentMediaRef): Promise<StudentMediaRef> {
+    const [result] = await db
+      .insert(studentMediaRefs)
+      .values(ref)
+      .returning();
+    return result;
+  }
+
+  async deleteStudentMediaRef(studentId: string, mediaId: string): Promise<boolean> {
+    const result = await db
+      .delete(studentMediaRefs)
+      .where(
+        and(
+          eq(studentMediaRefs.studentId, studentId),
+          eq(studentMediaRefs.mediaId, mediaId)
+        )
+      );
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async bulkUpdateStudentMediaRefs(mediaId: string, studentIds: string[]): Promise<void> {
+    // First, get existing refs for this media
+    const existingRefs = await db
+      .select()
+      .from(studentMediaRefs)
+      .where(eq(studentMediaRefs.mediaId, mediaId));
+
+    const existingStudentIds = new Set(existingRefs.map(ref => ref.studentId));
+    const newStudentIds = new Set(studentIds);
+
+    // Delete refs that are no longer needed
+    const toDelete = existingRefs.filter(ref => !newStudentIds.has(ref.studentId));
+    if (toDelete.length > 0) {
+      await db
+        .delete(studentMediaRefs)
+        .where(
+          and(
+            eq(studentMediaRefs.mediaId, mediaId),
+            sql`${studentMediaRefs.studentId} = ANY(${toDelete.map(ref => ref.studentId)})`
+          )
+        );
+    }
+
+    // Create new refs
+    const toCreate = studentIds.filter(studentId => !existingStudentIds.has(studentId));
+    if (toCreate.length > 0) {
+      const newRefs = toCreate.map(studentId => ({
+        studentId,
+        mediaId,
+      }));
+      await db.insert(studentMediaRefs).values(newRefs);
+    }
+  }
+
+  // Media Tagging
+  async updateMediaTags(mediaId: string, updates: {
+    taggedStudentIds?: string[];
+    lessonTagIds?: string[];
+    albumIds?: string[];
+    visibility?: string;
+    dateTaken?: string;
+    description?: string;
+    needsBlur?: boolean;
+  }): Promise<MediaFile | undefined> {
+    // Update the media file with new tags and metadata
+    const updateData: any = { updatedAt: new Date() };
+    
+    if (updates.taggedStudentIds !== undefined) updateData.taggedStudentIds = updates.taggedStudentIds;
+    if (updates.lessonTagIds !== undefined) updateData.lessonTagIds = updates.lessonTagIds;
+    if (updates.albumIds !== undefined) updateData.albumIds = updates.albumIds;
+    if (updates.visibility !== undefined) updateData.visibility = updates.visibility;
+    if (updates.dateTaken !== undefined) updateData.dateTaken = updates.dateTaken;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.needsBlur !== undefined) updateData.needsBlur = updates.needsBlur;
+
+    const [mediaFile] = await db
+      .update(mediaFiles)
+      .set(updateData)
+      .where(eq(mediaFiles.id, mediaId))
+      .returning();
+
+    // Update student media refs if student IDs changed
+    if (updates.taggedStudentIds !== undefined) {
+      await this.bulkUpdateStudentMediaRefs(mediaId, updates.taggedStudentIds);
+    }
+
+    return mediaFile;
+  }
+
+  // Consent Checking
+  async checkStudentPhotoConsent(studentIds: string[], visibility: string): Promise<{
+    allowed: boolean;
+    blockedStudents: { id: string; name: string; reason: string }[];
+    blurRequired: string[];
+  }> {
+    if (visibility === 'staff' || studentIds.length === 0) {
+      return { allowed: true, blockedStudents: [], blurRequired: [] };
+    }
+
+    // Get consent data for all students
+    const consentsAndStudents = await db
+      .select({
+        studentId: studentPhotoConsent.studentId,
+        parentApp: studentPhotoConsent.parentApp,
+        blurRequired: studentPhotoConsent.blurRequired,
+        schoolWebsite: studentPhotoConsent.schoolWebsite,
+        facebook: studentPhotoConsent.facebook,
+        youtube: studentPhotoConsent.youtube,
+        newsletter: studentPhotoConsent.newsletter,
+        advertFlyer: studentPhotoConsent.advertFlyer,
+        newspaper: studentPhotoConsent.newspaper,
+        studentName: sql<string>`CONCAT(${students.firstName}, ' ', ${students.lastName})`,
+      })
+      .from(students)
+      .leftJoin(studentPhotoConsent, eq(students.id, studentPhotoConsent.studentId))
+      .where(sql`${students.id} = ANY(${studentIds})`);
+
+    const blockedStudents: { id: string; name: string; reason: string }[] = [];
+    const blurRequired: string[] = [];
+
+    for (const record of consentsAndStudents) {
+      // If no consent record exists, use default (allow for parent app, no external)
+      const parentApp = record.parentApp || 'yes';
+      const needsBlur = record.blurRequired || false;
+
+      // Check if sharing with parents is allowed
+      if (visibility !== 'staff' && parentApp === 'no') {
+        blockedStudents.push({
+          id: record.studentId,
+          name: record.studentName,
+          reason: 'Parent App consent not given'
+        });
+      }
+
+      // Add to blur list if required
+      if (needsBlur && visibility !== 'staff') {
+        blurRequired.push(record.studentId);
+      }
+    }
+
+    return {
+      allowed: blockedStudents.length === 0,
+      blockedStudents,
+      blurRequired
+    };
   }
 
   async getMediaStats(schoolId?: string): Promise<{

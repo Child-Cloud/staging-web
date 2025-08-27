@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, date, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, date, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -3119,8 +3119,15 @@ export const mediaFiles = pgTable("media_files", {
   tags: text("tags").array(), // searchable tags
   galleryType: text("gallery_type").notNull().default('general'), // general, classroom, event, etc.
   
-  // Permissions & visibility
-  visibility: text("visibility").notNull().default('school'), // school, classroom, public
+  // Media tagging and organization
+  dateTaken: date("date_taken").notNull().default(sql`current_date`),
+  taggedStudentIds: text("tagged_student_ids").array().default(sql`ARRAY[]::text[]`), // Students tagged in this media
+  lessonTagIds: text("lesson_tag_ids").array().default(sql`ARRAY[]::text[]`), // Lessons/activities tagged
+  albumIds: text("album_ids").array().default(sql`ARRAY[]::text[]`), // Albums this media belongs to
+  needsBlur: boolean("needs_blur").notNull().default(false), // If faces need blurring for parent visibility
+  
+  // Enhanced permissions & visibility
+  visibility: text("visibility").notNull().default('staff'), // staff, class, all (staff=staff only, class=class parents, all=all parents)
   classroomId: varchar("classroom_id").references(() => classrooms.id), // if classroom-specific
   
   // Processing status
@@ -3153,6 +3160,122 @@ export const insertMediaFileSchema = createInsertSchema(mediaFiles).omit({
   updatedAt: true,
 });
 
-// Type exports for media files
+// Lessons table for tagging media with educational activities
+export const lessons = pgTable("lessons", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  title: text("title").notNull(),
+  framework: text("framework"), // Montessori, etc.
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Albums table for organizing media
+export const albums = pgTable("albums", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  classroomId: varchar("classroom_id").references(() => classrooms.id), // if classroom-specific
+  coverImageId: varchar("cover_image_id").references(() => mediaFiles.id), // Featured image for album
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Reverse index for fast lookups: Photos of specific students
+export const studentMediaRefs = pgTable("student_media_refs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id, { onDelete: 'cascade' }).notNull(),
+  mediaId: varchar("media_id").references(() => mediaFiles.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  // Unique constraint to prevent duplicates
+  studentMediaUnique: unique().on(table.studentId, table.mediaId),
+}));
+
+// Custom tags for flexible lesson tagging
+export const customTags = pgTable("custom_tags", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(),
+  category: text("category").default('activity'), // activity, subject, skill, etc.
+  color: text("color").default('#3B82F6'), // Hex color for display
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations for new tables
+export const lessonsRelations = relations(lessons, ({ one }) => ({
+  school: one(schools, {
+    fields: [lessons.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+export const albumsRelations = relations(albums, ({ one }) => ({
+  school: one(schools, {
+    fields: [albums.schoolId],
+    references: [schools.id],
+  }),
+  classroom: one(classrooms, {
+    fields: [albums.classroomId],
+    references: [classrooms.id],
+  }),
+  coverImage: one(mediaFiles, {
+    fields: [albums.coverImageId],
+    references: [mediaFiles.id],
+  }),
+}));
+
+export const studentMediaRefsRelations = relations(studentMediaRefs, ({ one }) => ({
+  student: one(students, {
+    fields: [studentMediaRefs.studentId],
+    references: [students.id],
+  }),
+  media: one(mediaFiles, {
+    fields: [studentMediaRefs.mediaId],
+    references: [mediaFiles.id],
+  }),
+}));
+
+export const customTagsRelations = relations(customTags, ({ one }) => ({
+  school: one(schools, {
+    fields: [customTags.schoolId],
+    references: [schools.id],
+  }),
+}));
+
+// Insert schemas for new tables
+export const insertLessonSchema = createInsertSchema(lessons).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAlbumSchema = createInsertSchema(albums).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStudentMediaRefSchema = createInsertSchema(studentMediaRefs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCustomTagSchema = createInsertSchema(customTags).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Type exports for media files and new tables
 export type MediaFile = typeof mediaFiles.$inferSelect;
 export type InsertMediaFile = z.infer<typeof insertMediaFileSchema>;
+export type Lesson = typeof lessons.$inferSelect;
+export type InsertLesson = z.infer<typeof insertLessonSchema>;
+export type Album = typeof albums.$inferSelect;
+export type InsertAlbum = z.infer<typeof insertAlbumSchema>;
+export type StudentMediaRef = typeof studentMediaRefs.$inferSelect;
+export type InsertStudentMediaRef = z.infer<typeof insertStudentMediaRefSchema>;
+export type CustomTag = typeof customTags.$inferSelect;
+export type InsertCustomTag = z.infer<typeof insertCustomTagSchema>;

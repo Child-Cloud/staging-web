@@ -37,12 +37,9 @@ export default function MediaManagement() {
   };
 
   const galleryTypes = [
-    { value: 'general', label: '📷 General Photos', description: 'School events, activities, announcements' },
-    { value: 'classroom', label: '👨‍🏫 Classroom Activities', description: 'Learning activities, student work, class events' },
-    { value: 'student-work', label: '📝 Student Work', description: 'Student assignments, projects, achievements' },
-    { value: 'events', label: '🎉 School Events', description: 'Sports days, concerts, graduation ceremonies' },
-    { value: 'facilities', label: '🏫 School Facilities', description: 'Campus photos, classrooms, equipment' },
-    { value: 'staff', label: '👥 Staff Content', description: 'Staff meetings, training, announcements' },
+    { value: 'untagged', label: '🏷️ Untagged', description: 'Media files without student tags' },
+    { value: 'tagged', label: '✅ Tagged', description: 'Media files tagged with students' },
+    { value: 'albums', label: '📁 Albums', description: 'Organized collections by School, Class, Student' },
   ];
 
   return (
@@ -150,14 +147,11 @@ export default function MediaManagement() {
 
       {/* Gallery Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid grid-cols-4 lg:grid-cols-7 w-full">
+        <TabsList className="grid grid-cols-4 w-full">
           <TabsTrigger value="all">All Media</TabsTrigger>
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="classroom">Classroom</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="student-work">Student Work</TabsTrigger>
-          <TabsTrigger value="facilities">Facilities</TabsTrigger>
-          <TabsTrigger value="staff">Staff</TabsTrigger>
+          <TabsTrigger value="untagged">Untagged</TabsTrigger>
+          <TabsTrigger value="tagged">Tagged</TabsTrigger>
+          <TabsTrigger value="albums">Albums</TabsTrigger>
         </TabsList>
 
         <TabsContent value="all" className="space-y-4">
@@ -201,40 +195,129 @@ export default function MediaManagement() {
           <MediaGallery key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} />
         </TabsContent>
 
-        {galleryTypes.map(type => (
-          <TabsContent key={type.value} value={type.value} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold">{type.label}</h2>
-                <p className="text-sm text-muted-foreground">{type.description}</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  // Force refresh all media queries
-                  queryClient.invalidateQueries({ 
-                    predicate: (query) => {
-                      const queryKey = query.queryKey;
-                      return Array.isArray(queryKey) && 
-                             queryKey.length > 0 && 
-                             typeof queryKey[0] === 'string' && 
-                             queryKey[0].includes('/api/media');
-                    }
-                  });
-                }}
-                data-testid={`button-refresh-${type.value}`}
-              >
-                🔄 Refresh
-              </Button>
+        {/* Untagged Tab */}
+        <TabsContent value="untagged" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">🏷️ Untagged Media</h2>
+              <p className="text-sm text-muted-foreground">Media files without student tags</p>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                queryClient.invalidateQueries({ 
+                  predicate: (query) => {
+                    const queryKey = query.queryKey;
+                    return Array.isArray(queryKey) && 
+                           queryKey.length > 0 && 
+                           typeof queryKey[0] === 'string' && 
+                           queryKey[0].includes('/api/media');
+                  }
+                });
+              }}
+              data-testid="button-refresh-untagged"
+            >
+              🔄 Refresh
+            </Button>
+          </div>
+          
+          <MediaGallery
+            key={`untagged-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+            galleryType="untagged"
+          />
+        </TabsContent>
+
+        {/* Tagged Tab */}
+        <TabsContent value="tagged" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">✅ Tagged Media</h2>
+              <p className="text-sm text-muted-foreground">Media files tagged with students</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                queryClient.invalidateQueries({ 
+                  predicate: (query) => {
+                    const queryKey = query.queryKey;
+                    return Array.isArray(queryKey) && 
+                           queryKey.length > 0 && 
+                           typeof queryKey[0] === 'string' && 
+                           queryKey[0].includes('/api/media');
+                  }
+                });
+              }}
+              data-testid="button-refresh-tagged"
+            >
+              🔄 Refresh
+            </Button>
+          </div>
+          
+          <MediaGallery
+            key={`tagged-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+            galleryType="tagged"
+          />
+        </TabsContent>
+
+        {/* Albums Tab with nested structure */}
+        <TabsContent value="albums" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">📁 Albums</h2>
+              <p className="text-sm text-muted-foreground">Organized collections by School, Class, Student</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                queryClient.invalidateQueries({ 
+                  predicate: (query) => {
+                    const queryKey = query.queryKey;
+                    return Array.isArray(queryKey) && 
+                           queryKey.length > 0 && 
+                           typeof queryKey[0] === 'string' && 
+                           queryKey[0].includes('/api/media');
+                  }
+                });
+              }}
+              data-testid="button-refresh-albums"
+            >
+              🔄 Refresh
+            </Button>
+          </div>
+          
+          {/* Albums Sub-navigation */}
+          <Tabs defaultValue="school" className="space-y-4">
+            <TabsList className="grid grid-cols-3 w-full max-w-md">
+              <TabsTrigger value="school">🏫 School</TabsTrigger>
+              <TabsTrigger value="class">👨‍🏫 Class</TabsTrigger>
+              <TabsTrigger value="student">👤 Student</TabsTrigger>
+            </TabsList>
             
-            <MediaGallery
-              key={`${type.value}-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
-              galleryType={type.value}
-            />
-          </TabsContent>
-        ))}
+            <TabsContent value="school">
+              <MediaGallery
+                key={`school-albums-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+                galleryType="school-album"
+              />
+            </TabsContent>
+            
+            <TabsContent value="class">
+              <MediaGallery
+                key={`class-albums-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+                galleryType="class-album"
+              />
+            </TabsContent>
+            
+            <TabsContent value="student">
+              <MediaGallery
+                key={`student-albums-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+                galleryType="student-album"
+              />
+            </TabsContent>
+          </Tabs>
+        </TabsContent>
       </Tabs>
     </div>
   );

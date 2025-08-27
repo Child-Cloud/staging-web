@@ -63,7 +63,7 @@ export default function MediaGallery({
   // Single photo modal action states
   const [showSingleTaggingModal, setShowSingleTaggingModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [currentPhotoVisibility, setCurrentPhotoVisibility] = useState<'school' | 'classroom' | 'public'>('school');
+  const [isUpdatingVisibility, setIsUpdatingVisibility] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -154,27 +154,33 @@ export default function MediaGallery({
   };
 
   const updatePhotoVisibility = async (visibility: 'school' | 'classroom' | 'public') => {
-    if (!selectedMedia) return;
+    if (!selectedMedia || visibility === selectedMedia.visibility) return;
     
     try {
-      await apiRequest(`/api/media/${selectedMedia.id}/visibility`, {
-        method: 'PATCH',
+      setIsUpdatingVisibility(true);
+      
+      await apiRequest(`/api/media/${selectedMedia.id}`, {
+        method: 'PUT',
         body: { visibility }
       });
       
-      setCurrentPhotoVisibility(visibility);
       queryClient.invalidateQueries({ queryKey: [apiUrl] });
+      
+      // Update the selected media object with new visibility
+      setSelectedMedia(prev => prev ? { ...prev, visibility } : null);
       
       toast({
         title: 'Visibility Updated',
         description: `Photo visibility set to ${visibility === 'public' ? 'Public (Parents)' : visibility === 'school' ? 'Staff Only' : 'Classroom'}`
       });
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: 'Error',
-        description: 'Failed to update photo visibility',
+        description: error.message || 'Failed to update photo visibility',
         variant: 'destructive'
       });
+    } finally {
+      setIsUpdatingVisibility(false);
     }
   };
 
@@ -704,16 +710,33 @@ export default function MediaGallery({
 
                     {/* Set Visibility */}
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Visibility</label>
+                      <label className="text-sm font-medium text-gray-700">Visibility *</label>
                       <select
-                        value={selectedMedia.visibility}
-                        onChange={(e) => updatePhotoVisibility(e.target.value as 'school' | 'classroom' | 'public')}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        value={selectedMedia.visibility || ''}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value && value !== 'placeholder') {
+                            updatePhotoVisibility(value as 'school' | 'classroom' | 'public');
+                          }
+                        }}
+                        disabled={isUpdatingVisibility}
+                        className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                          isUpdatingVisibility ? 'opacity-50 cursor-not-allowed' : ''
+                        } ${
+                          !selectedMedia.visibility ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
                       >
+                        <option value="" disabled>Please choose</option>
                         <option value="public">Public (Parents)</option>
                         <option value="classroom">Classroom</option>
                         <option value="school">Staff Only</option>
                       </select>
+                      {!selectedMedia.visibility && (
+                        <p className="text-xs text-red-600">Visibility is required</p>
+                      )}
+                      {isUpdatingVisibility && (
+                        <p className="text-xs text-blue-600">Updating visibility...</p>
+                      )}
                     </div>
 
                     {/* Assign Gallery */}

@@ -104,7 +104,7 @@ import {
   type InsertFrameworkVersion,
   type InsertCurriculumItem,
 } from "@shared/schema";
-import { eq, and, sql, desc, ne } from "drizzle-orm";
+import { eq, and, or, isNull, sql, desc, ne } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -2220,7 +2220,29 @@ export class DatabaseStorage implements IStorage {
       query = query.where(eq(mediaFiles.classroomId, filters.classroomId));
     }
     if (filters?.galleryType) {
-      query = query.where(eq(mediaFiles.galleryType, filters.galleryType));
+      if (filters.galleryType === 'untagged') {
+        // Filter for files without any student tags
+        query = query.where(
+          or(
+            isNull(mediaFiles.tags),
+            sql`NOT EXISTS (
+              SELECT 1 FROM unnest(${mediaFiles.tags}) AS tag 
+              WHERE tag LIKE 'student:%'
+            )`
+          )
+        );
+      } else if (filters.galleryType === 'tagged') {
+        // Filter for files with student tags
+        query = query.where(
+          sql`EXISTS (
+            SELECT 1 FROM unnest(${mediaFiles.tags}) AS tag 
+            WHERE tag LIKE 'student:%'
+          )`
+        );
+      } else {
+        // Use regular galleryType filtering for other types
+        query = query.where(eq(mediaFiles.galleryType, filters.galleryType));
+      }
     }
     if (filters?.type) {
       query = query.where(eq(mediaFiles.type, filters.type));

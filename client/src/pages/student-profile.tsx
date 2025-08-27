@@ -193,8 +193,8 @@ export default function StudentProfile() {
           </Button>
         </Link>
         
-        <div className="flex justify-between items-start">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+          <div className="flex-1">
             <h1 className="text-xl sm:text-3xl font-bold text-gray-900 leading-tight">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h1>
             <p className="text-sm sm:text-base text-gray-600 mt-1">
               ID: {(student.studentId || student.id).slice(-8)}
@@ -234,12 +234,14 @@ export default function StudentProfile() {
               </div>
             )}
           </div>
-          <Link href={`/students/${id}/edit`}>
-            <Button>
-              <Edit className="w-4 h-4 mr-2" />
-              Edit Profile
-            </Button>
-          </Link>
+          <div className="flex-shrink-0">
+            <Link href={`/students/${id}/edit`}>
+              <Button className="w-full sm:w-auto">
+                <Edit className="w-4 h-4 mr-2" />
+                Edit Profile
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 

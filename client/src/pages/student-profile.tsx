@@ -753,7 +753,7 @@ export default function StudentProfile() {
                       <div className="aspect-square relative overflow-hidden rounded-t-lg">
                         {file.type === 'image' ? (
                           <img 
-                            src={file.thumbnailUrl || file.url}
+                            src={file.thumbUrl || file.compressedUrl || file.originalUrl}
                             alt={file.originalName}
                             className="w-full h-full object-cover"
                           />
@@ -780,7 +780,7 @@ export default function StudentProfile() {
                       </div>
                       <CardContent className="p-3">
                         <p className="text-sm font-medium truncate">{file.originalName}</p>
-                        <p className="text-xs text-gray-500">{formatDate(file.uploadedAt)}</p>
+                        <p className="text-xs text-gray-500">{formatDate(file.createdAt)}</p>
                       </CardContent>
                     </Card>
                   ))}

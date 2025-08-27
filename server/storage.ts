@@ -352,6 +352,7 @@ export interface IStorage {
   getMediaFiles(filters?: {
     schoolId?: string;
     classroomId?: string;
+    studentId?: string;
     galleryType?: string;
     type?: 'image' | 'video';
     visibility?: 'school' | 'classroom' | 'public';
@@ -2168,6 +2169,7 @@ export class DatabaseStorage implements IStorage {
   async getMediaFiles(filters?: {
     schoolId?: string;
     classroomId?: string;
+    studentId?: string;
     galleryType?: string;
     type?: 'image' | 'video';
     visibility?: 'school' | 'classroom' | 'public';
@@ -2218,6 +2220,13 @@ export class DatabaseStorage implements IStorage {
     }
     if (filters?.classroomId) {
       query = query.where(eq(mediaFiles.classroomId, filters.classroomId));
+    }
+    if (filters?.studentId) {
+      // Filter for files tagged with specific student
+      const studentTag = `student:${filters.studentId}`;
+      query = query.where(
+        sql`${studentTag} = ANY(${mediaFiles.tags})`
+      );
     }
     if (filters?.galleryType) {
       if (filters.galleryType === 'untagged') {

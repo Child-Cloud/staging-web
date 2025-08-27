@@ -41,6 +41,7 @@ const updateMediaFileSchema = z.object({
 const queryMediaFilesSchema = z.object({
   schoolId: z.string().optional(),
   classroomId: z.string().optional(),
+  studentId: z.string().optional(),
   galleryType: z.string().optional(),
   type: z.enum(['image', 'video']).optional(),
   visibility: z.enum(['school', 'classroom', 'public']).optional(),

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useLocation } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import MediaGallery from '@/components/media/MediaGallery';
+import AlbumsView from '@/components/media/AlbumsView';
 
 export default function MediaManagement() {
   const [, setLocation] = useLocation();
@@ -297,24 +298,15 @@ export default function MediaManagement() {
             </TabsList>
             
             <TabsContent value="school">
-              <MediaGallery
-                key={`school-albums-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
-                galleryType="school-album"
-              />
+              <AlbumsView albumType="school" />
             </TabsContent>
             
             <TabsContent value="class">
-              <MediaGallery
-                key={`class-albums-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
-                galleryType="class-album"
-              />
+              <AlbumsView albumType="class" />
             </TabsContent>
             
             <TabsContent value="student">
-              <MediaGallery
-                key={`student-albums-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
-                galleryType="student-album"
-              />
+              <AlbumsView albumType="student" />
             </TabsContent>
           </Tabs>
         </TabsContent>

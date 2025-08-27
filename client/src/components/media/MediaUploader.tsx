@@ -34,7 +34,7 @@ interface MediaUploaderProps {
 export default function MediaUploader({
   onUploadComplete,
   maxFiles = 10,
-  acceptedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'],
+  acceptedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'],
   galleryType = 'general',
   classroomId,
   visibility = 'school',
@@ -371,7 +371,7 @@ export default function MediaUploader({
               Drop files here or click to browse
             </div>
             <div className="text-sm text-gray-500 mb-4">
-              Upload up to {maxFiles} files. Images (JPG, PNG, WebP) up to 8MB, Videos (MP4) up to 200MB.
+              Upload up to {maxFiles} files. Images (JPG, PNG, WebP) up to 8MB, Videos (MP4, MOV) up to 200MB.
             </div>
             <Button
               variant="outline"

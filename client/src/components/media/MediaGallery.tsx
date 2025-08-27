@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe, Lock, Check, X, ChevronDown } from 'lucide-react';
+import { Play, Download, Eye, Trash2, CheckSquare, Square, Tag, Users, Globe, Lock, Check, X, ChevronDown, Settings, FolderPlus } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
@@ -59,6 +59,11 @@ export default function MediaGallery({
   const [filterType, setFilterType] = useState<'school' | 'class' | 'group'>('school');
   const [selectedClass, setSelectedClass] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // Single photo modal action states
+  const [showSingleTaggingModal, setShowSingleTaggingModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [currentPhotoVisibility, setCurrentPhotoVisibility] = useState<'school' | 'classroom' | 'public'>('school');
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -140,6 +145,65 @@ export default function MediaGallery({
     return allStudents
       .filter((student: any) => selectedStudents.has(student.id))
       .map((student: any) => ({ id: student.id, name: `${student.firstName} ${student.lastName}` }));
+  };
+
+  // Single photo modal action functions
+  const openSingleTaggingModal = () => {
+    setShowSingleTaggingModal(true);
+    setSelectedFiles(new Set([selectedMedia!.id]));
+  };
+
+  const updatePhotoVisibility = async (visibility: 'school' | 'classroom' | 'public') => {
+    if (!selectedMedia) return;
+    
+    try {
+      await apiRequest(`/api/media/${selectedMedia.id}/visibility`, {
+        method: 'PATCH',
+        body: { visibility }
+      });
+      
+      setCurrentPhotoVisibility(visibility);
+      queryClient.invalidateQueries({ queryKey: [apiUrl] });
+      
+      toast({
+        title: 'Visibility Updated',
+        description: `Photo visibility set to ${visibility === 'public' ? 'Public (Parents)' : visibility === 'school' ? 'Staff Only' : 'Classroom'}`
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to update photo visibility',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const deleteSinglePhoto = async () => {
+    if (!selectedMedia) return;
+    
+    try {
+      setIsDeleting(true);
+      await apiRequest(`/api/media/${selectedMedia.id}`, {
+        method: 'DELETE'
+      });
+      
+      queryClient.invalidateQueries({ queryKey: [apiUrl] });
+      setSelectedMedia(null);
+      setShowDeleteConfirm(false);
+      
+      toast({
+        title: 'Photo Deleted',
+        description: 'The photo has been successfully deleted'
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to delete photo',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   // Helper functions for status overlays
@@ -603,7 +667,7 @@ export default function MediaGallery({
               </DialogHeader>
               
               <div className="flex-1 overflow-auto">
-                <div className="mb-4">
+                <div className="mb-6">
                   {selectedMedia.type === 'image' ? (
                     <img
                       src={getDisplayUrl(selectedMedia)}
@@ -620,8 +684,75 @@ export default function MediaGallery({
                   )}
                 </div>
                 
-                {/* Media details */}
-                <div className="space-y-2 text-sm text-gray-600">
+                {/* Action Panel */}
+                <div className="border-t pt-4 space-y-4">
+                  <h3 className="font-semibold text-gray-900">Actions</h3>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Tag Student */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Tag Students</label>
+                      <Button 
+                        variant="outline" 
+                        className="w-full justify-start"
+                        onClick={openSingleTaggingModal}
+                      >
+                        <Tag className="w-4 h-4 mr-2" />
+                        Tag Students
+                      </Button>
+                    </div>
+
+                    {/* Set Visibility */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Visibility</label>
+                      <select
+                        value={selectedMedia.visibility}
+                        onChange={(e) => updatePhotoVisibility(e.target.value as 'school' | 'classroom' | 'public')}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      >
+                        <option value="public">Public (Parents)</option>
+                        <option value="classroom">Classroom</option>
+                        <option value="school">Staff Only</option>
+                      </select>
+                    </div>
+
+                    {/* Assign Gallery */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Gallery</label>
+                      <Button 
+                        variant="outline" 
+                        className="w-full justify-start"
+                        onClick={() => {
+                          // TODO: Implement gallery assignment
+                          toast({
+                            title: 'Coming Soon',
+                            description: 'Gallery assignment feature will be available soon'
+                          });
+                        }}
+                      >
+                        <FolderPlus className="w-4 h-4 mr-2" />
+                        Assign to Gallery
+                      </Button>
+                    </div>
+
+                    {/* Delete File */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Delete</label>
+                      <Button 
+                        variant="destructive" 
+                        className="w-full justify-start"
+                        onClick={() => setShowDeleteConfirm(true)}
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete File
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Media details - moved below actions */}
+                <div className="mt-6 pt-4 border-t space-y-2 text-sm text-gray-600">
+                  <h3 className="font-semibold text-gray-900 mb-2">Details</h3>
                   {selectedMedia.description && (
                     <div>
                       <strong>Description:</strong> {selectedMedia.description}
@@ -834,6 +965,220 @@ export default function MediaGallery({
                 {isTagging ? 'Tagging...' : `Tag ${selectedFiles.size} file(s)`}
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Single Photo Tagging Modal */}
+      <Dialog open={showSingleTaggingModal} onOpenChange={(open) => {
+        if (!open) {
+          setShowSingleTaggingModal(false);
+          setSelectedStudents(new Set());
+          setFilterType('school');
+          setSelectedClass('');
+          setSearchQuery('');
+          setSelectedFiles(new Set());
+        }
+      }}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Tag Students in Photo</DialogTitle>
+            <p className="text-sm text-gray-600">
+              Select students to tag in this photo
+            </p>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Step 1: Filter Dropdown */}
+            <div className="flex flex-col space-y-2">
+              <label className="text-sm font-medium text-gray-700">Filter by:</label>
+              <div className="flex space-x-2">
+                <select
+                  value={filterType}
+                  onChange={(e) => {
+                    setFilterType(e.target.value as 'school' | 'class' | 'group');
+                    setSelectedClass('');
+                  }}
+                  className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="school">Entire School</option>
+                  <option value="class">Class</option>
+                  <option value="group">Group</option>
+                </select>
+                
+                {/* Class selector when filter type is 'class' */}
+                {filterType === 'class' && (
+                  <select
+                    value={selectedClass}
+                    onChange={(e) => setSelectedClass(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="">Select a class...</option>
+                    {getUniqueClasses().map((className) => (
+                      <option key={className} value={className}>{className}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            {/* Selection Pill Bar */}
+            {selectedStudents.size > 0 && (
+              <div className="bg-blue-50 p-3 rounded-lg border">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-blue-900">
+                    {selectedStudents.size} student(s) selected
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedStudents(new Set())}
+                    className="text-blue-700 hover:text-blue-900"
+                  >
+                    Clear All
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {getSelectedStudentNames().map((student) => (
+                    <div
+                      key={student.id}
+                      className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs flex items-center gap-1"
+                    >
+                      {student.name}
+                      <button
+                        onClick={() => removeSelectedStudent(student.id)}
+                        className="ml-1 hover:text-blue-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Search and Actions */}
+            <div className="space-y-2">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search students by name or class..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              
+              {(filterType === 'class' && selectedClass) || filterType === 'school' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={selectAllInClass}
+                  className="w-full"
+                  disabled={getFilteredStudents().length === 0}
+                >
+                  <Users className="w-4 h-4 mr-2" />
+                  Select All {filterType === 'class' ? `in ${selectedClass}` : 'Students'}
+                </Button>
+              ) : null}
+            </div>
+            
+            {/* Students list */}
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {getFilteredStudents().length === 0 ? (
+                <p className="text-gray-500 text-center py-4">
+                  {searchQuery ? 'No students found matching your search' : 'No students found'}
+                </p>
+              ) : (
+                getFilteredStudents().map((student: any) => {
+                  const fullName = `${student.firstName} ${student.lastName}`;
+                  const isSelected = selectedStudents.has(student.id);
+                  
+                  return (
+                    <div
+                      key={student.id}
+                      className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50' 
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                      onClick={() => toggleStudentSelection(student.id)}
+                      data-testid={`student-item-${student.id}`}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-6 h-6 border-2 rounded flex items-center justify-center ${
+                          isSelected 
+                            ? 'border-blue-500 bg-blue-500' 
+                            : 'border-gray-300'
+                        }`}>
+                          {isSelected && (
+                            <CheckSquare className="w-4 h-4 text-white" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{fullName}</p>
+                          <p className="text-sm text-gray-500">{student.className}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            
+            {/* Action buttons */}
+            <div className="flex justify-end space-x-2 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowSingleTaggingModal(false);
+                  setSelectedStudents(new Set());
+                  setFilterType('school');
+                  setSelectedClass('');
+                  setSearchQuery('');
+                  setSelectedFiles(new Set());
+                }}
+                data-testid="button-cancel-single-tagging"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={applyTags}
+                disabled={selectedStudents.size === 0 || isTagging}
+                data-testid="button-apply-single-tags"
+              >
+                {isTagging ? 'Tagging...' : 'Tag Photo'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Photo</DialogTitle>
+            <p className="text-sm text-gray-600">
+              Are you sure you want to delete this photo? This action cannot be undone.
+            </p>
+          </DialogHeader>
+          
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteConfirm(false)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={deleteSinglePhoto}
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'Deleting...' : 'Delete Photo'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -138,8 +138,15 @@ export default function MediaGallery({
       await Promise.all(deletePromises);
 
       // Refresh the media list
-      queryClient.invalidateQueries({ queryKey: [apiUrl] });
-      queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const queryKey = query.queryKey;
+          return Array.isArray(queryKey) && 
+                 queryKey.length > 0 && 
+                 typeof queryKey[0] === 'string' && 
+                 queryKey[0].includes('/api/media');
+        }
+      });
 
       toast({
         title: "Success",

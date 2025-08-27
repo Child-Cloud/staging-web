@@ -220,7 +220,15 @@ export default function MediaUploader({
             });
 
             // Invalidate media queries to refresh the gallery
-            queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+            queryClient.invalidateQueries({ 
+              predicate: (query) => {
+                const queryKey = query.queryKey;
+                return Array.isArray(queryKey) && 
+                       queryKey.length > 0 && 
+                       typeof queryKey[0] === 'string' && 
+                       queryKey[0].includes('/api/media');
+              }
+            });
           } catch (parseError) {
             console.error('Response parse error:', parseError);
             setFiles(prev => prev.map(f => 
@@ -472,8 +480,15 @@ export default function MediaUploader({
             <Button 
               onClick={() => {
                 // Invalidate all media queries to refresh the data
-                queryClient.invalidateQueries({ queryKey: ['/api/media'] });
-                queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+                queryClient.invalidateQueries({ 
+                  predicate: (query) => {
+                    const queryKey = query.queryKey;
+                    return Array.isArray(queryKey) && 
+                           queryKey.length > 0 && 
+                           typeof queryKey[0] === 'string' && 
+                           queryKey[0].includes('/api/media');
+                  }
+                });
                 // Navigate to gallery
                 onViewGallery();
               }}

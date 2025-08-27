@@ -168,8 +168,16 @@ export default function MediaManagement() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  queryClient.invalidateQueries({ queryKey: ['/api/media'] });
-                  queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+                  // Force refresh all media queries
+                  queryClient.invalidateQueries({ 
+                    predicate: (query) => {
+                      const queryKey = query.queryKey;
+                      return Array.isArray(queryKey) && 
+                             queryKey.length > 0 && 
+                             typeof queryKey[0] === 'string' && 
+                             queryKey[0].includes('/api/media');
+                    }
+                  });
                 }}
                 data-testid="button-refresh-media"
               >
@@ -204,8 +212,16 @@ export default function MediaManagement() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  queryClient.invalidateQueries({ queryKey: ['/api/media'] });
-                  queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+                  // Force refresh all media queries
+                  queryClient.invalidateQueries({ 
+                    predicate: (query) => {
+                      const queryKey = query.queryKey;
+                      return Array.isArray(queryKey) && 
+                             queryKey.length > 0 && 
+                             typeof queryKey[0] === 'string' && 
+                             queryKey[0].includes('/api/media');
+                    }
+                  });
                 }}
                 data-testid={`button-refresh-${type.value}`}
               >

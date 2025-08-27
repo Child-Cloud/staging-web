@@ -102,6 +102,24 @@ export default function MediaUploader({
   const handleFileSelect = useCallback(async (selectedFiles: FileList | null) => {
     if (!selectedFiles) return;
 
+    // Calculate total batch size (500MB limit)
+    const existingSize = files.reduce((sum, file) => sum + file.file.size, 0);
+    let newSize = 0;
+    for (let i = 0; i < selectedFiles.length; i++) {
+      newSize += selectedFiles[i].size;
+    }
+    const totalSize = existingSize + newSize;
+    const maxBatchSize = 500 * 1024 * 1024; // 500MB
+    
+    if (totalSize > maxBatchSize) {
+      toast({
+        title: "Batch Size Limit Exceeded",
+        description: `Total upload size cannot exceed 500MB. Current selection: ${formatFileSize(totalSize)}`,
+        variant: "destructive"
+      });
+      return;
+    }
+
     const newFiles: MediaFile[] = [];
     const errors: string[] = [];
     const duplicateWarnings: string[] = [];
@@ -363,7 +381,60 @@ export default function MediaUploader({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Upload Guidelines */}
+      <Card className="border-blue-200 bg-blue-50">
+        <CardContent className="p-6">
+          <h3 className="text-lg font-semibold text-blue-900 mb-4">Upload Guidelines & Processing</h3>
+          
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* File Limits */}
+            <div>
+              <h4 className="font-medium text-blue-800 mb-3">File Size & Batch Limits</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• Images: Up to 8MB each (HEIC, HEIF, JPG, JPEG, PNG, WebP)</li>
+                <li>• Videos: Up to 200MB each (MP4, MOV)</li>
+                <li>• Max {maxFiles} files per upload batch</li>
+                <li>• Total batch size limit: 500MB</li>
+              </ul>
+            </div>
+
+            {/* Processing Info */}
+            <div>
+              <h4 className="font-medium text-blue-800 mb-3">Automatic Processing</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• Images: Auto-rotation based on EXIF orientation</li>
+                <li>• Compression: Optimized for web display</li>
+                <li>• Privacy: GPS location data automatically removed</li>
+                <li>• Date taken: Preserved from EXIF data when available</li>
+              </ul>
+            </div>
+
+            {/* Quality & Format */}
+            <div>
+              <h4 className="font-medium text-blue-800 mb-3">Quality & Formats</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• HEIC/HEIF: Converted to web-compatible formats</li>
+                <li>• MOV videos: Converted to MP4 for compatibility</li>
+                <li>• All aspect ratios supported (portrait/landscape)</li>
+                <li>• Original quality maintained for downloads</li>
+              </ul>
+            </div>
+
+            {/* Error Handling */}
+            <div>
+              <h4 className="font-medium text-blue-800 mb-3">Upload Behavior</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• Failed files are skipped, others continue uploading</li>
+                <li>• Progress shown individually per file</li>
+                <li>• Error details displayed for failed uploads</li>
+                <li>• Duplicate names are automatically handled</li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Drop Zone */}
       <Card>
         <CardContent className="p-6">
@@ -382,7 +453,7 @@ export default function MediaUploader({
               Drop files here or click to browse
             </div>
             <div className="text-sm text-gray-500 mb-4">
-              Upload up to {maxFiles} files. Images (HEIC, HEIF, JPG, JPEG, PNG, WebP) up to 8MB, Videos (MP4, MOV) up to 200MB.
+              Drag & drop your photos and videos, or click to select files manually
             </div>
             <Button
               variant="outline"
@@ -402,6 +473,20 @@ export default function MediaUploader({
           </div>
         </CardContent>
       </Card>
+
+      {/* Batch Status */}
+      {files.length > 0 && (
+        <Card className="border-gray-200">
+          <CardContent className="p-4">
+            <div className="flex justify-between items-center mb-4">
+              <h4 className="font-medium">Upload Queue ({files.length}/{maxFiles} files)</h4>
+              <div className="text-sm text-gray-600">
+                Total Size: {formatFileSize(files.reduce((sum, file) => sum + file.file.size, 0))} / 500MB
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* File List */}
       {files.length > 0 && (

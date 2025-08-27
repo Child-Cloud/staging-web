@@ -637,7 +637,7 @@ export default function MediaGallery({
 
       {/* Media Viewer Dialog */}
       <Dialog open={!!selectedMedia} onOpenChange={() => setSelectedMedia(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
           {selectedMedia && (
             <>
               <DialogHeader>
@@ -666,7 +666,7 @@ export default function MediaGallery({
                 </DialogTitle>
               </DialogHeader>
               
-              <div className="flex-1 overflow-auto">
+              <div className="flex-1 overflow-y-auto min-h-0 pb-4">
                 <div className="mb-6">
                   {selectedMedia.type === 'image' ? (
                     <img

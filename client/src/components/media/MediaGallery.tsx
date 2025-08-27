@@ -305,8 +305,9 @@ export default function MediaGallery({
   return (
     <>
       {/* Bulk Selection Controls */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
+      <div className="mb-4 space-y-3">
+        {/* Top Row: Selection Controls */}
+        <div className="flex items-center flex-wrap gap-2">
           <Button
             variant={selectionMode ? "default" : "outline"}
             size="sm"
@@ -319,8 +320,8 @@ export default function MediaGallery({
           
           {selectionMode && (
             <>
-              {/* Divider */}
-              <div className="w-px h-6 bg-gray-300 mx-1"></div>
+              {/* Divider - hidden on mobile */}
+              <div className="w-px h-6 bg-gray-300 mx-1 hidden sm:block"></div>
               
               <Button
                 variant="outline"
@@ -329,7 +330,8 @@ export default function MediaGallery({
                 disabled={selectedFiles.size === mediaFiles.length}
                 data-testid="button-select-all"
               >
-                Select All ({mediaFiles.length})
+                <span className="hidden sm:inline">Select All ({mediaFiles.length})</span>
+                <span className="sm:hidden">All ({mediaFiles.length})</span>
               </Button>
               <Button
                 variant="outline"
@@ -344,55 +346,71 @@ export default function MediaGallery({
           )}
         </div>
 
+        {/* Bottom Row: Bulk Actions - Stack on mobile */}
         {selectionMode && selectedFiles.size > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <span className="text-sm text-gray-600 order-1 sm:order-none">
               {selectedFiles.size} file(s) selected
             </span>
             
-            {/* Bulk Actions Group - Priority: Tag Students first */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowTaggingModal(true)}
-              data-testid="button-tag-students"
-            >
-              <Tag className="w-4 h-4 mr-2" />
-              Tag Students
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {/* TODO: Set Visibility */}}
-              data-testid="button-set-visibility"
-            >
-              <Globe className="w-4 h-4 mr-2" />
-              Set Visibility
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {/* TODO: Assign Gallery */}}
-              data-testid="button-assign-gallery"
-            >
-              <Users className="w-4 h-4 mr-2" />
-              Assign Gallery
-            </Button>
-            
-            {/* Divider */}
-            <div className="w-px h-6 bg-gray-300 mx-1"></div>
-            
-            {/* Destructive Action */}
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={deleteSelectedFiles}
-              disabled={isDeleting}
-              data-testid="button-delete-selected"
-            >
-              <Trash2 className="w-4 h-4 mr-2" />
-              {isDeleting ? 'Deleting...' : `Delete ${selectedFiles.size} file(s)`}
-            </Button>
+            {/* Bulk Actions - Grid layout on mobile, flex on desktop */}
+            <div className="grid grid-cols-2 sm:flex gap-2 order-2 sm:order-none">
+              {/* Priority: Tag Students first */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowTaggingModal(true)}
+                data-testid="button-tag-students"
+                className="justify-center sm:justify-start"
+              >
+                <Tag className="w-4 h-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">Tag Students</span>
+                <span className="sm:hidden">Tag</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {/* TODO: Set Visibility */}}
+                data-testid="button-set-visibility"
+                className="justify-center sm:justify-start"
+              >
+                <Globe className="w-4 h-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">Set Visibility</span>
+                <span className="sm:hidden">Visibility</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {/* TODO: Assign Gallery */}}
+                data-testid="button-assign-gallery"
+                className="justify-center sm:justify-start"
+              >
+                <Users className="w-4 h-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">Assign Gallery</span>
+                <span className="sm:hidden">Gallery</span>
+              </Button>
+              
+              {/* Divider - hidden on mobile, shown on desktop */}
+              <div className="w-px h-6 bg-gray-300 mx-1 hidden sm:block"></div>
+              
+              {/* Destructive Action - spans full width on mobile */}
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={deleteSelectedFiles}
+                disabled={isDeleting}
+                data-testid="button-delete-selected"
+                className="col-span-2 sm:col-span-1 justify-center sm:justify-start"
+              >
+                <Trash2 className="w-4 h-4 mr-1 sm:mr-2" />
+                {isDeleting ? 'Deleting...' : (
+                  <>
+                    <span className="hidden sm:inline">Delete {selectedFiles.size} file(s)</span>
+                    <span className="sm:hidden">Delete ({selectedFiles.size})</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         )}
       </div>

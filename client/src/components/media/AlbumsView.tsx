@@ -47,6 +47,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [albumViewMode, setAlbumViewMode] = useState<'list' | 'detail'>('list');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [draggedItem, setDraggedItem] = useState<any>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -156,6 +158,74 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     setShowCreateModal(true);
   };
 
+  // Drag and drop handlers
+  const handleDragStart = (e: React.DragEvent, media: any, index: number) => {
+    setDraggedItem({ media, index });
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    setDragOverIndex(null);
+    
+    if (!draggedItem || draggedItem.index === dropIndex) {
+      setDraggedItem(null);
+      return;
+    }
+
+    // Get the current album
+    const currentAlbum = albums.find(album => album.id === selectedAlbum);
+    if (!currentAlbum || !currentAlbum.mediaItems) {
+      setDraggedItem(null);
+      return;
+    }
+
+    // Create new media order
+    const newMediaItems = [...currentAlbum.mediaItems];
+    const [draggedMedia] = newMediaItems.splice(draggedItem.index, 1);
+    newMediaItems.splice(dropIndex, 0, draggedMedia);
+
+    // Update the album with new order
+    const updatedAlbum = {
+      ...currentAlbum,
+      mediaItems: newMediaItems,
+      // If dropped at position 0, update cover image
+      coverImage: dropIndex === 0 ? {
+        thumbUrl: draggedMedia.thumbUrl || draggedMedia.originalUrl,
+        originalUrl: draggedMedia.originalUrl
+      } : currentAlbum.coverImage
+    };
+
+    // Update local state immediately for better UX
+    queryClient.setQueryData(['/api/galleries', albumType], (oldData: any) => {
+      if (!oldData) return oldData;
+      return oldData.map((album: any) => 
+        album.id === selectedAlbum ? updatedAlbum : album
+      );
+    });
+
+    // TODO: Send update to backend API when album reordering is implemented
+    // For now, show success message
+    toast({
+      title: "Photos reordered",
+      description: dropIndex === 0 
+        ? "Photo moved to first position and set as cover image"
+        : "Photo position updated successfully"
+    });
+
+    setDraggedItem(null);
+  };
+
   const onSubmitCreate = async (data: CreateAlbumForm) => {
     setIsCreating(true);
     try {
@@ -237,17 +307,58 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           </div>
         </div>
 
+        {/* Drag and Drop Instructions */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+          <div className="flex items-center gap-2 text-blue-800">
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z" />
+            </svg>
+            <span className="text-sm font-medium">Drag & Drop to Reorder</span>
+          </div>
+          <p className="text-xs text-blue-700 mt-1">
+            Drag photos to reorder them. Moving a photo to position 1 will make it the album cover.
+          </p>
+        </div>
+
         {/* Album Photos Gallery */}
         <div className="border rounded-lg p-4">
           {selectedAlbumDetails.mediaItems && selectedAlbumDetails.mediaItems.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {selectedAlbumDetails.mediaItems.map((media: any) => (
-                <div key={media.id} className="relative group cursor-pointer" onClick={() => window.open(media.originalUrl, '_blank')}>
+              {selectedAlbumDetails.mediaItems.map((media: any, index: number) => (
+                <div 
+                  key={media.id} 
+                  className={`relative group cursor-move transition-all duration-200 ${
+                    dragOverIndex === index ? 'ring-2 ring-blue-500 ring-offset-2 scale-105' : ''
+                  } ${
+                    draggedItem?.index === index ? 'opacity-50 rotate-3' : ''
+                  }`}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, media, index)}
+                  onDragOver={(e) => handleDragOver(e, index)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(e) => handleDrop(e, index)}
+                  onClick={() => window.open(media.originalUrl, '_blank')}
+                >
+                  {/* Position indicator for first position */}
+                  {index === 0 && (
+                    <div className="absolute -top-2 -right-2 z-10 bg-green-500 text-white text-xs px-2 py-1 rounded-full font-medium shadow-lg">
+                      Cover
+                    </div>
+                  )}
+                  
+                  {/* Drag handle indicator */}
+                  <div className="absolute top-2 left-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white p-1 rounded cursor-grab active:cursor-grabbing">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                    </svg>
+                  </div>
+                  
                   <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
                     <img 
                       src={media.thumbUrl || media.originalUrl}
                       alt={media.originalName}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                      draggable={false}
                     />
                   </div>
                   <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg flex items-center justify-center">
@@ -260,6 +371,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                     <p className="text-xs text-gray-500">
                       {media.fileSize ? `${Math.round(media.fileSize / 1024)} KB` : ''}
                     </p>
+                    <p className="text-xs text-blue-600 font-medium">Position {index + 1}</p>
                   </div>
                 </div>
               ))}

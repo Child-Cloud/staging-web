@@ -215,6 +215,40 @@ export class MediaService {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
+      // Delete files from Firebase Storage
+      try {
+        const { adminStorage } = await import('./firebase-admin');
+        const bucket = adminStorage.bucket();
+
+        // Delete all associated files
+        const filesToDelete = [
+          mediaFile.originalPath,
+          mediaFile.compressedPath,
+          mediaFile.thumbPath,
+          mediaFile.posterPath
+        ].filter(Boolean); // Remove null/undefined paths
+
+        const deletePromises = filesToDelete.map(async (filePath) => {
+          try {
+            const file = bucket.file(filePath);
+            const [exists] = await file.exists();
+            if (exists) {
+              await file.delete();
+              console.log(`Deleted Firebase Storage file: ${filePath}`);
+            }
+          } catch (deleteError) {
+            console.warn(`Failed to delete Firebase Storage file ${filePath}:`, deleteError);
+            // Continue with deletion even if some files fail to delete
+          }
+        });
+
+        await Promise.allSettled(deletePromises);
+      } catch (storageError) {
+        console.warn('Firebase Storage deletion failed:', storageError);
+        // Continue with database deletion even if storage deletion fails
+      }
+
+      // Delete database record
       await this.storage.deleteMediaFile(id);
       res.json({ success: true });
     } catch (error) {

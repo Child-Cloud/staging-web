@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye, X } from 'lucide-react';
+import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye, X, Upload } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -71,6 +71,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [draggedItem, setDraggedItem] = useState<any>(null);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showExistingMediaModal, setShowExistingMediaModal] = useState(false);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   
   const queryClient = useQueryClient();
@@ -200,6 +202,19 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         return [];
       }
     }
+  });
+
+  // Fetch all media files for existing media modal
+  const { data: allMedia = [] } = useQuery({
+    queryKey: ['/api/media'],
+    queryFn: async () => {
+      const response = await fetch('/api/media');
+      if (!response.ok) {
+        throw new Error('Failed to fetch media');
+      }
+      return response.json();
+    },
+    enabled: showExistingMediaModal, // Only fetch when modal is open
   });
 
   const openAlbum = (albumId: string) => {
@@ -406,6 +421,29 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
               </p>
             </div>
           </div>
+          
+          {/* Header Actions for Adding Content */}
+          <div className="flex items-center gap-2">
+            <Button 
+              size="sm"
+              onClick={() => setShowUploadModal(true)}
+              className="flex items-center gap-2"
+              data-testid="button-header-upload"
+            >
+              <Upload className="w-4 h-4" />
+              Upload
+            </Button>
+            <Button 
+              variant="outline"
+              size="sm"
+              onClick={() => setShowExistingMediaModal(true)}
+              className="flex items-center gap-2"
+              data-testid="button-header-add-existing"
+            >
+              <Plus className="w-4 h-4" />
+              Add Existing
+            </Button>
+          </div>
         </div>
 
         {/* Drag and Drop Instructions */}
@@ -481,9 +519,30 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
             <div className="text-center py-12">
               <Image className="w-16 h-16 text-gray-300 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">No photos in this album</h3>
-              <p className="text-sm text-gray-500">
-                This album doesn't contain any photos yet.
+              <p className="text-sm text-gray-500 mb-6">
+                This album doesn't contain any photos yet. Add some content to get started.
               </p>
+              
+              {/* Primary and Secondary Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                <Button 
+                  className="flex items-center gap-2"
+                  onClick={() => setShowUploadModal(true)}
+                  data-testid="button-upload-to-album"
+                >
+                  <Upload className="w-4 h-4" />
+                  Upload Photos/Videos
+                </Button>
+                <Button 
+                  variant="outline"
+                  className="flex items-center gap-2"
+                  onClick={() => setShowExistingMediaModal(true)}
+                  data-testid="button-add-existing-media"
+                >
+                  <FolderOpen className="w-4 h-4" />
+                  Add from Existing Media
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -856,6 +915,109 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
               </div>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Upload Modal */}
+      <Dialog open={showUploadModal} onOpenChange={setShowUploadModal}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Upload Photos/Videos to Album</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors">
+              <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Upload new files</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Drag and drop files here or click to browse
+              </p>
+              <Button variant="outline">
+                Choose Files
+              </Button>
+            </div>
+            <div className="text-xs text-gray-500 text-center">
+              Supported formats: JPG, PNG, GIF, MP4, MOV • Max 500MB per batch
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Existing Media Selection Modal */}
+      <Dialog open={showExistingMediaModal} onOpenChange={setShowExistingMediaModal}>
+        <DialogContent className="sm:max-w-[800px] max-h-[80vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>Add from Existing Media</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Search and Filter Bar */}
+            <div className="flex gap-2">
+              <Input 
+                placeholder="Search media files..." 
+                className="flex-1"
+              />
+              <Select defaultValue="all">
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Media</SelectItem>
+                  <SelectItem value="photos">Photos Only</SelectItem>
+                  <SelectItem value="videos">Videos Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {/* Media Grid */}
+            <div className="overflow-y-auto max-h-[400px]">
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {allMedia?.length > 0 ? (
+                  allMedia.map((media: any) => (
+                    <div 
+                      key={media.id}
+                      className="aspect-square border-2 border-transparent hover:border-blue-300 rounded-lg cursor-pointer transition-all group"
+                      onClick={() => {
+                        // TODO: Handle media selection
+                      }}
+                    >
+                      <div className="relative w-full h-full rounded-lg overflow-hidden">
+                        {media.type.startsWith('image/') ? (
+                          <img 
+                            src={media.thumbUrl || media.originalUrl} 
+                            alt={media.fileName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+                            <Video className="w-8 h-8 text-gray-400" />
+                          </div>
+                        )}
+                        
+                        {/* Selection overlay */}
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
+                          <div className="w-6 h-6 border-2 border-white rounded bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 col-span-full">
+                    <Image className="w-12 h-12 text-gray-300 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500">No media files found</p>
+                    <p className="text-xs text-gray-400 mt-1">Upload some files first to add them to albums</p>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <Button variant="outline" onClick={() => setShowExistingMediaModal(false)}>
+                Cancel
+              </Button>
+              <Button disabled>
+                Add Selected (0)
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

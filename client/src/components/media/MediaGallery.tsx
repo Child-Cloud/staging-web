@@ -171,7 +171,13 @@ export default function MediaGallery({
       
       toast({
         title: 'Visibility Updated',
-        description: `Photo visibility set to ${visibility === 'public' ? 'Public (Parents)' : visibility === 'school' ? 'Staff Only' : 'Classroom'}`
+        description: `Photo visibility set to ${
+          visibility === 'public' 
+            ? 'Public (Parents) – Visible to parents of tagged students' 
+            : visibility === 'school' 
+            ? 'Staff Only – Visible to staff (entire school or admin only)'
+            : 'Classroom – Visible to staff of that class only'
+        }`
       });
     } catch (error: any) {
       toast({
@@ -727,9 +733,9 @@ export default function MediaGallery({
                         }`}
                       >
                         <option value="" disabled>Please choose</option>
-                        <option value="public">Public (Parents)</option>
-                        <option value="classroom">Classroom</option>
-                        <option value="school">Staff Only</option>
+                        <option value="public">Public (Parents) – Visible to parents of tagged students</option>
+                        <option value="classroom">Classroom – Visible to staff of that class only</option>
+                        <option value="school">Staff Only – Visible to staff (entire school or admin only)</option>
                       </select>
                       {!selectedMedia.visibility && (
                         <p className="text-xs text-red-600">Visibility is required</p>

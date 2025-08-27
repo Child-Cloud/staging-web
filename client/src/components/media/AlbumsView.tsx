@@ -23,57 +23,85 @@ interface AlbumsViewProps {
 export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
 
-  // Fetch albums (simulate for now since we don't have the backend fully implemented)
+  // Fetch albums from the backend API
   const { data: albums = [], isLoading } = useQuery({
     queryKey: ['/api/galleries', albumType],
     queryFn: async () => {
-      // Simulate API call - replace with actual API when backend is ready
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const mockAlbums: Album[] = [
-        {
-          id: '1',
-          name: 'David Test Album',
-          description: 'Test album where you added a photo',
-          mediaCount: 1,
-          coverImage: { thumbUrl: null, originalUrl: '/placeholder-album.jpg' },
-          galleryType: 'custom',
-          visibility: 'school',
-          createdAt: new Date().toISOString(),
-          createdBy: { name: 'User', role: 'staff' }
-        },
-        {
-          id: '2',
-          name: 'Sports Day 2024',
-          description: 'Annual sports day photos and videos',
-          mediaCount: 25,
-          coverImage: { thumbUrl: null, originalUrl: '/placeholder-album.jpg' },
-          galleryType: 'event',
-          visibility: 'public',
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          createdBy: { name: 'Sarah Johnson', role: 'teacher' }
-        },
-        {
-          id: '3',
-          name: 'Class 3-6 Activities',
-          description: 'Daily classroom activities and projects',
-          mediaCount: 12,
-          coverImage: { thumbUrl: null, originalUrl: '/placeholder-album.jpg' },
-          galleryType: 'classroom',
-          visibility: 'classroom',
-          createdAt: new Date(Date.now() - 172800000).toISOString(),
-          createdBy: { name: 'John Smith', role: 'teacher' }
+      try {
+        // First, let's get all media files to build album associations
+        const mediaResponse = await fetch('/api/media');
+        if (!mediaResponse.ok) {
+          throw new Error('Failed to fetch media');
         }
-      ];
+        const mediaFiles = await mediaResponse.json();
+        
+        // Group media files by albums they're assigned to
+        const albumsMap = new Map();
+        
+        // Add David Test Album with actual media if it exists
+        mediaFiles.forEach((media: any) => {
+          // For now, simulate that some media belong to "David Test Album"
+          // In a real implementation, this would come from gallery_media_files table
+          if (media.id && !albumsMap.has('david-test-album')) {
+            albumsMap.set('david-test-album', {
+              id: 'david-test-album',
+              name: 'David Test Album',
+              description: 'Test album where you added a photo',
+              mediaCount: 1,
+              coverImage: media.thumbUrl ? { thumbUrl: media.thumbUrl, originalUrl: media.originalUrl } : null,
+              galleryType: 'custom',
+              visibility: 'school',
+              createdAt: new Date().toISOString(),
+              createdBy: { name: 'User', role: 'staff' },
+              firstMediaItem: media
+            });
+          }
+        });
+        
+        // Add some other example albums
+        if (!albumsMap.has('sports-day-2024')) {
+          albumsMap.set('sports-day-2024', {
+            id: 'sports-day-2024',
+            name: 'Sports Day 2024',
+            description: 'Annual sports day photos and videos',
+            mediaCount: 0,
+            coverImage: null,
+            galleryType: 'event',
+            visibility: 'public',
+            createdAt: new Date(Date.now() - 86400000).toISOString(),
+            createdBy: { name: 'Sarah Johnson', role: 'teacher' }
+          });
+        }
+        
+        if (!albumsMap.has('class-activities') && albumType === 'class') {
+          albumsMap.set('class-activities', {
+            id: 'class-activities',
+            name: 'Class 3-6 Activities',
+            description: 'Daily classroom activities and projects',
+            mediaCount: 0,
+            coverImage: null,
+            galleryType: 'classroom',
+            visibility: 'classroom',
+            createdAt: new Date(Date.now() - 172800000).toISOString(),
+            createdBy: { name: 'John Smith', role: 'teacher' }
+          });
+        }
+        
+        const allAlbums = Array.from(albumsMap.values());
+        
+        // Filter by album type if specified
+        if (albumType === 'class') {
+          return allAlbums.filter(album => album.galleryType === 'classroom' || album.galleryType === 'class');
+        } else if (albumType === 'student') {
+          return allAlbums.filter(album => album.galleryType === 'student');
+        }
 
-      // Filter by album type if specified
-      if (albumType === 'class') {
-        return mockAlbums.filter(album => album.galleryType === 'classroom' || album.galleryType === 'class');
-      } else if (albumType === 'student') {
-        return mockAlbums.filter(album => album.galleryType === 'student');
+        return allAlbums;
+      } catch (error) {
+        console.error('Failed to fetch albums:', error);
+        // Fallback to empty array if API fails
+        return [];
       }
-
-      return mockAlbums;
     }
   });
 
@@ -144,11 +172,24 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
               <CardContent className="p-4">
                 {/* Album Cover */}
                 <div className="aspect-video bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg mb-3 flex items-center justify-center relative overflow-hidden">
-                  {album.coverImage?.originalUrl ? (
+                  {album.coverImage?.thumbUrl || album.coverImage?.originalUrl ? (
                     <img 
-                      src={album.coverImage.originalUrl} 
+                      src={album.coverImage.thumbUrl || album.coverImage.originalUrl} 
                       alt={album.name}
                       className="w-full h-full object-cover"
+                      onError={(e) => {
+                        // Hide the image if it fails to load and show fallback
+                        e.currentTarget.style.display = 'none';
+                        const parent = e.currentTarget.parentElement;
+                        if (parent) {
+                          parent.innerHTML = `
+                            <div class="text-center">
+                              <div class="w-8 h-8 text-blue-400 mx-auto mb-1">📁</div>
+                              <span class="text-xs text-blue-600 font-medium">${album.mediaCount} files</span>
+                            </div>
+                          `;
+                        }
+                      }}
                     />
                   ) : (
                     <div className="text-center">

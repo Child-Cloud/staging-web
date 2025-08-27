@@ -414,6 +414,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Galleries/Albums endpoints
+  app.get("/api/galleries", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // For now, return empty array since we don't have a galleries table yet
+      // In the frontend, albums are created dynamically from media files
+      res.json([]);
+    } catch (error) {
+      console.error('Get galleries error:', error);
+      res.status(500).json({ error: 'Failed to get galleries' });
+    }
+  });
+
+  app.post("/api/galleries", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { name, description, visibility, galleryType } = req.body;
+
+      // For now, just return success since we don't have a galleries table yet
+      // In a real implementation, this would create a gallery record
+      const newGallery = {
+        id: `gallery-${Date.now()}`,
+        name,
+        description,
+        visibility,
+        galleryType,
+        mediaCount: 0,
+        createdAt: new Date().toISOString(),
+        createdBy: { name: user.name, role: user.role },
+        schoolId: user.schoolId
+      };
+
+      res.status(201).json(newGallery);
+    } catch (error) {
+      console.error('Create gallery error:', error);
+      res.status(500).json({ error: 'Failed to create gallery' });
+    }
+  });
+
   // Serve terms and conditions file
   app.get("/terms-and-conditions.txt", (req, res) => {
     const termsPath = path.join(import.meta.dirname, "../public/terms-and-conditions.txt");

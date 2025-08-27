@@ -1,9 +1,19 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
 import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import MediaGallery from './MediaGallery';
+import { apiRequest } from '@/lib/queryClient';
 
 interface Album {
   id: string;
@@ -21,9 +31,35 @@ interface AlbumsViewProps {
   albumType?: 'school' | 'class' | 'student';
 }
 
+// Form schema for creating new albums
+const createAlbumSchema = z.object({
+  name: z.string().min(1, 'Album name is required').max(100, 'Album name must be less than 100 characters'),
+  description: z.string().optional(),
+  visibility: z.enum(['public', 'classroom', 'school'], {
+    required_error: 'Please select a visibility level',
+  }),
+});
+
+type CreateAlbumForm = z.infer<typeof createAlbumSchema>;
+
 export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
   const [albumViewMode, setAlbumViewMode] = useState<'list' | 'detail'>('list');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  // Form for creating new album
+  const form = useForm<CreateAlbumForm>({
+    resolver: zodResolver(createAlbumSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+      visibility: 'school',
+    },
+  });
 
   // Fetch albums from the backend API
   const { data: albums = [], isLoading } = useQuery({
@@ -149,8 +185,44 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   };
 
   const createNewAlbum = () => {
-    // TODO: Open create album modal
-    console.log('Creating new album for type:', albumType);
+    setShowCreateModal(true);
+  };
+
+  const onSubmitCreate = async (data: CreateAlbumForm) => {
+    setIsCreating(true);
+    try {
+      // Create new album via API
+      await apiRequest('/api/galleries', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...data,
+          galleryType: albumType,
+        }),
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      // Refresh albums list
+      queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] });
+      
+      // Close modal and reset form
+      setShowCreateModal(false);
+      form.reset();
+      
+      toast({
+        title: 'Album Created',
+        description: `Successfully created "${data.name}" album.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to create album',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   if (isLoading) {
@@ -342,6 +414,102 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           ))}
         </div>
       )}
+
+      {/* Create Album Modal */}
+      <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create New {albumType.charAt(0).toUpperCase() + albumType.slice(1)} Album</DialogTitle>
+          </DialogHeader>
+          
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmitCreate)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Album Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Enter album name..." 
+                        {...field} 
+                        data-testid="input-album-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Brief description of this album..."
+                        className="resize-none"
+                        rows={3}
+                        {...field}
+                        data-testid="textarea-album-description"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="visibility"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Visibility</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-album-visibility">
+                          <SelectValue placeholder="Select visibility level" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="public">Public - Visible to parents of tagged students</SelectItem>
+                        <SelectItem value="classroom">Classroom - Visible to class staff only</SelectItem>
+                        <SelectItem value="school">Staff Only - Visible to all school staff</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    form.reset();
+                  }}
+                  disabled={isCreating}
+                  data-testid="button-cancel-create"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={isCreating}
+                  data-testid="button-create-album"
+                >
+                  {isCreating ? 'Creating...' : 'Create Album'}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

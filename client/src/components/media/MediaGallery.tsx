@@ -786,8 +786,10 @@ export default function MediaGallery({
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-40">
-                    <Play className="w-12 h-12 text-white" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-blue-600/80 via-purple-600/80 to-pink-600/80">
+                    <div className="bg-white/20 backdrop-blur-sm rounded-full p-4 shadow-lg border border-white/30">
+                      <Play className="w-8 h-8 text-white fill-white" />
+                    </div>
                   </div>
                   {file.duration && (
                     <div className="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">

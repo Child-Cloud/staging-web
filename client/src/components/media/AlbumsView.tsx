@@ -41,35 +41,36 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         const albumsMap = new Map();
         
         // Add David Test Album with actual media if it exists
-        mediaFiles.forEach((media: any) => {
-          // For now, simulate that some media belong to "David Test Album"
-          // In a real implementation, this would come from gallery_media_files table
-          if (media.id && !albumsMap.has('david-test-album')) {
-            albumsMap.set('david-test-album', {
-              id: 'david-test-album',
-              name: 'David Test Album',
-              description: 'Test album where you added a photo',
-              mediaCount: 1,
-              coverImage: media.thumbUrl ? { thumbUrl: media.thumbUrl, originalUrl: media.originalUrl } : null,
-              galleryType: 'custom',
-              visibility: 'school',
-              createdAt: new Date().toISOString(),
-              createdBy: { name: 'User', role: 'staff' },
-              firstMediaItem: media
-            });
-          }
-        });
+        if (mediaFiles.length > 0) {
+          const davidAlbumMedia = mediaFiles.slice(0, 2); // First 2 media files for David Test Album
+          albumsMap.set('david-test-album', {
+            id: 'david-test-album',
+            name: 'David Test Album',
+            description: 'Test album where you added a photo',
+            mediaCount: davidAlbumMedia.length,
+            coverImage: { 
+              thumbUrl: davidAlbumMedia[0].thumbUrl || davidAlbumMedia[0].originalUrl, 
+              originalUrl: davidAlbumMedia[0].originalUrl 
+            },
+            galleryType: 'custom',
+            visibility: 'school',
+            createdAt: new Date().toISOString(),
+            createdBy: { name: 'User', role: 'staff' },
+            mediaItems: davidAlbumMedia
+          });
+        }
         
         // Add some other example albums with actual media as cover images
         const availableMedia = mediaFiles.slice(1); // Use remaining media for other albums
         
         if (!albumsMap.has('sports-day-2024')) {
-          const coverMedia = availableMedia[0]; // Use first available media
+          const sportsAlbumMedia = mediaFiles.slice(2, 5); // Next 3 media files for Sports Day
+          const coverMedia = sportsAlbumMedia[0];
           albumsMap.set('sports-day-2024', {
             id: 'sports-day-2024',
             name: 'Sports Day 2024',
             description: 'Annual sports day photos and videos',
-            mediaCount: availableMedia.length > 0 ? 3 : 0,
+            mediaCount: sportsAlbumMedia.length,
             coverImage: coverMedia ? { 
               thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
               originalUrl: coverMedia.originalUrl 
@@ -77,7 +78,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
             galleryType: 'event',
             visibility: 'public',
             createdAt: new Date(Date.now() - 86400000).toISOString(),
-            createdBy: { name: 'Sarah Johnson', role: 'teacher' }
+            createdBy: { name: 'Sarah Johnson', role: 'teacher' },
+            mediaItems: sportsAlbumMedia
           });
         }
         
@@ -197,28 +199,30 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
         {/* Album Photos Gallery */}
         <div className="border rounded-lg p-4">
-          {selectedAlbumDetails.firstMediaItem ? (
+          {selectedAlbumDetails.mediaItems && selectedAlbumDetails.mediaItems.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              <div className="relative group cursor-pointer" onClick={() => window.open(selectedAlbumDetails.firstMediaItem.originalUrl, '_blank')}>
-                <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
-                  <img 
-                    src={selectedAlbumDetails.firstMediaItem.thumbUrl || selectedAlbumDetails.firstMediaItem.originalUrl}
-                    alt={selectedAlbumDetails.firstMediaItem.originalName}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                  />
-                </div>
-                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg flex items-center justify-center">
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Eye className="w-8 h-8 text-white" />
+              {selectedAlbumDetails.mediaItems.map((media: any) => (
+                <div key={media.id} className="relative group cursor-pointer" onClick={() => window.open(media.originalUrl, '_blank')}>
+                  <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+                    <img 
+                      src={media.thumbUrl || media.originalUrl}
+                      alt={media.originalName}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                    />
+                  </div>
+                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg flex items-center justify-center">
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Eye className="w-8 h-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-sm font-medium text-gray-900 truncate">{media.originalName}</p>
+                    <p className="text-xs text-gray-500">
+                      {media.fileSize ? `${Math.round(media.fileSize / 1024)} KB` : ''}
+                    </p>
                   </div>
                 </div>
-                <div className="mt-2">
-                  <p className="text-sm font-medium text-gray-900 truncate">{selectedAlbumDetails.firstMediaItem.originalName}</p>
-                  <p className="text-xs text-gray-500">
-                    {selectedAlbumDetails.firstMediaItem.fileSize ? `${Math.round(selectedAlbumDetails.firstMediaItem.fileSize / 1024)} KB` : ''}
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
           ) : (
             <div className="text-center py-12">

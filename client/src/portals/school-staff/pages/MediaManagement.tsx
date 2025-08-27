@@ -21,10 +21,11 @@ export default function MediaManagement() {
   // Refresh media galleries when stats change (indicating new uploads)
   useEffect(() => {
     if (stats) {
-      // Invalidate all media queries to ensure galleries refresh
+      // Force refetch all media queries to ensure galleries refresh immediately
       queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+      queryClient.refetchQueries({ queryKey: ['/api/media'] });
     }
-  }, [stats, queryClient]);
+  }, [stats?.totalPhotos, stats?.totalVideos, queryClient]);
 
   // Format file size for display
   const formatFileSize = (bytes: number): string => {
@@ -163,6 +164,17 @@ export default function MediaManagement() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">All Media Files</h2>
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+                }}
+                data-testid="button-refresh-media"
+              >
+                🔄 Refresh
+              </Button>
               <Filter className="w-4 h-4" />
               <Select defaultValue="newest">
                 <SelectTrigger className="w-40">
@@ -178,7 +190,7 @@ export default function MediaManagement() {
             </div>
           </div>
           
-          <MediaGallery />
+          <MediaGallery key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} />
         </TabsContent>
 
         {galleryTypes.map(type => (
@@ -188,9 +200,21 @@ export default function MediaManagement() {
                 <h2 className="text-lg font-semibold">{type.label}</h2>
                 <p className="text-sm text-muted-foreground">{type.description}</p>
               </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+                }}
+                data-testid={`button-refresh-${type.value}`}
+              >
+                🔄 Refresh
+              </Button>
             </div>
             
             <MediaGallery
+              key={`${type.value}-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
               galleryType={type.value}
             />
           </TabsContent>

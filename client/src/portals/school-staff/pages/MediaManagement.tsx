@@ -12,6 +12,7 @@ import AlbumsView from '@/components/media/AlbumsView';
 export default function MediaManagement() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
   const queryClient = useQueryClient();
 
   // Fetch media statistics
@@ -179,7 +180,7 @@ export default function MediaManagement() {
                 🔄 Refresh
               </Button>
               <Filter className="w-4 h-4" />
-              <Select defaultValue="newest">
+              <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-40">
                   <SelectValue />
                 </SelectTrigger>
@@ -193,7 +194,7 @@ export default function MediaManagement() {
             </div>
           </div>
           
-          <MediaGallery key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} />
+          <MediaGallery key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} sortBy={sortBy} />
         </TabsContent>
 
         {/* Untagged Tab */}

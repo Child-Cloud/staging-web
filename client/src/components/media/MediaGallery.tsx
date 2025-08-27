@@ -37,6 +37,7 @@ interface MediaGalleryProps {
   classroomId?: string;
   galleryType?: string;
   albumId?: string;
+  sortBy?: string;
   onUploadClick?: () => void;
 }
 
@@ -45,6 +46,7 @@ export default function MediaGallery({
   classroomId,
   galleryType = 'general',
   albumId,
+  sortBy = 'newest',
   onUploadClick
 }: MediaGalleryProps) {
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
@@ -92,6 +94,23 @@ export default function MediaGallery({
   
   const { data: mediaFiles = [], isLoading, error } = useQuery({
     queryKey: [apiUrl],
+  });
+
+  // Sort media files based on sortBy prop
+  const sortedMediaFiles = [...mediaFiles].sort((a, b) => {
+    switch (sortBy) {
+      case 'oldest':
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      case 'name':
+        return (a.title || a.originalName).toLowerCase().localeCompare(
+          (b.title || b.originalName).toLowerCase()
+        );
+      case 'size':
+        return b.fileSize - a.fileSize; // Largest first
+      case 'newest':
+      default:
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
   });
 
   // Fetch students for tagging
@@ -364,7 +383,7 @@ export default function MediaGallery({
 
   // Select all files
   const selectAllFiles = () => {
-    const allFileIds = new Set(mediaFiles.map((file: MediaFile) => file.id));
+    const allFileIds = new Set(sortedMediaFiles.map((file: MediaFile) => file.id));
     setSelectedFiles(allFileIds);
   };
 
@@ -625,11 +644,11 @@ export default function MediaGallery({
                 variant="outline"
                 size="sm"
                 onClick={selectAllFiles}
-                disabled={selectedFiles.size === mediaFiles.length}
+                disabled={selectedFiles.size === sortedMediaFiles.length}
                 data-testid="button-select-all"
               >
-                <span className="hidden sm:inline">Select All ({mediaFiles.length})</span>
-                <span className="sm:hidden">All ({mediaFiles.length})</span>
+                <span className="hidden sm:inline">Select All ({sortedMediaFiles.length})</span>
+                <span className="sm:hidden">All ({sortedMediaFiles.length})</span>
               </Button>
               <Button
                 variant="outline"
@@ -715,7 +734,7 @@ export default function MediaGallery({
 
       {/* Gallery Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {mediaFiles.map((file: MediaFile) => (
+        {sortedMediaFiles.map((file: MediaFile) => (
           <Card
             key={file.id}
             className={`cursor-pointer hover:shadow-md transition-all ${

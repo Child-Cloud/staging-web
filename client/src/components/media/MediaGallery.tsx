@@ -36,6 +36,7 @@ interface MediaGalleryProps {
   schoolId?: string;
   classroomId?: string;
   galleryType?: string;
+  albumId?: string;
   onUploadClick?: () => void;
 }
 
@@ -43,6 +44,7 @@ export default function MediaGallery({
   schoolId,
   classroomId,
   galleryType = 'general',
+  albumId,
   onUploadClick
 }: MediaGalleryProps) {
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
@@ -78,6 +80,7 @@ export default function MediaGallery({
   if (schoolId) queryParams.append('schoolId', schoolId);
   if (classroomId) queryParams.append('classroomId', classroomId);
   if (galleryType) queryParams.append('galleryType', galleryType);
+  if (albumId) queryParams.append('albumId', albumId);
   
   const queryString = queryParams.toString();
   const apiUrl = queryString ? `/api/media?${queryString}` : '/api/media';

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FolderOpen, Plus, Image, Video } from 'lucide-react';
+import { FolderOpen, Plus, Image, Video, ArrowLeft } from 'lucide-react';
+import MediaGallery from './MediaGallery';
 
 interface Album {
   id: string;
@@ -22,6 +23,7 @@ interface AlbumsViewProps {
 
 export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
+  const [albumViewMode, setAlbumViewMode] = useState<'list' | 'detail'>('list');
 
   // Fetch albums from the backend API
   const { data: albums = [], isLoading } = useQuery({
@@ -106,17 +108,13 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   });
 
   const openAlbum = (albumId: string) => {
-    // Navigate to album detail view - for now we'll use a modal
     setSelectedAlbum(albumId);
-    
-    // In a full implementation, you might navigate to a dedicated album page:
-    // navigate(`/media/albums/${albumId}`);
-    
-    // For now, we'll show an alert with album info
-    const album = albums.find(a => a.id === albumId);
-    if (album) {
-      alert(`Opening "${album.name}" album with ${album.mediaCount} files. In a full implementation, this would show the album's photos in a gallery view.`);
-    }
+    setAlbumViewMode('detail');
+  };
+  
+  const goBackToAlbumsList = () => {
+    setSelectedAlbum(null);
+    setAlbumViewMode('list');
   };
 
   const createNewAlbum = () => {
@@ -136,6 +134,46 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
             </CardContent>
           </Card>
         ))}
+      </div>
+    );
+  }
+
+  // Get selected album details
+  const selectedAlbumDetails = albums.find(album => album.id === selectedAlbum);
+
+  // If viewing album detail, show the photos in that album
+  if (albumViewMode === 'detail' && selectedAlbumDetails) {
+    return (
+      <div className="space-y-4">
+        {/* Album Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={goBackToAlbumsList}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Albums
+            </Button>
+            <div>
+              <h2 className="text-xl font-semibold">{selectedAlbumDetails.name}</h2>
+              <p className="text-sm text-muted-foreground">
+                {selectedAlbumDetails.description} • {selectedAlbumDetails.mediaCount} files
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Album Photos Gallery */}
+        <div className="border rounded-lg p-4">
+          <MediaGallery 
+            key={`album-${selectedAlbum}`}
+            galleryType="album"
+            albumId={selectedAlbum}
+          />
+        </div>
       </div>
     );
   }

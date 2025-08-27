@@ -426,7 +426,13 @@ export default function MediaUploader({
               </span>
             </div>
             <Button 
-              onClick={onViewGallery}
+              onClick={() => {
+                // Invalidate all media queries to refresh the data
+                queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+                queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] });
+                // Navigate to gallery
+                onViewGallery();
+              }}
               className="bg-green-600 hover:bg-green-700"
               data-testid="button-view-gallery"
             >

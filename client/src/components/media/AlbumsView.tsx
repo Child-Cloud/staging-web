@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FolderOpen, Plus, Image, Video, ArrowLeft } from 'lucide-react';
+import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye } from 'lucide-react';
 import MediaGallery from './MediaGallery';
 
 interface Album {
@@ -168,11 +168,38 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
         {/* Album Photos Gallery */}
         <div className="border rounded-lg p-4">
-          <MediaGallery 
-            key={`album-${selectedAlbum}`}
-            galleryType="album"
-            albumId={selectedAlbum}
-          />
+          {selectedAlbumDetails.firstMediaItem ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              <div className="relative group cursor-pointer" onClick={() => window.open(selectedAlbumDetails.firstMediaItem.originalUrl, '_blank')}>
+                <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+                  <img 
+                    src={selectedAlbumDetails.firstMediaItem.thumbUrl || selectedAlbumDetails.firstMediaItem.originalUrl}
+                    alt={selectedAlbumDetails.firstMediaItem.originalName}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                  />
+                </div>
+                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg flex items-center justify-center">
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Eye className="w-8 h-8 text-white" />
+                  </div>
+                </div>
+                <div className="mt-2">
+                  <p className="text-sm font-medium text-gray-900 truncate">{selectedAlbumDetails.firstMediaItem.originalName}</p>
+                  <p className="text-xs text-gray-500">
+                    {selectedAlbumDetails.firstMediaItem.fileSize ? `${Math.round(selectedAlbumDetails.firstMediaItem.fileSize / 1024)} KB` : ''}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <Image className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No photos in this album</h3>
+              <p className="text-sm text-gray-500">
+                This album doesn't contain any photos yet.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     );

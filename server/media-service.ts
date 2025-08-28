@@ -147,15 +147,10 @@ export class MediaService {
         return res.status(400).json({ error: 'School ID required' });
       }
 
-      // Debug logging for school isolation issue
-      console.log('Media fetch - User:', user.name, 'Role:', user.role, 'UserSchoolId:', user.schoolId, 'RequestedSchoolId:', query.schoolId, 'FinalSchoolId:', schoolId);
-
       const mediaFilesData = await this.storage.getMediaFiles({
         ...query,
         schoolId,
       });
-
-      console.log('Media fetch result - Found', mediaFilesData.length, 'files for school', schoolId);
 
       res.json(mediaFilesData);
     } catch (error) {

@@ -182,16 +182,38 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         // Combine API galleries with legacy mock albums
         const albumsMap = new Map();
         
-        // Add API galleries first
-        apiGalleries.forEach((gallery: any) => {
+        // Add API galleries first and set their cover images
+        for (const gallery of apiGalleries) {
           if (albumType === 'all' || gallery.galleryType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
+            // Get media files for this gallery to set cover image
+            let galleryMediaFiles = [];
+            let coverImage = null;
+            
+            try {
+              const galleryMediaResponse = await fetch(`/api/galleries/${gallery.id}/media`);
+              if (galleryMediaResponse.ok) {
+                galleryMediaFiles = await galleryMediaResponse.json();
+                // Set cover image from first media file
+                if (galleryMediaFiles.length > 0) {
+                  const firstMedia = galleryMediaFiles[0];
+                  coverImage = {
+                    thumbUrl: firstMedia.thumbUrl || firstMedia.originalUrl,
+                    originalUrl: firstMedia.originalUrl
+                  };
+                }
+              }
+            } catch (error) {
+              console.warn(`Failed to fetch media for gallery ${gallery.id}:`, error);
+            }
+            
             albumsMap.set(gallery.id, {
               ...gallery,
-              coverImage: null, // Will be set if media files are available
-              mediaItems: []
+              coverImage,
+              mediaItems: galleryMediaFiles,
+              mediaCount: galleryMediaFiles.length
             });
           }
-        });
+        }
         
         // Add legacy mock albums for demo purposes
         if (mediaFiles.length > 0) {

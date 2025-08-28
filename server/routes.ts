@@ -457,6 +457,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? galleries 
         : galleries.filter(gallery => gallery.schoolId === user.schoolId);
 
+      console.log(`User school ID: ${user.schoolId}, role: ${user.role}`);
+      console.log(`Total galleries: ${galleries.length}, user galleries: ${userGalleries.length}`);
+      console.log('All galleries:', galleries.map(g => ({ id: g.id, name: g.name, schoolId: g.schoolId })));
+      console.log('User galleries:', userGalleries.map(g => ({ id: g.id, name: g.name, schoolId: g.schoolId })));
+
       res.json(userGalleries);
     } catch (error) {
       console.error('Get galleries error:', error);

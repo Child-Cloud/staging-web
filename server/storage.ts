@@ -674,20 +674,20 @@ export class DatabaseStorage implements IStorage {
         // Step 4: Delete in proper cascading order
 
         // Delete attendance records for students
-        if (studentIds.length > 0) {
+        for (const studentId of studentIds) {
           const attendanceResult = await tx.delete(attendanceRecords)
-            .where(inArray(attendanceRecords.studentId, studentIds));
-          deletedCounts.attendanceRecords = attendanceResult.rowCount ?? 0;
+            .where(eq(attendanceRecords.studentId, studentId));
+          deletedCounts.attendanceRecords += attendanceResult.rowCount ?? 0;
 
           // Delete student progress records
           const progressResult = await tx.delete(studentProgress)
-            .where(inArray(studentProgress.studentId, studentIds));
-          deletedCounts.studentProgress = progressResult.rowCount ?? 0;
+            .where(eq(studentProgress.studentId, studentId));
+          deletedCounts.studentProgress += progressResult.rowCount ?? 0;
 
           // Delete parents (references students)
           const parentsResult = await tx.delete(parents)
-            .where(inArray(parents.studentId, studentIds));
-          deletedCounts.parents = parentsResult.rowCount ?? 0;
+            .where(eq(parents.studentId, studentId));
+          deletedCounts.parents += parentsResult.rowCount ?? 0;
         }
 
         // Delete student records
@@ -696,10 +696,10 @@ export class DatabaseStorage implements IStorage {
         deletedCounts.students = studentsResult.rowCount ?? 0;
 
         // Delete gallery media file associations
-        if (mediaFileIds.length > 0) {
+        for (const mediaFileId of mediaFileIds) {
           const galleryMediaResult = await tx.delete(galleryMediaFiles)
-            .where(inArray(galleryMediaFiles.mediaFileId, mediaFileIds));
-          deletedCounts.galleryMediaFiles = galleryMediaResult.rowCount ?? 0;
+            .where(eq(galleryMediaFiles.mediaFileId, mediaFileId));
+          deletedCounts.galleryMediaFiles += galleryMediaResult.rowCount ?? 0;
         }
 
         // Delete galleries

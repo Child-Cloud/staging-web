@@ -2276,7 +2276,7 @@ export class DatabaseStorage implements IStorage {
       query = query.offset(filters.offset);
     }
 
-    return query;
+    return await query;
   }
 
   async getMediaFileById(id: string): Promise<(MediaFile & { uploader: { name: string; role: string } }) | undefined> {

@@ -848,11 +848,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           for (const file of files) {
             try {
+              // Generate a unique Firebase file ID for this upload
+              const firebaseFileId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+              
               // Use MediaService to upload each file
               const mockReq = {
                 ...req,
                 file,
                 body: {
+                  firebaseFileId: firebaseFileId,
                   type: file.mimetype.startsWith('image/') ? 'image' : 'video',
                   galleryType: gallery.galleryType,
                   visibility: gallery.visibility,
@@ -864,7 +868,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               let uploadResult: any = null;
               const mockRes = {
                 json: (data: any) => { uploadResult = data; },
-                status: () => mockRes,
+                status: (code: number) => mockRes,
               } as any;
 
               await mediaService.uploadMediaFile(mockReq as any, mockRes);
@@ -893,74 +897,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // If no database gallery found, return error
       return res.status(404).json({ error: 'Album not found' });
-
-      // Use the proper Firebase Storage integration
-      const uploadedFiles = [];
-      
-      for (const file of files) {
-        try {
-          const firebaseFileId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-          const type = file.mimetype.startsWith('image/') ? 'image' : 'video';
-          
-          // Upload to Firebase Storage using the existing media service
-          const { adminStorage } = await import('./firebase-admin');
-          const bucket = adminStorage.bucket();
-          const fileName = `media/${user.schoolId}/${type}s/${firebaseFileId}`;
-          const fileUpload = bucket.file(fileName);
-
-          // Upload the file buffer
-          await fileUpload.save(file.buffer, {
-            metadata: {
-              contentType: file.mimetype,
-              metadata: {
-                originalName: file.originalname,
-                uploadedBy: user.id,
-                schoolId: user.schoolId!,
-              },
-            },
-          });
-
-          // Get the download URL
-          const [originalUrl] = await fileUpload.getSignedUrl({
-            action: 'read',
-            expires: '03-09-2491'
-          });
-
-          // Create the media file record using the existing schema
-          const mediaFileData = {
-            firebaseFileId: firebaseFileId,
-            schoolId: user.schoolId!,
-            uploaderUserId: user.id,
-            uploaderRole: user.role,
-            type: type as 'image' | 'video',
-            mimeType: file.mimetype,
-            originalName: file.originalname,
-            fileSize: file.size,
-            originalPath: fileName,
-            originalUrl: originalUrl,
-            galleryType: 'custom',
-            visibility: 'school' as const,
-            processingStatus: 'completed' as const,
-          };
-
-          // Save to database using the existing media service
-          const savedMedia = await storage.createMediaFile(mediaFileData);
-          uploadedFiles.push(savedMedia);
-          
-        } catch (fileError) {
-          console.error(`Error processing file ${file.originalname}:`, fileError);
-          // Continue with other files
-        }
-      }
-
-      // Media files are already added to gallery via storage.addMediaToGallery above
-
-      res.json({
-        success: true,
-        uploadedCount: uploadedFiles.length,
-        totalFiles: files.length,
-        files: uploadedFiles
-      });
     } catch (error) {
       console.error('Gallery upload error:', error);
       res.status(500).json({ error: 'Failed to upload files to album' });

@@ -44,7 +44,7 @@ interface MediaGalleryProps {
 export default function MediaGallery({
   schoolId,
   classroomId,
-  galleryType = 'general',
+  galleryType,
   albumId,
   sortBy = 'newest',
   onUploadClick

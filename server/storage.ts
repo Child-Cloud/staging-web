@@ -737,31 +737,35 @@ export class DatabaseStorage implements IStorage {
         console.log('EARLY: Error deleting email delivery logs:', error);
       }
 
-      console.log('EARLY: Deleting SMS delivery logs...');
+      console.log('🔥 EARLY: STARTING SMS DELIVERY LOGS DELETION...');
       try {
         // Ultra-aggressive approach: Delete by specific SMS ID that keeps failing
+        console.log('🔥 EARLY: Targeting specific failing SMS ID...');
         const specificSmsResult = await db.execute(sql`
           DELETE FROM sms_delivery_logs 
           WHERE sms_id = '4b495af8-0154-41c9-8d00-51267b8fa6c1'
         `);
-        console.log(`EARLY: Deleted ${specificSmsResult.rowCount ?? 0} specific SMS delivery logs`);
+        console.log(`🔥 EARLY: Deleted ${specificSmsResult.rowCount ?? 0} specific SMS delivery logs`);
         
         // First approach: Delete by school relationship
+        console.log('🔥 EARLY: Deleting by school relationship...');
         const smsDeliveryLogsResult = await db.execute(sql`
           DELETE FROM sms_delivery_logs 
           WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})
         `);
-        console.log(`EARLY: Deleted ${smsDeliveryLogsResult.rowCount ?? 0} SMS delivery logs`);
+        console.log(`🔥 EARLY: Deleted ${smsDeliveryLogsResult.rowCount ?? 0} SMS delivery logs`);
         
         // Third approach: Delete any orphaned delivery logs
+        console.log('🔥 EARLY: Cleaning up orphaned logs...');
         const orphanedResult = await db.execute(sql`
           DELETE FROM sms_delivery_logs 
           WHERE sms_id NOT IN (SELECT id FROM sms_messages)
         `);
-        console.log(`EARLY: Deleted ${orphanedResult.rowCount ?? 0} orphaned SMS delivery logs`);
+        console.log(`🔥 EARLY: Deleted ${orphanedResult.rowCount ?? 0} orphaned SMS delivery logs`);
         
+        console.log('🔥 EARLY: SMS DELIVERY LOGS DELETION COMPLETED!');
       } catch (error) {
-        console.log('EARLY: Error deleting SMS delivery logs:', error);
+        console.log('🔥 EARLY: Error deleting SMS delivery logs:', error);
       }
 
       try {

@@ -459,10 +459,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? galleries 
         : galleries.filter(gallery => gallery.schoolId === user.schoolId);
 
-      console.log(`User school ID: ${user.schoolId}, role: ${user.role}`);
-      console.log(`Total galleries: ${galleries.length}, user galleries: ${userGalleries.length}`);
-      console.log('All galleries:', galleries.map(g => ({ id: g.id, name: g.name, schoolId: g.schoolId })));
-      console.log('User galleries:', userGalleries.map(g => ({ id: g.id, name: g.name, schoolId: g.schoolId })));
+      // Debug logging
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`User galleries: ${userGalleries.length} found`);
+      }
 
       res.json(userGalleries);
     } catch (error) {
@@ -625,8 +625,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       for (const file of files) {
         try {
-          console.log(`Processing file: ${file.originalname}`);
-          
           // Create a simulated media file record for in-memory gallery
           const simulatedMedia = {
             id: `media-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -652,7 +650,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           uploadedFiles.push(simulatedMedia);
           inMemoryMediaFiles.push(simulatedMedia);
-          console.log(`Created simulated media file: ${simulatedMedia.id}`);
           
         } catch (fileError) {
           console.error(`Error processing file ${file.originalname}:`, fileError);
@@ -668,8 +665,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         inMemoryGallery.mediaFileIds = [];
       }
       inMemoryGallery.mediaFileIds.push(...uploadedFiles.map(f => f.id));
-      
-      console.log(`Updated gallery ${galleryId} with ${uploadedFiles.length} files. Total media file IDs:`, inMemoryGallery.mediaFileIds);
 
       res.json({
         success: true,
@@ -692,7 +687,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { galleryId } = req.params;
-      console.log(`Fetching media for gallery: ${galleryId}`);
 
       // Check database-backed galleries first
       try {
@@ -717,10 +711,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get media files by their IDs
       const mediaFileIds = inMemoryGallery.mediaFileIds || [];
-      console.log(`Gallery ${galleryId} has media file IDs:`, mediaFileIds);
       
       if (mediaFileIds.length === 0) {
-        console.log(`No media files found for gallery ${galleryId}`);
         return res.json([]);
       }
 
@@ -728,33 +720,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const mediaFiles = [];
       for (const mediaFileId of mediaFileIds) {
         try {
-          console.log(`Fetching media file: ${mediaFileId}`);
-          
           // First try in-memory storage for simulated files
-          console.log(`Looking in ${inMemoryMediaFiles.length} in-memory files for: ${mediaFileId}`);
           const inMemoryFile = inMemoryMediaFiles.find(f => f.id === mediaFileId);
           if (inMemoryFile) {
-            console.log(`Found in-memory media file: ${inMemoryFile.originalName}`);
             mediaFiles.push(inMemoryFile);
             continue;
-          } else {
-            console.log(`Not found in in-memory files. Available IDs: ${inMemoryMediaFiles.map(f => f.id).join(', ')}`);
           }
           
           // Then try database storage
-          const mediaFile = await storage.getMediaFileById(mediaFileId);
-          if (mediaFile) {
-            console.log(`Found database media file: ${mediaFile.originalName}`);
-            mediaFiles.push(mediaFile);
-          } else {
-            console.log(`Media file not found in database: ${mediaFileId}`);
+          try {
+            const mediaFile = await storage.getMediaFileById(mediaFileId);
+            if (mediaFile) {
+              mediaFiles.push(mediaFile);
+            }
+          } catch (dbError) {
+            // Skip database errors for in-memory demo
           }
         } catch (error) {
           console.error(`Error fetching media file ${mediaFileId}:`, error);
         }
       }
 
-      console.log(`Returning ${mediaFiles.length} media files for gallery ${galleryId}`);
       res.json(mediaFiles);
     } catch (error) {
       console.error('Get gallery media error:', error);

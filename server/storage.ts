@@ -662,12 +662,12 @@ export class DatabaseStorage implements IStorage {
       const studentIds = studentIdsResult.rows.map(row => row.id as string);
       console.log(`Found ${studentIds.length} students to delete`);
 
-      // Step 2: Get all media file IDs for this school
-      const mediaIdsResult = await db.execute(sql`
-        SELECT id FROM media_files WHERE school_id = ${schoolId}
+      // Step 2: Get all media file records for this school (need full records for Firebase deletion)
+      const mediaFilesResult = await db.execute(sql`
+        SELECT id, original_path, compressed_path, thumb_path, poster_path FROM media_files WHERE school_id = ${schoolId}
       `);
-      const mediaIds = mediaIdsResult.rows.map(row => row.id as string);
-      console.log(`Found ${mediaIds.length} media files to delete`);
+      const mediaFilesToDelete = mediaFilesResult.rows;
+      console.log(`Found ${mediaFilesToDelete.length} media files to delete`);
 
       // Step 3: Get all user IDs for this school
       const userIdsResult = await db.execute(sql`
@@ -679,10 +679,21 @@ export class DatabaseStorage implements IStorage {
       // Step 4: Delete one by one to avoid array operations completely
       
       // Delete password reset tokens first (they reference users)
+      console.log('Deleting password reset tokens...');
       for (const userId of userIds) {
         const result = await db.execute(sql`
           DELETE FROM password_reset_tokens WHERE user_id = ${userId}
         `);
+        console.log(`Deleted ${result.rowCount ?? 0} password reset tokens for user ${userId}`);
+      }
+
+      // Also delete FCM tokens
+      console.log('Deleting FCM tokens...');
+      for (const userId of userIds) {
+        const result = await db.execute(sql`
+          DELETE FROM fcm_tokens WHERE user_id = ${userId}
+        `);
+        console.log(`Deleted ${result.rowCount ?? 0} FCM tokens for user ${userId}`);
       }
       
       // Delete attendance records one by one
@@ -710,11 +721,47 @@ export class DatabaseStorage implements IStorage {
       }
 
       // Delete gallery media files one by one
-      for (const mediaId of mediaIds) {
+      for (const mediaFile of mediaFilesToDelete) {
         const result = await db.execute(sql`
-          DELETE FROM gallery_media_files WHERE media_file_id = ${mediaId}
+          DELETE FROM gallery_media_files WHERE media_file_id = ${mediaFile.id}
         `);
         deletedCounts.galleryMediaFiles += result.rowCount ?? 0;
+      }
+
+      // Delete media files from Firebase Storage
+      console.log('Deleting media files from Firebase Storage...');
+      for (const mediaFile of mediaFilesToDelete) {
+        try {
+          const { adminStorage } = await import('./firebase-admin');
+          const bucket = adminStorage.bucket();
+
+          // Delete all associated files from Firebase
+          const filesToDelete = [
+            mediaFile.original_path,
+            mediaFile.compressed_path,
+            mediaFile.thumb_path,
+            mediaFile.poster_path
+          ].filter(Boolean); // Remove null/undefined paths
+
+          for (const filePath of filesToDelete) {
+            try {
+              if (filePath) {
+                const file = bucket.file(filePath);
+                const [exists] = await file.exists();
+                if (exists) {
+                  await file.delete();
+                  console.log(`Deleted Firebase Storage file: ${filePath}`);
+                }
+              }
+            } catch (deleteError) {
+              console.warn(`Failed to delete Firebase Storage file ${filePath}:`, deleteError);
+              // Continue with deletion even if some files fail to delete
+            }
+          }
+        } catch (firebaseError) {
+          console.warn(`Failed to delete Firebase files for media ${mediaFile.id}:`, firebaseError);
+          // Continue with database deletion even if Firebase deletion fails
+        }
       }
 
       // Delete contact students one by one

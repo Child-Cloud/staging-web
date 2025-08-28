@@ -367,6 +367,19 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       if (fileInput) {
         fileInput.value = '';
       }
+      
+      // Force restore pointer events to fix freezing issues
+      document.body.style.pointerEvents = 'auto';
+      const root = document.getElementById('root');
+      if (root) {
+        root.style.pointerEvents = 'auto';
+      }
+      
+      // Remove any potential overlay elements that might block interactions
+      const overlays = document.querySelectorAll('[style*="pointer-events: none"]');
+      overlays.forEach(overlay => {
+        (overlay as HTMLElement).style.pointerEvents = 'auto';
+      });
     }
   };
   

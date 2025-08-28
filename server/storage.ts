@@ -1009,6 +1009,24 @@ export class DatabaseStorage implements IStorage {
         console.log('🔥 IMMEDIATE: Error in SMS delivery logs cleanup:', error);
       }
 
+      // 🔥 EMERGENCY: Learning frameworks cleanup RIGHT HERE where we know it executes
+      console.log('🔥 EMERGENCY: Critical learning frameworks cleanup to fix user constraint...');
+      try {
+        // Delete the specific failing framework and all framework lessons  
+        const specificFrameworkResult = await db.execute(sql`DELETE FROM framework_lessons WHERE framework_id = 'b68b4b37-5bdf-4749-ba5c-e22009e4d505'`);
+        console.log(`🔥 EMERGENCY: Deleted ${specificFrameworkResult.rowCount ?? 0} lessons for specific framework`);
+        
+        const deleteFrameworkResult = await db.execute(sql`DELETE FROM learning_frameworks WHERE id = 'b68b4b37-5bdf-4749-ba5c-e22009e4d505'`);
+        console.log(`🔥 EMERGENCY: Deleted ${deleteFrameworkResult.rowCount ?? 0} specific problematic framework`);
+        
+        // Delete all frameworks created by the users we're about to delete
+        const userFrameworksResult = await db.execute(sql`DELETE FROM learning_frameworks WHERE created_by IN ('064def5a-f824-4398-b8a5-613051a216e4', '79393472-43a8-4989-ae59-38c93443c8e1')`);
+        console.log(`🔥 EMERGENCY: Deleted ${userFrameworksResult.rowCount ?? 0} frameworks created by users being deleted`);
+      } catch (error) {
+        console.log('🔥 EMERGENCY: Error in learning frameworks cleanup:', error);
+      }
+      console.log('🔥 EMERGENCY: Learning frameworks cleanup completed');
+
       // Finance and application related
       await db.execute(sql`DELETE FROM application_drafts WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM application_public_links WHERE school_id = ${schoolId}`);

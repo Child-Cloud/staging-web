@@ -217,22 +217,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         
         // Add legacy mock albums for demo purposes
         if (mediaFiles.length > 0) {
-          const davidAlbumMedia = mediaFiles.slice(0, 2);
-          albumsMap.set('david-test-album', {
-            id: 'david-test-album',
-            name: 'David Test Album',
-            description: 'Test album where you added a photo',
-            mediaCount: davidAlbumMedia.length,
-            coverImage: { 
-              thumbUrl: davidAlbumMedia[0].thumbUrl || davidAlbumMedia[0].originalUrl, 
-              originalUrl: davidAlbumMedia[0].originalUrl 
-            },
-            galleryType: 'custom',
-            visibility: 'school',
-            createdAt: new Date().toISOString(),
-            createdBy: { name: 'User', role: 'staff' },
-            mediaItems: davidAlbumMedia
-          });
+          // David Test Album removed per user request
           
           if (albumType === 'school' || albumType === 'all' || albumType === 'whole_school') {
             const sportsAlbumMedia = mediaFiles.slice(2, 5);

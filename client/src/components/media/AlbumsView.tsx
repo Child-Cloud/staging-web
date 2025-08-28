@@ -30,7 +30,7 @@ interface Album {
 }
 
 interface AlbumsViewProps {
-  albumType?: 'school' | 'class' | 'student';
+  albumType?: 'all' | 'whole_school' | 'school' | 'class' | 'student' | 'group';
 }
 
 // Form schema for creating new albums
@@ -149,7 +149,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         
         // Add API galleries first
         apiGalleries.forEach((gallery: any) => {
-          if (gallery.galleryType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
+          if (albumType === 'all' || gallery.galleryType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
             albumsMap.set(gallery.id, {
               ...gallery,
               coverImage: null, // Will be set if media files are available
@@ -177,7 +177,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
             mediaItems: davidAlbumMedia
           });
           
-          if (albumType === 'school') {
+          if (albumType === 'school' || albumType === 'all' || albumType === 'whole_school') {
             const sportsAlbumMedia = mediaFiles.slice(2, 5);
             const coverMedia = sportsAlbumMedia[0];
             albumsMap.set('sports-day-2024', {

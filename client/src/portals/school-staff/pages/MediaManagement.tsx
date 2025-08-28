@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Upload, FolderOpen, Settings, Filter } from 'lucide-react';
+import { Upload, FolderOpen, Settings, Filter, School, Users, User, GraduationCap, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,7 +18,7 @@ export default function MediaManagement() {
   // Fetch media statistics
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['/api/media/stats'],
-  });
+  }) as { data: any; isLoading: boolean };
 
   // Refresh media galleries when stats change (indicating new uploads)
   useEffect(() => {
@@ -212,15 +212,36 @@ export default function MediaManagement() {
           </div>
           
           {/* Albums Sub-navigation */}
-          <Tabs defaultValue="school" className="space-y-4">
-            <TabsList className="grid grid-cols-3 w-full max-w-md">
-              <TabsTrigger value="school">🏫 School</TabsTrigger>
-              <TabsTrigger value="class">👨‍🏫 Class</TabsTrigger>
-              <TabsTrigger value="student">👤 Student</TabsTrigger>
+          <Tabs defaultValue="all" className="space-y-4">
+            <TabsList className="grid grid-cols-5 w-full">
+              <TabsTrigger value="all" className="flex items-center gap-2">
+                <FolderOpen className="w-4 h-4" />
+                All Albums
+              </TabsTrigger>
+              <TabsTrigger value="school" className="flex items-center gap-2">
+                <School className="w-4 h-4" />
+                School
+              </TabsTrigger>
+              <TabsTrigger value="class" className="flex items-center gap-2">
+                <GraduationCap className="w-4 h-4" />
+                Class
+              </TabsTrigger>
+              <TabsTrigger value="student" className="flex items-center gap-2">
+                <User className="w-4 h-4" />
+                Student
+              </TabsTrigger>
+              <TabsTrigger value="group" className="flex items-center gap-2">
+                <Users className="w-4 h-4" />
+                Groups
+              </TabsTrigger>
             </TabsList>
             
+            <TabsContent value="all">
+              <AlbumsView albumType="all" />
+            </TabsContent>
+            
             <TabsContent value="school">
-              <AlbumsView albumType="school" />
+              <AlbumsView albumType="whole_school" />
             </TabsContent>
             
             <TabsContent value="class">
@@ -229,6 +250,10 @@ export default function MediaManagement() {
             
             <TabsContent value="student">
               <AlbumsView albumType="student" />
+            </TabsContent>
+            
+            <TabsContent value="group">
+              <AlbumsView albumType="group" />
             </TabsContent>
           </Tabs>
         </TabsContent>

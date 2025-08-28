@@ -15,6 +15,17 @@ export default function MediaManagement() {
   const [sortBy, setSortBy] = useState('newest');
   const queryClient = useQueryClient();
 
+  // Get current user to ensure proper school isolation
+  const { data: currentUser } = useQuery<{
+    id: string;
+    schoolId: string;
+    role: string;
+    name: string;
+  }>({
+    queryKey: ["/api/auth/me"],
+    retry: 1
+  });
+
   // Fetch media statistics
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['/api/media/stats'],
@@ -177,6 +188,7 @@ export default function MediaManagement() {
           
           <MediaGallery 
             key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} 
+            schoolId={currentUser?.schoolId}
             galleryType={undefined} // Show all media files regardless of galleryType
             sortBy={sortBy} 
           />
@@ -191,6 +203,7 @@ export default function MediaManagement() {
           
           <MediaGallery
             key={`untagged-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+            schoolId={currentUser?.schoolId}
             galleryType="untagged"
           />
         </TabsContent>
@@ -204,6 +217,7 @@ export default function MediaManagement() {
           
           <MediaGallery
             key={`tagged-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
+            schoolId={currentUser?.schoolId}
             galleryType="tagged"
           />
         </TabsContent>

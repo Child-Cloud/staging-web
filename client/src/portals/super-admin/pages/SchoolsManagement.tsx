@@ -72,19 +72,42 @@ export default function SchoolsManagement() {
   });
 
   const deleteSchoolMutation = useMutation({
-    mutationFn: (schoolId: string) => 
-      apiRequest(`/api/schools/${schoolId}`, { method: 'DELETE' }).then(res => res.json()),
-    onSuccess: (result: DeleteResult) => {
+    mutationFn: async (schoolId: string) => {
+      const response = await apiRequest(`/api/schools/${schoolId}`, { method: 'DELETE' });
+      
+      // Check if response is ok first
+      if (!response.ok) {
+        throw new Error(`Failed to delete school: ${response.status} ${response.statusText}`);
+      }
+      
+      // Try to parse JSON, but handle cases where it might not be valid JSON
+      try {
+        return await response.json();
+      } catch (e) {
+        // If JSON parsing fails, still consider it successful if status was ok
+        return { success: true, message: 'School deleted successfully' };
+      }
+    },
+    onSuccess: (result: any) => {
+      const schoolName = schoolToDelete?.name || 'School';
+      
+      // Close the dialog and clear state
       setDeleteResult(result);
       setSchoolToDelete(null);
       setConfirmInput('');
+      
+      // Refresh the schools list
       queryClient.invalidateQueries({ queryKey: ['/api/schools'] });
+      
+      // Show success message
       toast({
-        title: "School Deleted",
-        description: `${result.schoolInfo.name} and all associated data has been permanently deleted.`,
+        title: "School Deleted Successfully",
+        description: `${schoolName} and all associated data has been permanently deleted.`,
+        variant: "default",
       });
     },
     onError: (error: any) => {
+      console.error('Delete school error:', error);
       toast({
         title: "Deletion Failed",
         description: error.message || "Failed to delete school. Please try again.",

@@ -752,17 +752,50 @@ export class DatabaseStorage implements IStorage {
       // Delete all tables that directly reference schools
       console.log('Deleting school-related records...');
       
-      // First, let's find all emails for this school for debugging
-      const emailsForSchool = await db.execute(sql`
-        SELECT id FROM emails WHERE school_id = ${schoolId}
-      `);
-      console.log(`Found ${emailsForSchool.rows.length} emails for school ${schoolId}`);
-      
-      // First, debug SMS messages for this school
-      const smsForSchool = await db.execute(sql`
-        SELECT id FROM sms_messages WHERE school_id = ${schoolId}
-      `);
-      console.log(`Found ${smsForSchool.rows.length} SMS messages for school ${schoolId}`);
+      // Use direct approach - delete all recipients for this school first
+      console.log('Deleting all email recipients for this school...');
+      try {
+        const emailRecipientsResult = await db.execute(sql`
+          DELETE FROM email_recipients 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`Deleted ${emailRecipientsResult.rowCount ?? 0} email recipients`);
+      } catch (error) {
+        console.log('Error deleting email recipients:', error);
+      }
+
+      console.log('Deleting all email attachments for this school...');
+      try {
+        const emailAttachmentsResult = await db.execute(sql`
+          DELETE FROM email_attachments 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`Deleted ${emailAttachmentsResult.rowCount ?? 0} email attachments`);
+      } catch (error) {
+        console.log('Error deleting email attachments:', error);
+      }
+
+      console.log('Deleting all SMS recipients for this school...');
+      try {
+        const smsRecipientsResult = await db.execute(sql`
+          DELETE FROM sms_recipients 
+          WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})
+        `);
+        console.log(`Deleted ${smsRecipientsResult.rowCount ?? 0} SMS recipients`);
+      } catch (error) {
+        console.log('Error deleting SMS recipients:', error);
+      }
+
+      console.log('Deleting all WhatsApp recipients for this school...');
+      try {
+        const whatsappRecipientsResult = await db.execute(sql`
+          DELETE FROM whatsapp_recipients 
+          WHERE whatsapp_id IN (SELECT id FROM whatsapp_messages WHERE school_id = ${schoolId})
+        `);
+        console.log(`Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
+      } catch (error) {
+        console.log('Error deleting WhatsApp recipients:', error);
+      }
 
       // Use a much simpler approach - delete recipients directly using individual queries
       console.log('Deleting message recipients for this school...');

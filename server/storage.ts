@@ -738,6 +738,20 @@ export class DatabaseStorage implements IStorage {
       // Delete all tables that directly reference schools
       console.log('Deleting school-related records...');
       
+      // Delete email recipients first (they reference emails)
+      await db.execute(sql`
+        DELETE FROM email_recipients WHERE email_id IN (
+          SELECT id FROM emails WHERE school_id = ${schoolId}
+        )
+      `);
+      
+      // Delete email attachments (they reference emails)
+      await db.execute(sql`
+        DELETE FROM email_attachments WHERE email_id IN (
+          SELECT id FROM emails WHERE school_id = ${schoolId}
+        )
+      `);
+
       // Finance and application related
       await db.execute(sql`DELETE FROM application_drafts WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM application_public_links WHERE school_id = ${schoolId}`);

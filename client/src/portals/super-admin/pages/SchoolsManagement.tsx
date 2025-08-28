@@ -68,7 +68,6 @@ export default function SchoolsManagement() {
 
   const { data: schools = [], isLoading } = useQuery({
     queryKey: ['/api/schools'],
-    queryFn: () => apiRequest('/api/schools').then(res => res.json()),
   });
 
   const deleteSchoolMutation = useMutation({

@@ -481,34 +481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   ];
   
-  const galleries: any[] = [
-    // Restore the Spring album that was lost during server restart
-    {
-      id: 'gallery-1756372288280', // Your original Spring album ID
-      name: 'Spring album',
-      description: '',
-      albumType: 'general',
-      visibility: 'school',
-      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
-      createdBy: '86201a55-ee1f-4fa9-9a0a-b386a32701b8',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      mediaCount: 7,
-      mediaFileIds: [
-        'fe4e3c8b-d3d5-4b43-b756-0c3dd889fa19',
-        'e9dcb3da-8f89-41c5-bea1-c3b8e1b0e31f',
-        '68c7f1d5-cd85-4e5e-97d9-72f6a2b9c4d8',
-        'c0f2b8a7-48d3-4c9f-ac75-e7d4b6e8f3a2',
-        'd5a1c9e8-7b6f-4e2d-9c8a-f3e7d0c2b8a7',
-        'f8e3c6d9-2a5b-4f7e-8d1c-a9e7c5d2f6b8',
-        'a2d5f8e1-4c7b-4e9a-8f2d-c6e3b7d9f1a5'
-      ],
-      coverImage: {
-        thumbUrl: '/api/media/fe4e3c8b-d3d5-4b43-b756-0c3dd889fa19/thumbnail',
-        originalUrl: '/api/media/fe4e3c8b-d3d5-4b43-b756-0c3dd889fa19/download'
-      }
-    }
-  ];
+  // Galleries are now stored in PostgreSQL database - removed in-memory storage
 
   // Delete album endpoint (with option to keep or delete media)
   app.delete("/api/galleries/:galleryId", requireAuth, async (req, res) => {
@@ -521,13 +494,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { galleryId } = req.params;
       const { deleteMedia = false } = req.body;
 
-      // Find the album in in-memory storage
-      const albumIndex = galleries.findIndex(g => g.id === galleryId);
-      if (albumIndex === -1) {
+      // Get the album from database
+      const album = await storage.getGalleryById(galleryId);
+      if (!album) {
         return res.status(404).json({ error: 'Album not found' });
       }
-
-      const album = galleries[albumIndex];
 
       // Check permissions
       if (user.role !== 'platform_admin' && album.schoolId !== user.schoolId) {
@@ -535,17 +506,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // If deleteMedia is true, remove all media files from the album
-      if (deleteMedia && album.mediaFileIds) {
-        album.mediaFileIds.forEach((mediaId: string) => {
-          const mediaIndex = inMemoryMediaFiles.findIndex(f => f.id === mediaId);
-          if (mediaIndex !== -1) {
-            inMemoryMediaFiles.splice(mediaIndex, 1);
-          }
-        });
+      if (deleteMedia && album.mediaFiles) {
+        for (const mediaFile of album.mediaFiles) {
+          await storage.deleteMediaFile(mediaFile.id);
+        }
       }
 
-      // Remove the album
-      galleries.splice(albumIndex, 1);
+      // Remove the album from database
+      await storage.deleteGallery(galleryId);
 
       res.json({ success: true, deletedMedia: deleteMedia });
     } catch (error) {
@@ -565,8 +533,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { galleryId } = req.params;
       const { name, description, visibility } = req.body;
 
-      // Find the album in in-memory storage
-      const album = galleries.find(g => g.id === galleryId);
+      // Get the album from database
+      const album = await storage.getGalleryById(galleryId);
       if (!album) {
         return res.status(404).json({ error: 'Album not found' });
       }
@@ -576,12 +544,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
-      // Update album properties
-      if (name !== undefined) album.name = name;
-      if (description !== undefined) album.description = description;
-      if (visibility !== undefined) album.visibility = visibility;
+      // Update album properties in database
+      const updateData: any = {};
+      if (name !== undefined) updateData.name = name;
+      if (description !== undefined) updateData.description = description;
+      if (visibility !== undefined) updateData.visibility = visibility;
+      
+      if (Object.keys(updateData).length > 0) {
+        await storage.updateGallery(galleryId, updateData);
+      }
 
-      res.json(album);
+      // Return updated album
+      const updatedAlbum = await storage.getGalleryById(galleryId);
+      res.json(updatedAlbum);
     } catch (error) {
       console.error('Update album error:', error);
       res.status(500).json({ error: 'Failed to update album' });
@@ -598,8 +573,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { galleryId, mediaId } = req.params;
 
-      // Find the album
-      const album = galleries.find(g => g.id === galleryId);
+      // Get the album from database
+      const album = await storage.getGalleryById(galleryId);
       if (!album) {
         return res.status(404).json({ error: 'Album not found' });
       }
@@ -609,11 +584,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
-      // Remove media ID from album's mediaFileIds
-      if (album.mediaFileIds) {
-        album.mediaFileIds = album.mediaFileIds.filter((id: string) => id !== mediaId);
-        album.mediaCount = Math.max(0, album.mediaCount - 1);
-      }
+      // Remove media from album in database
+      await storage.removeMediaFromGallery(galleryId, mediaId);
 
       res.json({ success: true });
     } catch (error) {
@@ -637,8 +609,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'mediaIds must be an array' });
       }
 
-      // Find the album in in-memory storage
-      const album = galleries.find(g => g.id === galleryId);
+      // Get the album from database
+      const album = await storage.getGalleryById(galleryId);
       if (!album) {
         return res.status(404).json({ error: 'Album not found' });
       }
@@ -648,12 +620,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
-      // Update media order
-      album.mediaFileIds = mediaIds;
+      // Update media order in database
+      await storage.reorderGalleryMedia(galleryId, mediaIds);
 
       // Update cover image if provided
-      if (coverImageUpdate) {
-        album.coverImage = coverImageUpdate;
+      if (coverImageUpdate && coverImageUpdate.mediaFileId) {
+        await storage.updateGallery(galleryId, { coverImageId: coverImageUpdate.mediaFileId });
       }
 
       res.json({ success: true, message: 'Album media reordered successfully' });
@@ -678,8 +650,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'mediaIds must be an array' });
       }
 
-      // Find the album
-      const album = galleries.find(g => g.id === galleryId);
+      // Get the album from database
+      const album = await storage.getGalleryById(galleryId);
       if (!album) {
         return res.status(404).json({ error: 'Album not found' });
       }
@@ -692,23 +664,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Verify all media files exist and belong to same school
       const validMediaIds = [];
       for (const mediaId of mediaIds) {
-        const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
-        if (mediaFile && mediaFile.schoolId === user.schoolId) {
-          validMediaIds.push(mediaId);
+        try {
+          const mediaFile = await storage.getMediaFileById(mediaId);
+          if (mediaFile && mediaFile.schoolId === user.schoolId) {
+            validMediaIds.push(mediaId);
+          }
+        } catch (error) {
+          // Skip invalid media files
         }
       }
 
-      // Add valid media IDs to album (avoid duplicates)
-      if (!album.mediaFileIds) album.mediaFileIds = [];
-      
-      validMediaIds.forEach(mediaId => {
-        if (!album.mediaFileIds!.includes(mediaId)) {
-          album.mediaFileIds!.push(mediaId);
-          album.mediaCount++;
+      // Add valid media files to album in database
+      let addedCount = 0;
+      for (const mediaId of validMediaIds) {
+        try {
+          await storage.addMediaToGallery(galleryId, mediaId, user.id);
+          addedCount++;
+        } catch (error) {
+          // Skip if already exists or other error
         }
-      });
+      }
 
-      res.json({ success: true, addedCount: validMediaIds.length });
+      res.json({ success: true, addedCount });
     } catch (error) {
       console.error('Add media to album error:', error);
       res.status(500).json({ error: 'Failed to add media to album' });
@@ -759,10 +736,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      // Filter galleries by user's school (unless platform admin)
-      const userGalleries = user.role === 'platform_admin' 
-        ? galleries 
-        : galleries.filter(gallery => gallery.schoolId === user.schoolId);
+      // Get galleries from database filtered by user's school (unless platform admin)
+      const filters: any = {};
+      if (user.role !== 'platform_admin') {
+        filters.schoolId = user.schoolId;
+      }
+      
+      const userGalleries = await storage.getGalleries(filters);
 
       // Debug logging
       if (process.env.NODE_ENV === 'development') {
@@ -785,22 +765,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { name, description, visibility, galleryType, albumType } = req.body;
 
-      // Create new gallery and store in memory
-      const newGallery = {
-        id: `gallery-${Date.now()}`,
+      // Create new gallery in database
+      const galleryData = {
         name,
-        description,
-        visibility,
-        galleryType,
-        albumType: albumType || 'whole_school', // Default to whole_school
-        mediaCount: 0,
-        createdAt: new Date().toISOString(),
-        createdBy: { name: user.name, role: user.role },
-        schoolId: user.schoolId
+        description: description || '',
+        visibility: visibility || 'school',
+        galleryType: galleryType || 'custom',
+        schoolId: user.schoolId!,
+        createdByUserId: user.id
       };
 
-      // Add to in-memory storage
-      galleries.push(newGallery);
+      const newGallery = await storage.createGallery(galleryData);
 
       res.status(201).json(newGallery);
     } catch (error) {
@@ -915,15 +890,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Database gallery lookup failed:', dbError);
       }
 
-      // Check in-memory galleries as fallback
-      const inMemoryGallery = galleries.find(g => g.id === galleryId);
-      if (!inMemoryGallery) {
-        return res.status(404).json({ error: 'Album not found' });
-      }
-
-      if (user.role !== 'platform_admin' && inMemoryGallery.schoolId !== user.schoolId) {
-        return res.status(403).json({ error: 'Permission denied' });
-      }
+      // If no database gallery found, return error
+      return res.status(404).json({ error: 'Album not found' });
 
       // Use the proper Firebase Storage integration
       const uploadedFiles = [];
@@ -984,14 +952,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Update gallery media count with actual uploaded files
-      inMemoryGallery.mediaCount += uploadedFiles.length;
-      
-      // Store the uploaded file IDs in the gallery for later retrieval
-      if (!inMemoryGallery.mediaFileIds) {
-        inMemoryGallery.mediaFileIds = [];
-      }
-      inMemoryGallery.mediaFileIds.push(...uploadedFiles.map(f => f.id));
+      // Media files are already added to gallery via storage.addMediaToGallery above
 
       res.json({
         success: true,
@@ -1026,49 +987,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Database gallery lookup failed:', dbError);
       }
 
-      // Check in-memory galleries
-      const inMemoryGallery = galleries.find(g => g.id === galleryId);
-      if (!inMemoryGallery) {
-        return res.status(404).json({ error: 'Album not found' });
-      }
-
-      if (user.role !== 'platform_admin' && inMemoryGallery.schoolId !== user.schoolId) {
-        return res.status(403).json({ error: 'Permission denied' });
-      }
-
-      // Get media files by their IDs
-      const mediaFileIds = inMemoryGallery.mediaFileIds || [];
-      
-      if (mediaFileIds.length === 0) {
-        return res.json([]);
-      }
-
-      // Fetch the actual media files from storage and in-memory storage
-      const mediaFiles = [];
-      for (const mediaFileId of mediaFileIds) {
-        try {
-          // First try in-memory storage for simulated files
-          const inMemoryFile = inMemoryMediaFiles.find(f => f.id === mediaFileId);
-          if (inMemoryFile) {
-            mediaFiles.push(inMemoryFile);
-            continue;
-          }
-          
-          // Then try database storage
-          try {
-            const mediaFile = await storage.getMediaFileById(mediaFileId);
-            if (mediaFile) {
-              mediaFiles.push(mediaFile);
-            }
-          } catch (dbError) {
-            // Skip database errors for in-memory demo
-          }
-        } catch (error) {
-          console.error(`Error fetching media file ${mediaFileId}:`, error);
-        }
-      }
-
-      res.json(mediaFiles);
+      // If no database gallery found, return empty array
+      return res.json([]);
     } catch (error) {
       console.error('Get gallery media error:', error);
       res.status(500).json({ error: 'Failed to get gallery media' });

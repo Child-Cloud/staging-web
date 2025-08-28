@@ -683,7 +683,32 @@ export class DatabaseStorage implements IStorage {
       const classroomIds = classroomIdsResult.rows.map(row => row.id as string);
       console.log(`Found ${classroomIds.length} classrooms to delete`);
 
-      // Step 5: Delete all recipients FIRST to avoid foreign key constraints
+      // Step 5: Delete dependent records early that are causing constraint violations
+      
+      // 🔥 CRITICAL: Delete learning frameworks FIRST to avoid user constraint violations
+      console.log('🔥 CRITICAL: Deleting learning frameworks first to prevent user constraints...');
+      try {
+        // First check if any exist
+        const checkResult = await db.execute(sql`SELECT COUNT(*) as count FROM learning_frameworks WHERE school_id = ${schoolId}`);
+        console.log(`🔥 CRITICAL: Found ${checkResult.rows[0]?.count ?? 0} learning frameworks to delete`);
+        
+        // Delete framework lessons first
+        const frameworkLessonsResult = await db.execute(sql`
+          DELETE FROM framework_lessons 
+          WHERE framework_id IN (SELECT id FROM learning_frameworks WHERE school_id = ${schoolId})
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${frameworkLessonsResult.rowCount ?? 0} framework lessons first`);
+        
+        // Then delete the frameworks themselves
+        const frameworksResult = await db.execute(sql`
+          DELETE FROM learning_frameworks WHERE school_id = ${schoolId}
+        `);
+        console.log(`🔥 CRITICAL: Successfully deleted ${frameworksResult.rowCount ?? 0} learning frameworks`);
+      } catch (error) {
+        console.log('🔥 CRITICAL: Error deleting learning frameworks:', error);
+      }
+      console.log('🔥 CRITICAL: Learning frameworks cleanup completed');
+      
       console.log('EARLY: Deleting all message recipients for this school...');
       
       try {

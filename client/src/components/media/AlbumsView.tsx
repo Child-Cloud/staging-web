@@ -560,6 +560,13 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         setShowEditModal(false);
         setEditingAlbum(null);
         editForm.reset();
+        
+        // Force restore pointer events to fix interaction blocking
+        document.body.style.pointerEvents = 'auto';
+        const root = document.getElementById('root');
+        if (root) {
+          root.style.pointerEvents = 'auto';
+        }
       }, 100);
     } catch (error: any) {
       toast({
@@ -1317,6 +1324,13 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
               setShowEditModal(false);
               setEditingAlbum(null);
               editForm.reset();
+              
+              // Force restore pointer events to fix interaction blocking
+              document.body.style.pointerEvents = 'auto';
+              const root = document.getElementById('root');
+              if (root) {
+                root.style.pointerEvents = 'auto';
+              }
             }, 50);
           } else {
             setShowEditModal(open);

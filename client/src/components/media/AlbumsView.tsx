@@ -104,6 +104,19 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     },
   });
 
+  const editForm = useForm<CreateAlbumForm>({
+    resolver: zodResolver(createAlbumSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+      albumType: 'whole_school',
+      visibility: 'school',
+      targetClassrooms: [],
+      targetGroups: [],
+      targetStudents: [],
+    },
+  });
+
   // Watch album type to show/hide target selectors
   const watchedAlbumType = form.watch('albumType');
 
@@ -474,8 +487,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   // Album management functions
   const handleEditAlbum = (album: Album) => {
     setEditingAlbum(album);
-    // Reset form with album values
-    form.reset({
+    // Reset editForm with album values
+    editForm.reset({
       name: album.name,
       description: album.description || '',
       visibility: album.visibility as 'school' | 'public' | 'classroom',
@@ -546,7 +559,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       
       setShowEditModal(false);
       setEditingAlbum(null);
-      form.reset();
+      editForm.reset();
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -1300,7 +1313,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           setShowEditModal(open);
           if (!open) {
             setEditingAlbum(null);
-            form.reset();
+            editForm.reset();
           }
         }}
       >
@@ -1310,10 +1323,10 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           </DialogHeader>
           
           {editingAlbum && (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleUpdateAlbum)} className="space-y-4">
+            <Form {...editForm}>
+              <form onSubmit={editForm.handleSubmit(handleUpdateAlbum)} className="space-y-4">
                 <FormField
-                  control={form.control}
+                  control={editForm.control}
                   name="name"
                   render={({ field }) => (
                     <FormItem>
@@ -1331,7 +1344,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                 />
 
                 <FormField
-                  control={form.control}
+                  control={editForm.control}
                   name="description"
                   render={({ field }) => (
                     <FormItem>
@@ -1351,7 +1364,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                 />
 
                 <FormField
-                  control={form.control}
+                  control={editForm.control}
                   name="visibility"
                   render={({ field }) => (
                     <FormItem>
@@ -1380,7 +1393,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                     onClick={() => {
                       setShowEditModal(false);
                       setEditingAlbum(null);
-                      form.reset();
+                      editForm.reset();
                     }}
                     disabled={isUpdating}
                     data-testid="button-cancel-edit"

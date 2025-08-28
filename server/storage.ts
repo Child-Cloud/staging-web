@@ -727,6 +727,16 @@ export class DatabaseStorage implements IStorage {
         console.log('EARLY: Error deleting email attachments:', error);
       }
 
+      try {
+        const emailDeliveryLogsResult = await db.execute(sql`
+          DELETE FROM email_delivery_logs 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${emailDeliveryLogsResult.rowCount ?? 0} email delivery logs`);
+      } catch (error) {
+        console.log('EARLY: Error deleting email delivery logs:', error);
+      }
+
       // Step 6: Delete one by one to avoid array operations completely
       
       // Delete user audit logs first (they reference users)
@@ -817,6 +827,17 @@ export class DatabaseStorage implements IStorage {
         console.log(`Deleted ${emailAttachmentsResult.rowCount ?? 0} email attachments`);
       } catch (error) {
         console.log('Error deleting email attachments:', error);
+      }
+
+      console.log('Deleting all email delivery logs for this school...');
+      try {
+        const emailDeliveryLogsResult = await db.execute(sql`
+          DELETE FROM email_delivery_logs 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`Deleted ${emailDeliveryLogsResult.rowCount ?? 0} email delivery logs`);
+      } catch (error) {
+        console.log('Error deleting email delivery logs:', error);
       }
 
       console.log('Deleting all SMS recipients for this school...');

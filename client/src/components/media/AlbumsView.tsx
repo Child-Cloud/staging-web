@@ -35,6 +35,7 @@ interface Album {
 
 interface AlbumsViewProps {
   albumType?: 'all' | 'whole_school' | 'school' | 'class' | 'student' | 'group';
+  schoolId?: string; // CRITICAL: Required for tenant isolation
 }
 
 // Form schema for creating new albums
@@ -69,7 +70,7 @@ const createAlbumSchema = z.object({
 
 type CreateAlbumForm = z.infer<typeof createAlbumSchema>;
 
-export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
+export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsViewProps) {
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
   const [albumViewMode, setAlbumViewMode] = useState<'list' | 'detail'>('list');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -151,21 +152,26 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     },
   });
 
-  // Fetch media files for the selected album
+  // Fetch media files for the selected album - TENANT SCOPED
   const { data: albumMediaFiles = [] } = useQuery({
-    queryKey: ['/api/galleries', selectedAlbum, 'media'],
+    queryKey: ['albums', { schoolId, albumId: selectedAlbum, section: 'media' }],
     queryFn: async () => {
       if (!selectedAlbum) return [];
       const response = await fetch(`/api/galleries/${selectedAlbum}/media`);
       if (!response.ok) throw new Error('Failed to fetch album media');
       return response.json();
     },
-    enabled: !!selectedAlbum && albumViewMode === 'detail',
+    enabled: !!selectedAlbum && !!schoolId && albumViewMode === 'detail',
+    staleTime: 0,
+    gcTime: 0,
   });
 
-  // Fetch albums from the backend API
+  // Fetch albums from the backend API - TENANT SCOPED
   const { data: albums = [], isLoading } = useQuery({
-    queryKey: ['/api/galleries', albumType],
+    queryKey: ['albums', { schoolId, albumType }],
+    enabled: !!schoolId,
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async () => {
       try {
         // Fetch actual galleries from API
@@ -330,9 +336,9 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
       // Batch cache invalidations to avoid race conditions
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] }),
-        queryClient.invalidateQueries({ queryKey: ['/api/galleries', selectedAlbum, 'media'] }),
-        queryClient.invalidateQueries({ queryKey: ['/api/galleries'] }),
+        queryClient.invalidateQueries({ queryKey: ['albums', { schoolId, albumType }] }),
+        queryClient.invalidateQueries({ queryKey: ['albums', { schoolId, albumId: selectedAlbum, section: 'media' }] }),
+        queryClient.invalidateQueries({ queryKey: ['albums', { schoolId }] }),
         queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] }), // Update media stats count
         // Invalidate all media queries (including those with parameters)
         queryClient.invalidateQueries({ 
@@ -537,7 +543,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       // Album created successfully with targets handled by backend
 
       // Refresh albums list
-      queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] });
+      queryClient.invalidateQueries({ queryKey: ['albums', { schoolId, albumType }] });
       
       // Close modal and reset form
       setShowCreateModal(false);
@@ -590,7 +596,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         }
       });
 
-      await queryClient.invalidateQueries({ queryKey: ['/api/galleries'] });
+      await queryClient.invalidateQueries({ queryKey: ['albums', { schoolId }] });
       await queryClient.invalidateQueries({ queryKey: ['/api/media'] });
       
       toast({
@@ -626,7 +632,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
       // Invalidate queries more specifically to avoid infinite re-renders
       await queryClient.invalidateQueries({ 
-        queryKey: ['/api/galleries', albumType],
+        queryKey: ['albums', { schoolId, albumType }],
         exact: true 
       });
       

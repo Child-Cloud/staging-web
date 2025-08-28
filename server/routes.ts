@@ -79,6 +79,17 @@ import { NotificationService } from './notification-service';
 
 const homeworkService = new HomeworkService();
 
+// CRITICAL: No-cache middleware for tenant isolation
+const noCacheMiddleware = (req: any, res: any, next: any) => {
+  res.set({
+    'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+    'Pragma': 'no-cache', 
+    'Expires': '0',
+    'Vary': 'Cookie, Authorization'
+  });
+  next();
+};
+
 // Simple authentication middleware
 const isAuthenticated = (req: any, res: any, next: any) => {
   if (!req.session.userId) {
@@ -281,28 +292,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const mediaService = new MediaService(storage);
   
   // Get media files
-  app.get("/api/media", requireAuth, (req, res) => mediaService.getMediaFiles(req, res));
+  app.get("/api/media", noCacheMiddleware, requireAuth, (req, res) => mediaService.getMediaFiles(req, res));
   
   // Get media statistics
-  app.get("/api/media/stats", requireAuth, (req, res) => mediaService.getMediaStats(req, res));
+  app.get("/api/media/stats", noCacheMiddleware, requireAuth, (req, res) => mediaService.getMediaStats(req, res));
   
   // Get single media file
-  app.get("/api/media/:id", requireAuth, (req, res) => mediaService.getMediaFileById(req, res));
+  app.get("/api/media/:id", noCacheMiddleware, requireAuth, (req, res) => mediaService.getMediaFileById(req, res));
   
   // Upload media file directly
-  app.post("/api/media/upload", requireAuth, upload.single('file'), (req, res) => mediaService.uploadMediaFile(req, res));
+  app.post("/api/media/upload", noCacheMiddleware, requireAuth, upload.single('file'), (req, res) => mediaService.uploadMediaFile(req, res));
   
   // Create new media file
-  app.post("/api/media", (req, res) => mediaService.createMediaFile(req, res));
+  app.post("/api/media", noCacheMiddleware, (req, res) => mediaService.createMediaFile(req, res));
   
   // Update media file (for compression updates, metadata changes)
-  app.patch("/api/media/:id", (req, res) => mediaService.updateMediaFile(req, res));
+  app.patch("/api/media/:id", noCacheMiddleware, (req, res) => mediaService.updateMediaFile(req, res));
   
   // Delete media file
-  app.delete("/api/media/:id", (req, res) => mediaService.deleteMediaFile(req, res));
+  app.delete("/api/media/:id", noCacheMiddleware, (req, res) => mediaService.deleteMediaFile(req, res));
 
   // Student media tagging routes
-  app.post("/api/media/:id/tags", requireAuth, async (req, res) => {
+  app.post("/api/media/:id/tags", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -343,7 +354,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get student tags for media file
-  app.get("/api/media/:id/tags", requireAuth, async (req, res) => {
+  app.get("/api/media/:id/tags", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -375,7 +386,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Remove student tags from media file
-  app.delete("/api/media/:id/tags", requireAuth, async (req, res) => {
+  app.delete("/api/media/:id/tags", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -484,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Galleries are now stored in PostgreSQL database - removed in-memory storage
 
   // Delete album endpoint (with option to keep or delete media)
-  app.delete("/api/galleries/:galleryId", requireAuth, async (req, res) => {
+  app.delete("/api/galleries/:galleryId", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -523,7 +534,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update album endpoint
-  app.put("/api/galleries/:galleryId", requireAuth, async (req, res) => {
+  app.put("/api/galleries/:galleryId", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -564,7 +575,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Remove media from album (but keep the media file)
-  app.delete("/api/galleries/:galleryId/media/:mediaId", requireAuth, async (req, res) => {
+  app.delete("/api/galleries/:galleryId/media/:mediaId", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -595,7 +606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reorder media in album
-  app.put("/api/galleries/:galleryId/reorder", requireAuth, async (req, res) => {
+  app.put("/api/galleries/:galleryId/reorder", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -636,7 +647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Add existing media to album
-  app.post("/api/galleries/:galleryId/add-media", requireAuth, async (req, res) => {
+  app.post("/api/galleries/:galleryId/add-media", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -693,7 +704,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update media tags
-  app.put("/api/media/:mediaId/tags", requireAuth, async (req, res) => {
+  app.put("/api/media/:mediaId/tags", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -729,24 +740,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Galleries/Albums endpoints
-  app.get("/api/galleries", requireAuth, async (req, res) => {
+  app.get("/api/galleries", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
+      // CRITICAL: Always enforce tenant scoping from session, never trust client
+      const sessionSchoolId = user.schoolId;
+      if (!sessionSchoolId && user.role !== 'platform_admin') {
+        return res.status(400).json({ error: 'School ID required from session' });
+      }
+
       // Get galleries from database filtered by user's school (unless platform admin)
       const filters: any = {};
       if (user.role !== 'platform_admin') {
-        filters.schoolId = user.schoolId;
+        // Non-platform users can ONLY see their own school's galleries
+        filters.schoolId = sessionSchoolId;
+      } else if (req.query.schoolId) {
+        // Platform admin can optionally filter by schoolId query param
+        filters.schoolId = req.query.schoolId as string;
       }
       
       const userGalleries = await storage.getGalleries(filters);
 
-      // Debug logging
+      // Debug logging with school context
       if (process.env.NODE_ENV === 'development') {
-        console.log(`User galleries: ${userGalleries.length} found`);
+        console.log(`User galleries for school ${sessionSchoolId || 'ALL'}: ${userGalleries.length} found`);
       }
 
       res.json(userGalleries);
@@ -756,7 +777,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/galleries", requireAuth, async (req, res) => {
+  app.post("/api/galleries", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -776,6 +797,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Student albums must include at least one student ID in scopeIds' });
       }
 
+      // CRITICAL: Always enforce tenant scoping from session, never trust client
+      const sessionSchoolId = user.schoolId;
+      if (!sessionSchoolId && user.role !== 'platform_admin') {
+        return res.status(400).json({ error: 'School ID required from session' });
+      }
+
       // Create new gallery in database
       const galleryData = {
         name,
@@ -783,7 +810,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         visibility: visibility || 'school',
         galleryType: galleryType || 'custom',
         albumType: albumType || 'whole_school', // Map albumType to the database column
-        schoolId: user.schoolId!,
+        schoolId: sessionSchoolId!,
         createdByUserId: user.id
       };
 
@@ -840,7 +867,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload files directly to a gallery/album
-  app.post("/api/galleries/:galleryId/upload", requireAuth, upload.array('files', 50), async (req, res) => {
+  app.post("/api/galleries/:galleryId/upload", noCacheMiddleware, requireAuth, upload.array('files', 50), async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -926,28 +953,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get media files for a specific gallery 
-  app.get("/api/galleries/:galleryId/media", requireAuth, async (req, res) => {
+  app.get("/api/galleries/:galleryId/media", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const { galleryId } = req.params;
-
-      // Check database-backed galleries first
-      try {
-        const gallery = await storage.getGalleryById(galleryId);
-        if (gallery) {
-          // Return the media files from the database gallery
-          return res.json(gallery.mediaFiles || []);
-        }
-      } catch (dbError) {
-        console.error('Database gallery lookup failed:', dbError);
+      // CRITICAL: Always enforce tenant scoping from session, never trust client
+      const sessionSchoolId = user.schoolId;
+      if (!sessionSchoolId && user.role !== 'platform_admin') {
+        return res.status(400).json({ error: 'School ID required from session' });
       }
 
-      // If no database gallery found, return empty array
-      return res.json([]);
+      const { galleryId } = req.params;
+
+      // CRITICAL: First verify the gallery belongs to the user's school
+      const gallery = await storage.getGalleryById(galleryId);
+      if (!gallery) {
+        return res.status(404).json({ error: 'Gallery not found' });
+      }
+
+      // Check tenant permissions - prevent cross-school album access
+      if (user.role !== 'platform_admin' && gallery.schoolId !== sessionSchoolId) {
+        console.warn('Cross-tenant gallery access blocked', { 
+          galleryId, 
+          gallerySchool: gallery.schoolId, 
+          userSchool: sessionSchoolId 
+        });
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Return the media files from the database gallery (after tenant check passed)
+      return res.json(gallery.mediaFiles || []);
     } catch (error) {
       console.error('Get gallery media error:', error);
       res.status(500).json({ error: 'Failed to get gallery media' });
@@ -955,7 +993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Media file download endpoints
-  app.get("/api/media/:mediaId/download", requireAuth, async (req, res) => {
+  app.get("/api/media/:mediaId/download", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -989,7 +1027,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/media/:mediaId/thumbnail", requireAuth, async (req, res) => {
+  app.get("/api/media/:mediaId/thumbnail", noCacheMiddleware, requireAuth, async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {

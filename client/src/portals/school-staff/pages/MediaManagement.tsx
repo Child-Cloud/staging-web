@@ -265,23 +265,43 @@ export default function MediaManagement() {
             </TabsList>
             
             <TabsContent value="all">
-              <AlbumsView albumType="all" />
+              <AlbumsView 
+                key={`albums:all:${currentUser?.schoolId}`} 
+                albumType="all" 
+                schoolId={currentUser?.schoolId} 
+              />
             </TabsContent>
             
             <TabsContent value="school">
-              <AlbumsView albumType="whole_school" />
+              <AlbumsView 
+                key={`albums:whole_school:${currentUser?.schoolId}`} 
+                albumType="whole_school" 
+                schoolId={currentUser?.schoolId} 
+              />
             </TabsContent>
             
             <TabsContent value="class">
-              <AlbumsView albumType="class" />
+              <AlbumsView 
+                key={`albums:class:${currentUser?.schoolId}`} 
+                albumType="class" 
+                schoolId={currentUser?.schoolId} 
+              />
             </TabsContent>
             
             <TabsContent value="student">
-              <AlbumsView albumType="student" />
+              <AlbumsView 
+                key={`albums:student:${currentUser?.schoolId}`} 
+                albumType="student" 
+                schoolId={currentUser?.schoolId} 
+              />
             </TabsContent>
             
             <TabsContent value="group">
-              <AlbumsView albumType="group" />
+              <AlbumsView 
+                key={`albums:group:${currentUser?.schoolId}`} 
+                albumType="group" 
+                schoolId={currentUser?.schoolId} 
+              />
             </TabsContent>
           </Tabs>
         </TabsContent>

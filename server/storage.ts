@@ -759,6 +759,16 @@ export class DatabaseStorage implements IStorage {
         console.log('EARLY: Error deleting SMS delivery logs:', error);
       }
 
+      try {
+        const frameworkLessonsResult = await db.execute(sql`
+          DELETE FROM framework_lessons 
+          WHERE framework_id IN (SELECT id FROM learning_frameworks WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${frameworkLessonsResult.rowCount ?? 0} framework lessons`);
+      } catch (error) {
+        console.log('EARLY: Error deleting framework lessons:', error);
+      }
+
       // Step 6: Delete one by one to avoid array operations completely
       
       // Delete user audit logs first (they reference users)

@@ -245,11 +245,22 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
     setIsUploading(true);
     try {
-      // TODO: Implement actual upload to album functionality
-      toast({
-        title: "Upload started",
-        description: `Uploading ${uploadFiles.length} file(s) to album...`,
+      const formData = new FormData();
+      uploadFiles.forEach(file => {
+        formData.append('files', file);
       });
+
+      const response = await fetch(`/api/galleries/${selectedAlbumId}/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Upload failed');
+      }
+
+      const result = await response.json();
       
       // Reset and close modal
       setUploadFiles([]);
@@ -257,12 +268,17 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       
       toast({
         title: "Upload completed",
-        description: "Files have been added to the album successfully.",
+        description: `Successfully uploaded ${result.uploadedCount} of ${result.totalFiles} file(s) to ${selectedAlbumDetails.name}`,
       });
+      
+      // Refresh the media/gallery data
+      queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/galleries'] });
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         title: "Upload failed",
-        description: "Failed to upload files. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to upload files. Please try again.",
         variant: "destructive",
       });
     } finally {

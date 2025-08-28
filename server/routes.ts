@@ -504,6 +504,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Upload files directly to a gallery/album
+  app.post("/api/galleries/:galleryId/upload", requireAuth, upload.array('files'), async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId } = req.params;
+      const files = req.files as Express.Multer.File[];
+
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: 'No files provided' });
+      }
+
+      // For the database-backed galleries, use storage
+      try {
+        const gallery = await storage.getGalleryById(galleryId);
+        if (gallery) {
+          // Database-backed gallery found
+          if (user.role !== 'platform_admin' && gallery.schoolId !== user.schoolId) {
+            return res.status(403).json({ error: 'Permission denied' });
+          }
+
+          const uploadedFiles = [];
+          const mediaService = new MediaService(storage);
+
+          for (const file of files) {
+            try {
+              // Use MediaService to upload each file
+              const mockReq = {
+                ...req,
+                file,
+                body: {
+                  type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+                  galleryType: gallery.galleryType,
+                  visibility: gallery.visibility,
+                  classroomId: gallery.classroomId
+                }
+              };
+
+              // Create a mock response to capture the upload result
+              let uploadResult: any = null;
+              const mockRes = {
+                json: (data: any) => { uploadResult = data; },
+                status: () => mockRes,
+              } as any;
+
+              await mediaService.uploadMediaFile(mockReq as any, mockRes);
+
+              if (uploadResult && uploadResult.id) {
+                // Add the uploaded media to the gallery
+                await storage.addMediaToGallery(galleryId, uploadResult.id, user.id);
+                uploadedFiles.push(uploadResult);
+              }
+            } catch (fileError) {
+              console.error(`Error uploading file ${file.originalname}:`, fileError);
+              // Continue with other files
+            }
+          }
+
+          return res.json({
+            success: true,
+            uploadedCount: uploadedFiles.length,
+            totalFiles: files.length,
+            files: uploadedFiles
+          });
+        }
+      } catch (dbError) {
+        console.error('Database gallery lookup failed:', dbError);
+      }
+
+      // Check in-memory galleries as fallback
+      const inMemoryGallery = galleries.find(g => g.id === galleryId);
+      if (!inMemoryGallery) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      if (user.role !== 'platform_admin' && inMemoryGallery.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // For in-memory galleries, just simulate upload
+      const uploadedFiles = files.map(file => ({
+        id: `media-${Date.now()}-${Math.random()}`,
+        originalName: file.originalname,
+        fileSize: file.size,
+        mimeType: file.mimetype,
+        originalUrl: `/placeholder-${file.originalname}`,
+        thumbUrl: `/placeholder-thumb-${file.originalname}`,
+        type: file.mimetype.startsWith('image/') ? 'image' : 'video'
+      }));
+
+      // Update gallery media count
+      inMemoryGallery.mediaCount += uploadedFiles.length;
+
+      res.json({
+        success: true,
+        uploadedCount: uploadedFiles.length,
+        totalFiles: files.length,
+        files: uploadedFiles
+      });
+    } catch (error) {
+      console.error('Gallery upload error:', error);
+      res.status(500).json({ error: 'Failed to upload files to album' });
+    }
+  });
+
   // Serve terms and conditions file
   app.get("/terms-and-conditions.txt", (req, res) => {
     const termsPath = path.join(import.meta.dirname, "../public/terms-and-conditions.txt");

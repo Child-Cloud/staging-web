@@ -307,6 +307,11 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           reject(new Error('Upload failed'));
         });
         
+        xhr.addEventListener('timeout', () => {
+          reject(new Error('Upload timed out'));
+        });
+        
+        xhr.timeout = 60000; // 60 second timeout
         xhr.open('POST', `/api/galleries/${selectedAlbum}/upload`);
         xhr.send(formData);
       });
@@ -318,35 +323,38 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
       const result = await response.json();
       
-      // Reset and close modal
-      setUploadFiles([]);
-      setShowUploadModal(false);
-      setUploadProgress(0);
-      
       toast({
         title: "Upload completed",
         description: `Successfully uploaded ${result.uploadedCount} of ${result.totalFiles} file(s) to ${selectedAlbumDetails.name}`,
       });
 
-      // Refresh the albums list to update media count
-      queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] });
+      // Batch cache invalidations to avoid race conditions
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] }),
+        queryClient.invalidateQueries({ queryKey: ['/api/galleries', selectedAlbum, 'media'] }),
+        queryClient.invalidateQueries({ queryKey: ['/api/media'] }),
+        queryClient.invalidateQueries({ queryKey: ['/api/galleries'] })
+      ]);
       
-      // Refresh the album media files to show the uploaded files
-      queryClient.invalidateQueries({ queryKey: ['/api/galleries', selectedAlbum, 'media'] });
-      
-      // Refresh the media/gallery data
-      queryClient.invalidateQueries({ queryKey: ['/api/media'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/galleries'] });
     } catch (error) {
       console.error('Upload error:', error);
       toast({
-        title: "Upload failed",
+        title: "Upload failed", 
         description: error instanceof Error ? error.message : "Failed to upload files. Please try again.",
         variant: "destructive",
       });
     } finally {
+      // Always reset state regardless of success/failure
       setIsUploading(false);
       setUploadProgress(0);
+      setUploadFiles([]);
+      setShowUploadModal(false);
+      
+      // Clear file input to prevent issues with subsequent uploads
+      const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
     }
   };
   

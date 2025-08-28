@@ -415,7 +415,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // In-memory storage for galleries (in a real app, this would be in a database)
-  const galleries: any[] = [];
+  const galleries: any[] = [
+    {
+      id: 'gallery-karate-restored',
+      name: 'Karate',
+      description: 'xx',
+      schoolId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8', // Your school ID
+      createdBy: 'Oran Elametha',
+      createdAt: new Date().toISOString().split('T')[0],
+      mediaCount: 0,
+      visibility: 'public',
+      albumType: 'group',
+      galleryType: 'custom',
+      mediaFileIds: []
+    },
+    {
+      id: 'gallery-swimming-restored',
+      name: 'Swimming',
+      description: 'ohhhnonoih',
+      schoolId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8', // Your school ID
+      createdBy: 'Oran Elametha',
+      createdAt: new Date().toISOString().split('T')[0],
+      mediaCount: 0,
+      visibility: 'public',
+      albumType: 'group',
+      galleryType: 'custom',
+      mediaFileIds: []
+    }
+  ];
 
   // Galleries/Albums endpoints
   app.get("/api/galleries", requireAuth, async (req, res) => {

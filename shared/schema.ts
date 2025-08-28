@@ -64,6 +64,7 @@ export const schools = pgTable("schools", {
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
   isMainCampus: boolean("is_main_campus").default(false), // Identify the main campus
   campusCode: text("campus_code"), // Short code for campus identification
+  deletedAt: timestamp("deleted_at"), // Soft delete timestamp
   createdAt: timestamp("created_at").defaultNow(),
 });
 

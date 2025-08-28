@@ -135,6 +135,7 @@ export interface IStorage {
   getSchools(): Promise<School[]>;
   getSchoolsByGroup(groupId: string): Promise<School[]>;
   getSchool(id: string): Promise<School | undefined>;
+  getSoftDeletedSchools(): Promise<School[]>;
   createSchool(school: InsertSchool): Promise<School>;
   updateSchool(id: string, school: Partial<InsertSchool>): Promise<School | undefined>;
   deleteSchool(id: string): Promise<boolean>;
@@ -563,15 +564,15 @@ export class DatabaseStorage implements IStorage {
 
   // Schools
   async getSchools(): Promise<School[]> {
-    return await db.select().from(schools);
+    return await db.select().from(schools).where(isNull(schools.deletedAt));
   }
 
   async getSchoolsByGroup(groupId: string): Promise<School[]> {
-    return await db.select().from(schools).where(eq(schools.groupId, groupId));
+    return await db.select().from(schools).where(and(eq(schools.groupId, groupId), isNull(schools.deletedAt)));
   }
 
   async getSchool(id: string): Promise<School | undefined> {
-    const [school] = await db.select().from(schools).where(eq(schools.id, id));
+    const [school] = await db.select().from(schools).where(and(eq(schools.id, id), isNull(schools.deletedAt)));
     return school || undefined;
   }
 
@@ -592,9 +593,17 @@ export class DatabaseStorage implements IStorage {
     return school || undefined;
   }
 
+  // Soft delete school - sets deleted_at timestamp, instant UX
   async deleteSchool(id: string): Promise<boolean> {
-    const result = await db.delete(schools).where(eq(schools.id, id));
+    const result = await db.update(schools)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(schools.id, id), isNull(schools.deletedAt)));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Get soft-deleted schools for background cleanup
+  async getSoftDeletedSchools(): Promise<School[]> {
+    return await db.select().from(schools).where(ne(schools.deletedAt, null));
   }
 
   // DANGER: Complete school deletion with all related data

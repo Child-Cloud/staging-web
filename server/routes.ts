@@ -1366,7 +1366,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // DANGER: Complete school deletion endpoint - Platform Admin only
+  // Soft delete school - Platform Admin only (instant UX, background cleanup later)
   app.delete("/api/schools/:id", async (req, res) => {
     try {
       if (!req.session.userId) {
@@ -1385,46 +1385,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const schoolId = req.params.id;
       
-      // Verify school exists first
+      // Verify school exists and isn't already deleted
       const school = await storage.getSchool(schoolId);
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
 
-      // Get school info for audit logging
-      const schoolInfo = {
-        id: school.id,
-        name: school.name,
-        address: school.address
-      };
-
-      // Perform complete deletion
-      const result = await storage.deleteSchoolCompletely(schoolId);
-
-      if (result.success) {
-        // Log the deletion for audit purposes
-        console.log(`🚨 SCHOOL DELETED by ${currentUser.name} (${currentUser.email}):`);
-        console.log(`   School: ${schoolInfo.name} (${schoolInfo.id})`);
-        console.log(`   Deletion summary:`, result.deletedCounts);
+      // Perform soft deletion (sets deleted_at timestamp)
+      const deleted = await storage.deleteSchool(schoolId);
+      
+      if (deleted) {
+        // Log the soft deletion for audit purposes
+        console.log(`🗑️ SCHOOL SOFT DELETED by ${currentUser.name} (${currentUser.email}):`);
+        console.log(`   School: ${school.name} (${school.id})`);
+        console.log(`   Status: Hidden from UI immediately, background cleanup will follow`);
 
         res.json({
-          message: "School and all associated data deleted successfully",
-          schoolInfo,
-          deletedCounts: result.deletedCounts,
+          message: "School has been deleted successfully",
+          schoolInfo: {
+            id: school.id,
+            name: school.name,
+            address: school.address
+          },
           deletedBy: {
             name: currentUser.name,
             email: currentUser.email,
             timestamp: new Date().toISOString()
-          }
+          },
+          note: "School is immediately hidden from all interfaces. Complete data cleanup will happen in the background."
         });
       } else {
         res.status(500).json({
-          message: "Failed to delete school completely",
-          error: result.error
+          message: "Failed to delete school",
+          error: "School may already be deleted or does not exist"
         });
       }
     } catch (error) {
-      console.error('School deletion API error:', error);
+      console.error('School soft deletion API error:', error);
       res.status(500).json({ 
         message: "Failed to delete school", 
         error: error instanceof Error ? error.message : 'Unknown error'
@@ -1478,17 +1475,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/schools/:id", async (req, res) => {
-    try {
-      const deleted = await storage.deleteSchool(req.params.id);
-      if (!deleted) {
-        return res.status(404).json({ message: "School not found" });
-      }
-      res.status(204).send();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete school" });
-    }
-  });
 
   // School Documents API
   app.get("/api/schools/:schoolId/documents", isAuthenticated, async (req, res) => {

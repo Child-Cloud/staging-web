@@ -457,7 +457,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
     };
 
     // Update local state immediately for better UX
-    queryClient.setQueryData(['/api/galleries', albumType], (oldData: any) => {
+    queryClient.setQueryData(['albums', { schoolId, albumType }], (oldData: any) => {
       if (!oldData) return oldData;
       return oldData.map((album: any) => 
         album.id === selectedAlbum ? updatedAlbum : album
@@ -465,7 +465,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
     });
     
     // CRITICAL: Also update the individual album media cache that's actually being displayed
-    queryClient.setQueryData(['/api/galleries', selectedAlbum, 'media'], newMediaItems);
+    queryClient.setQueryData(['albums', { schoolId, albumId: selectedAlbum, section: 'media' }], newMediaItems);
 
     try {
       // Send reorder request to backend
@@ -497,7 +497,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
       console.error('Error reordering photos:', error);
       
       // Revert local state on error
-      queryClient.setQueryData(['/api/galleries', albumType], (oldData: any) => {
+      queryClient.setQueryData(['albums', { schoolId, albumType }], (oldData: any) => {
         if (!oldData) return oldData;
         return oldData.map((album: any) => 
           album.id === selectedAlbum ? currentAlbum : album
@@ -505,7 +505,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
       });
       
       // Also revert the individual album media cache
-      queryClient.setQueryData(['/api/galleries', selectedAlbum, 'media'], currentAlbum.mediaItems);
+      queryClient.setQueryData(['albums', { schoolId, albumId: selectedAlbum, section: 'media' }], currentAlbum.mediaItems);
 
       toast({
         title: "Error",
@@ -597,7 +597,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
       });
 
       await queryClient.invalidateQueries({ queryKey: ['albums', { schoolId }] });
-      await queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+      await queryClient.invalidateQueries({ queryKey: ['media', { schoolId }] });
       
       toast({
         title: 'Success',

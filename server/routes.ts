@@ -765,12 +765,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const userGalleries = await storage.getGalleries(filters);
 
-      // Debug logging with school context
-      if (process.env.NODE_ENV === 'development') {
-        console.log(`User galleries for school ${sessionSchoolId || 'ALL'}: ${userGalleries.length} found`);
-      }
+      // DEBUG: Add temporary header to identify server school context
+      res.set('X-School-Id', sessionSchoolId || 'PLATFORM_ADMIN');
+      
+      // DEBUG: Add schoolId to each gallery item for leak detection
+      const debugGalleries = userGalleries.map(gallery => ({
+        ...gallery,
+        DEBUG_sessionSchoolId: sessionSchoolId,
+        DEBUG_userRole: user.role
+      }));
 
-      res.json(userGalleries);
+      // Debug logging with school context
+      console.log(`🔍 GALLERIES DEBUG: User ${user.name} (${user.role}) from school ${sessionSchoolId || 'ALL'} - returning ${debugGalleries.length} galleries`);
+
+      res.json(debugGalleries);
     } catch (error) {
       console.error('Get galleries error:', error);
       res.status(500).json({ error: 'Failed to get galleries' });

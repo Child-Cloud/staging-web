@@ -31,10 +31,15 @@ export default function MediaManagement() {
     queryKey: ['/api/media/stats'],
   }) as { data: any; isLoading: boolean };
 
-  // Clear cache when user changes (tenant isolation)
+  // CRITICAL: Clear ALL contaminated cache when user changes (tenant isolation)
   useEffect(() => {
     if (currentUser?.schoolId) {
+      console.log('🧹 CACHE CLEAR: Clearing all media/albums cache for tenant switch');
+      // Clear all media-related queries to prevent cross-contamination
       queryClient.removeQueries({ queryKey: ['media'] });
+      queryClient.removeQueries({ queryKey: ['albums'] });
+      queryClient.removeQueries({ queryKey: ['/api/media'] });
+      queryClient.removeQueries({ queryKey: ['/api/galleries'] });
     }
   }, [currentUser?.schoolId, queryClient]);
 
@@ -42,8 +47,8 @@ export default function MediaManagement() {
   useEffect(() => {
     if (stats) {
       // Force refetch all media queries to ensure galleries refresh immediately
-      queryClient.invalidateQueries({ queryKey: ['media'] });
-      queryClient.refetchQueries({ queryKey: ['media'] });
+      queryClient.invalidateQueries({ queryKey: ['media', { schoolId: currentUser?.schoolId }] });
+      queryClient.refetchQueries({ queryKey: ['media', { schoolId: currentUser?.schoolId }] });
     }
   }, [stats?.totalPhotos, stats?.totalVideos, queryClient]);
 

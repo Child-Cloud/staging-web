@@ -210,7 +210,7 @@ export default function MediaGallery({
       
       await apiRequest(`/api/media/${selectedMedia.id}`, 'PATCH', { visibility });
       
-      queryClient.invalidateQueries({ queryKey: [apiUrl] });
+      queryClient.invalidateQueries({ queryKey: ['media', { schoolId, tab: currentTab || 'all' }] });
       
       // Update the selected media object with new visibility
       setSelectedMedia(prev => prev ? { ...prev, visibility } : null);
@@ -334,7 +334,7 @@ export default function MediaGallery({
         method: 'DELETE'
       });
       
-      queryClient.invalidateQueries({ queryKey: [apiUrl] });
+      queryClient.invalidateQueries({ queryKey: ['media', { schoolId, tab: currentTab || 'all' }] });
       setSelectedMedia(null);
       setShowDeleteConfirm(false);
       

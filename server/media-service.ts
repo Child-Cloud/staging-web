@@ -169,7 +169,20 @@ export class MediaService {
 
       const mediaFilesData = await this.storage.getMediaFiles(filters);
 
-      res.json(mediaFilesData);
+      // DEBUG: Add temporary header to identify server school context
+      res.set('X-School-Id', sessionSchoolId || 'PLATFORM_ADMIN');
+      
+      // DEBUG: Add schoolId to each media item for leak detection
+      const debugMediaFiles = mediaFilesData.map(media => ({
+        ...media,
+        DEBUG_sessionSchoolId: sessionSchoolId,
+        DEBUG_userRole: user.role,
+        DEBUG_tab: tab
+      }));
+      
+      console.log(`🔍 MEDIA DEBUG: User ${user.name} (${user.role}) from school ${sessionSchoolId} requesting tab '${tab}' - returning ${debugMediaFiles.length} files`);
+      
+      res.json(debugMediaFiles);
     } catch (error) {
       console.error('Get media files error:', error);
       if (error instanceof z.ZodError) {

@@ -1,0 +1,123 @@
+0) Prove where the leak is (60-sec check)
+
+In School B, open DevTools → Network → the GET /api/media?tab=tagged response.
+
+If payload items have schoolId !== B, it’s server.
+
+If payload is empty/correct but UI shows A’s items, it’s client cache/realtime.
+
+Add a temporary header from server on all media/albums endpoints:
+
+res.set('X-School-Id', req.user.schoolId);
+
+
+and temporarily include schoolId in each media/album item JSON to spot mismatches instantly.
+
+1) Search & fix client contamination points
+
+Run these in the repo and fix every hit to include {schoolId, tab, ...} in the key:
+
+rg -n "invalidateQueries\(|setQueryData\(|prefetchQuery\(|setQueriesData\(" client | sed -n '1,200p'
+rg -n "queryKey:" client | sed -n '1,200p'
+rg -n "new QueryClient" client
+
+
+Common offenders (fix all):
+
+// BAD
+queryClient.invalidateQueries({ queryKey: ['media', 'tagged'] });
+queryClient.setQueryData(['media', 'tagged'], updater);
+
+// GOOD
+queryClient.invalidateQueries({ queryKey: ['media', { schoolId, tab:'tagged' }] });
+queryClient.setQueryData(['media', { schoolId, tab:'tagged' }], updater);
+
+
+Also search for any global ['albums'], ['media'], ['tagged'], ['untagged'] keys and scope them.
+
+Force remount to kill stale views:
+
+<MediaGallery key={`${schoolId}:${tab}`} ... />
+
+2) Real-time events are likely leaking
+
+If you use Socket.io/Pusher/Firebase listeners, scope them per tenant.
+
+Server emit:
+
+io.to(`school:${schoolId}`).emit('media:taggedCreated', payload);
+
+
+Client subscribe:
+
+socket.join(`school:${schoolId}`); // or subscribe
+
+
+Audit:
+
+rg -n "emit\(|broadcast|socket\.on|onSnapshot|onValue" server client
+
+
+Fix any emit/listen that lacks schoolId scoping. If unsure, disable the real-time listener temporarily and confirm the leak disappears.
+
+3) Service Worker / CDN cache
+
+If you have a SW, disable media API caching:
+
+// in service worker
+workbox.routing.registerRoute(
+  ({url}) => url.pathname.startsWith('/api/media') || url.pathname.startsWith('/api/albums'),
+  new workbox.strategies.NetworkOnly()
+);
+
+
+Cloudflare: ensure */api/* Bypass cache and origin sends:
+
+Cache-Control: private, no-store, no-cache, must-revalidate
+Vary: Cookie, Authorization
+
+4) DB guardrails (defense in depth)
+
+If you’re on Postgres, turn on RLS so cross-tenant rows can’t be returned even by buggy code:
+
+ALTER TABLE media ENABLE ROW LEVEL SECURITY;
+CREATE POLICY media_tenant ON media
+USING (school_id = current_setting('app.school_id')::uuid);
+-- in request middleware:
+await db.$executeRaw`SELECT set_config('app.school_id', ${schoolId}, true)`;
+
+
+Also add constraints to joins to prevent cross-tenant album/media links:
+
+-- Bad links
+SELECT a.id, m.id FROM album_items ai
+JOIN albums a ON a.id=ai.album_id
+JOIN media  m ON m.id=ai.media_id
+WHERE a.school_id <> m.school_id;
+
+
+Clean any rows returned.
+
+5) Final client hardening (for testing)
+
+Temporarily make React Query always refetch and never keep previous data on media/albums:
+
+useQuery({
+  queryKey,
+  enabled: !!schoolId,
+  keepPreviousData: false,
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnMount: 'always',
+  refetchOnWindowFocus: 'always',
+});
+
+TL;DR
+
+Check the Network response first (server vs client).
+
+Fix setQueryData/invalidateQueries keys and real-time listeners to be school-scoped.
+
+Bypass SW/CDN caching for APIs.
+
+Add DB RLS or constraints as a safety net.

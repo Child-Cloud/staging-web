@@ -2621,6 +2621,7 @@ export class DatabaseStorage implements IStorage {
         createdByUserId: galleries.createdByUserId,
         visibility: galleries.visibility,
         galleryType: galleries.galleryType,
+        albumType: galleries.albumType,
         coverImageId: galleries.coverImageId,
         isDefault: galleries.isDefault,
         createdAt: galleries.createdAt,

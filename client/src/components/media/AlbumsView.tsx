@@ -26,6 +26,7 @@ interface Album {
   mediaCount: number;
   coverImage?: { thumbUrl: string | null; originalUrl: string };
   galleryType: string;
+  albumType: string;
   visibility: string;
   createdAt: string;
   createdBy: { name: string; role: string };
@@ -184,7 +185,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         
         // Add API galleries first and set their cover images
         for (const gallery of apiGalleries) {
-          if (albumType === 'all' || gallery.galleryType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
+          if (albumType === 'all' || gallery.albumType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
             // Get media files for this gallery to set cover image
             let galleryMediaFiles = [];
             let coverImage = null;

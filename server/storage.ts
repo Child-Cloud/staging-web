@@ -1211,11 +1211,36 @@ export class DatabaseStorage implements IStorage {
       `);
       deletedCounts.users = usersResult.rowCount ?? 0;
 
+      // Get the school's group_id before deleting it
+      const schoolBeforeDeletion = await db.execute(sql`
+        SELECT group_id FROM schools WHERE id = ${schoolId}
+      `);
+      const groupId = schoolBeforeDeletion.rows[0]?.group_id as string | null;
+
       // Finally delete the school itself
       const schoolResult = await db.execute(sql`
         DELETE FROM schools WHERE id = ${schoolId}
       `);
       deletedCounts.school = schoolResult.rowCount ?? 0;
+
+      // Clean up orphaned school groups (groups with no remaining schools)
+      if (groupId) {
+        try {
+          const remainingSchoolsInGroup = await db.execute(sql`
+            SELECT COUNT(*) as count FROM schools WHERE group_id = ${groupId}
+          `);
+          const count = remainingSchoolsInGroup.rows[0]?.count as number;
+          
+          if (count === 0) {
+            await db.execute(sql`
+              DELETE FROM school_groups WHERE id = ${groupId}
+            `);
+            console.log(`Deleted orphaned school group: ${groupId}`);
+          }
+        } catch (error) {
+          console.log('Error cleaning up school group:', error);
+        }
+      }
 
       console.log(`School deletion completed:`, deletedCounts);
 

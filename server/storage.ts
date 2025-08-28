@@ -737,6 +737,16 @@ export class DatabaseStorage implements IStorage {
         console.log('EARLY: Error deleting email delivery logs:', error);
       }
 
+      try {
+        const smsDeliveryLogsResult = await db.execute(sql`
+          DELETE FROM sms_delivery_logs 
+          WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${smsDeliveryLogsResult.rowCount ?? 0} SMS delivery logs`);
+      } catch (error) {
+        console.log('EARLY: Error deleting SMS delivery logs:', error);
+      }
+
       // Step 6: Delete one by one to avoid array operations completely
       
       // Delete user audit logs first (they reference users)
@@ -860,6 +870,17 @@ export class DatabaseStorage implements IStorage {
         console.log(`Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
       } catch (error) {
         console.log('Error deleting WhatsApp recipients (table may not exist):', error.message);
+      }
+
+      console.log('Deleting all SMS delivery logs for this school...');
+      try {
+        const smsDeliveryLogsResult = await db.execute(sql`
+          DELETE FROM sms_delivery_logs 
+          WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})
+        `);
+        console.log(`Deleted ${smsDeliveryLogsResult.rowCount ?? 0} SMS delivery logs`);
+      } catch (error) {
+        console.log('Error deleting SMS delivery logs:', error);
       }
 
       // Now delete the main tables that reference the school directly

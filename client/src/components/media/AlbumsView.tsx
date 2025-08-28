@@ -470,28 +470,6 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
             </div>
           </div>
           
-          {/* Header Actions for Adding Content */}
-          <div className="flex items-center gap-2">
-            <Button 
-              size="sm"
-              onClick={() => setShowUploadModal(true)}
-              className="flex items-center gap-2"
-              data-testid="button-header-upload"
-            >
-              <Upload className="w-4 h-4" />
-              Upload
-            </Button>
-            <Button 
-              variant="outline"
-              size="sm"
-              onClick={() => setShowExistingMediaModal(true)}
-              className="flex items-center gap-2"
-              data-testid="button-header-add-existing"
-            >
-              <Plus className="w-4 h-4" />
-              Add Existing
-            </Button>
-          </div>
         </div>
 
         {/* Drag and Drop Instructions */}

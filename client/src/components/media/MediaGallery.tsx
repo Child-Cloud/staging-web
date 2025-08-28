@@ -93,7 +93,19 @@ export default function MediaGallery({
   const apiUrl = queryString ? `/api/media?${queryString}` : '/api/media';
   
   const { data: mediaFiles = [], isLoading, error } = useQuery({
-    queryKey: [apiUrl],
+    queryKey: ['media', schoolId, classroomId, galleryType, albumId],
+    queryFn: async () => {
+      if (!schoolId) {
+        console.warn('MediaGallery: No schoolId provided, returning empty array');
+        return [];
+      }
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error('Failed to fetch media files');
+      }
+      return response.json();
+    },
+    enabled: !!schoolId, // Only run query if schoolId is provided
   });
 
   // Sort media files based on sortBy prop

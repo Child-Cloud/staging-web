@@ -337,6 +337,12 @@ export class MediaService {
       const fileUpload = bucket.file(fileName);
 
       // Upload the file buffer
+      console.log(`Uploading file: ${file.originalname}, size: ${file.size}, mimetype: ${file.mimetype}, buffer exists: ${!!file.buffer}, buffer length: ${file.buffer?.length}`);
+      
+      if (!file.buffer || file.buffer.length === 0) {
+        throw new Error('File buffer is empty or missing');
+      }
+      
       await fileUpload.save(file.buffer, {
         metadata: {
           contentType: file.mimetype,
@@ -347,13 +353,32 @@ export class MediaService {
           },
         },
       });
+      
+      console.log(`Successfully uploaded file to Firebase: ${fileName}`);
 
-      // Make the file publicly readable
-      await fileUpload.makePublic();
-
-      // Get the public URL using the configured storage bucket
-      const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
-      const publicUrl = `https://storage.googleapis.com/${bucketName}/${fileName}`;
+      // Try to make the file publicly readable, but use signed URL as fallback
+      let publicUrl: string;
+      
+      try {
+        await fileUpload.makePublic();
+        console.log(`File made public: ${fileName}`);
+        
+        // Use the direct public URL
+        const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+        publicUrl = `https://storage.googleapis.com/${bucketName}/${fileName}`;
+      } catch (publicError) {
+        console.error(`Error making file public: ${fileName}`, publicError);
+        console.log('Falling back to signed URL...');
+        
+        // Generate a long-lived signed URL (1 year) as fallback
+        const [signedUrl] = await fileUpload.getSignedUrl({
+          action: 'read',
+          expires: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1 year from now
+        });
+        publicUrl = signedUrl;
+      }
+      
+      console.log(`Generated URL: ${publicUrl}`);
 
       // Create media file record
       const mediaFile = await this.storage.createMediaFile({

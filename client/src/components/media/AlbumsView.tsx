@@ -546,6 +546,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       
       setShowEditModal(false);
       setEditingAlbum(null);
+      form.reset();
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -1293,7 +1294,16 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       </Dialog>
 
       {/* Edit Album Modal */}
-      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+      <Dialog 
+        open={showEditModal} 
+        onOpenChange={(open) => {
+          setShowEditModal(open);
+          if (!open) {
+            setEditingAlbum(null);
+            form.reset();
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>Edit Album</DialogTitle>
@@ -1370,6 +1380,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                     onClick={() => {
                       setShowEditModal(false);
                       setEditingAlbum(null);
+                      form.reset();
                     }}
                     disabled={isUpdating}
                     data-testid="button-cancel-edit"

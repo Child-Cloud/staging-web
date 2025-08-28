@@ -731,11 +731,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log(`Fetching media file: ${mediaFileId}`);
           
           // First try in-memory storage for simulated files
+          console.log(`Looking in ${inMemoryMediaFiles.length} in-memory files for: ${mediaFileId}`);
           const inMemoryFile = inMemoryMediaFiles.find(f => f.id === mediaFileId);
           if (inMemoryFile) {
             console.log(`Found in-memory media file: ${inMemoryFile.originalName}`);
             mediaFiles.push(inMemoryFile);
             continue;
+          } else {
+            console.log(`Not found in in-memory files. Available IDs: ${inMemoryMediaFiles.map(f => f.id).join(', ')}`);
           }
           
           // Then try database storage

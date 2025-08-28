@@ -220,23 +220,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           // David Test Album removed per user request
           
           if (albumType === 'school' || albumType === 'all' || albumType === 'whole_school') {
-            const sportsAlbumMedia = mediaFiles.slice(2, 5);
-            const coverMedia = sportsAlbumMedia[0];
-            albumsMap.set('sports-day-2024', {
-              id: 'sports-day-2024',
-              name: 'Sports Day 2024',
-              description: 'Annual sports day photos and videos',
-              mediaCount: sportsAlbumMedia.length,
-              coverImage: coverMedia ? { 
-                thumbUrl: coverMedia.thumbUrl || coverMedia.originalUrl, 
-                originalUrl: coverMedia.originalUrl 
-              } : null,
-              galleryType: 'event',
-              visibility: 'public',
-              createdAt: new Date(Date.now() - 86400000).toISOString(),
-              createdBy: { name: 'Sarah Johnson', role: 'teacher' },
-              mediaItems: sportsAlbumMedia
-            });
+            // Sports Day 2024 album removed per user request
           }
         }
         

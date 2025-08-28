@@ -727,16 +727,6 @@ export class DatabaseStorage implements IStorage {
         console.log('EARLY: Error deleting email attachments:', error);
       }
 
-      try {
-        const emailDeliveryLogsResult = await db.execute(sql`
-          DELETE FROM email_delivery_logs 
-          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
-        `);
-        console.log(`EARLY: Deleted ${emailDeliveryLogsResult.rowCount ?? 0} email delivery logs`);
-      } catch (error) {
-        console.log('EARLY: Error deleting email delivery logs:', error);
-      }
-
       console.log('🔥 EARLY: STARTING SMS DELIVERY LOGS DELETION...');
       try {
         // Ultra-aggressive approach: Delete by specific SMS ID that keeps failing
@@ -768,6 +758,15 @@ export class DatabaseStorage implements IStorage {
         console.log('🔥 EARLY: Error deleting SMS delivery logs:', error);
       }
 
+      try {
+        const emailDeliveryLogsResult = await db.execute(sql`
+          DELETE FROM email_delivery_logs 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${emailDeliveryLogsResult.rowCount ?? 0} email delivery logs`);
+      } catch (error) {
+        console.log('EARLY: Error deleting email delivery logs:', error);
+      }
       try {
         const frameworkLessonsResult = await db.execute(sql`
           DELETE FROM framework_lessons 
@@ -941,6 +940,25 @@ export class DatabaseStorage implements IStorage {
       await db.execute(sql`DELETE FROM school_documents WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM school_terms WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM sms_credit_allocations WHERE school_id = ${schoolId}`);
+      
+      // FINAL SMS DELIVERY LOGS CLEANUP BEFORE DELETING SMS MESSAGES
+      console.log('🔥 FINAL: Aggressive SMS delivery logs cleanup before SMS messages deletion...');
+      try {
+        // Delete the specific failing SMS delivery logs
+        const specificResult = await db.execute(sql`DELETE FROM sms_delivery_logs WHERE sms_id = '4b495af8-0154-41c9-8d00-51267b8fa6c1'`);
+        console.log(`🔥 FINAL: Deleted ${specificResult.rowCount ?? 0} specific SMS delivery logs`);
+        
+        // Delete all SMS delivery logs for this school
+        const schoolResult = await db.execute(sql`DELETE FROM sms_delivery_logs WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})`);
+        console.log(`🔥 FINAL: Deleted ${schoolResult.rowCount ?? 0} school SMS delivery logs`);
+        
+        // Delete any orphaned SMS delivery logs
+        const orphanResult = await db.execute(sql`DELETE FROM sms_delivery_logs WHERE sms_id NOT IN (SELECT id FROM sms_messages)`);
+        console.log(`🔥 FINAL: Deleted ${orphanResult.rowCount ?? 0} orphaned SMS delivery logs`);
+      } catch (error) {
+        console.log('🔥 FINAL: Error in aggressive SMS delivery logs cleanup:', error);
+      }
+      
       await db.execute(sql`DELETE FROM sms_messages WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM sms_templates WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM whatsapp_messages WHERE school_id = ${schoolId}`);

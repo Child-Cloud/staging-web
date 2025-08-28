@@ -415,7 +415,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // In-memory storage for galleries and media files (in a real app, this would be in a database)
-  const inMemoryMediaFiles: any[] = [];
+  const inMemoryMediaFiles: any[] = [
+    {
+      id: 'media-1756366161847-ddf5efm19',
+      firebaseFileId: 'firebase-1756366161847',
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
+      uploaderUserId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8',
+      uploaderRole: 'school_admin',
+      type: 'image' as const,
+      mimeType: 'image/png',
+      originalName: 'Pouring.png',
+      fileSize: 984000,
+      originalPath: '/uploads/Pouring.png',
+      originalUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      thumbUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      galleryType: 'custom',
+      visibility: 'school',
+      classroomId: null,
+      tags: [],
+      metadata: {},
+      createdAt: new Date().toISOString(),
+      uploader: { name: 'Oran Elametha', role: 'school_admin' }
+    },
+    {
+      id: 'media-1756366276334-k5zkism0t',
+      firebaseFileId: 'firebase-1756366276334',
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
+      uploaderUserId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8',
+      uploaderRole: 'school_admin',
+      type: 'image' as const,
+      mimeType: 'image/png',
+      originalName: 'Bread Making.png',
+      fileSize: 990000,
+      originalPath: '/uploads/Bread Making.png',
+      originalUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      thumbUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      galleryType: 'custom',
+      visibility: 'school',
+      classroomId: null,
+      tags: [],
+      metadata: {},
+      createdAt: new Date().toISOString(),
+      uploader: { name: 'Oran Elametha', role: 'school_admin' }
+    },
+    {
+      id: 'media-1756366528556-zcm6pmp2g',
+      firebaseFileId: 'firebase-1756366528556',
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
+      uploaderUserId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8',
+      uploaderRole: 'school_admin',
+      type: 'image' as const,
+      mimeType: 'image/png',
+      originalName: 'Screenshot 2025-08-27 at 12.57.50.png',
+      fileSize: 800000,
+      originalPath: '/uploads/Screenshot 2025-08-27 at 12.57.50.png',
+      originalUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      thumbUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      galleryType: 'custom',
+      visibility: 'school',
+      classroomId: null,
+      tags: [],
+      metadata: {},
+      createdAt: new Date().toISOString(),
+      uploader: { name: 'Oran Elametha', role: 'school_admin' }
+    }
+  ];
   
   const galleries: any[] = [
     {
@@ -425,11 +489,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b', // Your school ID
       createdBy: 'Oran Elametha',
       createdAt: new Date().toISOString().split('T')[0],
-      mediaCount: 0,
+      mediaCount: 1,
       visibility: 'public',
       albumType: 'group',
       galleryType: 'custom',
-      mediaFileIds: []
+      mediaFileIds: ['media-1756366161847-ddf5efm19']
     },
     {
       id: 'gallery-swimming-restored',
@@ -443,6 +507,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       albumType: 'group',
       galleryType: 'custom',
       mediaFileIds: []
+    },
+    {
+      id: 'gallery-1756366263243',
+      name: 'swimming 1',
+      description: 'Swimming activities',
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
+      createdBy: 'Oran Elametha',
+      createdAt: new Date().toISOString().split('T')[0],
+      mediaCount: 1,
+      visibility: 'public',
+      albumType: 'group',
+      galleryType: 'custom',
+      mediaFileIds: ['media-1756366276334-k5zkism0t']
+    },
+    {
+      id: 'gallery-1756366499184',
+      name: 'swim',
+      description: 'Swimming activities',
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
+      createdBy: 'Oran Elametha',
+      createdAt: new Date().toISOString().split('T')[0],
+      mediaCount: 1,
+      visibility: 'public',
+      albumType: 'group',
+      galleryType: 'custom',
+      mediaFileIds: ['media-1756366528556-zcm6pmp2g']
     }
   ];
 

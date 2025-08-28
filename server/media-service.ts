@@ -151,6 +151,9 @@ export class MediaService {
         ...query,
         schoolId,
       });
+      
+      console.log(`Media files query - schoolId: ${schoolId}, filters:`, query);
+      console.log(`Returned ${mediaFilesData.length} media files`);
 
       res.json(mediaFilesData);
     } catch (error) {

@@ -29,8 +29,7 @@ import {
   EyeOff,
   Image,
   Filter,
-  Play,
-  X
+  Play
 } from "lucide-react";
 import type { 
   Student, 
@@ -46,6 +45,7 @@ import type {
   Group,
   MediaFile
 } from "@shared/schema";
+import { ImageGalleryModal } from "@/components/ui/image-gallery-modal";
 
 interface StudentProfileData {
   student: Student;
@@ -64,7 +64,7 @@ interface StudentProfileData {
 export default function StudentProfile() {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState("student");
-  const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
+  const [selectedMediaIndex, setSelectedMediaIndex] = useState<number>(-1);
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'events' | 'classroom'>('all');
 
   const { data, isLoading, error } = useQuery<StudentProfileData>({
@@ -745,11 +745,11 @@ export default function StudentProfile() {
               {/* Gallery Grid */}
               {filteredMediaFiles.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {filteredMediaFiles.map((file) => (
+                  {filteredMediaFiles.map((file, index) => (
                     <Card 
                       key={file.id} 
                       className="cursor-pointer hover:shadow-lg transition-shadow"
-                      onClick={() => setSelectedMedia(file)}
+                      onClick={() => setSelectedMediaIndex(index)}
                       data-testid={`media-card-${file.id}`}
                     >
                       <div className="aspect-square relative overflow-hidden rounded-t-lg">
@@ -1011,51 +1011,20 @@ export default function StudentProfile() {
         </TabsContent>
       </Tabs>
 
-      {/* Media Viewer Modal */}
-      {selectedMedia && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50" onClick={() => setSelectedMedia(null)}>
-          <div className="max-w-7xl max-h-full p-4" onClick={(e) => e.stopPropagation()}>
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
-                onClick={() => setSelectedMedia(null)}
-              >
-                <X className="w-6 h-6" />
-              </Button>
-              
-              <Button
-                variant="ghost" 
-                size="icon"
-                className="absolute top-4 right-16 z-10 text-white hover:bg-white/20"
-                onClick={() => handleDownload(selectedMedia)}
-              >
-                <Download className="w-6 h-6" />
-              </Button>
-
-              {selectedMedia.type === 'image' ? (
-                <img 
-                  src={selectedMedia.url}
-                  alt={selectedMedia.originalName}
-                  className="max-w-full max-h-[90vh] object-contain"
-                />
-              ) : (
-                <video 
-                  src={selectedMedia.url}
-                  controls
-                  className="max-w-full max-h-[90vh]"
-                />
-              )}
-              
-              <div className="absolute bottom-4 left-4 bg-black/50 text-white px-3 py-2 rounded-lg">
-                <div className="text-sm font-medium">{selectedMedia.originalName}</div>
-                <div className="text-xs opacity-80">{formatDate(selectedMedia.uploadedAt)}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Image Gallery Modal */}
+      <ImageGalleryModal
+        images={filteredMediaFiles
+          .filter(file => file.type === 'image')
+          .map(file => file.compressedUrl || file.originalUrl || file.url || '')}
+        initialIndex={selectedMediaIndex >= 0 ? 
+          filteredMediaFiles
+            .slice(0, selectedMediaIndex + 1)
+            .filter(file => file.type === 'image').length - 1 
+          : 0}
+        isOpen={selectedMediaIndex >= 0 && filteredMediaFiles[selectedMediaIndex]?.type === 'image'}
+        onClose={() => setSelectedMediaIndex(-1)}
+        title={`${student.firstName} ${student.lastName} - Gallery`}
+      />
     </div>
   );
 }

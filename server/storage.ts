@@ -669,7 +669,21 @@ export class DatabaseStorage implements IStorage {
       const mediaIds = mediaIdsResult.rows.map(row => row.id as string);
       console.log(`Found ${mediaIds.length} media files to delete`);
 
-      // Step 3: Delete one by one to avoid array operations completely
+      // Step 3: Get all user IDs for this school
+      const userIdsResult = await db.execute(sql`
+        SELECT id FROM users WHERE school_id = ${schoolId}
+      `);
+      const userIds = userIdsResult.rows.map(row => row.id as string);
+      console.log(`Found ${userIds.length} users to delete`);
+
+      // Step 4: Delete one by one to avoid array operations completely
+      
+      // Delete password reset tokens first (they reference users)
+      for (const userId of userIds) {
+        const result = await db.execute(sql`
+          DELETE FROM password_reset_tokens WHERE user_id = ${userId}
+        `);
+      }
       
       // Delete attendance records one by one
       for (const studentId of studentIds) {

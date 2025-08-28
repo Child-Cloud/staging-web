@@ -771,6 +771,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: description || '',
         visibility: visibility || 'school',
         galleryType: galleryType || 'custom',
+        albumType: albumType || 'whole_school', // Map albumType to the database column
         schoolId: user.schoolId!,
         createdByUserId: user.id
       };

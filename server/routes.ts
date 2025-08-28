@@ -482,58 +482,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   ];
   
   const galleries: any[] = [
-    {
-      id: 'gallery-karate-restored',
-      name: 'Karate',
-      description: 'xx',
-      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b', // Your school ID
-      createdBy: 'Oran Elametha',
-      createdAt: new Date().toISOString().split('T')[0],
-      mediaCount: 1,
-      visibility: 'public',
-      albumType: 'group',
-      galleryType: 'custom',
-      mediaFileIds: ['media-1756366161847-ddf5efm19']
-    },
-    {
-      id: 'gallery-swimming-restored',
-      name: 'Swimming',
-      description: 'ohhhnonoih',
-      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b', // Your school ID
-      createdBy: 'Oran Elametha',
-      createdAt: new Date().toISOString().split('T')[0],
-      mediaCount: 0,
-      visibility: 'public',
-      albumType: 'group',
-      galleryType: 'custom',
-      mediaFileIds: []
-    },
-    {
-      id: 'gallery-1756366263243',
-      name: 'swimming 1',
-      description: 'Swimming activities',
-      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
-      createdBy: 'Oran Elametha',
-      createdAt: new Date().toISOString().split('T')[0],
-      mediaCount: 1,
-      visibility: 'public',
-      albumType: 'group',
-      galleryType: 'custom',
-      mediaFileIds: ['media-1756366276334-k5zkism0t']
-    },
-    {
-      id: 'gallery-1756366499184',
-      name: 'swim',
-      description: 'Swimming activities',
-      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
-      createdBy: 'Oran Elametha',
-      createdAt: new Date().toISOString().split('T')[0],
-      mediaCount: 1,
-      visibility: 'public',
-      albumType: 'group',
-      galleryType: 'custom',
-      mediaFileIds: ['media-1756366528556-zcm6pmp2g']
-    }
+    // Albums will be dynamically created via the API
   ];
 
   // Delete album endpoint (with option to keep or delete media)

@@ -724,36 +724,57 @@ export class DatabaseStorage implements IStorage {
             .where(inArray(activityFeed.createdBy, userIds));
           deletedCounts.activityFeed = activityResult.rowCount ?? 0;
 
-          // Delete WhatsApp recipients first
-          const whatsappRecipientsResult = await tx.delete(whatsappRecipients)
-            .where(sql`message_id IN (
-              SELECT id FROM whatsapp_messages WHERE sender_id = ANY(${userIds})
-            )`);
-          deletedCounts.whatsappRecipients = whatsappRecipientsResult.rowCount ?? 0;
+          // Delete WhatsApp recipients via messages
+          for (const userId of userIds) {
+            const whatsappMsgs = await tx.select({ id: whatsappMessages.id })
+              .from(whatsappMessages)
+              .where(eq(whatsappMessages.senderId, userId));
+            
+            if (whatsappMsgs.length > 0) {
+              const msgIds = whatsappMsgs.map(m => m.id);
+              const whatsappRecipientsResult = await tx.delete(whatsappRecipients)
+                .where(inArray(whatsappRecipients.messageId, msgIds));
+              deletedCounts.whatsappRecipients += whatsappRecipientsResult.rowCount ?? 0;
+            }
+          }
 
           // Delete WhatsApp messages
           const whatsappResult = await tx.delete(whatsappMessages)
             .where(inArray(whatsappMessages.senderId, userIds));
           deletedCounts.whatsappMessages = whatsappResult.rowCount ?? 0;
 
-          // Delete SMS recipients first
-          const smsRecipientsResult = await tx.delete(smsRecipients)
-            .where(sql`message_id IN (
-              SELECT id FROM sms_messages WHERE sender_id = ANY(${userIds})
-            )`);
-          deletedCounts.smsRecipients = smsRecipientsResult.rowCount ?? 0;
+          // Delete SMS recipients via messages
+          for (const userId of userIds) {
+            const smsMsgs = await tx.select({ id: smsMessages.id })
+              .from(smsMessages)
+              .where(eq(smsMessages.senderId, userId));
+            
+            if (smsMsgs.length > 0) {
+              const msgIds = smsMsgs.map(m => m.id);
+              const smsRecipientsResult = await tx.delete(smsRecipients)
+                .where(inArray(smsRecipients.messageId, msgIds));
+              deletedCounts.smsRecipients += smsRecipientsResult.rowCount ?? 0;
+            }
+          }
 
           // Delete SMS messages
           const smsResult = await tx.delete(smsMessages)
             .where(inArray(smsMessages.senderId, userIds));
           deletedCounts.smsMessages = smsResult.rowCount ?? 0;
 
-          // Delete email attachments first
-          const emailAttachmentsResult = await tx.delete(emailAttachments)
-            .where(sql`email_id IN (
-              SELECT id FROM emails WHERE sender_id = ANY(${userIds})
-            )`);
-          deletedCounts.emailAttachments = emailAttachmentsResult.rowCount ?? 0;
+          // Delete email attachments via emails
+          for (const userId of userIds) {
+            const emailMsgs = await tx.select({ id: emails.id })
+              .from(emails)
+              .where(eq(emails.senderId, userId));
+            
+            if (emailMsgs.length > 0) {
+              const emailIds = emailMsgs.map(e => e.id);
+              const emailAttachmentsResult = await tx.delete(emailAttachments)
+                .where(inArray(emailAttachments.emailId, emailIds));
+              deletedCounts.emailAttachments += emailAttachmentsResult.rowCount ?? 0;
+            }
+          }
 
           // Delete emails
           const emailsResult = await tx.delete(emails)

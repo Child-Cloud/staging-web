@@ -474,6 +474,13 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   // Album management functions
   const handleEditAlbum = (album: Album) => {
     setEditingAlbum(album);
+    // Reset form with album values
+    form.reset({
+      name: album.name,
+      description: album.description || '',
+      visibility: album.visibility,
+      albumType: album.albumType || 'whole_school'
+    });
     setShowEditModal(true);
   };
 
@@ -1305,7 +1312,6 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                         <Input 
                           placeholder="Enter album name..." 
                           {...field} 
-                          defaultValue={editingAlbum.name}
                           data-testid="input-edit-album-name"
                         />
                       </FormControl>
@@ -1326,7 +1332,6 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                           className="resize-none"
                           rows={3}
                           {...field}
-                          defaultValue={editingAlbum.description || ''}
                           data-testid="textarea-edit-album-description"
                         />
                       </FormControl>
@@ -1341,7 +1346,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Visibility</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={editingAlbum.visibility}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger data-testid="select-edit-album-visibility">
                             <SelectValue placeholder="Select visibility level" />

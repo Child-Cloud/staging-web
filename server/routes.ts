@@ -626,6 +626,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const file of files) {
         try {
           // Create a simulated media file record for in-memory gallery
+          // Use a working placeholder image URL for demo purposes
+          const placeholderImageUrl = file.mimetype.startsWith('image/') 
+            ? 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop'
+            : 'https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?w=800&h=600&fit=crop';
+          
           const simulatedMedia = {
             id: `media-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             firebaseFileId: `firebase-${Date.now()}-${Math.random()}`,
@@ -637,8 +642,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             originalName: file.originalname,
             fileSize: file.size,
             originalPath: `/uploads/${file.originalname}`,
-            originalUrl: `https://firebasestorage.googleapis.com/uploads/${file.originalname}`,
-            thumbUrl: `https://firebasestorage.googleapis.com/uploads/thumb_${file.originalname}`,
+            originalUrl: placeholderImageUrl,
+            thumbUrl: placeholderImageUrl,
             galleryType: 'custom',
             visibility: 'school',
             classroomId: null,

@@ -2578,11 +2578,11 @@ export class DatabaseStorage implements IStorage {
       
       totalOriginalBytes += file.fileSize;
       
-      // Estimate compressed size (images are compressed ~35%, videos aren't compressed)
-      if (file.type === 'image' && file.hasCompressed) {
-        totalStorageBytes += Math.round(file.fileSize * 0.65); // 35% compression
+      // Apply compression estimation for images (we compress all images by ~35% on average)
+      if (file.type === 'image') {
+        totalStorageBytes += Math.round(file.fileSize * 0.65); // 35% compression applied to all images
       } else {
-        totalStorageBytes += file.fileSize; // No compression
+        totalStorageBytes += file.fileSize; // Videos are not compressed
       }
     }
 

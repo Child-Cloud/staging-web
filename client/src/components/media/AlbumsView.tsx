@@ -447,6 +447,9 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         album.id === selectedAlbum ? updatedAlbum : album
       );
     });
+    
+    // CRITICAL: Also update the individual album media cache that's actually being displayed
+    queryClient.setQueryData(['/api/galleries', selectedAlbum, 'media'], newMediaItems);
 
     try {
       // Send reorder request to backend
@@ -484,6 +487,9 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           album.id === selectedAlbum ? currentAlbum : album
         );
       });
+      
+      // Also revert the individual album media cache
+      queryClient.setQueryData(['/api/galleries', selectedAlbum, 'media'], currentAlbum.mediaItems);
 
       toast({
         title: "Error",

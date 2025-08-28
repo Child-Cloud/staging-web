@@ -627,121 +627,118 @@ export class DatabaseStorage implements IStorage {
     error?: string;
   }> {
     try {
-      return await db.transaction(async (tx) => {
-        const deletedCounts = {
-          users: 0,
-          students: 0,
-          parents: 0,
-          staff: 0,
-          classrooms: 0,
-          mediaFiles: 0,
-          attendanceRecords: 0,
-          studentProgress: 0,
-          events: 0,
-          activityFeed: 0,
-          activityFeedViews: 0,
-          whatsappMessages: 0,
-          whatsappRecipients: 0,
-          smsMessages: 0,
-          smsRecipients: 0,
-          emails: 0,
-          emailAttachments: 0,
-          userAuditLog: 0,
-          financeInvoices: 0,
-          galleries: 0,
-          galleryMediaFiles: 0,
-          school: 0,
-        };
+      const deletedCounts = {
+        users: 0,
+        students: 0,
+        parents: 0,
+        staff: 0,
+        classrooms: 0,
+        mediaFiles: 0,
+        attendanceRecords: 0,
+        studentProgress: 0,
+        events: 0,
+        activityFeed: 0,
+        activityFeedViews: 0,
+        whatsappMessages: 0,
+        whatsappRecipients: 0,
+        smsMessages: 0,
+        smsRecipients: 0,
+        emails: 0,
+        emailAttachments: 0,
+        userAuditLog: 0,
+        financeInvoices: 0,
+        galleries: 0,
+        galleryMediaFiles: 0,
+        school: 0,
+      };
 
-        // Step 1: Get all student IDs for this school
-        const schoolStudents = await tx.select({ id: students.id })
-          .from(students)
-          .where(eq(students.schoolId, schoolId));
-        const studentIds = schoolStudents.map(s => s.id);
+      // Use raw SQL to avoid Drizzle relation issues
+      console.log(`Starting deletion of school: ${schoolId}`);
 
-        // Step 2: Get all user IDs for this school
-        const schoolUsers = await tx.select({ id: users.id })
-          .from(users)
-          .where(eq(users.schoolId, schoolId));
-        const userIds = schoolUsers.map(u => u.id);
+      // Delete in the right order to avoid foreign key constraints
+      
+      // Delete attendance records by school
+      const attendanceResult = await db.execute(sql`
+        DELETE FROM attendance_records 
+        WHERE student_id IN (SELECT id FROM students WHERE school_id = ${schoolId})
+      `);
+      deletedCounts.attendanceRecords = attendanceResult.rowCount ?? 0;
 
-        // Step 3: Get all media file IDs for this school
-        const schoolMediaFiles = await tx.select({ id: mediaFiles.id })
-          .from(mediaFiles)
-          .where(eq(mediaFiles.schoolId, schoolId));
-        const mediaFileIds = schoolMediaFiles.map(m => m.id);
+      // Delete student progress
+      const progressResult = await db.execute(sql`
+        DELETE FROM student_progress 
+        WHERE student_id IN (SELECT id FROM students WHERE school_id = ${schoolId})
+      `);
+      deletedCounts.studentProgress = progressResult.rowCount ?? 0;
 
-        // Step 4: Delete in proper cascading order
+      // Delete parents
+      const parentsResult = await db.execute(sql`
+        DELETE FROM parents 
+        WHERE student_id IN (SELECT id FROM students WHERE school_id = ${schoolId})
+      `);
+      deletedCounts.parents = parentsResult.rowCount ?? 0;
 
-        // Delete attendance records for students
-        for (const studentId of studentIds) {
-          const attendanceResult = await tx.delete(attendanceRecords)
-            .where(eq(attendanceRecords.studentId, studentId));
-          deletedCounts.attendanceRecords += attendanceResult.rowCount ?? 0;
+      // Delete gallery media files
+      const galleryMediaResult = await db.execute(sql`
+        DELETE FROM gallery_media_files 
+        WHERE media_file_id IN (SELECT id FROM media_files WHERE school_id = ${schoolId})
+      `);
+      deletedCounts.galleryMediaFiles = galleryMediaResult.rowCount ?? 0;
 
-          // Delete student progress records
-          const progressResult = await tx.delete(studentProgress)
-            .where(eq(studentProgress.studentId, studentId));
-          deletedCounts.studentProgress += progressResult.rowCount ?? 0;
+      // Delete students
+      const studentsResult = await db.execute(sql`
+        DELETE FROM students WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.students = studentsResult.rowCount ?? 0;
 
-          // Delete parents (references students)
-          const parentsResult = await tx.delete(parents)
-            .where(eq(parents.studentId, studentId));
-          deletedCounts.parents += parentsResult.rowCount ?? 0;
-        }
+      // Delete galleries
+      const galleriesResult = await db.execute(sql`
+        DELETE FROM galleries WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.galleries = galleriesResult.rowCount ?? 0;
 
-        // Delete student records
-        const studentsResult = await tx.delete(students)
-          .where(eq(students.schoolId, schoolId));
-        deletedCounts.students = studentsResult.rowCount ?? 0;
+      // Delete media files
+      const mediaResult = await db.execute(sql`
+        DELETE FROM media_files WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.mediaFiles = mediaResult.rowCount ?? 0;
 
-        // Delete gallery media file associations
-        for (const mediaFileId of mediaFileIds) {
-          const galleryMediaResult = await tx.delete(galleryMediaFiles)
-            .where(eq(galleryMediaFiles.mediaFileId, mediaFileId));
-          deletedCounts.galleryMediaFiles += galleryMediaResult.rowCount ?? 0;
-        }
+      // Delete events
+      const eventsResult = await db.execute(sql`
+        DELETE FROM events WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.events = eventsResult.rowCount ?? 0;
 
-        // Delete galleries
-        const galleriesResult = await tx.delete(galleries)
-          .where(eq(galleries.schoolId, schoolId));
-        deletedCounts.galleries = galleriesResult.rowCount ?? 0;
+      // Delete staff
+      const staffResult = await db.execute(sql`
+        DELETE FROM staff WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.staff = staffResult.rowCount ?? 0;
 
-        // Delete media files
-        const mediaResult = await tx.delete(mediaFiles)
-          .where(eq(mediaFiles.schoolId, schoolId));
-        deletedCounts.mediaFiles = mediaResult.rowCount ?? 0;
+      // Delete classrooms
+      const classroomsResult = await db.execute(sql`
+        DELETE FROM classrooms WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.classrooms = classroomsResult.rowCount ?? 0;
 
-        // Delete events
-        const eventsResult = await tx.delete(events)
-          .where(eq(events.schoolId, schoolId));
-        deletedCounts.events = eventsResult.rowCount ?? 0;
+      // Delete users
+      const usersResult = await db.execute(sql`
+        DELETE FROM users WHERE school_id = ${schoolId}
+      `);
+      deletedCounts.users = usersResult.rowCount ?? 0;
 
-        // Delete staff
-        const staffResult = await tx.delete(staff)
-          .where(eq(staff.schoolId, schoolId));
-        deletedCounts.staff = staffResult.rowCount ?? 0;
+      // Finally delete the school itself
+      const schoolResult = await db.execute(sql`
+        DELETE FROM schools WHERE id = ${schoolId}
+      `);
+      deletedCounts.school = schoolResult.rowCount ?? 0;
 
-        // Delete classrooms
-        const classroomsResult = await tx.delete(classrooms)
-          .where(eq(classrooms.schoolId, schoolId));
-        deletedCounts.classrooms = classroomsResult.rowCount ?? 0;
+      console.log(`School deletion completed:`, deletedCounts);
 
-        // Delete users
-        const usersResult = await tx.delete(users)
-          .where(eq(users.schoolId, schoolId));
-        deletedCounts.users = usersResult.rowCount ?? 0;
-
-        // Finally delete the school itself
-        const schoolResult = await tx.delete(schools)
-          .where(eq(schools.id, schoolId));
-        deletedCounts.school = schoolResult.rowCount ?? 0;
-
-        return {
-          success: true,
-          deletedCounts
-        };
-      });
+      return {
+        success: true,
+        deletedCounts
+      };
     } catch (error) {
       console.error('School deletion error:', error);
       return {

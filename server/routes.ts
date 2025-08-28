@@ -427,8 +427,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       originalName: 'Pouring.png',
       fileSize: 984000,
       originalPath: '/uploads/Pouring.png',
-      originalUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
-      thumbUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      originalUrl: '/api/media/media-1756366161847-ddf5efm19/download',
+      thumbUrl: '/api/media/media-1756366161847-ddf5efm19/thumbnail',
       galleryType: 'custom',
       visibility: 'school',
       classroomId: null,
@@ -448,8 +448,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       originalName: 'Bread Making.png',
       fileSize: 990000,
       originalPath: '/uploads/Bread Making.png',
-      originalUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
-      thumbUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      originalUrl: '/api/media/media-1756366276334-k5zkism0t/download',
+      thumbUrl: '/api/media/media-1756366276334-k5zkism0t/thumbnail',
       galleryType: 'custom',
       visibility: 'school',
       classroomId: null,
@@ -469,8 +469,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       originalName: 'Screenshot 2025-08-27 at 12.57.50.png',
       fileSize: 800000,
       originalPath: '/uploads/Screenshot 2025-08-27 at 12.57.50.png',
-      originalUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
-      thumbUrl: 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop',
+      originalUrl: '/api/media/media-1756366528556-zcm6pmp2g/download',
+      thumbUrl: '/api/media/media-1756366528556-zcm6pmp2g/thumbnail',
       galleryType: 'custom',
       visibility: 'school',
       classroomId: null,
@@ -1040,6 +1040,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Get gallery media error:', error);
       res.status(500).json({ error: 'Failed to get gallery media' });
+    }
+  });
+
+  // Media file download endpoints
+  app.get("/api/media/:mediaId/download", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { mediaId } = req.params;
+      
+      // Find media file in in-memory storage first
+      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
+      if (mediaFile) {
+        // For demo purposes, return a simple placeholder image
+        const placeholderImageUrl = 'https://via.placeholder.com/800x600/4F46E5/FFFFFF?text=' + encodeURIComponent(mediaFile.originalName);
+        res.redirect(placeholderImageUrl);
+        return;
+      }
+
+      // Try database storage
+      try {
+        const dbMediaFile = await storage.getMediaFileById(mediaId);
+        if (dbMediaFile && dbMediaFile.originalUrl) {
+          res.redirect(dbMediaFile.originalUrl);
+          return;
+        }
+      } catch (dbError) {
+        console.error('Database media lookup failed:', dbError);
+      }
+
+      res.status(404).json({ error: 'Media file not found' });
+    } catch (error) {
+      console.error('Media download error:', error);
+      res.status(500).json({ error: 'Failed to download media' });
+    }
+  });
+
+  app.get("/api/media/:mediaId/thumbnail", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { mediaId } = req.params;
+      
+      // Find media file in in-memory storage first
+      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
+      if (mediaFile) {
+        // For demo purposes, return a simple placeholder thumbnail
+        const placeholderThumbUrl = 'https://via.placeholder.com/400x300/4F46E5/FFFFFF?text=' + encodeURIComponent(mediaFile.originalName);
+        res.redirect(placeholderThumbUrl);
+        return;
+      }
+
+      // Try database storage
+      try {
+        const dbMediaFile = await storage.getMediaFileById(mediaId);
+        if (dbMediaFile && dbMediaFile.thumbUrl) {
+          res.redirect(dbMediaFile.thumbUrl);
+          return;
+        }
+      } catch (dbError) {
+        console.error('Database media lookup failed:', dbError);
+      }
+
+      res.status(404).json({ error: 'Media thumbnail not found' });
+    } catch (error) {
+      console.error('Media thumbnail error:', error);
+      res.status(500).json({ error: 'Failed to get thumbnail' });
     }
   });
 

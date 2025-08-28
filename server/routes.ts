@@ -586,19 +586,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
-      // For in-memory galleries, just simulate upload
-      const uploadedFiles = files.map(file => ({
-        id: `media-${Date.now()}-${Math.random()}`,
-        originalName: file.originalname,
-        fileSize: file.size,
-        mimeType: file.mimetype,
-        originalUrl: `/placeholder-${file.originalname}`,
-        thumbUrl: `/placeholder-thumb-${file.originalname}`,
-        type: file.mimetype.startsWith('image/') ? 'image' : 'video'
-      }));
+      // For in-memory galleries, use MediaService to actually upload files
+      const uploadedFiles = [];
+      const mediaService = new MediaService(storage);
 
-      // Update gallery media count
+      for (const file of files) {
+        try {
+          // Use MediaService to upload each file
+          const mockReq = {
+            ...req,
+            file,
+            body: {
+              type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+              galleryType: 'custom',
+              visibility: 'school',
+              classroomId: null
+            }
+          };
+
+          // Create a mock response to capture the upload result
+          let uploadResult: any = null;
+          const mockRes = {
+            json: (data: any) => { uploadResult = data; },
+            status: () => mockRes,
+          } as any;
+
+          await mediaService.uploadMediaFile(mockReq as any, mockRes);
+
+          if (uploadResult && uploadResult.id) {
+            uploadedFiles.push(uploadResult);
+          }
+        } catch (fileError) {
+          console.error(`Error uploading file ${file.originalname}:`, fileError);
+          // Continue with other files
+        }
+      }
+
+      // Update gallery media count with actual uploaded files
       inMemoryGallery.mediaCount += uploadedFiles.length;
+      
+      // Store the uploaded file IDs in the gallery for later retrieval
+      if (!inMemoryGallery.mediaFileIds) {
+        inMemoryGallery.mediaFileIds = [];
+      }
+      inMemoryGallery.mediaFileIds.push(...uploadedFiles.map(f => f.id));
 
       res.json({
         success: true,
@@ -609,6 +640,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Gallery upload error:', error);
       res.status(500).json({ error: 'Failed to upload files to album' });
+    }
+  });
+
+  // Get media files for a specific gallery 
+  app.get("/api/galleries/:galleryId/media", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId } = req.params;
+
+      // Check database-backed galleries first
+      try {
+        const gallery = await storage.getGalleryById(galleryId);
+        if (gallery) {
+          // Return the media files from the database gallery
+          return res.json(gallery.mediaFiles || []);
+        }
+      } catch (dbError) {
+        console.error('Database gallery lookup failed:', dbError);
+      }
+
+      // Check in-memory galleries
+      const inMemoryGallery = galleries.find(g => g.id === galleryId);
+      if (!inMemoryGallery) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      if (user.role !== 'platform_admin' && inMemoryGallery.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Get media files by their IDs
+      const mediaFileIds = inMemoryGallery.mediaFileIds || [];
+      if (mediaFileIds.length === 0) {
+        return res.json([]);
+      }
+
+      // Fetch the actual media files from storage
+      const mediaFiles = [];
+      for (const mediaFileId of mediaFileIds) {
+        try {
+          const mediaFile = await storage.getMediaFileById(mediaFileId);
+          if (mediaFile) {
+            mediaFiles.push(mediaFile);
+          }
+        } catch (error) {
+          console.error(`Error fetching media file ${mediaFileId}:`, error);
+        }
+      }
+
+      res.json(mediaFiles);
+    } catch (error) {
+      console.error('Get gallery media error:', error);
+      res.status(500).json({ error: 'Failed to get gallery media' });
     }
   });
 

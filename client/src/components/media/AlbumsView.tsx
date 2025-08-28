@@ -125,6 +125,18 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     },
   });
 
+  // Fetch media files for the selected album
+  const { data: albumMediaFiles = [] } = useQuery({
+    queryKey: ['/api/galleries', selectedAlbum, 'media'],
+    queryFn: async () => {
+      if (!selectedAlbum) return [];
+      const response = await fetch(`/api/galleries/${selectedAlbum}/media`);
+      if (!response.ok) throw new Error('Failed to fetch album media');
+      return response.json();
+    },
+    enabled: !!selectedAlbum && albumViewMode === 'detail',
+  });
+
   // Fetch albums from the backend API
   const { data: albums = [], isLoading } = useQuery({
     queryKey: ['/api/galleries', albumType],
@@ -270,6 +282,12 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         title: "Upload completed",
         description: `Successfully uploaded ${result.uploadedCount} of ${result.totalFiles} file(s) to ${selectedAlbumDetails.name}`,
       });
+
+      // Refresh the albums list to update media count
+      queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] });
+      
+      // Refresh the album media files to show the uploaded files
+      queryClient.invalidateQueries({ queryKey: ['/api/galleries', selectedAlbum, 'media'] });
       
       // Refresh the media/gallery data
       queryClient.invalidateQueries({ queryKey: ['/api/media'] });
@@ -503,9 +521,9 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
 
         {/* Album Photos Gallery */}
         <div className="border rounded-lg p-4">
-          {selectedAlbumDetails.mediaItems && selectedAlbumDetails.mediaItems.length > 0 ? (
+          {albumMediaFiles && albumMediaFiles.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {selectedAlbumDetails.mediaItems.map((media: any, index: number) => (
+              {albumMediaFiles.map((media: any, index: number) => (
                 <div 
                   key={media.id} 
                   className={`relative group cursor-move transition-all duration-200 ${

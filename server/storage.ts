@@ -120,7 +120,7 @@ import {
   type InsertFrameworkVersion,
   type InsertCurriculumItem,
 } from "@shared/schema";
-import { eq, and, or, isNull, sql, desc, ne, inArray } from "drizzle-orm";
+import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -603,7 +603,7 @@ export class DatabaseStorage implements IStorage {
 
   // Get soft-deleted schools for background cleanup
   async getSoftDeletedSchools(): Promise<School[]> {
-    return await db.select().from(schools).where(ne(schools.deletedAt, null));
+    return await db.select().from(schools).where(isNotNull(schools.deletedAt));
   }
 
   // DANGER: Complete school deletion with all related data
@@ -786,7 +786,7 @@ export class DatabaseStorage implements IStorage {
         `);
         console.log(`EARLY: Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
       } catch (error) {
-        console.log('EARLY: Error deleting WhatsApp recipients (table may not exist):', error.message);
+        console.log('EARLY: Error deleting WhatsApp recipients (table may not exist):', error instanceof Error ? error.message : String(error));
       }
 
       try {
@@ -986,7 +986,7 @@ export class DatabaseStorage implements IStorage {
         `);
         console.log(`Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
       } catch (error) {
-        console.log('Error deleting WhatsApp recipients (table may not exist):', error.message);
+        console.log('Error deleting WhatsApp recipients (table may not exist):', error instanceof Error ? error.message : String(error));
       }
 
       console.log('Deleting all SMS delivery logs for this school...');
@@ -1136,7 +1136,7 @@ export class DatabaseStorage implements IStorage {
           for (const filePath of filesToDelete) {
             try {
               if (filePath) {
-                const file = bucket.file(filePath);
+                const file = bucket.file(filePath as string);
                 const [exists] = await file.exists();
                 if (exists) {
                   await file.delete();
@@ -1993,7 +1993,7 @@ export class DatabaseStorage implements IStorage {
       // 4. Parent overview (need to join with students to get school)
       const parentsList = await db.select({ 
         id: parents.id,
-        name: parents.name,
+        name: sql`CONCAT(${parents.firstName}, ' ', ${parents.lastName})`.as('name'),
         email: parents.email 
       })
         .from(parents)
@@ -2051,7 +2051,7 @@ export class DatabaseStorage implements IStorage {
           totalStaff,
           staffList: staffList.slice(0, 10).map(member => ({
             id: member.id,
-            name: member.name,
+            name: `${member.firstName} ${member.lastName}`,
             role: member.role,
             email: member.email,
             lastLogin: null, // Field not available in staff table
@@ -2890,27 +2890,27 @@ export class DatabaseStorage implements IStorage {
       .from(mediaFiles)
       .leftJoin(users, eq(mediaFiles.uploaderUserId, users.id));
 
+    const conditions = [];
+    
     // CRITICAL TENANT ISOLATION: schoolId filtering is MANDATORY for security
     if (filters?.schoolId) {
-      query = query.where(eq(mediaFiles.schoolId, filters.schoolId));
+      conditions.push(eq(mediaFiles.schoolId, filters.schoolId));
     } else {
       // SECURITY: If no schoolId provided, return NO results to prevent data leaks
-      query = query.where(sql`1 = 0`); // Always false condition
+      conditions.push(sql`1 = 0`); // Always false condition
     }
     if (filters?.classroomId) {
-      query = query.where(eq(mediaFiles.classroomId, filters.classroomId));
+      conditions.push(eq(mediaFiles.classroomId, filters.classroomId));
     }
     if (filters?.studentId) {
       // Filter for files tagged with specific student
       const studentTag = `student:${filters.studentId}`;
-      query = query.where(
-        sql`${studentTag} = ANY(${mediaFiles.tags})`
-      );
+      conditions.push(sql`${studentTag} = ANY(${mediaFiles.tags})`);
     }
     if (filters?.galleryType) {
       if (filters.galleryType === 'untagged') {
         // Filter for files without any student tags
-        query = query.where(
+        conditions.push(
           or(
             isNull(mediaFiles.tags),
             sql`NOT EXISTS (
@@ -2921,7 +2921,7 @@ export class DatabaseStorage implements IStorage {
         );
       } else if (filters.galleryType === 'tagged') {
         // Filter for files with student tags
-        query = query.where(
+        conditions.push(
           sql`EXISTS (
             SELECT 1 FROM unnest(${mediaFiles.tags}) AS tag 
             WHERE tag LIKE 'student:%'
@@ -2929,26 +2929,34 @@ export class DatabaseStorage implements IStorage {
         );
       } else {
         // Use regular galleryType filtering for other types
-        query = query.where(eq(mediaFiles.galleryType, filters.galleryType));
+        conditions.push(eq(mediaFiles.galleryType, filters.galleryType));
       }
     }
     if (filters?.type) {
-      query = query.where(eq(mediaFiles.type, filters.type));
+      conditions.push(eq(mediaFiles.type, filters.type));
     }
     if (filters?.visibility) {
-      query = query.where(eq(mediaFiles.visibility, filters.visibility));
+      conditions.push(eq(mediaFiles.visibility, filters.visibility));
     }
 
-    query = query.orderBy(desc(mediaFiles.createdAt));
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+
+    let finalQuery = query.orderBy(desc(mediaFiles.createdAt));
 
     if (filters?.limit) {
-      query = query.limit(filters.limit);
+      finalQuery = finalQuery.limit(filters.limit);
     }
     if (filters?.offset) {
-      query = query.offset(filters.offset);
+      finalQuery = finalQuery.offset(filters.offset);
     }
 
-    return await query;
+    const results = await finalQuery;
+    return results.map(result => ({
+      ...result,
+      uploader: result.uploader || { name: 'Unknown', role: 'unknown' }
+    }));
   }
 
   async getMediaFileById(id: string): Promise<(MediaFile & { uploader: { name: string; role: string } }) | undefined> {
@@ -2992,7 +3000,13 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(users, eq(mediaFiles.uploaderUserId, users.id))
       .where(eq(mediaFiles.id, id));
 
-    return result || undefined;
+    if (result) {
+      return {
+        ...result,
+        uploader: result.uploader || { name: 'Unknown', role: 'unknown' }
+      };
+    }
+    return undefined;
   }
 
   async createMediaFile(mediaFile: InsertMediaFile): Promise<MediaFile> {
@@ -3306,21 +3320,27 @@ export class DatabaseStorage implements IStorage {
       .from(galleries)
       .leftJoin(users, eq(galleries.createdByUserId, users.id));
 
+    const conditions = [];
+    
     if (filters?.schoolId) {
-      query = query.where(eq(galleries.schoolId, filters.schoolId));
+      conditions.push(eq(galleries.schoolId, filters.schoolId));
     }
     if (filters?.classroomId) {
-      query = query.where(eq(galleries.classroomId, filters.classroomId));
+      conditions.push(eq(galleries.classroomId, filters.classroomId));
     }
     if (filters?.galleryType) {
-      query = query.where(eq(galleries.galleryType, filters.galleryType));
+      conditions.push(eq(galleries.galleryType, filters.galleryType));
     }
     if (filters?.visibility) {
-      query = query.where(eq(galleries.visibility, filters.visibility));
+      conditions.push(eq(galleries.visibility, filters.visibility));
     }
 
-    query = query.orderBy(desc(galleries.createdAt));
-    const galleriesData = await query;
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+
+    const finalQuery = query.orderBy(desc(galleries.createdAt));
+    const galleriesData = await finalQuery;
 
     // Get media count and cover image for each gallery
     const enrichedGalleries = await Promise.all(
@@ -3350,6 +3370,7 @@ export class DatabaseStorage implements IStorage {
 
         return {
           ...gallery,
+          createdBy: gallery.createdBy || { name: 'Unknown', role: 'unknown' },
           mediaCount,
           coverImage
         };
@@ -3437,7 +3458,10 @@ export class DatabaseStorage implements IStorage {
 
     return {
       ...gallery,
-      mediaFiles: mediaFilesResult
+      mediaFiles: mediaFilesResult.map(mediaFile => ({
+        ...mediaFile,
+        uploader: mediaFile.uploader || { name: 'Unknown', role: 'unknown' }
+      }))
     };
   }
 

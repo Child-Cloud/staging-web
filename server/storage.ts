@@ -676,6 +676,13 @@ export class DatabaseStorage implements IStorage {
       const userIds = userIdsResult.rows.map(row => row.id as string);
       console.log(`Found ${userIds.length} users to delete`);
 
+      // Step 4: Get all classroom IDs for this school
+      const classroomIdsResult = await db.execute(sql`
+        SELECT id FROM classrooms WHERE school_id = ${schoolId}
+      `);
+      const classroomIds = classroomIdsResult.rows.map(row => row.id as string);
+      console.log(`Found ${classroomIds.length} classrooms to delete`);
+
       // Step 5: Delete one by one to avoid array operations completely
       
       // Delete password reset tokens first (they reference users)

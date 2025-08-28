@@ -555,9 +555,12 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         description: 'Album updated successfully',
       });
       
-      setShowEditModal(false);
-      setEditingAlbum(null);
-      editForm.reset();
+      // Clean up modal state with slight delay to ensure DOM cleanup
+      setTimeout(() => {
+        setShowEditModal(false);
+        setEditingAlbum(null);
+        editForm.reset();
+      }, 100);
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -1308,10 +1311,15 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       <Dialog 
         open={showEditModal} 
         onOpenChange={(open) => {
-          setShowEditModal(open);
           if (!open) {
-            setEditingAlbum(null);
-            editForm.reset();
+            // Ensure clean state when modal closes
+            setTimeout(() => {
+              setShowEditModal(false);
+              setEditingAlbum(null);
+              editForm.reset();
+            }, 50);
+          } else {
+            setShowEditModal(open);
           }
         }}
       >

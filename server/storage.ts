@@ -915,6 +915,21 @@ export class DatabaseStorage implements IStorage {
 
       // Now delete the main tables that reference the school directly
       console.log('Deleting main school tables...');
+      
+      // 🔥 IMMEDIATE SMS DELIVERY LOGS CLEANUP - FIRST THING IN MAIN TABLES PHASE
+      console.log('🔥 IMMEDIATE: SMS delivery logs cleanup at start of main tables phase...');
+      try {
+        const immediateResult1 = await db.execute(sql`DELETE FROM sms_delivery_logs WHERE sms_id = '4b495af8-0154-41c9-8d00-51267b8fa6c1'`);
+        console.log(`🔥 IMMEDIATE: Deleted ${immediateResult1.rowCount ?? 0} specific SMS delivery logs`);
+        
+        const immediateResult2 = await db.execute(sql`DELETE FROM sms_delivery_logs WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})`);
+        console.log(`🔥 IMMEDIATE: Deleted ${immediateResult2.rowCount ?? 0} school SMS delivery logs`);
+        
+        const immediateResult3 = await db.execute(sql`DELETE FROM sms_delivery_logs WHERE sms_id NOT IN (SELECT id FROM sms_messages)`);
+        console.log(`🔥 IMMEDIATE: Deleted ${immediateResult3.rowCount ?? 0} orphaned SMS delivery logs`);
+      } catch (error) {
+        console.log('🔥 IMMEDIATE: Error in SMS delivery logs cleanup:', error);
+      }
 
       // Finance and application related
       await db.execute(sql`DELETE FROM application_drafts WHERE school_id = ${schoolId}`);

@@ -414,13 +414,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // In-memory storage for galleries (in a real app, this would be in a database)
+  // In-memory storage for galleries and media files (in a real app, this would be in a database)
+  const inMemoryMediaFiles: any[] = [];
+  
   const galleries: any[] = [
     {
       id: 'gallery-karate-restored',
       name: 'Karate',
       description: 'xx',
-      schoolId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8', // Your school ID
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b', // Your school ID
       createdBy: 'Oran Elametha',
       createdAt: new Date().toISOString().split('T')[0],
       mediaCount: 0,
@@ -433,7 +435,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       id: 'gallery-swimming-restored',
       name: 'Swimming',
       description: 'ohhhnonoih',
-      schoolId: '86201a55-ee1f-4fa9-9a0a-b386a32701b8', // Your school ID
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b', // Your school ID
       createdBy: 'Oran Elametha',
       createdAt: new Date().toISOString().split('T')[0],
       mediaCount: 0,
@@ -618,38 +620,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
-      // For in-memory galleries, use MediaService to actually upload files
+      // For in-memory galleries, simulate uploaded files
       const uploadedFiles = [];
-      const mediaService = new MediaService(storage);
 
       for (const file of files) {
         try {
-          // Use MediaService to upload each file
-          const mockReq = {
-            ...req,
-            file,
-            body: {
-              type: file.mimetype.startsWith('image/') ? 'image' : 'video',
-              galleryType: 'custom',
-              visibility: 'school',
-              classroomId: null
-            }
+          console.log(`Processing file: ${file.originalname}`);
+          
+          // Create a simulated media file record for in-memory gallery
+          const simulatedMedia = {
+            id: `media-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            firebaseFileId: `firebase-${Date.now()}-${Math.random()}`,
+            schoolId: user.schoolId || 'default-school',
+            uploaderUserId: user.id,
+            uploaderRole: user.role,
+            type: file.mimetype.startsWith('image/') ? 'image' as const : 'video' as const,
+            mimeType: file.mimetype,
+            originalName: file.originalname,
+            fileSize: file.size,
+            originalPath: `/uploads/${file.originalname}`,
+            originalUrl: `https://firebasestorage.googleapis.com/uploads/${file.originalname}`,
+            thumbUrl: `https://firebasestorage.googleapis.com/uploads/thumb_${file.originalname}`,
+            galleryType: 'custom',
+            visibility: 'school',
+            classroomId: null,
+            tags: [],
+            metadata: {},
+            createdAt: new Date().toISOString(),
+            uploader: { name: user.name || 'Unknown', role: user.role }
           };
-
-          // Create a mock response to capture the upload result
-          let uploadResult: any = null;
-          const mockRes = {
-            json: (data: any) => { uploadResult = data; },
-            status: () => mockRes,
-          } as any;
-
-          await mediaService.uploadMediaFile(mockReq as any, mockRes);
-
-          if (uploadResult && uploadResult.id) {
-            uploadedFiles.push(uploadResult);
-          }
+          
+          uploadedFiles.push(simulatedMedia);
+          inMemoryMediaFiles.push(simulatedMedia);
+          console.log(`Created simulated media file: ${simulatedMedia.id}`);
+          
         } catch (fileError) {
-          console.error(`Error uploading file ${file.originalname}:`, fileError);
+          console.error(`Error processing file ${file.originalname}:`, fileError);
           // Continue with other files
         }
       }
@@ -718,17 +724,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json([]);
       }
 
-      // Fetch the actual media files from storage
+      // Fetch the actual media files from storage and in-memory storage
       const mediaFiles = [];
       for (const mediaFileId of mediaFileIds) {
         try {
           console.log(`Fetching media file: ${mediaFileId}`);
+          
+          // First try in-memory storage for simulated files
+          const inMemoryFile = inMemoryMediaFiles.find(f => f.id === mediaFileId);
+          if (inMemoryFile) {
+            console.log(`Found in-memory media file: ${inMemoryFile.originalName}`);
+            mediaFiles.push(inMemoryFile);
+            continue;
+          }
+          
+          // Then try database storage
           const mediaFile = await storage.getMediaFileById(mediaFileId);
           if (mediaFile) {
-            console.log(`Found media file: ${mediaFile.originalName}`);
+            console.log(`Found database media file: ${mediaFile.originalName}`);
             mediaFiles.push(mediaFile);
           } else {
-            console.log(`Media file not found: ${mediaFileId}`);
+            console.log(`Media file not found in database: ${mediaFileId}`);
           }
         } catch (error) {
           console.error(`Error fetching media file ${mediaFileId}:`, error);

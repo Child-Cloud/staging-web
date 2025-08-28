@@ -175,7 +175,11 @@ export default function MediaManagement() {
             </div>
           </div>
           
-          <MediaGallery key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} sortBy={sortBy} />
+          <MediaGallery 
+            key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} 
+            galleryType={undefined} // Show all media files regardless of galleryType
+            sortBy={sortBy} 
+          />
         </TabsContent>
 
         {/* Untagged Tab */}

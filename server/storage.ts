@@ -777,15 +777,20 @@ export class DatabaseStorage implements IStorage {
         console.log('EARLY: Error deleting framework lessons:', error);
       }
 
-      console.log('EARLY: Deleting learning frameworks to avoid user constraint...');
+      console.log('🔥 EARLY: About to delete learning frameworks to avoid user constraint...');
       try {
+        // First check if any exist
+        const checkResult = await db.execute(sql`SELECT COUNT(*) as count FROM learning_frameworks WHERE school_id = ${schoolId}`);
+        console.log(`🔥 EARLY: Found ${checkResult.rows[0]?.count ?? 0} learning frameworks to delete`);
+        
         const frameworksResult = await db.execute(sql`
           DELETE FROM learning_frameworks WHERE school_id = ${schoolId}
         `);
-        console.log(`EARLY: Deleted ${frameworksResult.rowCount ?? 0} learning frameworks`);
+        console.log(`🔥 EARLY: Successfully deleted ${frameworksResult.rowCount ?? 0} learning frameworks`);
       } catch (error) {
-        console.log('EARLY: Error deleting learning frameworks:', error);
+        console.log('🔥 EARLY: Error deleting learning frameworks:', error);
       }
+      console.log('🔥 EARLY: Learning frameworks cleanup completed');
 
       // Step 6: Delete one by one to avoid array operations completely
       

@@ -685,6 +685,15 @@ export class DatabaseStorage implements IStorage {
 
       // Step 5: Delete one by one to avoid array operations completely
       
+      // Delete user audit logs first (they reference users)
+      console.log('Deleting user audit logs...');
+      for (const userId of userIds) {
+        const result = await db.execute(sql`
+          DELETE FROM user_audit_log WHERE user_id = ${userId}
+        `);
+        console.log(`Deleted ${result.rowCount ?? 0} audit log entries for user ${userId}`);
+      }
+
       // Delete password reset tokens first (they reference users)
       console.log('Deleting password reset tokens...');
       for (const userId of userIds) {
@@ -744,6 +753,12 @@ export class DatabaseStorage implements IStorage {
       `);
       console.log(`Found ${emailsForSchool.rows.length} emails for school ${schoolId}`);
       
+      // First, debug SMS messages for this school
+      const smsForSchool = await db.execute(sql`
+        SELECT id FROM sms_messages WHERE school_id = ${schoolId}
+      `);
+      console.log(`Found ${smsForSchool.rows.length} SMS messages for school ${schoolId}`);
+
       // Delete SMS recipients first (they reference SMS messages)
       console.log('Deleting SMS recipients...');
       const smsRecipientsResult = await db.execute(sql`

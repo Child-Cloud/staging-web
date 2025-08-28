@@ -685,29 +685,67 @@ export class DatabaseStorage implements IStorage {
 
       // Step 5: Delete dependent records early that are causing constraint violations
       
-      // 🔥 CRITICAL: Delete learning frameworks FIRST to avoid user constraint violations
-      console.log('🔥 CRITICAL: Deleting learning frameworks first to prevent user constraints...');
+      // 🔥 CRITICAL: Delete ALL learning progress related tables to avoid user constraint violations
+      console.log('🔥 CRITICAL: Starting comprehensive learning progress cleanup to prevent user constraints...');
+      
       try {
-        // First check if any exist
-        const checkResult = await db.execute(sql`SELECT COUNT(*) as count FROM learning_frameworks WHERE school_id = ${schoolId}`);
-        console.log(`🔥 CRITICAL: Found ${checkResult.rows[0]?.count ?? 0} learning frameworks to delete`);
+        // 1. Delete student progress records (they reference users via recordedBy)
+        const studentProgressResult = await db.execute(sql`
+          DELETE FROM student_progress 
+          WHERE studentId IN (SELECT id FROM students WHERE school_id = ${schoolId})
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${studentProgressResult.rowCount ?? 0} student progress records`);
         
-        // Delete framework lessons first
+        // 2. Delete lesson plans
+        const lessonPlansResult = await db.execute(sql`
+          DELETE FROM lesson_plans 
+          WHERE studentId IN (SELECT id FROM students WHERE school_id = ${schoolId})
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${lessonPlansResult.rowCount ?? 0} lesson plans`);
+        
+        // 3. Delete homework submissions (gradedBy references users)
+        const homeworkSubmissionsResult = await db.execute(sql`
+          DELETE FROM homework_submissions 
+          WHERE homeworkId IN (SELECT id FROM homework_assignments WHERE school_id = ${schoolId})
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${homeworkSubmissionsResult.rowCount ?? 0} homework submissions`);
+        
+        // 4. Delete homework recipients
+        const homeworkRecipientsResult = await db.execute(sql`
+          DELETE FROM homework_recipients 
+          WHERE homeworkId IN (SELECT id FROM homework_assignments WHERE school_id = ${schoolId})
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${homeworkRecipientsResult.rowCount ?? 0} homework recipients`);
+        
+        // 5. Delete homework assignments (teacherId references users)
+        const homeworkAssignmentsResult = await db.execute(sql`
+          DELETE FROM homework_assignments WHERE school_id = ${schoolId}
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${homeworkAssignmentsResult.rowCount ?? 0} homework assignments`);
+        
+        // 6. Delete attendance records (recordedById references users)
+        const attendanceResult = await db.execute(sql`
+          DELETE FROM attendance_records WHERE school_id = ${schoolId}
+        `);
+        console.log(`🔥 CRITICAL: Deleted ${attendanceResult.rowCount ?? 0} attendance records`);
+        
+        // 7. Delete framework lessons first
         const frameworkLessonsResult = await db.execute(sql`
           DELETE FROM framework_lessons 
           WHERE framework_id IN (SELECT id FROM learning_frameworks WHERE school_id = ${schoolId})
         `);
-        console.log(`🔥 CRITICAL: Deleted ${frameworkLessonsResult.rowCount ?? 0} framework lessons first`);
+        console.log(`🔥 CRITICAL: Deleted ${frameworkLessonsResult.rowCount ?? 0} framework lessons`);
         
-        // Then delete the frameworks themselves
+        // 8. Delete learning frameworks (createdBy references users)
         const frameworksResult = await db.execute(sql`
           DELETE FROM learning_frameworks WHERE school_id = ${schoolId}
         `);
-        console.log(`🔥 CRITICAL: Successfully deleted ${frameworksResult.rowCount ?? 0} learning frameworks`);
+        console.log(`🔥 CRITICAL: Deleted ${frameworksResult.rowCount ?? 0} learning frameworks`);
+        
       } catch (error) {
-        console.log('🔥 CRITICAL: Error deleting learning frameworks:', error);
+        console.log('🔥 CRITICAL: Error in comprehensive learning progress cleanup:', error);
       }
-      console.log('🔥 CRITICAL: Learning frameworks cleanup completed');
+      console.log('🔥 CRITICAL: Comprehensive learning progress cleanup completed');
       
       console.log('EARLY: Deleting all message recipients for this school...');
       

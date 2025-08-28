@@ -1366,7 +1366,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Soft delete school - Platform Admin only (instant UX, background cleanup later)
+  // Hard delete school - Platform Admin only (complete removal)
   app.delete("/api/schools/:id", async (req, res) => {
     try {
       if (!req.session.userId) {
@@ -1385,23 +1385,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const schoolId = req.params.id;
       
-      // Verify school exists and isn't already deleted
+      // Verify school exists
       const school = await storage.getSchool(schoolId);
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
 
-      // Perform soft deletion (sets deleted_at timestamp)
-      const deleted = await storage.deleteSchool(schoolId);
+      // Perform complete deletion
+      const result = await storage.deleteSchoolCompletely(schoolId);
       
-      if (deleted) {
-        // Log the soft deletion for audit purposes
-        console.log(`🗑️ SCHOOL SOFT DELETED by ${currentUser.name} (${currentUser.email}):`);
+      if (result.success) {
+        // Log the deletion for audit purposes
+        console.log(`🗑️ SCHOOL COMPLETELY DELETED by ${currentUser.name} (${currentUser.email}):`);
         console.log(`   School: ${school.name} (${school.id})`);
-        console.log(`   Status: Hidden from UI immediately, background cleanup will follow`);
+        console.log(`   Deleted records:`, result.deletedCounts);
 
         res.json({
-          message: "School has been deleted successfully",
+          message: "School has been permanently deleted",
           schoolInfo: {
             id: school.id,
             name: school.name,
@@ -1412,12 +1412,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             email: currentUser.email,
             timestamp: new Date().toISOString()
           },
-          note: "School is immediately hidden from all interfaces. Complete data cleanup will happen in the background."
+          deletedCounts: result.deletedCounts
         });
       } else {
         res.status(500).json({
           message: "Failed to delete school",
-          error: "School may already be deleted or does not exist"
+          error: result.error || "Unknown error occurred"
         });
       }
     } catch (error) {

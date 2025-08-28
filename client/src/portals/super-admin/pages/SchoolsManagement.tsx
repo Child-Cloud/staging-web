@@ -66,7 +66,7 @@ export default function SchoolsManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: schools = [], isLoading } = useQuery({
+  const { data: schools = [], isLoading } = useQuery<School[]>({
     queryKey: ['/api/schools'],
   });
 

@@ -564,15 +564,15 @@ export class DatabaseStorage implements IStorage {
 
   // Schools
   async getSchools(): Promise<School[]> {
-    return await db.select().from(schools).where(isNull(schools.deletedAt));
+    return await db.select().from(schools);
   }
 
   async getSchoolsByGroup(groupId: string): Promise<School[]> {
-    return await db.select().from(schools).where(and(eq(schools.groupId, groupId), isNull(schools.deletedAt)));
+    return await db.select().from(schools).where(eq(schools.groupId, groupId));
   }
 
   async getSchool(id: string): Promise<School | undefined> {
-    const [school] = await db.select().from(schools).where(and(eq(schools.id, id), isNull(schools.deletedAt)));
+    const [school] = await db.select().from(schools).where(eq(schools.id, id));
     return school || undefined;
   }
 

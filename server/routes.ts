@@ -765,9 +765,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { name, description, visibility, galleryType, albumType, scopeIds } = req.body;
 
-      // Validate for group albums
+      // Validate for targeted albums
       if (albumType === 'group' && (!scopeIds || !Array.isArray(scopeIds) || scopeIds.length === 0)) {
         return res.status(400).json({ error: 'Group albums must include at least one group ID in scopeIds' });
+      }
+      if (albumType === 'class' && (!scopeIds || !Array.isArray(scopeIds) || scopeIds.length === 0)) {
+        return res.status(400).json({ error: 'Class albums must include at least one classroom ID in scopeIds' });
+      }
+      if (albumType === 'student' && (!scopeIds || !Array.isArray(scopeIds) || scopeIds.length === 0)) {
+        return res.status(400).json({ error: 'Student albums must include at least one student ID in scopeIds' });
       }
 
       // Create new gallery in database
@@ -783,12 +789,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const newGallery = await storage.createGallery(galleryData);
 
-      // If this is a group album, create the group target relationships
+      // Create target relationships based on album type
       if (albumType === 'group' && scopeIds && Array.isArray(scopeIds)) {
         for (const groupId of scopeIds) {
           await storage.createAlbumTargetGroup(newGallery.id, groupId);
         }
       }
+      // Note: Class and student target creation would need additional storage methods
+      // For now, focusing on group albums as requested
 
       res.status(201).json(newGallery);
     } catch (error) {

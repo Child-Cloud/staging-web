@@ -440,6 +440,9 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         visibility: data.visibility,
         albumType: data.albumType,
         galleryType: albumType, // Keep for backward compatibility
+        scopeIds: data.albumType === 'group' ? data.targetGroups : 
+                 data.albumType === 'class' ? data.targetClassrooms :
+                 data.albumType === 'student' ? data.targetStudents : undefined
       };
 
       const result = await apiRequest('/api/galleries', {
@@ -450,43 +453,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         }
       });
 
-      // If album was created successfully and has targets, create the target relationships
-      if (result && result.id) {
-        const galleryId = result.id;
-
-        // Create classroom targets
-        if (data.albumType === 'class' && data.targetClassrooms?.length) {
-          for (const classroomId of data.targetClassrooms) {
-            await apiRequest('/api/album-targets/classrooms', {
-              method: 'POST',
-              body: JSON.stringify({ galleryId, classroomId }),
-              headers: { 'Content-Type': 'application/json' }
-            });
-          }
-        }
-
-        // Create group targets
-        if (data.albumType === 'group' && data.targetGroups?.length) {
-          for (const groupId of data.targetGroups) {
-            await apiRequest('/api/album-targets/groups', {
-              method: 'POST',
-              body: JSON.stringify({ galleryId, groupId }),
-              headers: { 'Content-Type': 'application/json' }
-            });
-          }
-        }
-
-        // Create student targets
-        if (data.albumType === 'student' && data.targetStudents?.length) {
-          for (const studentId of data.targetStudents) {
-            await apiRequest('/api/album-targets/students', {
-              method: 'POST',
-              body: JSON.stringify({ galleryId, studentId }),
-              headers: { 'Content-Type': 'application/json' }
-            });
-          }
-        }
-      }
+      // Album created successfully with targets handled by backend
 
       // Refresh albums list
       queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] });

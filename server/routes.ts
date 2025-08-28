@@ -92,7 +92,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: (parseInt(process.env.MAX_ATTACH_MB_PER_FILE || "20") * 1024 * 1024), // Convert MB to bytes
-    files: 10 // Max 10 files per upload
+    files: 50 // Max 50 files per upload (increased for album uploads)
   },
   fileFilter: (req, file, cb) => {
     // Get file extension

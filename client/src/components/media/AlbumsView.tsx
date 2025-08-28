@@ -338,9 +338,21 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       
     } catch (error) {
       console.error('Upload error:', error);
+      let errorMessage = "Failed to upload files. Please try again.";
+      
+      if (error instanceof Error) {
+        if (error.message.includes('Too many files')) {
+          errorMessage = "Too many files selected. Please upload fewer files at once.";
+        } else if (error.message.includes('timeout') || error.message.includes('timed out')) {
+          errorMessage = "Upload timed out. Please try uploading fewer or smaller files.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         title: "Upload failed", 
-        description: error instanceof Error ? error.message : "Failed to upload files. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

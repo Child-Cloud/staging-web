@@ -1,0 +1,85 @@
+URGENT – Tenant leak on /media (Tagged/Untagged) due to cache key + server scoping
+
+Problem
+When I log in as School A, upload images, then log in as School B, the Untagged/Tagged tabs show School A’s images. This is isolated to the /media page tabs.
+
+How to reproduce
+
+Login as School A → upload 3 images.
+
+Logout (or switch to School B).
+
+Open /media → Untagged shows School A’s items.
+
+Root cause (very likely)
+
+React Query key is not fully tenant-scoped for the Tagged/Untagged queries (missing schoolId and tab in the key).
+
+Cache is not cleared on auth/school switch.
+
+Server must ignore client-supplied schoolId and enforce WHERE school_id = session.schoolId.
+
+Required fixes
+
+Front-end: tenant-scoped query keys (include tab)
+
+const tab = currentTab; // 'all' | 'tagged' | 'untagged'
+const key = ['media', { schoolId, classroomId, galleryType, albumId, tab, sort }];
+
+useQuery({
+  queryKey: key,
+  enabled: Boolean(schoolId),
+  queryFn: async () => {
+    const qs = new URLSearchParams({
+      tab, classroomId: classroomId ?? '', galleryType: galleryType ?? '', albumId: albumId ?? '', sort: sort ?? ''
+    });
+    const res = await fetch(`/api/media?${qs.toString()}`, { credentials: 'include' });
+    if (!res.ok) throw new Error('Media fetch failed');
+    return res.json();
+  },
+  staleTime: 0,
+  gcTime: 0,
+});
+
+
+Clear cache on logout / tenant change
+
+// On logout or when schoolId changes:
+queryClient.clear(); // safest
+// OR at minimum:
+useEffect(() => {
+  if (schoolId) queryClient.removeQueries({ queryKey: ['media'] });
+}, [schoolId]);
+
+
+Server: enforce tenant scoping
+
+Derive schoolId from the session/JWT, not from query params.
+
+Always filter by it; also filter by tag state based on tab.
+
+app.get('/api/media', requireAuth, async (req, res) => {
+  const schoolId = req.user.schoolId; // from auth middleware ONLY
+  const tab = req.query.tab; // 'all'|'tagged'|'untagged'
+  const where = { schoolId };
+
+  if (tab === 'tagged')   where.tagged = true;
+  if (tab === 'untagged') where.tagged = false;
+
+  const rows = await db.media.findMany({ where, /* + other filters */ });
+  res.json(rows);
+});
+
+
+Guard UI until tenant known
+
+if (!schoolId) return null; // or skeleton; never run media queries
+
+
+Acceptance criteria
+
+Switching schools (or logging out/in) never shows another school’s media in Untagged/Tagged.
+
+Network calls always include session-derived tenant filter server-side.
+
+React Query cache is isolated per {schoolId, tab, filters}.

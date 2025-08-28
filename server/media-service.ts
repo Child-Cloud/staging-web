@@ -130,27 +130,44 @@ export class MediaService {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
+      // CRITICAL: Always enforce tenant scoping from session, never trust client
+      const sessionSchoolId = user.schoolId;
+      if (!sessionSchoolId && user.role !== 'platform_admin') {
+        return res.status(400).json({ error: 'School ID required from session' });
+      }
+
       const query = queryMediaFilesSchema.parse(req.query);
+      const tab = req.query.tab as string; // 'all' | 'tagged' | 'untagged'
       
-      // Apply role-based access control
-      let schoolId = query.schoolId;
-      if (user.role === 'school_admin' || user.role === 'teacher') {
-        // School staff can only see their school's media
-        schoolId = user.schoolId!;
-      } else if (user.role === 'parent') {
-        // Parents can only see media from their children's school and classrooms
-        schoolId = user.schoolId!;
-        // TODO: Add logic to filter by parent's children's classrooms
+      // Build filters - ALWAYS enforce schoolId from session, not client
+      const filters: any = {};
+      
+      if (user.role !== 'platform_admin') {
+        // Non-platform users can ONLY see their own school's data
+        filters.schoolId = sessionSchoolId;
+      } else if (query.schoolId) {
+        // Platform admin can specify schoolId
+        filters.schoolId = query.schoolId;
       }
 
-      if (!schoolId && user.role !== 'platform_admin') {
-        return res.status(400).json({ error: 'School ID required' });
+      // Handle tagged/untagged filtering based on tab
+      if (tab === 'tagged') {
+        filters.galleryType = 'tagged';
+      } else if (tab === 'untagged') {
+        filters.galleryType = 'untagged';
+      } else if (query.galleryType) {
+        filters.galleryType = query.galleryType;
       }
 
-      const mediaFilesData = await this.storage.getMediaFiles({
-        ...query,
-        schoolId,
-      });
+      // Add other filters
+      if (query.classroomId) filters.classroomId = query.classroomId;
+      if (query.studentId) filters.studentId = query.studentId;
+      if (query.type) filters.type = query.type;
+      if (query.visibility) filters.visibility = query.visibility;
+      if (query.limit) filters.limit = query.limit;
+      if (query.offset) filters.offset = query.offset;
+
+      const mediaFilesData = await this.storage.getMediaFiles(filters);
 
       res.json(mediaFilesData);
     } catch (error) {

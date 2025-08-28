@@ -31,12 +31,19 @@ export default function MediaManagement() {
     queryKey: ['/api/media/stats'],
   }) as { data: any; isLoading: boolean };
 
+  // Clear cache when user changes (tenant isolation)
+  useEffect(() => {
+    if (currentUser?.schoolId) {
+      queryClient.removeQueries({ queryKey: ['media'] });
+    }
+  }, [currentUser?.schoolId, queryClient]);
+
   // Refresh media galleries when stats change (indicating new uploads)
   useEffect(() => {
     if (stats) {
       // Force refetch all media queries to ensure galleries refresh immediately
-      queryClient.invalidateQueries({ queryKey: ['/api/media'] });
-      queryClient.refetchQueries({ queryKey: ['/api/media'] });
+      queryClient.invalidateQueries({ queryKey: ['media'] });
+      queryClient.refetchQueries({ queryKey: ['media'] });
     }
   }, [stats?.totalPhotos, stats?.totalVideos, queryClient]);
 
@@ -190,7 +197,8 @@ export default function MediaManagement() {
             key={`all-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`} 
             schoolId={currentUser?.schoolId}
             galleryType={undefined} // Show all media files regardless of galleryType
-            sortBy={sortBy} 
+            sortBy={sortBy}
+            currentTab="all"
           />
         </TabsContent>
 
@@ -205,6 +213,7 @@ export default function MediaManagement() {
             key={`untagged-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
             schoolId={currentUser?.schoolId}
             galleryType="untagged"
+            currentTab="untagged"
           />
         </TabsContent>
 
@@ -219,6 +228,7 @@ export default function MediaManagement() {
             key={`tagged-${stats?.totalPhotos || 0}-${stats?.totalVideos || 0}`}
             schoolId={currentUser?.schoolId}
             galleryType="tagged"
+            currentTab="tagged"
           />
         </TabsContent>
 

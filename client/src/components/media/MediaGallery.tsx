@@ -38,6 +38,7 @@ interface MediaGalleryProps {
   galleryType?: string;
   albumId?: string;
   sortBy?: string;
+  currentTab?: string;
   onUploadClick?: () => void;
 }
 
@@ -47,6 +48,7 @@ export default function MediaGallery({
   galleryType,
   albumId,
   sortBy = 'newest',
+  currentTab,
   onUploadClick
 }: MediaGalleryProps) {
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
@@ -93,19 +95,21 @@ export default function MediaGallery({
   const apiUrl = queryString ? `/api/media?${queryString}` : '/api/media';
   
   const { data: mediaFiles = [], isLoading, error } = useQuery({
-    queryKey: ['media', schoolId, classroomId, galleryType, albumId],
+    queryKey: ['media', { schoolId, classroomId, galleryType, albumId, tab: currentTab, sort: sortBy }],
     queryFn: async () => {
       if (!schoolId) {
         console.warn('MediaGallery: No schoolId provided, returning empty array');
         return [];
       }
-      const response = await fetch(apiUrl);
+      const response = await fetch(apiUrl, { credentials: 'include' });
       if (!response.ok) {
         throw new Error('Failed to fetch media files');
       }
       return response.json();
     },
-    enabled: !!schoolId, // Only run query if schoolId is provided
+    enabled: !!schoolId,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   // Sort media files based on sortBy prop

@@ -250,7 +250,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         formData.append('files', file);
       });
 
-      const response = await fetch(`/api/galleries/${selectedAlbumId}/upload`, {
+      const response = await fetch(`/api/galleries/${selectedAlbum}/upload`, {
         method: 'POST',
         body: formData,
       });

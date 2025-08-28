@@ -2222,8 +2222,12 @@ export class DatabaseStorage implements IStorage {
       .from(mediaFiles)
       .leftJoin(users, eq(mediaFiles.uploaderUserId, users.id));
 
+    // CRITICAL TENANT ISOLATION: schoolId filtering is MANDATORY for security
     if (filters?.schoolId) {
       query = query.where(eq(mediaFiles.schoolId, filters.schoolId));
+    } else {
+      // SECURITY: If no schoolId provided, return NO results to prevent data leaks
+      query = query.where(sql`1 = 0`); // Always false condition
     }
     if (filters?.classroomId) {
       query = query.where(eq(mediaFiles.classroomId, filters.classroomId));

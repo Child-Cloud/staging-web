@@ -78,6 +78,7 @@ import {
   mediaFiles,
   galleries,
   galleryMediaFiles,
+  albumTargetGroups,
   studentPhotoConsent,
   smsCreditAllocations,
   homeworkSubmissions,
@@ -2834,6 +2835,14 @@ export class DatabaseStorage implements IStorage {
       .where(eq(galleryMediaFiles.mediaFileId, mediaFileId));
 
     return result;
+  }
+
+  async createAlbumTargetGroup(galleryId: string, groupId: string) {
+    const result = await db.insert(albumTargetGroups).values({
+      galleryId,
+      groupId
+    }).returning();
+    return result[0];
   }
 }
 

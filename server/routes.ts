@@ -763,7 +763,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const { name, description, visibility, galleryType, albumType } = req.body;
+      const { name, description, visibility, galleryType, albumType, scopeIds } = req.body;
+
+      // Validate for group albums
+      if (albumType === 'group' && (!scopeIds || !Array.isArray(scopeIds) || scopeIds.length === 0)) {
+        return res.status(400).json({ error: 'Group albums must include at least one group ID in scopeIds' });
+      }
 
       // Create new gallery in database
       const galleryData = {
@@ -777,6 +782,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const newGallery = await storage.createGallery(galleryData);
+
+      // If this is a group album, create the group target relationships
+      if (albumType === 'group' && scopeIds && Array.isArray(scopeIds)) {
+        for (const groupId of scopeIds) {
+          await storage.createAlbumTargetGroup(newGallery.id, groupId);
+        }
+      }
 
       res.status(201).json(newGallery);
     } catch (error) {
@@ -800,8 +812,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/album-targets/groups", requireAuth, async (req, res) => {
     try {
       const { galleryId, groupId } = req.body;
-      // For now, just return success as we're using in-memory storage
-      res.status(201).json({ id: `target-${Date.now()}`, galleryId, groupId });
+      const target = await storage.createAlbumTargetGroup(galleryId, groupId);
+      res.status(201).json(target);
     } catch (error) {
       console.error('Create group target error:', error);
       res.status(500).json({ error: 'Failed to create group target' });

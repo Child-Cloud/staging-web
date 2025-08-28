@@ -333,7 +333,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] }),
         queryClient.invalidateQueries({ queryKey: ['/api/galleries', selectedAlbum, 'media'] }),
         queryClient.invalidateQueries({ queryKey: ['/api/media'] }),
-        queryClient.invalidateQueries({ queryKey: ['/api/galleries'] })
+        queryClient.invalidateQueries({ queryKey: ['/api/galleries'] }),
+        queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] }) // Update media stats count
       ]);
       
     } catch (error) {

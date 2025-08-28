@@ -510,6 +510,40 @@ export default function MediaUploader({
         </Card>
       )}
 
+      {/* Upload Success Message - show when uploads are completed */}
+      {files.length > 0 && files.some(f => f.status === 'completed') && onViewGallery && (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="p-4 text-center">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Check className="w-5 h-5 text-green-600" />
+              <span className="text-green-800 font-medium">
+                {files.filter(f => f.status === 'completed').length} file(s) uploaded successfully!
+              </span>
+            </div>
+            <Button 
+              onClick={() => {
+                // Invalidate all media queries to refresh the data
+                queryClient.invalidateQueries({ 
+                  predicate: (query) => {
+                    const queryKey = query.queryKey;
+                    return Array.isArray(queryKey) && 
+                           queryKey.length > 0 && 
+                           typeof queryKey[0] === 'string' && 
+                           queryKey[0].includes('/api/media');
+                  }
+                });
+                // Navigate to gallery
+                onViewGallery();
+              }}
+              className="bg-green-600 hover:bg-green-700"
+              data-testid="button-view-gallery"
+            >
+              View in Gallery
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Upload Guidelines */}
       <Card className="border-blue-200 bg-blue-50">
         <CardContent className="p-6">
@@ -564,39 +598,6 @@ export default function MediaUploader({
       </Card>
 
 
-      {/* View Gallery Button - show when uploads are completed */}
-      {files.length > 0 && files.some(f => f.status === 'completed') && onViewGallery && (
-        <Card className="border-green-200 bg-green-50">
-          <CardContent className="p-4 text-center">
-            <div className="flex items-center justify-center gap-2 mb-3">
-              <Check className="w-5 h-5 text-green-600" />
-              <span className="text-green-800 font-medium">
-                {files.filter(f => f.status === 'completed').length} file(s) uploaded successfully!
-              </span>
-            </div>
-            <Button 
-              onClick={() => {
-                // Invalidate all media queries to refresh the data
-                queryClient.invalidateQueries({ 
-                  predicate: (query) => {
-                    const queryKey = query.queryKey;
-                    return Array.isArray(queryKey) && 
-                           queryKey.length > 0 && 
-                           typeof queryKey[0] === 'string' && 
-                           queryKey[0].includes('/api/media');
-                  }
-                });
-                // Navigate to gallery
-                onViewGallery();
-              }}
-              className="bg-green-600 hover:bg-green-700"
-              data-testid="button-view-gallery"
-            >
-              View in Gallery
-            </Button>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

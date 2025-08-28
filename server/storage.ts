@@ -83,6 +83,15 @@ import {
   smsCreditAllocations,
   homeworkSubmissions,
   contactStudents,
+  studentProgress,
+  activityFeed,
+  activityFeedViews,
+  whatsappMessages,
+  whatsappRecipients,
+  smsMessages,
+  smsRecipients,
+  userAuditLog,
+  financeInvoices,
   // Messaging tables
   fcmTokens,
   conversations,
@@ -111,7 +120,7 @@ import {
   type InsertFrameworkVersion,
   type InsertCurriculumItem,
 } from "@shared/schema";
-import { eq, and, or, isNull, sql, desc, ne } from "drizzle-orm";
+import { eq, and, or, isNull, sql, desc, ne, inArray } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -586,6 +595,243 @@ export class DatabaseStorage implements IStorage {
   async deleteSchool(id: string): Promise<boolean> {
     const result = await db.delete(schools).where(eq(schools.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // DANGER: Complete school deletion with all related data
+  async deleteSchoolCompletely(schoolId: string): Promise<{
+    success: boolean;
+    deletedCounts: {
+      users: number;
+      students: number;
+      parents: number;
+      staff: number;
+      classrooms: number;
+      mediaFiles: number;
+      attendanceRecords: number;
+      studentProgress: number;
+      events: number;
+      activityFeed: number;
+      activityFeedViews: number;
+      whatsappMessages: number;
+      whatsappRecipients: number;
+      smsMessages: number;
+      smsRecipients: number;
+      emails: number;
+      emailAttachments: number;
+      userAuditLog: number;
+      financeInvoices: number;
+      galleries: number;
+      galleryMediaFiles: number;
+      school: number;
+    };
+    error?: string;
+  }> {
+    try {
+      return await db.transaction(async (tx) => {
+        const deletedCounts = {
+          users: 0,
+          students: 0,
+          parents: 0,
+          staff: 0,
+          classrooms: 0,
+          mediaFiles: 0,
+          attendanceRecords: 0,
+          studentProgress: 0,
+          events: 0,
+          activityFeed: 0,
+          activityFeedViews: 0,
+          whatsappMessages: 0,
+          whatsappRecipients: 0,
+          smsMessages: 0,
+          smsRecipients: 0,
+          emails: 0,
+          emailAttachments: 0,
+          userAuditLog: 0,
+          financeInvoices: 0,
+          galleries: 0,
+          galleryMediaFiles: 0,
+          school: 0,
+        };
+
+        // Step 1: Get all student IDs for this school
+        const schoolStudents = await tx.select({ id: students.id })
+          .from(students)
+          .where(eq(students.schoolId, schoolId));
+        const studentIds = schoolStudents.map(s => s.id);
+
+        // Step 2: Get all user IDs for this school
+        const schoolUsers = await tx.select({ id: users.id })
+          .from(users)
+          .where(eq(users.schoolId, schoolId));
+        const userIds = schoolUsers.map(u => u.id);
+
+        // Step 3: Get all media file IDs for this school
+        const schoolMediaFiles = await tx.select({ id: mediaFiles.id })
+          .from(mediaFiles)
+          .where(eq(mediaFiles.schoolId, schoolId));
+        const mediaFileIds = schoolMediaFiles.map(m => m.id);
+
+        // Step 4: Delete in proper cascading order
+
+        // Delete attendance records for students
+        if (studentIds.length > 0) {
+          const attendanceResult = await tx.delete(attendanceRecords)
+            .where(inArray(attendanceRecords.studentId, studentIds));
+          deletedCounts.attendanceRecords = attendanceResult.rowCount ?? 0;
+
+          // Delete student progress records
+          const progressResult = await tx.delete(studentProgress)
+            .where(inArray(studentProgress.studentId, studentIds));
+          deletedCounts.studentProgress = progressResult.rowCount ?? 0;
+
+          // Delete parents (references students)
+          const parentsResult = await tx.delete(parents)
+            .where(inArray(parents.studentId, studentIds));
+          deletedCounts.parents = parentsResult.rowCount ?? 0;
+        }
+
+        // Delete student records
+        const studentsResult = await tx.delete(students)
+          .where(eq(students.schoolId, schoolId));
+        deletedCounts.students = studentsResult.rowCount ?? 0;
+
+        // Delete gallery media file associations
+        if (mediaFileIds.length > 0) {
+          const galleryMediaResult = await tx.delete(galleryMediaFiles)
+            .where(inArray(galleryMediaFiles.mediaFileId, mediaFileIds));
+          deletedCounts.galleryMediaFiles = galleryMediaResult.rowCount ?? 0;
+        }
+
+        // Delete galleries
+        const galleriesResult = await tx.delete(galleries)
+          .where(eq(galleries.schoolId, schoolId));
+        deletedCounts.galleries = galleriesResult.rowCount ?? 0;
+
+        // Delete media files
+        const mediaResult = await tx.delete(mediaFiles)
+          .where(eq(mediaFiles.schoolId, schoolId));
+        deletedCounts.mediaFiles = mediaResult.rowCount ?? 0;
+
+        // Delete user-related data
+        if (userIds.length > 0) {
+          // Delete activity feed views first
+          const activityViewsResult = await tx.delete(activityFeedViews)
+            .where(inArray(activityFeedViews.userId, userIds));
+          deletedCounts.activityFeedViews = activityViewsResult.rowCount ?? 0;
+
+          // Delete activity feed entries
+          const activityResult = await tx.delete(activityFeed)
+            .where(inArray(activityFeed.createdBy, userIds));
+          deletedCounts.activityFeed = activityResult.rowCount ?? 0;
+
+          // Delete WhatsApp recipients first
+          const whatsappRecipientsResult = await tx.delete(whatsappRecipients)
+            .where(sql`message_id IN (
+              SELECT id FROM whatsapp_messages WHERE sender_id = ANY(${userIds})
+            )`);
+          deletedCounts.whatsappRecipients = whatsappRecipientsResult.rowCount ?? 0;
+
+          // Delete WhatsApp messages
+          const whatsappResult = await tx.delete(whatsappMessages)
+            .where(inArray(whatsappMessages.senderId, userIds));
+          deletedCounts.whatsappMessages = whatsappResult.rowCount ?? 0;
+
+          // Delete SMS recipients first
+          const smsRecipientsResult = await tx.delete(smsRecipients)
+            .where(sql`message_id IN (
+              SELECT id FROM sms_messages WHERE sender_id = ANY(${userIds})
+            )`);
+          deletedCounts.smsRecipients = smsRecipientsResult.rowCount ?? 0;
+
+          // Delete SMS messages
+          const smsResult = await tx.delete(smsMessages)
+            .where(inArray(smsMessages.senderId, userIds));
+          deletedCounts.smsMessages = smsResult.rowCount ?? 0;
+
+          // Delete email attachments first
+          const emailAttachmentsResult = await tx.delete(emailAttachments)
+            .where(sql`email_id IN (
+              SELECT id FROM emails WHERE sender_id = ANY(${userIds})
+            )`);
+          deletedCounts.emailAttachments = emailAttachmentsResult.rowCount ?? 0;
+
+          // Delete emails
+          const emailsResult = await tx.delete(emails)
+            .where(inArray(emails.senderId, userIds));
+          deletedCounts.emails = emailsResult.rowCount ?? 0;
+
+          // Delete user audit logs
+          const auditResult = await tx.delete(userAuditLog)
+            .where(inArray(userAuditLog.userId, userIds));
+          deletedCounts.userAuditLog = auditResult.rowCount ?? 0;
+
+          // Delete finance invoices
+          const financeResult = await tx.delete(financeInvoices)
+            .where(inArray(financeInvoices.createdBy, userIds));
+          deletedCounts.financeInvoices = financeResult.rowCount ?? 0;
+        }
+
+        // Delete events created by school users
+        const eventsResult = await tx.delete(events)
+          .where(eq(events.schoolId, schoolId));
+        deletedCounts.events = eventsResult.rowCount ?? 0;
+
+        // Delete staff
+        const staffResult = await tx.delete(staff)
+          .where(eq(staff.schoolId, schoolId));
+        deletedCounts.staff = staffResult.rowCount ?? 0;
+
+        // Delete classrooms
+        const classroomsResult = await tx.delete(classrooms)
+          .where(eq(classrooms.schoolId, schoolId));
+        deletedCounts.classrooms = classroomsResult.rowCount ?? 0;
+
+        // Delete users
+        const usersResult = await tx.delete(users)
+          .where(eq(users.schoolId, schoolId));
+        deletedCounts.users = usersResult.rowCount ?? 0;
+
+        // Finally delete the school itself
+        const schoolResult = await tx.delete(schools)
+          .where(eq(schools.id, schoolId));
+        deletedCounts.school = schoolResult.rowCount ?? 0;
+
+        return {
+          success: true,
+          deletedCounts
+        };
+      });
+    } catch (error) {
+      console.error('School deletion error:', error);
+      return {
+        success: false,
+        deletedCounts: {
+          users: 0,
+          students: 0,
+          parents: 0,
+          staff: 0,
+          classrooms: 0,
+          mediaFiles: 0,
+          attendanceRecords: 0,
+          studentProgress: 0,
+          events: 0,
+          activityFeed: 0,
+          activityFeedViews: 0,
+          whatsappMessages: 0,
+          whatsappRecipients: 0,
+          smsMessages: 0,
+          smsRecipients: 0,
+          emails: 0,
+          emailAttachments: 0,
+          userAuditLog: 0,
+          financeInvoices: 0,
+          galleries: 0,
+          galleryMediaFiles: 0,
+          school: 0,
+        },
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
   }
 
   // School Documents

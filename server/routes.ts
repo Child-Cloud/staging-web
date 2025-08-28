@@ -1366,6 +1366,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // DANGER: Complete school deletion endpoint - Platform Admin only
+  app.delete("/api/schools/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      // Only platform admins can delete schools
+      if (currentUser.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied - platform admin required" });
+      }
+
+      const schoolId = req.params.id;
+      
+      // Verify school exists first
+      const school = await storage.getSchool(schoolId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+
+      // Get school info for audit logging
+      const schoolInfo = {
+        id: school.id,
+        name: school.name,
+        address: school.address
+      };
+
+      // Perform complete deletion
+      const result = await storage.deleteSchoolCompletely(schoolId);
+
+      if (result.success) {
+        // Log the deletion for audit purposes
+        console.log(`🚨 SCHOOL DELETED by ${currentUser.name} (${currentUser.email}):`);
+        console.log(`   School: ${schoolInfo.name} (${schoolInfo.id})`);
+        console.log(`   Deletion summary:`, result.deletedCounts);
+
+        res.json({
+          message: "School and all associated data deleted successfully",
+          schoolInfo,
+          deletedCounts: result.deletedCounts,
+          deletedBy: {
+            name: currentUser.name,
+            email: currentUser.email,
+            timestamp: new Date().toISOString()
+          }
+        });
+      } else {
+        res.status(500).json({
+          message: "Failed to delete school completely",
+          error: result.error
+        });
+      }
+    } catch (error) {
+      console.error('School deletion API error:', error);
+      res.status(500).json({ 
+        message: "Failed to delete school", 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // School logo update endpoint
   app.put("/api/schools/:id/logo", async (req, res) => {
     try {

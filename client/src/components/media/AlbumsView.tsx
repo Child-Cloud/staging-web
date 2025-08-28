@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -86,6 +87,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [showExistingMediaModal, setShowExistingMediaModal] = useState(false);
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   
   const queryClient = useQueryClient();
@@ -271,15 +273,42 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     if (uploadFiles.length === 0) return;
 
     setIsUploading(true);
+    setUploadProgress(0);
+    
     try {
       const formData = new FormData();
       uploadFiles.forEach(file => {
         formData.append('files', file);
       });
 
-      const response = await fetch(`/api/galleries/${selectedAlbum}/upload`, {
-        method: 'POST',
-        body: formData,
+      // Use XMLHttpRequest for progress tracking
+      const response = await new Promise<Response>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        
+        xhr.upload.addEventListener('progress', (event) => {
+          if (event.lengthComputable) {
+            const percentComplete = Math.round((event.loaded / event.total) * 100);
+            setUploadProgress(percentComplete);
+          }
+        });
+        
+        xhr.addEventListener('load', () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(new Response(xhr.responseText, {
+              status: xhr.status,
+              statusText: xhr.statusText
+            }));
+          } else {
+            reject(new Error(`Upload failed with status ${xhr.status}`));
+          }
+        });
+        
+        xhr.addEventListener('error', () => {
+          reject(new Error('Upload failed'));
+        });
+        
+        xhr.open('POST', `/api/galleries/${selectedAlbum}/upload`);
+        xhr.send(formData);
       });
 
       if (!response.ok) {
@@ -292,6 +321,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       // Reset and close modal
       setUploadFiles([]);
       setShowUploadModal(false);
+      setUploadProgress(0);
       
       toast({
         title: "Upload completed",
@@ -316,6 +346,7 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       });
     } finally {
       setIsUploading(false);
+      setUploadProgress(0);
     }
   };
   
@@ -803,9 +834,28 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                 Supported formats: JPG, PNG, GIF, MP4, MOV • Max 500MB per batch
               </div>
               
+              {/* Upload Progress */}
+              {isUploading && (
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Uploading files...</span>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <Progress value={uploadProgress} className="w-full" />
+                </div>
+              )}
+              
               {/* Upload Actions */}
               <div className="flex justify-end gap-3 pt-4 border-t">
-                <Button variant="outline" onClick={() => setShowUploadModal(false)} disabled={isUploading}>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowUploadModal(false);
+                    setUploadFiles([]);
+                    setUploadProgress(0);
+                  }} 
+                  disabled={isUploading}
+                >
                   Cancel
                 </Button>
                 <Button 

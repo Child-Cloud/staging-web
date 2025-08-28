@@ -676,7 +676,7 @@ export class DatabaseStorage implements IStorage {
       const userIds = userIdsResult.rows.map(row => row.id as string);
       console.log(`Found ${userIds.length} users to delete`);
 
-      // Step 4: Delete one by one to avoid array operations completely
+      // Step 5: Delete one by one to avoid array operations completely
       
       // Delete password reset tokens first (they reference users)
       console.log('Deleting password reset tokens...');
@@ -695,6 +695,72 @@ export class DatabaseStorage implements IStorage {
         `);
         console.log(`Deleted ${result.rowCount ?? 0} FCM tokens for user ${userId}`);
       }
+
+      // Delete classroom frameworks (references classrooms)
+      console.log('Deleting classroom frameworks...');
+      for (const classroomId of classroomIds) {
+        const result = await db.execute(sql`
+          DELETE FROM classroom_frameworks WHERE classroom_id = ${classroomId}
+        `);
+        console.log(`Deleted ${result.rowCount ?? 0} classroom frameworks for classroom ${classroomId}`);
+      }
+
+      // Delete activity feed entries (references school)
+      console.log('Deleting activity feed entries...');
+      const activityResult = await db.execute(sql`
+        DELETE FROM activity_feed WHERE school_id = ${schoolId}
+      `);
+      console.log(`Deleted ${activityResult.rowCount ?? 0} activity feed entries`);
+
+      // Delete activity feed views first (must be done before activity feed)
+      console.log('Deleting activity feed views...');
+      await db.execute(sql`
+        DELETE FROM activity_feed_views WHERE activity_id IN (
+          SELECT id FROM activity_feed WHERE school_id = ${schoolId}
+        )
+      `);
+
+      // Delete all the remaining tables that reference classrooms
+      console.log('Deleting album target classrooms...');
+      for (const classroomId of classroomIds) {
+        await db.execute(sql`
+          DELETE FROM album_target_classrooms WHERE classroom_id = ${classroomId}
+        `);
+      }
+
+      // Delete all tables that directly reference schools
+      console.log('Deleting school-related records...');
+      
+      // Finance and application related
+      await db.execute(sql`DELETE FROM application_drafts WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM application_public_links WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM applications WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM attendance_settings WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM bank_accounts WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM credit_notes WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM email_templates WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM emails WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM finance_audit_logs WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM finance_contacts WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM finance_invoices WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM finance_items WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM finance_payments WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM finance_settings WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM gl_accounts WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM invoices WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM journal_entries WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM learning_frameworks WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM number_sequences WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM parent_notification_preferences WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM school_documents WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM school_terms WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM sms_credit_allocations WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM sms_messages WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM sms_templates WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM whatsapp_messages WHERE school_id = ${schoolId}`);
+      await db.execute(sql`DELETE FROM xero_settings WHERE school_id = ${schoolId}`);
+
+      console.log('Completed deletion of school-related records');
       
       // Delete attendance records one by one
       for (const studentId of studentIds) {

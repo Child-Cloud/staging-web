@@ -351,8 +351,9 @@ export class MediaService {
       // Make the file publicly readable
       await fileUpload.makePublic();
 
-      // Get the public URL
-      const publicUrl = `https://storage.googleapis.com/${bucket.name}/${fileName}`;
+      // Get the public URL using the configured storage bucket
+      const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+      const publicUrl = `https://storage.googleapis.com/${bucketName}/${fileName}`;
 
       // Create media file record
       const mediaFile = await this.storage.createMediaFile({

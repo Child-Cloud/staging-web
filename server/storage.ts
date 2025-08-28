@@ -744,6 +744,24 @@ export class DatabaseStorage implements IStorage {
       `);
       console.log(`Found ${emailsForSchool.rows.length} emails for school ${schoolId}`);
       
+      // Delete SMS recipients first (they reference SMS messages)
+      console.log('Deleting SMS recipients...');
+      const smsRecipientsResult = await db.execute(sql`
+        DELETE FROM sms_recipients WHERE sms_id IN (
+          SELECT id FROM sms_messages WHERE school_id = ${schoolId}
+        )
+      `);
+      console.log(`Deleted ${smsRecipientsResult.rowCount ?? 0} SMS recipients`);
+
+      // Delete WhatsApp recipients first (they reference WhatsApp messages)
+      console.log('Deleting WhatsApp recipients...');
+      const whatsappRecipientsResult = await db.execute(sql`
+        DELETE FROM whatsapp_recipients WHERE whatsapp_id IN (
+          SELECT id FROM whatsapp_messages WHERE school_id = ${schoolId}
+        )
+      `);
+      console.log(`Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
+
       // Delete email recipients first (they reference emails)
       console.log('Deleting email recipients...');
       const emailRecipientsResult = await db.execute(sql`

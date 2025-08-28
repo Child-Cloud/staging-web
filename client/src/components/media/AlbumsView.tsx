@@ -10,7 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye, X, Upload } from 'lucide-react';
+import { FolderOpen, Plus, Image, Video, ArrowLeft, Eye, X, Upload, MoreVertical, Edit, Trash2, Settings, UserCheck, ImagePlus } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -69,7 +71,15 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
   const [albumViewMode, setAlbumViewMode] = useState<'list' | 'detail'>('list');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showTagsModal, setShowTagsModal] = useState(false);
+  const [showAddMediaModal, setShowAddMediaModal] = useState(false);
+  const [editingAlbum, setEditingAlbum] = useState<Album | null>(null);
+  const [deleteMode, setDeleteMode] = useState<'album' | 'album_and_media'>('album');
   const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [draggedItem, setDraggedItem] = useState<any>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showExistingMediaModal, setShowExistingMediaModal] = useState(false);
@@ -461,6 +471,95 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     }
   };
 
+  // Album management functions
+  const handleEditAlbum = (album: Album) => {
+    setEditingAlbum(album);
+    setShowEditModal(true);
+  };
+
+  const handleDeleteAlbum = (album: Album, deleteMediaToo: boolean = false) => {
+    setEditingAlbum(album);
+    setDeleteMode(deleteMediaToo ? 'album_and_media' : 'album');
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDeleteAlbum = async () => {
+    if (!editingAlbum) return;
+    
+    setIsDeleting(true);
+    try {
+      await apiRequest(`/api/galleries/${editingAlbum.id}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ deleteMedia: deleteMode === 'album_and_media' }),
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      await queryClient.invalidateQueries({ queryKey: ['/api/galleries'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+      
+      toast({
+        title: 'Success',
+        description: `Album ${deleteMode === 'album_and_media' ? 'and all its media' : ''} deleted successfully`,
+      });
+      
+      setShowDeleteDialog(false);
+      setEditingAlbum(null);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete album',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleUpdateAlbum = async (data: { name: string; description?: string; visibility: string }) => {
+    if (!editingAlbum) return;
+    
+    setIsUpdating(true);
+    try {
+      await apiRequest(`/api/galleries/${editingAlbum.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      await queryClient.invalidateQueries({ queryKey: ['/api/galleries'] });
+      
+      toast({
+        title: 'Success',
+        description: 'Album updated successfully',
+      });
+      
+      setShowEditModal(false);
+      setEditingAlbum(null);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update album',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleManageTags = (album: Album) => {
+    setEditingAlbum(album);
+    setShowTagsModal(true);
+  };
+
+  const handleAddMedia = (album: Album) => {
+    setEditingAlbum(album);
+    setShowAddMediaModal(true);
+  };
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -808,13 +907,15 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           {albums.map((album) => (
             <Card 
               key={album.id} 
-              className="cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-200 border-2 hover:border-blue-300"
-              onClick={() => openAlbum(album.id)}
-              title={`Click to open ${album.name}`}
+              className="relative hover:shadow-lg hover:scale-[1.02] transition-all duration-200 border-2 hover:border-blue-300"
             >
               <CardContent className="p-4">
-                {/* Album Cover */}
-                <div className="aspect-video bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg mb-3 flex items-center justify-center relative overflow-hidden">
+                {/* Album Cover - clickable to open */}
+                <div 
+                  className="aspect-video bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg mb-3 flex items-center justify-center relative overflow-hidden cursor-pointer"
+                  onClick={() => openAlbum(album.id)}
+                  title={`Click to open ${album.name}`}
+                >
                   {album.coverImage?.thumbUrl || album.coverImage?.originalUrl ? (
                     <img 
                       src={album.coverImage.thumbUrl || album.coverImage.originalUrl} 
@@ -863,15 +964,57 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
                 </div>
 
                 {/* Album Info */}
-                <div>
-                  <h4 className="font-semibold text-gray-900 truncate mb-1">{album.name}</h4>
-                  {album.description && (
-                    <p className="text-sm text-gray-600 line-clamp-2 mb-2">{album.description}</p>
-                  )}
-                  <div className="flex items-center justify-between text-xs text-gray-500">
-                    <span>By {album.createdBy.name}</span>
-                    <span>{new Date(album.createdAt).toLocaleDateString()}</span>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-semibold text-gray-900 truncate mb-1">{album.name}</h4>
+                    {album.description && (
+                      <p className="text-sm text-gray-600 line-clamp-2 mb-2">{album.description}</p>
+                    )}
+                    <div className="flex items-center justify-between text-xs text-gray-500">
+                      <span>By {album.createdBy.name}</span>
+                      <span>{new Date(album.createdAt).toLocaleDateString()}</span>
+                    </div>
                   </div>
+                  
+                  {/* Album Management Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 ml-2"
+                        data-testid={`button-album-menu-${album.id}`}
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuItem onClick={() => handleEditAlbum(album)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        Edit Album
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleAddMedia(album)}>
+                        <ImagePlus className="mr-2 h-4 w-4" />
+                        Add Photos
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleManageTags(album)}>
+                        <UserCheck className="mr-2 h-4 w-4" />
+                        Manage Tags
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleDeleteAlbum(album, false)}>
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete Album Only
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => handleDeleteAlbum(album, true)}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete Album & Media
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </CardContent>
             </Card>
@@ -1141,6 +1284,141 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Album Modal */}
+      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Edit Album</DialogTitle>
+          </DialogHeader>
+          
+          {editingAlbum && (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleUpdateAlbum)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Album Name</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Enter album name..." 
+                          {...field} 
+                          defaultValue={editingAlbum.name}
+                          data-testid="input-edit-album-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Brief description of this album..."
+                          className="resize-none"
+                          rows={3}
+                          {...field}
+                          defaultValue={editingAlbum.description || ''}
+                          data-testid="textarea-edit-album-description"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="visibility"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Visibility</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={editingAlbum.visibility}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-edit-album-visibility">
+                            <SelectValue placeholder="Select visibility level" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="public">Public - Visible to parents of tagged students</SelectItem>
+                          <SelectItem value="classroom">Classroom - Visible to class staff only</SelectItem>
+                          <SelectItem value="school">Staff Only - Visible to all school staff</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => {
+                      setShowEditModal(false);
+                      setEditingAlbum(null);
+                    }}
+                    disabled={isUpdating}
+                    data-testid="button-cancel-edit"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={isUpdating}
+                    data-testid="button-save-album"
+                  >
+                    {isUpdating ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Album</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteMode === 'album_and_media' ? (
+                <>
+                  Are you sure you want to delete "{editingAlbum?.name}" and <strong>all its media files</strong>? 
+                  This will permanently remove all photos and videos in this album from your library.
+                  This action cannot be undone.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to delete the album "{editingAlbum?.name}"? 
+                  The media files will remain in your library but won't be organized in this album anymore.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteAlbum}
+              disabled={isDeleting}
+              className={deleteMode === 'album_and_media' ? 'bg-destructive hover:bg-destructive/90' : ''}
+              data-testid="button-confirm-delete"
+            >
+              {isDeleting ? 'Deleting...' : 
+               deleteMode === 'album_and_media' ? 'Delete Album & Media' : 'Delete Album Only'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </div>
   );

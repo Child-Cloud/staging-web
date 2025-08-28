@@ -536,6 +536,206 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   ];
 
+  // Delete album endpoint (with option to keep or delete media)
+  app.delete("/api/galleries/:galleryId", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId } = req.params;
+      const { deleteMedia = false } = req.body;
+
+      // Find the album in in-memory storage
+      const albumIndex = galleries.findIndex(g => g.id === galleryId);
+      if (albumIndex === -1) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      const album = galleries[albumIndex];
+
+      // Check permissions
+      if (user.role !== 'platform_admin' && album.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // If deleteMedia is true, remove all media files from the album
+      if (deleteMedia && album.mediaFileIds) {
+        album.mediaFileIds.forEach(mediaId => {
+          const mediaIndex = inMemoryMediaFiles.findIndex(f => f.id === mediaId);
+          if (mediaIndex !== -1) {
+            inMemoryMediaFiles.splice(mediaIndex, 1);
+          }
+        });
+      }
+
+      // Remove the album
+      galleries.splice(albumIndex, 1);
+
+      res.json({ success: true, deletedMedia: deleteMedia });
+    } catch (error) {
+      console.error('Delete album error:', error);
+      res.status(500).json({ error: 'Failed to delete album' });
+    }
+  });
+
+  // Update album endpoint
+  app.put("/api/galleries/:galleryId", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId } = req.params;
+      const { name, description, visibility } = req.body;
+
+      // Find the album in in-memory storage
+      const album = galleries.find(g => g.id === galleryId);
+      if (!album) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      // Check permissions
+      if (user.role !== 'platform_admin' && album.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Update album properties
+      if (name !== undefined) album.name = name;
+      if (description !== undefined) album.description = description;
+      if (visibility !== undefined) album.visibility = visibility;
+
+      res.json(album);
+    } catch (error) {
+      console.error('Update album error:', error);
+      res.status(500).json({ error: 'Failed to update album' });
+    }
+  });
+
+  // Remove media from album (but keep the media file)
+  app.delete("/api/galleries/:galleryId/media/:mediaId", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId, mediaId } = req.params;
+
+      // Find the album
+      const album = galleries.find(g => g.id === galleryId);
+      if (!album) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      // Check permissions
+      if (user.role !== 'platform_admin' && album.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Remove media ID from album's mediaFileIds
+      if (album.mediaFileIds) {
+        album.mediaFileIds = album.mediaFileIds.filter(id => id !== mediaId);
+        album.mediaCount = Math.max(0, album.mediaCount - 1);
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Remove media from album error:', error);
+      res.status(500).json({ error: 'Failed to remove media from album' });
+    }
+  });
+
+  // Add existing media to album
+  app.post("/api/galleries/:galleryId/add-media", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId } = req.params;
+      const { mediaIds } = req.body;
+
+      if (!Array.isArray(mediaIds)) {
+        return res.status(400).json({ error: 'mediaIds must be an array' });
+      }
+
+      // Find the album
+      const album = galleries.find(g => g.id === galleryId);
+      if (!album) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      // Check permissions
+      if (user.role !== 'platform_admin' && album.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Verify all media files exist and belong to same school
+      const validMediaIds = [];
+      for (const mediaId of mediaIds) {
+        const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
+        if (mediaFile && mediaFile.schoolId === user.schoolId) {
+          validMediaIds.push(mediaId);
+        }
+      }
+
+      // Add valid media IDs to album (avoid duplicates)
+      if (!album.mediaFileIds) album.mediaFileIds = [];
+      
+      validMediaIds.forEach(mediaId => {
+        if (!album.mediaFileIds!.includes(mediaId)) {
+          album.mediaFileIds!.push(mediaId);
+          album.mediaCount++;
+        }
+      });
+
+      res.json({ success: true, addedCount: validMediaIds.length });
+    } catch (error) {
+      console.error('Add media to album error:', error);
+      res.status(500).json({ error: 'Failed to add media to album' });
+    }
+  });
+
+  // Update media tags
+  app.put("/api/media/:mediaId/tags", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { mediaId } = req.params;
+      const { studentIds } = req.body;
+
+      if (!Array.isArray(studentIds)) {
+        return res.status(400).json({ error: 'studentIds must be an array' });
+      }
+
+      // Find the media file
+      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
+      if (!mediaFile) {
+        return res.status(404).json({ error: 'Media file not found' });
+      }
+
+      // Check permissions
+      if (user.role !== 'platform_admin' && mediaFile.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Update tags (store as student IDs)
+      mediaFile.tags = studentIds;
+
+      res.json({ success: true, tags: mediaFile.tags });
+    } catch (error) {
+      console.error('Update media tags error:', error);
+      res.status(500).json({ error: 'Failed to update media tags' });
+    }
+  });
+
   // Galleries/Albums endpoints
   app.get("/api/galleries", requireAuth, async (req, res) => {
     try {

@@ -840,7 +840,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload files directly to a gallery/album
-  app.post("/api/galleries/:galleryId/upload", requireAuth, upload.array('files'), async (req, res) => {
+  app.post("/api/galleries/:galleryId/upload", requireAuth, upload.array('files', 50), async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -849,6 +849,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { galleryId } = req.params;
       const files = req.files as Express.Multer.File[];
+      
+      console.log(`Gallery upload attempt: ${files?.length || 0} files for gallery ${galleryId}`);
 
       if (!files || files.length === 0) {
         return res.status(400).json({ error: 'No files provided' });

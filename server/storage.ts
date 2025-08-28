@@ -738,11 +738,23 @@ export class DatabaseStorage implements IStorage {
       }
 
       try {
+        // First approach: Delete by school relationship
         const smsDeliveryLogsResult = await db.execute(sql`
           DELETE FROM sms_delivery_logs 
           WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})
         `);
         console.log(`EARLY: Deleted ${smsDeliveryLogsResult.rowCount ?? 0} SMS delivery logs`);
+        
+        // Second approach: Force delete any remaining delivery logs for this school's messages
+        const remainingLogsResult = await db.execute(sql`
+          DELETE FROM sms_delivery_logs 
+          WHERE sms_id IN (
+            SELECT DISTINCT m.id 
+            FROM sms_messages m 
+            WHERE m.school_id = ${schoolId}
+          )
+        `);
+        console.log(`EARLY: Force deleted ${remainingLogsResult.rowCount ?? 0} remaining SMS delivery logs`);
       } catch (error) {
         console.log('EARLY: Error deleting SMS delivery logs:', error);
       }

@@ -630,6 +630,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         inMemoryGallery.mediaFileIds = [];
       }
       inMemoryGallery.mediaFileIds.push(...uploadedFiles.map(f => f.id));
+      
+      console.log(`Updated gallery ${galleryId} with ${uploadedFiles.length} files. Total media file IDs:`, inMemoryGallery.mediaFileIds);
 
       res.json({
         success: true,
@@ -652,6 +654,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { galleryId } = req.params;
+      console.log(`Fetching media for gallery: ${galleryId}`);
 
       // Check database-backed galleries first
       try {
@@ -676,7 +679,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get media files by their IDs
       const mediaFileIds = inMemoryGallery.mediaFileIds || [];
+      console.log(`Gallery ${galleryId} has media file IDs:`, mediaFileIds);
+      
       if (mediaFileIds.length === 0) {
+        console.log(`No media files found for gallery ${galleryId}`);
         return res.json([]);
       }
 
@@ -684,15 +690,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const mediaFiles = [];
       for (const mediaFileId of mediaFileIds) {
         try {
+          console.log(`Fetching media file: ${mediaFileId}`);
           const mediaFile = await storage.getMediaFileById(mediaFileId);
           if (mediaFile) {
+            console.log(`Found media file: ${mediaFile.originalName}`);
             mediaFiles.push(mediaFile);
+          } else {
+            console.log(`Media file not found: ${mediaFileId}`);
           }
         } catch (error) {
           console.error(`Error fetching media file ${mediaFileId}:`, error);
         }
       }
 
+      console.log(`Returning ${mediaFiles.length} media files for gallery ${galleryId}`);
       res.json(mediaFiles);
     } catch (error) {
       console.error('Get gallery media error:', error);

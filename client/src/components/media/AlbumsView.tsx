@@ -544,7 +544,11 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         }
       });
 
-      await queryClient.invalidateQueries({ queryKey: ['/api/galleries'] });
+      // Invalidate queries more specifically to avoid infinite re-renders
+      await queryClient.invalidateQueries({ 
+        queryKey: ['/api/galleries', albumType],
+        exact: true 
+      });
       
       toast({
         title: 'Success',

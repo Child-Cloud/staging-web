@@ -232,11 +232,13 @@ export class MediaService {
 
         const deletePromises = filesToDelete.map(async (filePath) => {
           try {
-            const file = bucket.file(filePath);
-            const [exists] = await file.exists();
-            if (exists) {
-              await file.delete();
-              console.log(`Deleted Firebase Storage file: ${filePath}`);
+            if (filePath) { // Additional null check for TypeScript
+              const file = bucket.file(filePath);
+              const [exists] = await file.exists();
+              if (exists) {
+                await file.delete();
+                console.log(`Deleted Firebase Storage file: ${filePath}`);
+              }
             }
           } catch (deleteError) {
             console.warn(`Failed to delete Firebase Storage file ${filePath}:`, deleteError);
@@ -279,7 +281,7 @@ export class MediaService {
         return res.status(400).json({ error: 'School ID required' });
       }
 
-      const stats = await this.storage.getMediaStats(schoolId);
+      const stats = await this.storage.getMediaStats(schoolId || undefined);
       res.json(stats);
     } catch (error) {
       console.error('Get media stats error:', error);

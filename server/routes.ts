@@ -859,52 +859,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: 'Permission denied' });
       }
 
-      // For in-memory galleries, save files locally and create records
-      const fs = require('fs');
-      const path = require('path');
+      // Use the proper Firebase Storage integration
       const uploadedFiles = [];
-
-      // Create uploads directory if it doesn't exist
-      const uploadsDir = path.join(process.cwd(), 'uploads');
-      if (!fs.existsSync(uploadsDir)) {
-        fs.mkdirSync(uploadsDir, { recursive: true });
-      }
-
+      
       for (const file of files) {
         try {
-          const mediaId = `media-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-          const fileExtension = path.extname(file.originalname);
-          const savedFileName = `${mediaId}${fileExtension}`;
-          const filePath = path.join(uploadsDir, savedFileName);
+          const firebaseFileId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+          const type = file.mimetype.startsWith('image/') ? 'image' : 'video';
           
-          // Save the actual file to disk
-          fs.writeFileSync(filePath, file.buffer);
-          
-          const savedMedia = {
-            id: mediaId,
-            firebaseFileId: `firebase-${Date.now()}-${Math.random()}`,
-            schoolId: user.schoolId || 'default-school',
+          // Upload to Firebase Storage using the existing media service
+          const { adminStorage } = await import('./firebase-admin');
+          const bucket = adminStorage.bucket();
+          const fileName = `media/${user.schoolId}/${type}s/${firebaseFileId}`;
+          const fileUpload = bucket.file(fileName);
+
+          // Upload the file buffer
+          await fileUpload.save(file.buffer, {
+            metadata: {
+              contentType: file.mimetype,
+              metadata: {
+                originalName: file.originalname,
+                uploadedBy: user.id,
+                schoolId: user.schoolId!,
+              },
+            },
+          });
+
+          // Get the download URL
+          const [originalUrl] = await fileUpload.getSignedUrl({
+            action: 'read',
+            expires: '03-09-2491'
+          });
+
+          // Create the media file record using the existing schema
+          const mediaFileData = {
+            firebaseFileId: firebaseFileId,
+            schoolId: user.schoolId!,
             uploaderUserId: user.id,
             uploaderRole: user.role,
-            type: file.mimetype.startsWith('image/') ? 'image' as const : 'video' as const,
+            type: type as 'image' | 'video',
             mimeType: file.mimetype,
             originalName: file.originalname,
             fileSize: file.size,
-            originalPath: filePath,
-            savedFileName: savedFileName,
-            originalUrl: `/api/media/${mediaId}/download`,
-            thumbUrl: `/api/media/${mediaId}/thumbnail`,
+            originalPath: fileName,
+            originalUrl: originalUrl,
             galleryType: 'custom',
-            visibility: 'school',
-            classroomId: null,
-            tags: [],
-            metadata: {},
-            createdAt: new Date().toISOString(),
-            uploader: { name: user.name || 'Unknown', role: user.role }
+            visibility: 'school' as const,
+            processingStatus: 'completed' as const,
           };
-          
+
+          // Save to database using the existing media service
+          const savedMedia = await storage.createMediaFile(mediaFileData);
           uploadedFiles.push(savedMedia);
-          inMemoryMediaFiles.push(savedMedia);
           
         } catch (fileError) {
           console.error(`Error processing file ${file.originalname}:`, fileError);
@@ -1013,34 +1019,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { mediaId } = req.params;
       
-      // Find media file in in-memory storage first
-      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
-      if (mediaFile) {
-        const fs = require('fs');
-        const path = require('path');
-        
-        // Check if saved file exists
-        if (mediaFile.savedFileName) {
-          const filePath = path.join(process.cwd(), 'uploads', mediaFile.savedFileName);
-          if (fs.existsSync(filePath)) {
-            // Serve the actual uploaded file
-            res.set({
-              'Content-Type': mediaFile.mimeType || 'application/octet-stream',
-              'Content-Disposition': `inline; filename="${mediaFile.originalName}"`,
-              'Cache-Control': 'public, max-age=3600'
-            });
-            
-            return res.sendFile(filePath);
-          }
-        }
-        
-        // Fallback to placeholder if file not found
-        const placeholderImageUrl = 'https://images.unsplash.com/photo-1516205651411-aef33a44f7c2?w=800&h=600&fit=crop';
-        res.redirect(placeholderImageUrl);
-        return;
-      }
-
-      // Try database storage
+      // Try database storage first (proper Firebase URLs)
       try {
         const dbMediaFile = await storage.getMediaFileById(mediaId);
         if (dbMediaFile && dbMediaFile.originalUrl) {
@@ -1049,6 +1028,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       } catch (dbError) {
         console.error('Database media lookup failed:', dbError);
+      }
+
+      // Find media file in in-memory storage as fallback
+      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
+      if (mediaFile && mediaFile.originalUrl) {
+        res.redirect(mediaFile.originalUrl);
+        return;
       }
 
       res.status(404).json({ error: 'Media file not found' });
@@ -1067,42 +1053,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const { mediaId } = req.params;
       
-      // Find media file in in-memory storage first
-      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
-      if (mediaFile) {
-        const fs = require('fs');
-        const path = require('path');
-        
-        // Check if saved file exists and serve as thumbnail for images
-        if (mediaFile.savedFileName && mediaFile.type === 'image') {
-          const filePath = path.join(process.cwd(), 'uploads', mediaFile.savedFileName);
-          if (fs.existsSync(filePath)) {
-            // Serve the actual image file as thumbnail
-            res.set({
-              'Content-Type': mediaFile.mimeType || 'image/jpeg',
-              'Content-Disposition': `inline; filename="thumb_${mediaFile.originalName}"`,
-              'Cache-Control': 'public, max-age=3600'
-            });
-            
-            return res.sendFile(filePath);
-          }
-        }
-        
-        // Fallback to placeholder thumbnail
-        const placeholderThumbUrl = 'https://via.placeholder.com/400x300/4F46E5/FFFFFF?text=' + encodeURIComponent(mediaFile.originalName);
-        res.redirect(placeholderThumbUrl);
-        return;
-      }
-
-      // Try database storage
+      // Try database storage first (proper Firebase URLs)
       try {
         const dbMediaFile = await storage.getMediaFileById(mediaId);
-        if (dbMediaFile && dbMediaFile.thumbUrl) {
-          res.redirect(dbMediaFile.thumbUrl);
-          return;
+        if (dbMediaFile) {
+          // Use thumb URL if available, otherwise original URL
+          const thumbnailUrl = dbMediaFile.thumbUrl || dbMediaFile.originalUrl;
+          if (thumbnailUrl) {
+            res.redirect(thumbnailUrl);
+            return;
+          }
         }
       } catch (dbError) {
         console.error('Database media lookup failed:', dbError);
+      }
+
+      // Find media file in in-memory storage as fallback
+      const mediaFile = inMemoryMediaFiles.find(f => f.id === mediaId);
+      if (mediaFile) {
+        const thumbnailUrl = mediaFile.thumbUrl || mediaFile.originalUrl;
+        if (thumbnailUrl) {
+          res.redirect(thumbnailUrl);
+          return;
+        }
       }
 
       res.status(404).json({ error: 'Media thumbnail not found' });

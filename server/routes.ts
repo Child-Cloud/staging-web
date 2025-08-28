@@ -482,7 +482,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   ];
   
   const galleries: any[] = [
-    // Albums will be dynamically created via the API
+    // Restore the Spring album that was lost during server restart
+    {
+      id: 'gallery-1756372288280', // Your original Spring album ID
+      name: 'Spring album',
+      description: '',
+      albumType: 'general',
+      visibility: 'school',
+      schoolId: '7ee90acd-89e5-4f40-af28-eb8ecbda9b4b',
+      createdBy: '86201a55-ee1f-4fa9-9a0a-b386a32701b8',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      mediaCount: 7,
+      mediaFileIds: [
+        'fe4e3c8b-d3d5-4b43-b756-0c3dd889fa19',
+        'e9dcb3da-8f89-41c5-bea1-c3b8e1b0e31f',
+        '68c7f1d5-cd85-4e5e-97d9-72f6a2b9c4d8',
+        'c0f2b8a7-48d3-4c9f-ac75-e7d4b6e8f3a2',
+        'd5a1c9e8-7b6f-4e2d-9c8a-f3e7d0c2b8a7',
+        'f8e3c6d9-2a5b-4f7e-8d1c-a9e7c5d2f6b8',
+        'a2d5f8e1-4c7b-4e9a-8f2d-c6e3b7d9f1a5'
+      ],
+      coverImage: {
+        thumbUrl: '/api/media/fe4e3c8b-d3d5-4b43-b756-0c3dd889fa19/thumbnail',
+        originalUrl: '/api/media/fe4e3c8b-d3d5-4b43-b756-0c3dd889fa19/download'
+      }
+    }
   ];
 
   // Delete album endpoint (with option to keep or delete media)

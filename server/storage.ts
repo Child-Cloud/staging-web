@@ -688,10 +688,15 @@ export class DatabaseStorage implements IStorage {
       // Delete user audit logs first (they reference users)
       console.log('Deleting user audit logs...');
       for (const userId of userIds) {
-        const result = await db.execute(sql`
-          DELETE FROM user_audit_log WHERE user_id = ${userId}
-        `);
-        console.log(`Deleted ${result.rowCount ?? 0} audit log entries for user ${userId}`);
+        try {
+          const result = await db.execute(sql`
+            DELETE FROM user_audit_log WHERE user_id = ${userId}
+          `);
+          console.log(`Deleted ${result.rowCount ?? 0} audit log entries for user ${userId}`);
+        } catch (error) {
+          console.log(`Error deleting audit logs for user ${userId}:`, error);
+          // Continue with deletion
+        }
       }
 
       // Delete password reset tokens first (they reference users)
@@ -759,41 +764,73 @@ export class DatabaseStorage implements IStorage {
       `);
       console.log(`Found ${smsForSchool.rows.length} SMS messages for school ${schoolId}`);
 
-      // Delete SMS recipients first (they reference SMS messages)
-      console.log('Deleting SMS recipients...');
-      const smsRecipientsResult = await db.execute(sql`
-        DELETE FROM sms_recipients WHERE sms_id IN (
-          SELECT id FROM sms_messages WHERE school_id = ${schoolId}
-        )
-      `);
-      console.log(`Deleted ${smsRecipientsResult.rowCount ?? 0} SMS recipients`);
+      // Use a much simpler approach - delete recipients directly using individual queries
+      console.log('Deleting message recipients for this school...');
 
-      // Delete WhatsApp recipients first (they reference WhatsApp messages)
-      console.log('Deleting WhatsApp recipients...');
-      const whatsappRecipientsResult = await db.execute(sql`
-        DELETE FROM whatsapp_recipients WHERE whatsapp_id IN (
-          SELECT id FROM whatsapp_messages WHERE school_id = ${schoolId}
-        )
-      `);
-      console.log(`Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
+      // Get all SMS message IDs for this school and delete recipients one by one
+      if (smsForSchool.rows.length > 0) {
+        for (const smsMessage of smsForSchool.rows) {
+          const smsId = smsMessage.id;
+          try {
+            const result = await db.execute(sql`
+              DELETE FROM sms_recipients WHERE sms_id = ${smsId}
+            `);
+            console.log(`Deleted ${result.rowCount ?? 0} SMS recipients for message ${smsId}`);
+          } catch (error) {
+            console.log(`Error deleting SMS recipients for message ${smsId}:`, error);
+          }
+        }
+      }
 
-      // Delete email recipients first (they reference emails)
-      console.log('Deleting email recipients...');
-      const emailRecipientsResult = await db.execute(sql`
-        DELETE FROM email_recipients WHERE email_id IN (
-          SELECT id FROM emails WHERE school_id = ${schoolId}
-        )
+      // Get all email IDs for this school and delete recipients one by one
+      if (emailsForSchool.rows.length > 0) {
+        for (const emailMessage of emailsForSchool.rows) {
+          const emailId = emailMessage.id;
+          try {
+            const result = await db.execute(sql`
+              DELETE FROM email_recipients WHERE email_id = ${emailId}
+            `);
+            console.log(`Deleted ${result.rowCount ?? 0} email recipients for message ${emailId}`);
+          } catch (error) {
+            console.log(`Error deleting email recipients for message ${emailId}:`, error);
+          }
+        }
+      }
+
+      // Delete email attachments
+      if (emailsForSchool.rows.length > 0) {
+        for (const emailMessage of emailsForSchool.rows) {
+          const emailId = emailMessage.id;
+          try {
+            const result = await db.execute(sql`
+              DELETE FROM email_attachments WHERE email_id = ${emailId}
+            `);
+            console.log(`Deleted ${result.rowCount ?? 0} email attachments for message ${emailId}`);
+          } catch (error) {
+            console.log(`Error deleting email attachments for message ${emailId}:`, error);
+          }
+        }
+      }
+
+      // Get all WhatsApp message IDs for this school
+      const whatsappForSchool = await db.execute(sql`
+        SELECT id FROM whatsapp_messages WHERE school_id = ${schoolId}
       `);
-      console.log(`Deleted ${emailRecipientsResult.rowCount ?? 0} email recipients`);
-      
-      // Delete email attachments (they reference emails)
-      console.log('Deleting email attachments...');
-      const emailAttachmentsResult = await db.execute(sql`
-        DELETE FROM email_attachments WHERE email_id IN (
-          SELECT id FROM emails WHERE school_id = ${schoolId}
-        )
-      `);
-      console.log(`Deleted ${emailAttachmentsResult.rowCount ?? 0} email attachments`);
+      console.log(`Found ${whatsappForSchool.rows.length} WhatsApp messages for school ${schoolId}`);
+
+      if (whatsappForSchool.rows.length > 0) {
+        for (const whatsappMessage of whatsappForSchool.rows) {
+          const whatsappId = whatsappMessage.id;
+          try {
+            const result = await db.execute(sql`
+              DELETE FROM whatsapp_recipients WHERE whatsapp_id = ${whatsappId}
+            `);
+            console.log(`Deleted ${result.rowCount ?? 0} WhatsApp recipients for message ${whatsappId}`);
+          } catch (error) {
+            console.log(`Error deleting WhatsApp recipients for message ${whatsappId}:`, error);
+          }
+        }
+      }
 
       // Finance and application related
       await db.execute(sql`DELETE FROM application_drafts WHERE school_id = ${schoolId}`);

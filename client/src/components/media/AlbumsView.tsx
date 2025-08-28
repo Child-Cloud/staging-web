@@ -185,7 +185,6 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
         
         // Add API galleries first and set their cover images
         for (const gallery of apiGalleries) {
-          console.log(`Frontend filtering - Gallery: ${gallery.name}, albumType filter: ${albumType}, gallery.albumType: ${gallery.albumType}, gallery.galleryType: ${gallery.galleryType}`);
           if (albumType === 'all' || gallery.albumType === albumType || (albumType === 'school' && gallery.galleryType === 'custom')) {
             // Get media files for this gallery to set cover image
             let galleryMediaFiles = [];

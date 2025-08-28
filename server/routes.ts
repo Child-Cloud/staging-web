@@ -747,9 +747,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Debug logging
       if (process.env.NODE_ENV === 'development') {
         console.log(`User galleries: ${userGalleries.length} found`);
-        userGalleries.forEach(gallery => {
-          console.log(`Gallery: ${gallery.name}, galleryType: ${gallery.galleryType}, albumType: ${(gallery as any).albumType}`);
-        });
       }
 
       res.json(userGalleries);

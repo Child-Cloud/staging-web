@@ -1,0 +1,112 @@
+1) Server: derive tenant and filter on every query
+
+From session/JWT only: const schoolId = req.user.schoolId;
+
+Ignore client schoolId param everywhere.
+
+In media list, tagged/untagged, albums list, album contents, create/delete album, search, ensure:
+
+where: { schoolId, ...otherFilters }
+
+
+For “tagged” use a join that still enforces tenant:
+
+SELECT m.* FROM media m
+JOIN media_student_tags t ON t.media_id = m.id
+JOIN students s ON s.id = t.student_id
+WHERE m.school_id = $schoolId AND s.school_id = $schoolId;
+
+
+(never rely only on t without checking s.school_id and m.school_id)
+
+2) Data model: make tenant part of uniqueness + indexes
+
+Albums must include school_id:
+
+Constraint: UNIQUE(school_id, album_slug) (or title).
+
+Indexes: (school_id), (school_id, is_tagged), (school_id, created_at).
+
+Media: school_id NOT NULL; index (school_id, created_at).
+
+Tag join table: foreign keys back to student + media; both must belong to same school_id (DB CHECK/trigger or row-level security).
+
+3) Migrate any orphaned rows
+
+Run sanity checks and fix bad data:
+
+-- Media without school
+SELECT id FROM media WHERE school_id IS NULL;
+
+-- Albums not tied to a school
+SELECT id,title FROM albums WHERE school_id IS NULL;
+
+-- Cross-tenant tags (bad)
+SELECT t.media_id, t.student_id
+FROM media_student_tags t
+JOIN media m ON m.id=t.media_id
+JOIN students s ON s.id=t.student_id
+WHERE m.school_id <> s.school_id;
+
+-- Albums leaking media from other schools
+SELECT a.id,a.title,m.id
+FROM album_items ai
+JOIN albums a ON a.id=ai.album_id
+JOIN media m ON m.id=ai.media_id
+WHERE a.school_id <> m.school_id;
+
+
+Fix: set missing school_id, and delete/relink cross-tenant rows.
+
+4) React Query: scope keys for albums and album contents too
+const mediaKey  = ['media', { schoolId, tab, classroomId, albumId, sort }];
+const albumsKey = ['albums', { schoolId, scope /*school|class|student*/ }];
+useQuery({ queryKey: mediaKey,  enabled: !!schoolId, keepPreviousData:false, staleTime:0, gcTime:0 });
+useQuery({ queryKey: albumsKey, enabled: !!schoolId, keepPreviousData:false, staleTime:0, gcTime:0 });
+
+
+Force remount on tenant/tab:
+
+<MediaGallery key={`${schoolId}:${tab}`} ... />
+<AlbumsView   key={`albums:${schoolId}`} ... />
+
+
+On logout/school switch:
+
+queryClient.clear();
+
+5) Storage namespacing (defense in depth)
+
+Firebase/S3 paths must be prefixed: schools/{schoolId}/media/{fileId}.
+
+Deny listing across prefixes in security rules.
+
+6) Add automated tests (prove it)
+
+Login as School A → create album + upload media.
+
+Login as School B → APIs must return 0 for A’s items.
+
+Hit these endpoints with supertest and assert every(item.schoolId===B):
+
+GET /api/media?tab=untagged
+
+GET /api/media?tab=tagged
+
+GET /api/albums
+
+GET /api/albums/:id/items
+
+7) Log & reject cross-tenant joins
+
+Add server guard:
+
+if (row.schoolId !== req.user.schoolId) {
+  console.warn('Cross-tenant row blocked', { rowId: row.id, rowSchool: row.schoolId, userSchool: req.user.schoolId });
+  return res.status(403).end();
+}
+
+
+Acceptance: After deploy, Master & Legacy show 0 in Tagged/Untagged and no Oceans Edge albums. Network responses confirm tenant-scoped data only.
+
+This covers API caching, server filters, DB integrity, client cache keys, and data cleanup—the usual culprits for cross-tenant leaks.

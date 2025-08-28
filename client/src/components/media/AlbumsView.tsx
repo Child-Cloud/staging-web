@@ -332,9 +332,18 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['/api/galleries', albumType] }),
         queryClient.invalidateQueries({ queryKey: ['/api/galleries', selectedAlbum, 'media'] }),
-        queryClient.invalidateQueries({ queryKey: ['/api/media'] }),
         queryClient.invalidateQueries({ queryKey: ['/api/galleries'] }),
-        queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] }) // Update media stats count
+        queryClient.invalidateQueries({ queryKey: ['/api/media/stats'] }), // Update media stats count
+        // Invalidate all media queries (including those with parameters)
+        queryClient.invalidateQueries({ 
+          predicate: (query) => {
+            const queryKey = query.queryKey;
+            return Array.isArray(queryKey) && 
+                   queryKey.length > 0 && 
+                   typeof queryKey[0] === 'string' && 
+                   queryKey[0].includes('/api/media');
+          }
+        })
       ]);
       
     } catch (error) {

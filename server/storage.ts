@@ -652,76 +652,109 @@ export class DatabaseStorage implements IStorage {
         school: 0,
       };
 
-      // Use raw SQL to avoid Drizzle relation issues
+      // Use extremely simple approach - get IDs first, then delete by individual ID
       console.log(`Starting deletion of school: ${schoolId}`);
 
-      // Delete in the right order to avoid foreign key constraints
+      // Step 1: Get all student IDs for this school first
+      const studentIdsResult = await db.execute(sql`
+        SELECT id FROM students WHERE school_id = ${schoolId}
+      `);
+      const studentIds = studentIdsResult.rows.map(row => row.id as string);
+      console.log(`Found ${studentIds.length} students to delete`);
+
+      // Step 2: Get all media file IDs for this school
+      const mediaIdsResult = await db.execute(sql`
+        SELECT id FROM media_files WHERE school_id = ${schoolId}
+      `);
+      const mediaIds = mediaIdsResult.rows.map(row => row.id as string);
+      console.log(`Found ${mediaIds.length} media files to delete`);
+
+      // Step 3: Delete one by one to avoid array operations completely
       
-      // Delete attendance records by school
-      const attendanceResult = await db.execute(sql`
-        DELETE FROM attendance_records 
-        WHERE student_id IN (SELECT id FROM students WHERE school_id = ${schoolId})
-      `);
-      deletedCounts.attendanceRecords = attendanceResult.rowCount ?? 0;
+      // Delete attendance records one by one
+      for (const studentId of studentIds) {
+        const result = await db.execute(sql`
+          DELETE FROM attendance_records WHERE student_id = ${studentId}
+        `);
+        deletedCounts.attendanceRecords += result.rowCount ?? 0;
+      }
 
-      // Delete student progress
-      const progressResult = await db.execute(sql`
-        DELETE FROM student_progress 
-        WHERE student_id IN (SELECT id FROM students WHERE school_id = ${schoolId})
-      `);
-      deletedCounts.studentProgress = progressResult.rowCount ?? 0;
+      // Delete student progress one by one
+      for (const studentId of studentIds) {
+        const result = await db.execute(sql`
+          DELETE FROM student_progress WHERE student_id = ${studentId}
+        `);
+        deletedCounts.studentProgress += result.rowCount ?? 0;
+      }
 
-      // Delete parents
-      const parentsResult = await db.execute(sql`
-        DELETE FROM parents 
-        WHERE student_id IN (SELECT id FROM students WHERE school_id = ${schoolId})
-      `);
-      deletedCounts.parents = parentsResult.rowCount ?? 0;
+      // Delete parents one by one
+      for (const studentId of studentIds) {
+        const result = await db.execute(sql`
+          DELETE FROM parents WHERE student_id = ${studentId}
+        `);
+        deletedCounts.parents += result.rowCount ?? 0;
+      }
 
-      // Delete gallery media files
-      const galleryMediaResult = await db.execute(sql`
-        DELETE FROM gallery_media_files 
-        WHERE media_file_id IN (SELECT id FROM media_files WHERE school_id = ${schoolId})
-      `);
-      deletedCounts.galleryMediaFiles = galleryMediaResult.rowCount ?? 0;
+      // Delete gallery media files one by one
+      for (const mediaId of mediaIds) {
+        const result = await db.execute(sql`
+          DELETE FROM gallery_media_files WHERE media_file_id = ${mediaId}
+        `);
+        deletedCounts.galleryMediaFiles += result.rowCount ?? 0;
+      }
 
-      // Delete students
+      // Delete contact students one by one
+      for (const studentId of studentIds) {
+        const result = await db.execute(sql`
+          DELETE FROM contact_students WHERE student_id = ${studentId}
+        `);
+      }
+
+      // Delete album target students one by one
+      for (const studentId of studentIds) {
+        const result = await db.execute(sql`
+          DELETE FROM album_target_students WHERE student_id = ${studentId}
+        `);
+      }
+
+      // Delete student photo consent one by one
+      for (const studentId of studentIds) {
+        const result = await db.execute(sql`
+          DELETE FROM student_photo_consent WHERE student_id = ${studentId}
+        `);
+      }
+
+      // Now delete main records
       const studentsResult = await db.execute(sql`
         DELETE FROM students WHERE school_id = ${schoolId}
       `);
       deletedCounts.students = studentsResult.rowCount ?? 0;
 
-      // Delete galleries
       const galleriesResult = await db.execute(sql`
         DELETE FROM galleries WHERE school_id = ${schoolId}
       `);
       deletedCounts.galleries = galleriesResult.rowCount ?? 0;
 
-      // Delete media files
       const mediaResult = await db.execute(sql`
         DELETE FROM media_files WHERE school_id = ${schoolId}
       `);
       deletedCounts.mediaFiles = mediaResult.rowCount ?? 0;
 
-      // Delete events
       const eventsResult = await db.execute(sql`
         DELETE FROM events WHERE school_id = ${schoolId}
       `);
       deletedCounts.events = eventsResult.rowCount ?? 0;
 
-      // Delete staff
       const staffResult = await db.execute(sql`
         DELETE FROM staff WHERE school_id = ${schoolId}
       `);
       deletedCounts.staff = staffResult.rowCount ?? 0;
 
-      // Delete classrooms
       const classroomsResult = await db.execute(sql`
         DELETE FROM classrooms WHERE school_id = ${schoolId}
       `);
       deletedCounts.classrooms = classroomsResult.rowCount ?? 0;
 
-      // Delete users
       const usersResult = await db.execute(sql`
         DELETE FROM users WHERE school_id = ${schoolId}
       `);

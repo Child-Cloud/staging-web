@@ -383,14 +383,49 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
       );
     });
 
-    // TODO: Send update to backend API when album reordering is implemented
-    // For now, show success message
-    toast({
-      title: "Photos reordered",
-      description: dropIndex === 0 
-        ? "Photo moved to first position and set as cover image"
-        : "Photo position updated successfully"
-    });
+    try {
+      // Send reorder request to backend
+      const response = await fetch(`/api/galleries/${selectedAlbum}/reorder`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          mediaIds: newMediaItems.map(item => item.id),
+          coverImageUpdate: dropIndex === 0 ? {
+            thumbUrl: draggedMedia.thumbUrl || draggedMedia.originalUrl,
+            originalUrl: draggedMedia.originalUrl
+          } : undefined
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to reorder photos');
+      }
+
+      toast({
+        title: "Photos reordered",
+        description: dropIndex === 0 
+          ? "Photo moved to first position and set as cover image"
+          : "Photo position updated successfully"
+      });
+    } catch (error) {
+      console.error('Error reordering photos:', error);
+      
+      // Revert local state on error
+      queryClient.setQueryData(['/api/galleries', albumType], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.map((album: any) => 
+          album.id === selectedAlbum ? currentAlbum : album
+        );
+      });
+
+      toast({
+        title: "Error",
+        description: "Failed to reorder photos. Please try again.",
+        variant: "destructive"
+      });
+    }
 
     setDraggedItem(null);
   };

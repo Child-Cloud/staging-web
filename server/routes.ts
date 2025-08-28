@@ -511,7 +511,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // If deleteMedia is true, remove all media files from the album
       if (deleteMedia && album.mediaFileIds) {
-        album.mediaFileIds.forEach(mediaId => {
+        album.mediaFileIds.forEach((mediaId: string) => {
           const mediaIndex = inMemoryMediaFiles.findIndex(f => f.id === mediaId);
           if (mediaIndex !== -1) {
             inMemoryMediaFiles.splice(mediaIndex, 1);
@@ -586,7 +586,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Remove media ID from album's mediaFileIds
       if (album.mediaFileIds) {
-        album.mediaFileIds = album.mediaFileIds.filter(id => id !== mediaId);
+        album.mediaFileIds = album.mediaFileIds.filter((id: string) => id !== mediaId);
         album.mediaCount = Math.max(0, album.mediaCount - 1);
       }
 
@@ -594,6 +594,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Remove media from album error:', error);
       res.status(500).json({ error: 'Failed to remove media from album' });
+    }
+  });
+
+  // Reorder media in album
+  app.put("/api/galleries/:galleryId/reorder", requireAuth, async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { galleryId } = req.params;
+      const { mediaIds, coverImageUpdate } = req.body;
+
+      if (!Array.isArray(mediaIds)) {
+        return res.status(400).json({ error: 'mediaIds must be an array' });
+      }
+
+      // Find the album in in-memory storage
+      const album = galleries.find(g => g.id === galleryId);
+      if (!album) {
+        return res.status(404).json({ error: 'Album not found' });
+      }
+
+      // Check permissions
+      if (user.role !== 'platform_admin' && album.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: 'Permission denied' });
+      }
+
+      // Update media order
+      album.mediaFileIds = mediaIds;
+
+      // Update cover image if provided
+      if (coverImageUpdate) {
+        album.coverImage = coverImageUpdate;
+      }
+
+      res.json({ success: true, message: 'Album media reordered successfully' });
+    } catch (error) {
+      console.error('Reorder album media error:', error);
+      res.status(500).json({ error: 'Failed to reorder album media' });
     }
   });
 

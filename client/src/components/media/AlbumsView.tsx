@@ -478,8 +478,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
     form.reset({
       name: album.name,
       description: album.description || '',
-      visibility: album.visibility,
-      albumType: album.albumType || 'whole_school'
+      visibility: album.visibility as 'school' | 'public' | 'classroom',
+      albumType: 'whole_school'
     });
     setShowEditModal(true);
   };

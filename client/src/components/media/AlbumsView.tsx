@@ -616,8 +616,8 @@ export default function AlbumsView({ albumType = 'school' }: AlbumsViewProps) {
   };
 
   const handleAddMedia = (album: Album) => {
-    setEditingAlbum(album);
-    setShowAddMediaModal(true);
+    setSelectedAlbum(album.id);
+    setShowUploadModal(true);
   };
 
   if (isLoading) {

@@ -683,7 +683,50 @@ export class DatabaseStorage implements IStorage {
       const classroomIds = classroomIdsResult.rows.map(row => row.id as string);
       console.log(`Found ${classroomIds.length} classrooms to delete`);
 
-      // Step 5: Delete one by one to avoid array operations completely
+      // Step 5: Delete all recipients FIRST to avoid foreign key constraints
+      console.log('EARLY: Deleting all message recipients for this school...');
+      
+      try {
+        const emailRecipientsResult = await db.execute(sql`
+          DELETE FROM email_recipients 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${emailRecipientsResult.rowCount ?? 0} email recipients`);
+      } catch (error) {
+        console.log('EARLY: Error deleting email recipients:', error);
+      }
+
+      try {
+        const smsRecipientsResult = await db.execute(sql`
+          DELETE FROM sms_recipients 
+          WHERE sms_id IN (SELECT id FROM sms_messages WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${smsRecipientsResult.rowCount ?? 0} SMS recipients`);
+      } catch (error) {
+        console.log('EARLY: Error deleting SMS recipients:', error);
+      }
+
+      try {
+        const whatsappRecipientsResult = await db.execute(sql`
+          DELETE FROM whatsapp_recipients 
+          WHERE whatsapp_id IN (SELECT id FROM whatsapp_messages WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${whatsappRecipientsResult.rowCount ?? 0} WhatsApp recipients`);
+      } catch (error) {
+        console.log('EARLY: Error deleting WhatsApp recipients:', error);
+      }
+
+      try {
+        const emailAttachmentsResult = await db.execute(sql`
+          DELETE FROM email_attachments 
+          WHERE email_id IN (SELECT id FROM emails WHERE school_id = ${schoolId})
+        `);
+        console.log(`EARLY: Deleted ${emailAttachmentsResult.rowCount ?? 0} email attachments`);
+      } catch (error) {
+        console.log('EARLY: Error deleting email attachments:', error);
+      }
+
+      // Step 6: Delete one by one to avoid array operations completely
       
       // Delete user audit logs first (they reference users)
       console.log('Deleting user audit logs...');

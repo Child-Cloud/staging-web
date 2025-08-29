@@ -323,17 +323,20 @@ export default function Classrooms() {
                             </SelectItem>
                           ))}
                           {ageGroups.length > 0 && <div className="border-t my-1" />}
-                          <div 
-                            className="flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm"
-                            onClick={() => {
+                          <SelectItem 
+                            value="__add_age_group__"
+                            onSelect={(e) => {
+                              e.preventDefault();
                               setIsCreateDialogOpen(false);
-                              navigateToAgeGroups();
+                              setTimeout(() => navigateToAgeGroups(), 0);
                             }}
                           >
-                            <Plus className="w-4 h-4" />
-                            <span>Add age group...</span>
-                            <ExternalLink className="w-3 h-3 ml-auto" />
-                          </div>
+                            <div className="flex items-center gap-2 w-full">
+                              <Plus className="w-4 h-4" />
+                              <span>Add age group...</span>
+                              <ExternalLink className="w-3 h-3 ml-auto" />
+                            </div>
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -527,17 +530,20 @@ export default function Classrooms() {
                           </SelectItem>
                         ))}
                         {ageGroups.length > 0 && <div className="border-t my-1" />}
-                        <div 
-                          className="flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm"
-                          onClick={() => {
+                        <SelectItem 
+                          value="__add_age_group__"
+                          onSelect={(e) => {
+                            e.preventDefault();
                             setEditingClassroom(null);
-                            navigateToAgeGroups();
+                            setTimeout(() => navigateToAgeGroups(), 0);
                           }}
                         >
-                          <Plus className="w-4 h-4" />
-                          <span>Add age group...</span>
-                          <ExternalLink className="w-3 h-3 ml-auto" />
-                        </div>
+                          <div className="flex items-center gap-2 w-full">
+                            <Plus className="w-4 h-4" />
+                            <span>Add age group...</span>
+                            <ExternalLink className="w-3 h-3 ml-auto" />
+                          </div>
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

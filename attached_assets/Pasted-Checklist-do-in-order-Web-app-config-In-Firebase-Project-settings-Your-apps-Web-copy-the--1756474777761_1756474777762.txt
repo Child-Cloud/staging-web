@@ -1,0 +1,75 @@
+Checklist (do in order)
+
+Web app config
+
+In Firebase → Project settings → Your apps (Web), copy the exact config for the production project.
+
+Update Replit secrets: VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_STORAGE_BUCKET.
+
+Redeploy. Hard refresh.
+
+Authorized domains
+
+Confirm these hostnames exist in Auth → Settings → Authorized domains:
+
+child-cloud.com, www.child-cloud.com, any app subdomains (e.g., app.child-cloud.com)
+
+child-cloud.replit.app
+
+localhost, 127.0.0.1
+
+API key restrictions
+
+In Google Cloud Console → APIs & Services → Credentials → [the same API key]:
+
+If HTTP referrers restriction is ON, add all production and dev hostnames above. Use https://child-cloud.com/*, https://www.child-cloud.com/*, https://child-cloud.replit.app/*, and localhosts.
+
+If API restrictions are ON, allow Identity Toolkit API (Firebase Auth) and reCAPTCHA Enterprise API if App Check uses Enterprise.
+
+Save. Wait a few minutes for propagation.
+
+Phone provider
+
+Firebase Console → Authentication → Sign-in method → Phone → Enabled.
+
+Add Phone numbers for testing for quick checks.
+
+Fraud protection
+
+reCAPTCHA: leave default (invisible). Do not enable Enterprise unless already configured.
+
+App Check: if enforced for Auth, either:
+
+Configure web App Check (reCAPTCHA v3/Enterprise) and include the site key in the client, or
+
+Temporarily set enforcement to Off for Auth while testing.
+
+SMS region policy
+
+Limit to supported countries, including ZA.
+
+Runtime sanity
+
+Ensure only one Firebase app is initialized.
+
+Verify the client calls Phone Auth flow, obtains an ID token, and sends it to /auth/firebase/verify.
+
+Backend must verify the token using the same project service account.
+
+Acceptance tests
+
+On child-cloud.replit.app: ZA test number logs in, receives code, confirms, session set.
+
+On child-cloud.com: real ZA number works and creates/links staff user.
+
+Wrong country format is rejected with clear inline error.
+
+Email login still works.
+
+If the error persists
+
+Capture the exact Firebase error code from console (e.g., auth/invalid-api-key, auth/network-request-failed, auth/app-check-token-error) and the hostname used.
+
+Verify the API key belongs to this project by comparing first/last 4 chars against the web app config in Project settings.
+
+If auth/invalid-api-key continues after steps 1–3, generate a new Web API key in Google Cloud Console, update secrets, and retest.

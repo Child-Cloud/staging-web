@@ -18,13 +18,16 @@ export interface VerifyCodeResult {
 // Setup reCAPTCHA verifier
 export function setupRecaptcha(elementId: string): RecaptchaVerifier {
   const recaptchaVerifier = new RecaptchaVerifier(auth, elementId, {
-    size: 'invisible',
+    size: 'normal',
     callback: () => {
       // reCAPTCHA solved, allow signInWithPhoneNumber
       console.log('reCAPTCHA verified');
     },
     'expired-callback': () => {
       console.log('reCAPTCHA expired');
+    },
+    'error-callback': (error: any) => {
+      console.error('reCAPTCHA error:', error);
     }
   });
 

@@ -58,18 +58,20 @@ export default function UnifiedLoginPage() {
   useEffect(() => {
     const setupRecaptchaVerifier = () => {
       try {
-        if (recaptchaRef.current) {
+        if (recaptchaRef.current && !recaptchaVerifier) {
+          console.log('Setting up reCAPTCHA verifier...');
           const verifier = setupRecaptcha('recaptcha-container');
           setRecaptchaVerifier(verifier);
+          console.log('reCAPTCHA verifier ready');
         }
       } catch (error) {
         console.error('Failed to setup reCAPTCHA:', error);
       }
     };
 
-    const timer = setTimeout(setupRecaptchaVerifier, 100);
+    const timer = setTimeout(setupRecaptchaVerifier, 500);
     return () => clearTimeout(timer);
-  }, []);
+  }, [recaptchaVerifier]);
 
   // Resend timer countdown
   useEffect(() => {
@@ -439,8 +441,10 @@ export default function UnifiedLoginPage() {
         </CardContent>
       </Card>
 
-      {/* Hidden reCAPTCHA container */}
-      <div id="recaptcha-container" ref={recaptchaRef} style={{ display: 'none' }} />
+      {/* reCAPTCHA container - visible for debugging */}
+      <div className="fixed bottom-4 right-4 z-50">
+        <div id="recaptcha-container" ref={recaptchaRef} />
+      </div>
     </div>
   );
 }

@@ -887,6 +887,7 @@ export const classrooms = pgTable("classrooms", {
   description: text("description"),
   ageGroup: text("age_group"), // Keep old field for backward compatibility
   ageGroupId: varchar("age_group_id").references(() => ageGroups.id), // New field for future use
+  staffIds: text("staff_ids").array(), // Array of staff member IDs assigned to this classroom
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

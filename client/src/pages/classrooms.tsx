@@ -22,6 +22,7 @@ const classroomSchema = z.object({
   location: z.string().optional(),
   description: z.string().optional(),
   ageGroup: z.string().optional(),
+  staffIds: z.array(z.string()).optional(),
 });
 
 type ClassroomFormData = z.infer<typeof classroomSchema>;
@@ -38,6 +39,20 @@ interface AgeGroup {
   updatedAt: string;
 }
 
+interface Staff {
+  id: string;
+  schoolId: string;
+  firstName: string;
+  lastName: string;
+  title?: string;
+  email: string;
+  phone?: string;
+  role: string;
+  photoUrl?: string;
+  isActive: number;
+  createdAt: string;
+}
+
 interface ClassroomWithStats {
   id: string;
   name: string;
@@ -45,6 +60,7 @@ interface ClassroomWithStats {
   location?: string;
   description?: string;
   ageGroup?: string;
+  staffIds?: string[];
   schoolId: string;
   currentStudents: number;
   isActive: boolean;
@@ -85,6 +101,12 @@ export default function Classrooms() {
     select: (data) => data.filter(ag => ag.isActive), // Only show active age groups
   });
 
+  // Fetch staff members for the dropdown
+  const { data: staff = [] } = useQuery<Staff[]>({
+    queryKey: ["/api/staff"],
+    select: (data) => data.filter(s => s.isActive === 1), // Only show active staff
+  });
+
   // Navigation helper
   const navigateToAgeGroups = () => {
     window.location.href = "/age-groups";
@@ -99,6 +121,7 @@ export default function Classrooms() {
       location: "",
       description: "",
       ageGroup: "",
+      staffIds: [],
     },
   });
 
@@ -206,6 +229,7 @@ export default function Classrooms() {
       location: classroom.location || "",
       description: classroom.description || "",
       ageGroup: classroom.ageGroup || "",
+      staffIds: classroom.staffIds || [],
     });
   };
 
@@ -339,6 +363,63 @@ export default function Classrooms() {
                           </SelectItem>
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={createForm.control}
+                  name="staffIds"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Staff</FormLabel>
+                      <FormControl>
+                        <Select 
+                          onValueChange={(value) => {
+                            const currentValues = field.value || [];
+                            if (value && !currentValues.includes(value)) {
+                              field.onChange([...currentValues, value]);
+                            }
+                          }}
+                        >
+                          <SelectTrigger data-testid="select-staff">
+                            <SelectValue placeholder="Select staff members" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {staff.map((staffMember) => (
+                              <SelectItem key={staffMember.id} value={staffMember.id}>
+                                {staffMember.firstName} {staffMember.lastName} ({staffMember.role})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      {field.value && field.value.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {field.value.map((staffId) => {
+                            const staffMember = staff.find(s => s.id === staffId);
+                            return staffMember ? (
+                              <div
+                                key={staffId}
+                                className="bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm flex items-center gap-1"
+                              >
+                                {staffMember.firstName} {staffMember.lastName}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newValues = field.value?.filter(id => id !== staffId) || [];
+                                    field.onChange(newValues);
+                                  }}
+                                  className="ml-1 text-blue-600 hover:text-blue-800"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ) : null;
+                          })}
+                        </div>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -553,6 +634,63 @@ export default function Classrooms() {
                         </SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="staffIds"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Assigned Staff</FormLabel>
+                    <FormControl>
+                      <Select 
+                        onValueChange={(value) => {
+                          const currentValues = field.value || [];
+                          if (value && !currentValues.includes(value)) {
+                            field.onChange([...currentValues, value]);
+                          }
+                        }}
+                      >
+                        <SelectTrigger data-testid="select-edit-staff">
+                          <SelectValue placeholder="Select staff members" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {staff.map((staffMember) => (
+                            <SelectItem key={staffMember.id} value={staffMember.id}>
+                              {staffMember.firstName} {staffMember.lastName} ({staffMember.role})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    {field.value && field.value.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {field.value.map((staffId) => {
+                          const staffMember = staff.find(s => s.id === staffId);
+                          return staffMember ? (
+                            <div
+                              key={staffId}
+                              className="bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm flex items-center gap-1"
+                            >
+                              {staffMember.firstName} {staffMember.lastName}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newValues = field.value?.filter(id => id !== staffId) || [];
+                                  field.onChange(newValues);
+                                }}
+                                className="ml-1 text-blue-600 hover:text-blue-800"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}

@@ -258,8 +258,8 @@ export default function SchoolAuditLog() {
                 <SelectContent>
                   <SelectItem value="all">All staff members</SelectItem>
                   {staffMembers?.map((staff: any) => (
-                    <SelectItem key={staff.id} value={staff.name || staff.email}>
-                      {staff.name || staff.email} ({(staff.role || 'Staff').replace('_', ' ')})
+                    <SelectItem key={staff.id} value={staff.name}>
+                      {staff.name} ({(staff.role || 'Staff').replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())})
                     </SelectItem>
                   ))}
                 </SelectContent>

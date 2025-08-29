@@ -27,7 +27,8 @@ import {
   MessageCircle,
   TrendingUp,
   LibraryBig,
-  Layers
+  Layers,
+  Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,7 @@ const navigation: NavigationItem[] = [
     name: "System", 
     icon: Settings,
     children: [
-      { name: "Audit Log", href: "/system/audit-log", icon: FileText },
+      { name: "Audit Log", href: "/audit-log", icon: Shield },
       { name: "Permissions", href: "/system/roles-permissions", icon: UserCheck },
       { name: "Export/Import", href: "/system/data-imports-exports", icon: Download },
     ]

@@ -44,6 +44,7 @@ import Curriculum from "./pages/Curriculum";
 import { MobileDashboard } from "@/pages/mobile-dashboard";
 import MediaManagement from "./pages/MediaManagement";
 import MediaUpload from "./pages/MediaUpload";
+import AuditLog from "./pages/AuditLog";
 
 interface User {
   id: string;
@@ -240,6 +241,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/messages" component={Messages} />
         <Route path="/communication" component={Communication} />
         <Route path="/system/data-imports-exports" component={ExportImport} />
+        <Route path="/audit-log" component={AuditLog} />
         <Route path="/profile" component={Profile} />
         <Route path="/settings" component={Profile} />
         <Route component={NotFound} />

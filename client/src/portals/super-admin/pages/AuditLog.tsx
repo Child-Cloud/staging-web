@@ -70,7 +70,7 @@ export default function AuditLog() {
     queryFn: async () => {
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([key, value]) => {
-        if (value) params.append(key, value.toString());
+        if (value && value !== "all") params.append(key, value.toString());
       });
       
       const response = await fetch(`/api/audit-logs?${params}`);
@@ -94,7 +94,7 @@ export default function AuditLog() {
     try {
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([key, value]) => {
-        if (value && key !== "page") params.append(key, value.toString());
+        if (value && key !== "page" && value !== "all") params.append(key, value.toString());
       });
       
       const response = await fetch(`/api/audit-export?${params}`);
@@ -247,7 +247,7 @@ export default function AuditLog() {
                   <SelectValue placeholder="All severities" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All severities</SelectItem>
+                  <SelectItem value="all">All severities</SelectItem>
                   <SelectItem value="high">High</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="low">Low</SelectItem>
@@ -262,7 +262,7 @@ export default function AuditLog() {
                   <SelectValue placeholder="All objects" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All objects</SelectItem>
+                  <SelectItem value="all">All objects</SelectItem>
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="student">Student</SelectItem>
                   <SelectItem value="parent">Parent</SelectItem>

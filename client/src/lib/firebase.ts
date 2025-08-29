@@ -116,8 +116,8 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
 // Initialize Firebase Auth
 export const auth = getAuth(app);
 
-// Only connect to emulator in development
-if (import.meta.env.DEV) {
+// Only connect to emulator in development when explicitly enabled
+if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
   try {
     connectAuthEmulator(auth, 'http://localhost:9099');
   } catch (error) {

@@ -132,7 +132,7 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// User activity audit log
+// User activity audit log (legacy)
 export const userAuditLog = pgTable("user_audit_log", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -143,6 +143,55 @@ export const userAuditLog = pgTable("user_audit_log", {
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Comprehensive audit log - tamper-evident with hash chains
+export const auditLog = pgTable("audit_log", {
+  id: text("id").primaryKey(), // ULID for time-sorted IDs
+  tsUtc: timestamp("ts_utc").notNull().defaultNow(),
+  
+  // School context
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  
+  // Actor information
+  actorUserId: varchar("actor_user_id").references(() => users.id).notNull(),
+  actorRole: text("actor_role").notNull(), // platform_admin, school_admin, teacher, parent
+  impersonatedByUserId: varchar("impersonated_by_user_id").references(() => users.id),
+  
+  // Action details
+  action: text("action").notNull(), // create, update, delete, read, export, send, login, etc.
+  objectType: text("object_type").notNull(), // student, staff, parent, attendance, grade, etc.
+  objectId: text("object_id").notNull(), // ID of the affected object
+  summary: text("summary").notNull(), // Human-readable one-liner
+  
+  // Change tracking
+  beforeJson: text("before_json"), // JSON snapshot before change (PII redacted)
+  afterJson: text("after_json"), // JSON snapshot after change (PII redacted)
+  
+  // Result
+  success: boolean("success").notNull(),
+  errorCode: text("error_code"),
+  
+  // Request context
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+  sessionId: text("session_id"),
+  origin: text("origin").notNull(), // web, api, system
+  
+  // Risk assessment
+  severity: text("severity").notNull(), // low, medium, high
+  
+  // Tamper evidence (hash chain)
+  hashPrev: text("hash_prev"), // Hash of previous record
+  hashThis: text("hash_this").notNull(), // Hash of this record
+  
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  schoolTimeIdx: sql`CREATE INDEX IF NOT EXISTS idx_audit_log_school_time ON ${table} (school_id, ts_utc DESC)`,
+  objectIdx: sql`CREATE INDEX IF NOT EXISTS idx_audit_log_object ON ${table} (object_type, object_id, ts_utc DESC)`,
+  actorIdx: sql`CREATE INDEX IF NOT EXISTS idx_audit_log_actor ON ${table} (actor_user_id, ts_utc DESC)`,
+  severityIdx: sql`CREATE INDEX IF NOT EXISTS idx_audit_log_severity ON ${table} (severity, ts_utc DESC)`,
+}));
 
 export const staff = pgTable("staff", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -3356,6 +3405,19 @@ export const insertAlbumTargetStudentSchema = createInsertSchema(albumTargetStud
   id: true,
   createdAt: true,
 });
+
+// Comprehensive audit log schemas
+export const insertComprehensiveAuditLogSchema = createInsertSchema(auditLog).omit({
+  id: true,
+  tsUtc: true,
+  hashPrev: true,
+  hashThis: true,
+  createdAt: true,
+});
+
+// Comprehensive audit log types
+export type ComprehensiveAuditLog = typeof auditLog.$inferSelect;
+export type InsertComprehensiveAuditLog = z.infer<typeof insertComprehensiveAuditLogSchema>;
 
 // Type exports for media files and galleries
 export type MediaFile = typeof mediaFiles.$inferSelect;

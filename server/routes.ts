@@ -1190,6 +1190,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Authentication routes
   app.use("/api", authRoutes);
+  
+  // Mount audit routes
+  const auditRoutes = (await import("./audit-routes")).default;
+  app.use("/api", auditRoutes);
 
   // School Groups routes - for multi-campus management
   app.get("/api/school-groups", async (req, res) => {

@@ -9,6 +9,7 @@ import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import SchoolsManagement from "./pages/SchoolsManagement";
 import SystemUsers from "./pages/SystemUsers";
 import PlatformSettings from "./pages/PlatformSettings";
+import AuditLog from "./pages/AuditLog";
 import SystemReports from "./pages/SystemReports";
 import ImpersonateUser from "./pages/ImpersonateUser";
 import SMSCreditManagement from "./pages/SMSCreditManagement";
@@ -55,6 +56,7 @@ export default function SuperAdminPortal({ user }: SuperAdminPortalProps) {
         <Route path="/impersonate" component={ImpersonateUser} />
         <Route path="/academic/curriculum" component={CurriculumView} />
         <Route path="/academic/curriculum-manager" component={CurriculumManager} />
+        <Route path="/audit-log" component={AuditLog} />
         <Route component={NotFound} />
       </Switch>
     </SuperAdminLayout>

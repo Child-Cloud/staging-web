@@ -36,6 +36,7 @@ const navigation: NavigationItem[] = [
   { name: 'SMS Credits', href: '/sms-credits', icon: CreditCard, badge: null },
   { name: 'Impersonate', href: '/impersonate', icon: Eye, badge: null },
   { name: 'Platform Reports', href: '/reports', icon: BarChart3, badge: null },
+  { name: 'Audit Log', href: '/audit-log', icon: Shield, badge: null },
   { name: 'Platform Settings', href: '/settings', icon: Settings, badge: null },
 ];
 

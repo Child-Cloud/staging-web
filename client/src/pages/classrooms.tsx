@@ -532,6 +532,21 @@ export default function Classrooms() {
                       </span>
                     </div>
                   )}
+                  {classroom.staffIds && classroom.staffIds.length > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Staff:</span>
+                      <div className="flex flex-col items-end text-right" data-testid={`text-staff-${classroom.id}`}>
+                        {classroom.staffIds.map((staffId) => {
+                          const staffMember = staff.find(s => s.id === staffId);
+                          return staffMember ? (
+                            <span key={staffId} className="text-blue-600">
+                              {staffMember.firstName} {staffMember.lastName}
+                            </span>
+                          ) : null;
+                        })}
+                      </div>
+                    </div>
+                  )}
                   {classroom.description && (
                     <p className="text-sm text-gray-600 mt-2" data-testid={`text-description-${classroom.id}`}>
                       {classroom.description}

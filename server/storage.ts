@@ -80,6 +80,7 @@ import {
   mediaFiles,
   galleries,
   galleryMediaFiles,
+  ageGroups,
   albumTargetGroups,
   studentPhotoConsent,
   smsCreditAllocations,

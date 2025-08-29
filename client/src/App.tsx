@@ -7,10 +7,9 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 
 // Public pages
 import Landing from "@/pages/landing";
-import Login from "@/pages/login";
+import UnifiedLogin from "@/pages/unified-login";
 import SignUp from "@/pages/signup";
 import ParentLogin from "@/pages/parent-login";
-import PhoneLogin from "@/pages/phone-login";
 import ForgotPassword from "@/pages/forgot-password";
 import ResetPassword from "@/pages/reset-password";
 import NotFound from "@/pages/not-found";
@@ -25,10 +24,9 @@ function AppContent() {
     <TooltipProvider>
       <Switch>
         {/* Public routes */}
-        <Route path="/login" component={Login} />
+        <Route path="/login" component={UnifiedLogin} />
         <Route path="/signup" component={SignUp} />
         <Route path="/parent-login" component={ParentLogin} />
-        <Route path="/phone-login" component={PhoneLogin} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/landing" component={Landing} />

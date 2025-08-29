@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,20 +9,30 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Eye, EyeOff, Shield } from 'lucide-react';
+import { Eye, EyeOff, Shield, ArrowLeft, Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { Link, useLocation } from 'wouter';
 import { TermsLink } from '@/components/TermsModal';
+import { sendPhoneOTP, verifyPhoneOTP, setupRecaptcha } from '@/lib/phone-auth';
+import type { RecaptchaVerifier, ConfirmationResult } from 'firebase/auth';
+import { parsePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 
-const loginSchema = z.object({
+const emailLoginSchema = z.object({
   emailOrPhone: z.string().min(1, 'Email or mobile number is required'),
   password: z.string().min(1, 'Password is required'),
   twoFAToken: z.string().optional(),
   rememberMe: z.boolean().optional(),
 });
 
-type LoginForm = z.infer<typeof loginSchema>;
+const otpSchema = z.object({
+  otpCode: z.string().length(6, 'Enter the 6-digit code'),
+});
+
+type EmailLoginForm = z.infer<typeof emailLoginSchema>;
+type OTPForm = z.infer<typeof otpSchema>;
+
+type LoginStep = 'input' | 'otp';
 
 export default function LoginPage() {
   const { toast } = useToast();
@@ -30,9 +40,20 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [requireTwoFA, setRequireTwoFA] = useState(false);
   const [loginError, setLoginError] = useState<string>('');
+  const [step, setStep] = useState<LoginStep>('input');
+  const [isPhoneLogin, setIsPhoneLogin] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [resendTimer, setResendTimer] = useState(0);
+  const [attemptsLeft, setAttemptsLeft] = useState(3);
 
-  const form = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
+  // Firebase state
+  const [recaptchaVerifier, setRecaptchaVerifier] = useState<RecaptchaVerifier | null>(null);
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const recaptchaRef = useRef<HTMLDivElement>(null);
+
+  const emailForm = useForm<EmailLoginForm>({
+    resolver: zodResolver(emailLoginSchema),
     defaultValues: {
       emailOrPhone: '',
       password: '',
@@ -41,36 +62,56 @@ export default function LoginPage() {
     },
   });
 
-  const loginMutation = useMutation({
-    mutationFn: async (data: LoginForm) => {
-      // Check if input is email or phone number
-      const isEmail = data.emailOrPhone.includes('@');
-      const isPhone = /^\+?[\d\s\-\(\)]{8,}$/.test(data.emailOrPhone.replace(/\s/g, ''));
-      
-      if (isEmail) {
-        // Use traditional email/password login
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            email: data.emailOrPhone,
-            password: data.password,
-            twoFAToken: data.twoFAToken,
-            rememberMe: data.rememberMe
-          }),
-        });
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || 'Login failed');
+  const otpForm = useForm<OTPForm>({
+    resolver: zodResolver(otpSchema),
+    defaultValues: {
+      otpCode: '',
+    },
+  });
+
+  // Setup reCAPTCHA on mount
+  useEffect(() => {
+    const setupRecaptchaVerifier = () => {
+      try {
+        if (recaptchaRef.current) {
+          const verifier = setupRecaptcha('recaptcha-container');
+          setRecaptchaVerifier(verifier);
         }
-        return response.json();
-      } else if (isPhone) {
-        // For phone numbers, we need to verify via phone first, then check password
-        throw new Error('Phone number authentication requires SMS verification. Please use email login or contact support.');
-      } else {
-        throw new Error('Please enter a valid email address or mobile number');
+      } catch (error) {
+        console.error('Failed to setup reCAPTCHA:', error);
       }
+    };
+
+    const timer = setTimeout(setupRecaptchaVerifier, 100);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Resend timer countdown
+  useEffect(() => {
+    if (resendTimer > 0) {
+      const timer = setTimeout(() => setResendTimer(resendTimer - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [resendTimer]);
+
+  const emailLoginMutation = useMutation({
+    mutationFn: async (data: EmailLoginForm) => {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: data.emailOrPhone,
+          password: data.password,
+          twoFAToken: data.twoFAToken,
+          rememberMe: data.rememberMe
+        }),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Login failed');
+      }
+      return response.json();
     },
     onSuccess: (data) => {
       if (data.requireTwoFA) {

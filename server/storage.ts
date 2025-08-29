@@ -50,6 +50,8 @@ import {
   type InsertApplicationDraft,
   type InsertSchoolTerm,
   type InsertMediaFile,
+  type AgeGroup,
+  type InsertAgeGroup,
   type SmsCreditAllocation,
   type InsertSmsCreditAllocation,
   schoolGroups,
@@ -3654,6 +3656,48 @@ export class DatabaseStorage implements IStorage {
     // This could be enhanced by adding a position/order column to gallery_media_files table
     console.log(`Reordering media for gallery ${galleryId} with order: ${mediaIds}`);
     return true;
+  }
+
+  // Age Groups
+  async getAgeGroups(schoolId: string): Promise<AgeGroup[]> {
+    const result = await db.select()
+      .from(ageGroups)
+      .where(and(
+        eq(ageGroups.schoolId, schoolId),
+        eq(ageGroups.isActive, true)
+      ))
+      .orderBy(ageGroups.minAgeMonths);
+    return result;
+  }
+
+  async getAgeGroup(id: string): Promise<AgeGroup | undefined> {
+    const [ageGroup] = await db.select()
+      .from(ageGroups)
+      .where(eq(ageGroups.id, id));
+    return ageGroup;
+  }
+
+  async createAgeGroup(ageGroup: InsertAgeGroup): Promise<AgeGroup> {
+    const [newAgeGroup] = await db.insert(ageGroups)
+      .values(ageGroup)
+      .returning();
+    return newAgeGroup;
+  }
+
+  async updateAgeGroup(id: string, ageGroup: Partial<InsertAgeGroup>): Promise<AgeGroup | undefined> {
+    const [updatedAgeGroup] = await db.update(ageGroups)
+      .set({ ...ageGroup, updatedAt: new Date() })
+      .where(eq(ageGroups.id, id))
+      .returning();
+    return updatedAgeGroup;
+  }
+
+  async deleteAgeGroup(id: string): Promise<boolean> {
+    // Set as inactive instead of deleting to maintain referential integrity
+    const result = await db.update(ageGroups)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(ageGroups.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 

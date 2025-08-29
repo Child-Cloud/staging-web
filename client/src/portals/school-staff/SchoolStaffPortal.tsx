@@ -35,6 +35,7 @@ import Finance from "./pages/Finance";
 import Homework from "./pages/Homework";
 import Activities from "./pages/Activities";
 import Groups from "./pages/Groups";
+import AgeGroups from "./pages/AgeGroups";
 import Messages from "./pages/Messages";
 import SchoolProfile from "./pages/SchoolProfile";
 import LearningProgress from "./pages/LearningProgress";
@@ -228,6 +229,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/applications" component={Applications} />
         <Route path="/activities" component={Activities} />
         <Route path="/groups" component={Groups} />
+        <Route path="/age-groups" component={AgeGroups} />
         <Route path="/schools" component={SchoolProfile} />
         <Route path="/terms" component={Terms} />
         <Route path="/finance" component={Finance} />

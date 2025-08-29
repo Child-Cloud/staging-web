@@ -28,7 +28,8 @@ import {
   TrendingUp,
   LibraryBig,
   Layers,
-  Shield
+  Shield,
+  Baby
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,7 @@ const navigation: NavigationItem[] = [
       { name: "Students", href: "/students", icon: GraduationCap },
       { name: "Parents", href: "/parents", icon: Users },
       { name: "Classrooms", href: "/classrooms", icon: Building2 },
+      { name: "Age Groups", href: "/age-groups", icon: Baby },
       { name: "Groups", href: "/groups", icon: UserPlus },
     ]
   },

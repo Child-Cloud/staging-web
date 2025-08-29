@@ -885,11 +885,27 @@ export const classrooms = pgTable("classrooms", {
   capacity: integer("capacity").notNull(),
   location: text("location"),
   description: text("description"),
-  ageGroup: text("age_group"),
+  ageGroup: text("age_group"), // Keep old field for backward compatibility
+  ageGroupId: varchar("age_group_id").references(() => ageGroups.id), // New field for future use
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Age Groups for schools
+export const ageGroups = pgTable("age_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(), // e.g., "Toddlers"
+  shortCode: text("short_code").notNull(), // e.g., "T1-2"
+  minAgeMonths: integer("min_age_months").notNull(), // Minimum age in months
+  maxAgeMonths: integer("max_age_months").notNull(), // Maximum age in months
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueSchoolShortCode: unique().on(table.schoolId, table.shortCode),
+}));
 
 // Groups for organizing students and staff
 export const groups = pgTable("groups", {
@@ -1174,6 +1190,12 @@ export const insertClassroomSchema = createInsertSchema(classrooms).omit({
   updatedAt: true,
 });
 
+export const insertAgeGroupSchema = createInsertSchema(ageGroups).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertGroupSchema = createInsertSchema(groups).omit({
   id: true,
   createdAt: true,
@@ -1334,6 +1356,7 @@ export type XeroSettings = typeof xeroSettings.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceLineItem = typeof invoiceLineItems.$inferSelect;
 export type Classroom = typeof classrooms.$inferSelect;
+export type AgeGroup = typeof ageGroups.$inferSelect;
 export type Group = typeof groups.$inferSelect;
 export type GroupStudent = typeof groupStudents.$inferSelect;
 export type GroupStaff = typeof groupStaff.$inferSelect;
@@ -1350,6 +1373,7 @@ export type InsertXeroSettings = z.infer<typeof insertXeroSettingsSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceLineItem = z.infer<typeof insertInvoiceLineItemSchema>;
 export type InsertClassroom = z.infer<typeof insertClassroomSchema>;
+export type InsertAgeGroup = z.infer<typeof insertAgeGroupSchema>;
 export type InsertGroup = z.infer<typeof insertGroupSchema>;
 export type InsertGroupStudent = z.infer<typeof insertGroupStudentSchema>;
 export type InsertGroupStaff = z.infer<typeof insertGroupStaffSchema>;
@@ -2996,7 +3020,19 @@ export const classroomsRelations = relations(classrooms, ({ one, many }) => ({
     fields: [classrooms.schoolId],
     references: [schools.id],
   }),
+  ageGroup: one(ageGroups, {
+    fields: [classrooms.ageGroupId],
+    references: [ageGroups.id],
+  }),
   classroomFrameworks: many(classroomFrameworks),
+}));
+
+export const ageGroupsRelations = relations(ageGroups, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [ageGroups.schoolId],
+    references: [schools.id],
+  }),
+  classrooms: many(classrooms),
 }));
 
 // Schema exports for the new tables

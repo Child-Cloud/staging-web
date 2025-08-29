@@ -29,6 +29,8 @@ import {
   insertSmsCreditAllocationSchema,
   insertEventSchema,
   insertClassroomSchema,
+  insertAgeGroupSchema,
+  ageGroups,
   createContentSchema,
   insertFinanceContactSchema,
   insertFinanceItemSchema,
@@ -5559,6 +5561,231 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Delete classroom error:', error);
       res.status(500).json({ message: "Failed to delete classroom" });
+    }
+  });
+
+  // =======================
+  // AGE GROUPS API
+  // =======================
+  
+  // Get all age groups for a school
+  app.get("/api/age-groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const schoolAgeGroups = await storage.getAgeGroups(currentUser.schoolId);
+      res.json(schoolAgeGroups);
+    } catch (error) {
+      console.error('Get age groups error:', error);
+      res.status(500).json({ message: "Failed to fetch age groups" });
+    }
+  });
+
+  // Get single age group
+  app.get("/api/age-groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const ageGroup = await storage.getAgeGroup(req.params.id);
+      if (!ageGroup) {
+        return res.status(404).json({ message: "Age group not found" });
+      }
+
+      const currentUser = req.session.user;
+      // Check permissions
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== ageGroup.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      res.json(ageGroup);
+    } catch (error) {
+      console.error('Get age group error:', error);
+      res.status(500).json({ message: "Failed to fetch age group" });
+    }
+  });
+
+  // Create age group
+  app.post("/api/age-groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only staff can create age groups
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - only staff can create age groups" });
+      }
+
+      // Set school from session
+      const ageGroupData = {
+        ...req.body,
+        schoolId: currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId,
+      };
+
+      if (!ageGroupData.schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      // Check for overlapping age ranges
+      const existingGroups = await storage.getAgeGroups(ageGroupData.schoolId);
+      const hasOverlap = existingGroups.some(group => 
+        group.isActive && 
+        group.id !== ageGroupData.id &&
+        ((ageGroupData.minAgeMonths >= group.minAgeMonths && ageGroupData.minAgeMonths <= group.maxAgeMonths) ||
+         (ageGroupData.maxAgeMonths >= group.minAgeMonths && ageGroupData.maxAgeMonths <= group.maxAgeMonths) ||
+         (ageGroupData.minAgeMonths <= group.minAgeMonths && ageGroupData.maxAgeMonths >= group.maxAgeMonths))
+      );
+
+      if (hasOverlap) {
+        return res.status(400).json({ message: "Age range overlaps with existing age group" });
+      }
+
+      const validatedData = insertAgeGroupSchema.parse(ageGroupData);
+      const newAgeGroup = await storage.createAgeGroup(validatedData);
+
+      res.status(201).json(newAgeGroup);
+    } catch (error) {
+      console.error('Create age group error:', error);
+      res.status(500).json({ message: "Failed to create age group" });
+    }
+  });
+
+  // Update age group
+  app.put("/api/age-groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only staff can update age groups
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied - only staff can update age groups" });
+      }
+
+      // Check age group exists and permissions
+      const existingAgeGroup = await storage.getAgeGroup(req.params.id);
+      if (!existingAgeGroup) {
+        return res.status(404).json({ message: "Age group not found" });
+      }
+
+      if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== existingAgeGroup.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check for overlapping age ranges (excluding current group)
+      if (req.body.minAgeMonths !== undefined || req.body.maxAgeMonths !== undefined) {
+        const updateData = { ...existingAgeGroup, ...req.body };
+        const existingGroups = await storage.getAgeGroups(existingAgeGroup.schoolId);
+        const hasOverlap = existingGroups.some(group => 
+          group.isActive && 
+          group.id !== req.params.id &&
+          ((updateData.minAgeMonths >= group.minAgeMonths && updateData.minAgeMonths <= group.maxAgeMonths) ||
+           (updateData.maxAgeMonths >= group.minAgeMonths && updateData.maxAgeMonths <= group.maxAgeMonths) ||
+           (updateData.minAgeMonths <= group.minAgeMonths && updateData.maxAgeMonths >= group.maxAgeMonths))
+        );
+
+        if (hasOverlap) {
+          return res.status(400).json({ message: "Age range overlaps with existing age group" });
+        }
+      }
+
+      const validatedData = insertAgeGroupSchema.partial().parse(req.body);
+      const updatedAgeGroup = await storage.updateAgeGroup(req.params.id, validatedData);
+
+      if (!updatedAgeGroup) {
+        return res.status(404).json({ message: "Age group not found" });
+      }
+
+      res.json(updatedAgeGroup);
+    } catch (error) {
+      console.error('Update age group error:', error);
+      res.status(500).json({ message: "Failed to update age group" });
+    }
+  });
+
+  // Delete age group (actually sets isActive to false)
+  app.delete("/api/age-groups/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      
+      // Only admins can delete age groups
+      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can delete age groups" });
+      }
+
+      // Check age group exists and permissions
+      const existingAgeGroup = await storage.getAgeGroup(req.params.id);
+      if (!existingAgeGroup) {
+        return res.status(404).json({ message: "Age group not found" });
+      }
+
+      if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== existingAgeGroup.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check if age group is in use by any classrooms
+      const classroomsInUse = await storage.getClassrooms(existingAgeGroup.schoolId);
+      const isInUse = classroomsInUse.some(classroom => classroom.ageGroupId === req.params.id);
+
+      if (isInUse) {
+        return res.status(400).json({ 
+          message: "Cannot delete age group that is currently in use by classrooms",
+          inUse: true
+        });
+      }
+
+      // Set as inactive instead of deleting
+      const deactivated = await storage.updateAgeGroup(req.params.id, { isActive: false });
+      if (!deactivated) {
+        return res.status(404).json({ message: "Age group not found" });
+      }
+
+      res.status(204).send();
+    } catch (error) {
+      console.error('Delete age group error:', error);
+      res.status(500).json({ message: "Failed to delete age group" });
+    }
+  });
+
+  // Get age group presets
+  app.get("/api/age-groups/presets", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const presets = [
+        { name: "Infants", shortCode: "INF", minAgeMonths: 0, maxAgeMonths: 12 },
+        { name: "Toddlers", shortCode: "TOD", minAgeMonths: 13, maxAgeMonths: 24 },
+        { name: "Preschool", shortCode: "PRE", minAgeMonths: 25, maxAgeMonths: 48 },
+        { name: "Pre-K", shortCode: "PKG", minAgeMonths: 49, maxAgeMonths: 60 },
+        { name: "Kindergarten", shortCode: "KDG", minAgeMonths: 61, maxAgeMonths: 72 },
+        { name: "Elementary", shortCode: "ELE", minAgeMonths: 73, maxAgeMonths: 132 },
+      ];
+
+      res.json(presets);
+    } catch (error) {
+      console.error('Get age group presets error:', error);
+      res.status(500).json({ message: "Failed to fetch presets" });
     }
   });
 

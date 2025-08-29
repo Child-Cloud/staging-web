@@ -30,7 +30,8 @@ import {
   Phone,
   Mail,
   MapPin,
-  Clock
+  Clock,
+  Baby
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -89,6 +90,7 @@ export function MobileQuickLauncher({ user, onClose }: MobileQuickLauncherProps)
         { name: "Staff", path: "/staff", icon: Users },
         { name: "Parents", path: "/parents", icon: User },
         { name: "Classrooms", path: "/classrooms", icon: School },
+        { name: "Age Groups", path: "/age-groups", icon: Baby },
         { name: "Attendance", path: "/attendance", icon: Clock },
       ]
     },

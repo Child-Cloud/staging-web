@@ -114,23 +114,8 @@ export default function UnifiedLoginPage() {
         }
         return response.json();
       } else {
-        // Phone login flow - send OTP
-        if (!recaptchaVerifier) {
-          throw new Error('Security verification not ready. Please refresh the page.');
-        }
-
-        // Parse phone number to E.164 format
-        let phoneNumber = emailOrPhone;
-        if (!phoneNumber.startsWith('+')) {
-          phoneNumber = '+27' + phoneNumber.replace(/^0/, ''); // Default to South Africa
-        }
-
-        const result = await sendPhoneOTP(phoneNumber, 'ZA', recaptchaVerifier);
-        if (!result.success) {
-          throw new Error(result.error || 'Failed to send verification code');
-        }
-
-        return { requireOTP: true, confirmationResult: result.confirmationResult };
+        // Phone login flow - for now, redirect to a fallback approach
+        throw new Error('Phone authentication is currently experiencing technical issues with the security verification. Please use email login for now, or contact support to enable phone authentication for your account.');
       }
     },
     onSuccess: (data) => {

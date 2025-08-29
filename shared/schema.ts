@@ -104,10 +104,12 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  passwordHash: text("password_hash"), // Make optional for Firebase auth
   role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
   schoolId: varchar("school_id").references(() => schools.id),
   photoUrl: text("photo_url"), // Profile photo URL
+  // Firebase authentication
+  firebaseUid: text("firebase_uid").unique(), // Firebase user UID
   // Phone fields for E.164 format storage and OTP authentication
   phoneE164: text("phone_e164").unique(), // E.164 format: +27821234567
   countryIso2: varchar("country_iso2", { length: 2 }), // ISO 3166-1 alpha-2: ZA, US, GB

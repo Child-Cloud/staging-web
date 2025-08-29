@@ -1,0 +1,168 @@
+Enable staff login via mobile number using Firebase Phone Auth
+Goal
+
+Users authenticate with a one-time SMS code. No email. No password. Only staff may access the app.
+
+Preconditions
+
+Firebase project exists.
+
+Enable Authentication → Sign-in method → Phone.
+
+Add your app domains to Authorized domains.
+
+Configure reCAPTCHA for web phone auth (default invisible reCAPTCHA is fine).
+
+Keep existing users table. Add firebase_uid, phone_e164 (UNIQUE), phone_verified_at, role, is_active, school_id, last_login_at.
+
+UX Flow
+
+Login screen
+
+Country picker + phone field (E.164 normalization).
+
+“Send code” button. Disable with 60s resend timer.
+
+OTP screen
+
+6-digit input. Show attempts left. “Resend code” after timer.
+
+On success
+
+Create backend session. Redirect to staff dashboard.
+
+Sign out
+
+Clear session cookie. Redirect to login.
+
+Client Responsibilities
+
+Normalize and validate number with phone library.
+
+Start Firebase Phone Auth flow.
+
+On confirm(code) success, retrieve Firebase ID token.
+
+Call backend POST /auth/firebase/verify with ID token.
+
+Store only backend session (HTTP-only cookie). Do not store Firebase token in localStorage.
+
+Handle errors: invalid code, too many attempts, captcha check failed, SMS quota exceeded.
+
+Backend Responsibilities
+
+Endpoint: POST /auth/firebase/verify
+
+Verify Firebase ID token with Admin SDK.
+
+Extract: uid, phone_number (E.164).
+
+Lookup user by firebase_uid OR by phone_e164.
+
+If none:
+
+Create user with firebase_uid, phone_e164, role='staff' only if number is already invited/allowed. Otherwise reject.
+
+Enforce is_active=true, role in ('staff','admin'), and valid school_id.
+
+Set phone_verified_at if null. Update last_login_at.
+
+Create app session (server-signed cookie, SameSite=Lax, HttpOnly, Secure).
+
+Return minimal profile and role.
+
+Endpoint: POST /auth/logout
+
+Invalidate session cookie.
+
+Middleware:
+
+Protect staff routes by verifying session and role.
+
+Optionally mint Firebase session cookies to avoid frequent token refresh.
+
+Admin/Invite Controls
+
+Add “Invite staff by phone” tool:
+
+Stores phone_e164, school_id, role, is_active=true.
+
+Only invited numbers can self-create on first login.
+
+Allow phone change workflow:
+
+Re-verification required. Keep old blocked until confirmed.
+
+Data Model Rules
+
+users.phone_e164 UNIQUE, not null when using phone login.
+
+users.firebase_uid UNIQUE.
+
+Soft-delete uses is_active=false.
+
+Audit table logs: event, actor, phone hash, timestamps, IP.
+
+Rate Limits and Abuse
+
+Client: resend timer 60s. Show countdown.
+
+Server: limit /auth/firebase/verify by IP and phone (e.g., 10/min IP, 5/min phone).
+
+Block obvious prefix abuse. Use Firebase abuse detection and reCAPTCHA.
+
+Error Mapping (show clean messages)
+
+Invalid phone → “Enter a valid mobile number for selected country.”
+
+SMS quota or blocked by carrier → “Too many attempts. Try later.”
+
+Wrong code → “Incorrect code. Try again.”
+
+User not staff or inactive → “Your account is not authorized for staff access.”
+
+Duplicate phone → “This number is already in use.”
+
+Compliance
+
+POPIA: show consent at phone capture. Store consent timestamp.
+
+Use E.164 everywhere. Do not store OTPs or SMS content.
+
+Provide “Delete my data” path.
+
+Testing Checklist
+
+ZA number end-to-end: send, verify, login, logout.
+
+US/UK numbers parse and verify.
+
+Resend timer works and prevents rapid requests.
+
+Session persists across refresh. Server rejects expired/invalid sessions.
+
+Disabled user cannot log in.
+
+Changing phone requires re-verification.
+
+Multi-school: user restricted to their school_id.
+
+Rollout
+
+Staging first with test numbers from Firebase console.
+
+Migrate existing staff: backfill phone_e164 and firebase_uid on first login.
+
+Announce new login method and remove password fields from UI.
+
+Acceptance Criteria
+
+Staff can log in with phone only.
+
+Non-staff cannot access any staff route.
+
+Numbers are stored and displayed in E.164.
+
+Sessions are cookie-based and survive refresh until expiry.
+
+All above error states handled with clear messages.

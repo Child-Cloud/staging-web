@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getStorage } from 'firebase/storage';
 import { getFirestore } from 'firebase/firestore';
+import { getAuth, connectAuthEmulator, RecaptchaVerifier, signInWithPhoneNumber, PhoneAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
@@ -112,9 +113,31 @@ export const onForegroundMessage = (callback: (payload: any) => void) => {
   };
 };
 
+// Initialize Firebase Auth
+export const auth = getAuth(app);
+
+// Only connect to emulator in development
+if (import.meta.env.DEV) {
+  try {
+    connectAuthEmulator(auth, 'http://localhost:9099');
+  } catch (error) {
+    // Emulator already connected or not available
+    console.warn('Firebase Auth emulator connection failed:', error);
+  }
+}
+
 // Initialize Firebase Storage with the correct bucket and Firestore
 export const storage = getStorage(app, `gs://${import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'childcloud-storage'}`);
 export const firestore = getFirestore(app);
+
+// Export Firebase Auth utilities
+export { 
+  RecaptchaVerifier, 
+  signInWithPhoneNumber, 
+  PhoneAuthProvider, 
+  signInWithCredential,
+  signOut 
+};
 
 export { app };
 export default app;

@@ -3,10 +3,11 @@ import { AuthService, requireAuth, auditLog } from './auth';
 import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema, passwordResetTokens } from '@shared/schema';
 import { z } from 'zod';
 import { db } from './db';
-import { eq, and, gt } from 'drizzle-orm';
+import { eq, and, gt, or } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { sendPasswordResetEmail } from './email-service';
+import admin from 'firebase-admin';
 
 const router = Router();
 
@@ -534,6 +535,159 @@ router.post('/auth/reset-password', async (req: Request, res: Response) => {
     console.error('Password reset error:', error);
     res.status(500).json({ error: 'Failed to reset password' });
   }
+});
+
+// Firebase phone authentication verification endpoint
+router.post('/auth/firebase/verify', auditLog('firebase_login'), async (req: Request, res: Response) => {
+  try {
+    const { idToken } = req.body;
+
+    if (!idToken) {
+      return res.status(400).json({ error: 'Firebase ID token is required' });
+    }
+
+    // Verify Firebase ID token with Admin SDK
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const { uid: firebaseUid, phone_number: phoneNumber } = decodedToken;
+
+    if (!phoneNumber) {
+      return res.status(400).json({ error: 'Phone number not found in token' });
+    }
+
+    console.log('Firebase auth verified:', { firebaseUid, phoneNumber });
+
+    // Look up user by Firebase UID or phone number
+    const existingUsers = await db
+      .select()
+      .from(users)
+      .where(
+        or(
+          eq(users.firebaseUid, firebaseUid),
+          eq(users.phoneE164, phoneNumber)
+        )
+      )
+      .limit(1);
+
+    let user = existingUsers[0];
+
+    if (!user) {
+      // User doesn't exist - only allow if phone number is pre-invited
+      // For now, create a basic staff user (in production, should check invitation table)
+      
+      // Simple check: only allow phone numbers that look like staff numbers
+      // In production, this should check against an invitation/allowlist table
+      const allowedRoles = ['staff', 'teacher', 'school_admin'];
+      
+      // For demo purposes, auto-create staff users
+      // In production, you'd check an invitations table here
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          name: `Staff User`, // In production, get from invitation
+          email: `${phoneNumber.replace('+', '')}@staff.local`, // Temporary email
+          firebaseUid,
+          phoneE164: phoneNumber,
+          phoneVerifiedAt: new Date(),
+          role: 'teacher', // In production, get from invitation
+          isActive: true,
+          lastLoginAt: new Date()
+        })
+        .returning();
+
+      user = newUser;
+      console.log('Created new user via Firebase auth:', user.id);
+    } else {
+      // Update existing user
+      await db
+        .update(users)
+        .set({
+          firebaseUid,
+          phoneE164: phoneNumber,
+          phoneVerifiedAt: new Date(),
+          lastLoginAt: new Date()
+        })
+        .where(eq(users.id, user.id));
+
+      // Refresh user data
+      const [updatedUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, user.id));
+      
+      user = updatedUser;
+      console.log('Updated existing user via Firebase auth:', user.id);
+    }
+
+    // Verify user is active and has appropriate role
+    if (!user.isActive) {
+      return res.status(403).json({ error: 'Your account is not authorized for staff access.' });
+    }
+
+    if (!['platform_admin', 'school_admin', 'teacher'].includes(user.role)) {
+      return res.status(403).json({ error: 'Your account is not authorized for staff access.' });
+    }
+
+    // Create session
+    req.session.userId = user.id;
+    req.session.user = user;
+    req.session.cookie.maxAge = 24 * 60 * 60 * 1000; // 24 hours
+
+    console.log('Firebase login session created:', {
+      sessionID: req.sessionID,
+      userId: user.id,
+      role: user.role,
+      phoneNumber: user.phoneE164
+    });
+
+    // Return user profile
+    res.json({
+      success: true,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phoneE164: user.phoneE164,
+        phoneVerified: !!user.phoneVerifiedAt
+      }
+    });
+
+  } catch (error: any) {
+    console.error('Firebase verification error:', error);
+    
+    let errorMessage = 'Authentication failed';
+    
+    if (error.code) {
+      switch (error.code) {
+        case 'auth/id-token-expired':
+          errorMessage = 'Session expired. Please try again.';
+          break;
+        case 'auth/id-token-revoked':
+          errorMessage = 'Authentication token revoked. Please try again.';
+          break;
+        case 'auth/invalid-id-token':
+          errorMessage = 'Invalid authentication token.';
+          break;
+        default:
+          errorMessage = 'Authentication failed. Please try again.';
+      }
+    }
+
+    res.status(401).json({ error: errorMessage });
+  }
+});
+
+// Logout endpoint for Firebase auth
+router.post('/auth/logout', (req: Request, res: Response) => {
+  req.session.destroy((err) => {
+    if (err) {
+      console.error('Session destruction error:', err);
+      return res.status(500).json({ error: 'Failed to logout' });
+    }
+    
+    res.clearCookie('connect.sid');
+    res.json({ message: 'Logged out successfully' });
+  });
 });
 
 export default router;

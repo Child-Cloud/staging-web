@@ -184,10 +184,18 @@ export default function LoginPage() {
               {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
             </Button>
 
-            <div className="text-center pt-4 border-t">
+            <div className="text-center pt-4 border-t space-y-2">
               <Link href="/forgot-password">
                 <Button variant="link" className="text-sm text-blue-600 hover:text-blue-800" data-testid="link-forgot-password">
                   Forgot your password?
+                </Button>
+              </Link>
+              
+              <div className="text-sm text-gray-500">or</div>
+              
+              <Link href="/phone-login">
+                <Button variant="link" className="text-sm text-green-600 hover:text-green-800" data-testid="link-phone-login">
+                  📱 Sign in with phone number
                 </Button>
               </Link>
             </div>

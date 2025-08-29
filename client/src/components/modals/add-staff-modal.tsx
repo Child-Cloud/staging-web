@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertStaffSchema, type InsertStaff, type School } from "@shared/schema";
+import { insertStaffSchema, type InsertStaff } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -19,14 +19,15 @@ interface AddStaffModalProps {
 export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps) {
   const { toast } = useToast();
   
-  const { data: schools = [] } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
+  // Get current user to set schoolId automatically
+  const { data: currentUser } = useQuery<{ schoolId?: string }>({
+    queryKey: ["/api/auth/me"],
   });
 
   const form = useForm<InsertStaff>({
     resolver: zodResolver(insertStaffSchema),
     defaultValues: {
-      schoolId: "",
+      schoolId: currentUser?.schoolId ?? "",
       firstName: "",
       lastName: "",
       title: "",
@@ -181,24 +182,6 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="schoolId">School</Label>
-            <Select onValueChange={(value) => form.setValue("schoolId", value)}>
-              <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Select School" />
-              </SelectTrigger>
-              <SelectContent>
-                {schools.map(school => (
-                  <SelectItem key={school.id} value={school.id}>
-                    {school.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.formState.errors.schoolId && (
-              <p className="text-sm text-red-600 mt-1">{form.formState.errors.schoolId.message}</p>
-            )}
-          </div>
 
           <div>
             <Label htmlFor="photoUrl">Profile Photo URL (optional)</Label>

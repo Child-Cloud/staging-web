@@ -52,6 +52,16 @@ export default function SchoolAuditLog() {
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const { toast } = useToast();
 
+  // Fetch staff members for dropdown
+  const { data: staffMembers } = useQuery({
+    queryKey: ["staff"],
+    queryFn: async () => {
+      const response = await fetch("/api/staff");
+      if (!response.ok) throw new Error("Failed to fetch staff");
+      return response.json();
+    },
+  });
+
   // Fetch audit logs (school-filtered)
   const { data: auditData, isLoading, refetch } = useQuery({
     queryKey: ["school-audit-logs", filters],
@@ -237,12 +247,19 @@ export default function SchoolAuditLog() {
             
             <div>
               <Label>Staff Member</Label>
-              <Input
-                placeholder="Enter staff name..."
-                value={filters.staffName}
-                onChange={(e) => setFilters(prev => ({ ...prev, staffName: e.target.value }))}
-                data-testid="filter-staff-name"
-              />
+              <Select value={filters.staffName} onValueChange={(value) => setFilters(prev => ({ ...prev, staffName: value }))}>
+                <SelectTrigger data-testid="filter-staff-name">
+                  <SelectValue placeholder="All staff members" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All staff members</SelectItem>
+                  {staffMembers?.map((staff: any) => (
+                    <SelectItem key={staff.id} value={staff.name}>
+                      {staff.name} ({staff.role?.replace('_', ' ')})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             
             <div className="md:col-span-2">

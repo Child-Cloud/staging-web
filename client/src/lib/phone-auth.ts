@@ -97,9 +97,26 @@ export async function sendPhoneOTP(
         case 'auth/too-many-requests':
           errorMessage = 'Too many attempts. Try later.';
           break;
+        case 'auth/network-request-failed':
+          errorMessage = 'Network connection failed. Please check your internet connection and try again.';
+          break;
+        case 'auth/internal-error':
+          errorMessage = 'Authentication service temporarily unavailable. Please try again in a few minutes.';
+          break;
+        case 'auth/web-storage-unsupported':
+          errorMessage = 'Your browser doesn\'t support phone authentication. Please use email login instead.';
+          break;
         default:
-          errorMessage = error.message || errorMessage;
+          // For development environment issues
+          if (error.message && error.message.includes('Failed to fetch')) {
+            errorMessage = 'Phone authentication is temporarily unavailable. Please use email login or try again later.';
+          } else {
+            errorMessage = error.message || errorMessage;
+          }
       }
+    } else if (error.message && error.message.includes('Failed to fetch')) {
+      // Handle generic network failures
+      errorMessage = 'Phone authentication is temporarily unavailable. Please use email login or try again later.';
     }
 
     return {

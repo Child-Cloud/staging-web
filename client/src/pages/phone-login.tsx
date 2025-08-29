@@ -192,7 +192,18 @@ export default function PhoneLoginPage() {
         <CardContent className="space-y-4">
           {error && (
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>
+                {error}
+                {error.includes('temporarily unavailable') && (
+                  <div className="mt-2">
+                    <Link href="/login">
+                      <Button variant="outline" size="sm" className="mt-1">
+                        Use Email Login Instead
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </AlertDescription>
             </Alert>
           )}
 

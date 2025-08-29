@@ -58,9 +58,7 @@ export default function SchoolAuditLog() {
     queryFn: async () => {
       const response = await fetch("/api/staff");
       if (!response.ok) throw new Error("Failed to fetch staff");
-      const data = await response.json();
-      console.log("Staff data received:", data);
-      return data;
+      return response.json();
     },
   });
 
@@ -260,8 +258,7 @@ export default function SchoolAuditLog() {
                 <SelectContent>
                   <SelectItem value="all">All staff members</SelectItem>
                   {staffMembers?.map((staff: any) => {
-                    console.log("Rendering staff:", staff);
-                    const displayName = staff.name || staff.email || 'Unknown Staff';
+                    const displayName = `${staff.firstName} ${staff.lastName}`.trim() || staff.email || 'Unknown Staff';
                     const displayRole = (staff.role || 'Staff').replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
                     return (
                       <SelectItem key={staff.id} value={displayName}>

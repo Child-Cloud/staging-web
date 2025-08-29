@@ -14,6 +14,7 @@ const auditFiltersSchema = z.object({
   action: z.string().optional(),
   severity: z.enum(["low", "medium", "high"]).optional(),
   search: z.string().optional(),
+  staffName: z.string().optional(),
   page: z.string().optional().transform(val => val ? parseInt(val) : 1),
   limit: z.string().optional().transform(val => val ? parseInt(val) : 50),
 });
@@ -51,6 +52,7 @@ router.get("/audit-logs", requireAuth, async (req, res) => {
       action: filters.action,
       severity: filters.severity as AuditSeverity,
       search: filters.search,
+      staffName: filters.staffName,
       limit,
       offset,
     });

@@ -45,6 +45,7 @@ export default function SchoolAuditLog() {
     objectType: "",
     action: "",
     search: "",
+    staffName: "",
     page: 1,
   });
   
@@ -194,7 +195,7 @@ export default function SchoolAuditLog() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <Label>Start Date</Label>
               <Input
@@ -234,6 +235,16 @@ export default function SchoolAuditLog() {
               </Select>
             </div>
             
+            <div>
+              <Label>Staff Member</Label>
+              <Input
+                placeholder="Enter staff name..."
+                value={filters.staffName}
+                onChange={(e) => setFilters(prev => ({ ...prev, staffName: e.target.value }))}
+                data-testid="filter-staff-name"
+              />
+            </div>
+            
             <div className="md:col-span-2">
               <Label>Search Activities</Label>
               <div className="relative">
@@ -248,13 +259,13 @@ export default function SchoolAuditLog() {
               </div>
             </div>
             
-            <div className="flex gap-2">
+            <div className="flex gap-2 md:col-span-2">
               <Button
                 onClick={() => refetch()}
                 className="flex-1"
                 data-testid="button-apply-filters"
               >
-                Apply
+                Apply Filters
               </Button>
               <Button
                 variant="outline"

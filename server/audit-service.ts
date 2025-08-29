@@ -248,6 +248,7 @@ export class AuditService {
       action?: string;
       severity?: AuditSeverity;
       search?: string;
+      staffName?: string;
       limit?: number;
       offset?: number;
     } = {}
@@ -283,6 +284,9 @@ export class AuditService {
       }
       if (filters.search) {
         conditions.push(ilike(auditLog.summary, `%${filters.search}%`));
+      }
+      if (filters.staffName) {
+        conditions.push(ilike(auditLog.summary, `%${filters.staffName}%`));
       }
       
       const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

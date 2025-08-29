@@ -483,7 +483,7 @@ export default function SignUp() {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="contactPhone">Phone Number *</Label>
+                    <Label htmlFor="contactPhone">Your Mobile *</Label>
                     <Input
                       id="contactPhone"
                       data-testid="input-contact-phone"

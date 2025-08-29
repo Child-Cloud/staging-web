@@ -142,7 +142,8 @@ export class AuthService {
   // Generate 2FA secret
   static generate2FASecret(userName: string, serviceName: string = 'ChildCloud') {
     return speakeasy.generateSecret({
-      name: `${serviceName} (${userName})`,
+      issuer: serviceName,
+      name: userName,
       length: 32,
     });
   }
@@ -157,7 +158,9 @@ export class AuthService {
     return speakeasy.totp.verify({
       secret,
       token,
-      window: 2, // Allow 30 seconds before and after
+      encoding: 'base32',
+      window: 4, // Allow 2 minutes before and after (more forgiving)
+      step: 30, // 30-second time step
     });
   }
 

@@ -441,10 +441,8 @@ export default function UnifiedLoginPage() {
         </CardContent>
       </Card>
 
-      {/* reCAPTCHA container - visible for debugging */}
-      <div className="fixed bottom-4 right-4 z-50">
-        <div id="recaptcha-container" ref={recaptchaRef} />
-      </div>
+      {/* Hidden reCAPTCHA container */}
+      <div id="recaptcha-container" ref={recaptchaRef} style={{ display: 'none' }} />
     </div>
   );
 }

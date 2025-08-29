@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { AuthService, requireAuth, auditLog } from './auth';
-import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema, passwordResetTokens } from '@shared/schema';
+import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema, passwordResetTokens, parents } from '@shared/schema';
 import { z } from 'zod';
 import { db } from './db';
 import { eq, and, gt, or } from 'drizzle-orm';
@@ -571,32 +571,73 @@ router.post('/auth/firebase/verify', auditLog('firebase_login'), async (req: Req
     let user = existingUsers[0];
 
     if (!user) {
-      // User doesn't exist - only allow if phone number is pre-invited
-      // For now, create a basic staff user (in production, should check invitation table)
+      // Phone number not found in users table - check if it exists in parents table
+      console.log('Phone number not found in users table:', phoneNumber);
       
-      // Simple check: only allow phone numbers that look like staff numbers
-      // In production, this should check against an invitation/allowlist table
-      const allowedRoles = ['staff', 'teacher', 'school_admin'];
-      
-      // For demo purposes, auto-create staff users
-      // In production, you'd check an invitations table here
-      const [newUser] = await db
-        .insert(users)
-        .values({
-          name: `Staff User`, // In production, get from invitation
-          email: `${phoneNumber.replace('+', '')}@staff.local`, // Temporary email
-          firebaseUid,
-          phoneE164: phoneNumber,
-          phoneVerifiedAt: new Date(),
-          role: 'teacher', // In production, get from invitation
-          isActive: true,
-          lastLoginAt: new Date()
+      // Check if phone number exists in parents table
+      const parentWithPhone = await db
+        .select({
+          parentId: parents.id,
+          parentFirstName: parents.firstName,
+          parentLastName: parents.lastName,
+          parentEmail: parents.email,
+          parentPhone: parents.phone,
+          userId: parents.userId,
+          relationship: parents.relationship
         })
-        .returning();
+        .from(parents)
+        .where(eq(parents.phone, phoneNumber))
+        .limit(1);
+      
+      if (parentWithPhone.length === 0) {
+        // Phone number doesn't exist in any table
+        return res.status(403).json({ 
+          error: 'Phone number not authorized for access. Please contact your school administrator to add your mobile number to the system.' 
+        });
+      }
+      
+      const parent = parentWithPhone[0];
+      
+      // Check if parent already has a user account
+      if (parent.userId) {
+        // Parent has existing user account, fetch it
+        const [existingUser] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, parent.userId))
+          .limit(1);
+        
+        if (existingUser) {
+          user = existingUser;
+        }
+      } else {
+        // Parent doesn't have user account yet, create one
+        const [newUser] = await db
+          .insert(users)
+          .values({
+            name: `${parent.parentFirstName} ${parent.parentLastName}`,
+            email: parent.parentEmail,
+            firebaseUid,
+            phoneE164: phoneNumber,
+            phoneVerifiedAt: new Date(),
+            role: 'parent',
+            isActive: true,
+            lastLoginAt: new Date()
+          })
+          .returning();
+        
+        // Link parent to the new user account
+        await db
+          .update(parents)
+          .set({ userId: newUser.id })
+          .where(eq(parents.id, parent.parentId));
+        
+        user = newUser;
+        console.log('Created new parent user via Firebase auth:', user.id);
+      }
+    }
 
-      user = newUser;
-      console.log('Created new user via Firebase auth:', user.id);
-    } else {
+    if (user) {
       // Update existing user
       await db
         .update(users)

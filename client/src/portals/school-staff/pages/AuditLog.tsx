@@ -204,32 +204,35 @@ export default function SchoolAuditLog() {
             Filter Activities
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <Label>Start Date</Label>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* First Row */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Start Date</Label>
               <Input
                 type="date"
                 value={filters.startDate}
                 onChange={(e) => setFilters(prev => ({ ...prev, startDate: e.target.value }))}
                 data-testid="filter-start-date"
+                className="h-10"
               />
             </div>
             
-            <div>
-              <Label>End Date</Label>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">End Date</Label>
               <Input
                 type="date"
                 value={filters.endDate}
                 onChange={(e) => setFilters(prev => ({ ...prev, endDate: e.target.value }))}
                 data-testid="filter-end-date"
+                className="h-10"
               />
             </div>
             
-            <div>
-              <Label>Data Type</Label>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Data Type</Label>
               <Select value={filters.objectType} onValueChange={(value) => setFilters(prev => ({ ...prev, objectType: value }))}>
-                <SelectTrigger data-testid="filter-object-type">
+                <SelectTrigger data-testid="filter-object-type" className="h-10">
                   <SelectValue placeholder="All data types" />
                 </SelectTrigger>
                 <SelectContent>
@@ -245,41 +248,43 @@ export default function SchoolAuditLog() {
               </Select>
             </div>
             
-            <div>
-              <Label>Staff Member</Label>
+            {/* Second Row */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Staff Member</Label>
               <Select value={filters.staffName} onValueChange={(value) => setFilters(prev => ({ ...prev, staffName: value }))}>
-                <SelectTrigger data-testid="filter-staff-name">
+                <SelectTrigger data-testid="filter-staff-name" className="h-10">
                   <SelectValue placeholder="All staff members" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All staff members</SelectItem>
                   {staffMembers?.map((staff: any) => (
-                    <SelectItem key={staff.id} value={staff.name}>
-                      {staff.name} ({staff.role?.replace('_', ' ')})
+                    <SelectItem key={staff.id} value={staff.name || staff.email}>
+                      {staff.name || staff.email} ({(staff.role || 'Staff').replace('_', ' ')})
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             
-            <div className="md:col-span-2">
-              <Label>Search Activities</Label>
+            <div className="space-y-2 md:col-span-2">
+              <Label className="text-sm font-medium">Search Activities</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
                   placeholder="Search in activity descriptions..."
                   value={filters.search}
                   onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                  className="pl-10"
+                  className="pl-10 h-10"
                   data-testid="filter-search"
                 />
               </div>
             </div>
             
-            <div className="flex gap-2 md:col-span-2">
+            {/* Action Buttons Row */}
+            <div className="flex gap-3 md:col-span-3 pt-4">
               <Button
                 onClick={() => refetch()}
-                className="flex-1"
+                className="flex-1 h-10"
                 data-testid="button-apply-filters"
               >
                 Apply Filters
@@ -287,9 +292,11 @@ export default function SchoolAuditLog() {
               <Button
                 variant="outline"
                 onClick={handleExport}
+                className="h-10 px-6"
                 data-testid="button-export"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4 mr-2" />
+                Export
               </Button>
             </div>
           </div>

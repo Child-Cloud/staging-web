@@ -1323,11 +1323,70 @@ export class DatabaseStorage implements IStorage {
 
   // Staff
   async getStaff(): Promise<Staff[]> {
-    return await db.select().from(staff);
+    // Get staff from both tables: legacy staff table + users table with staff roles
+    const legacyStaff = await db.select().from(staff);
+    const userStaff = await db.select().from(users).where(
+      and(
+        or(
+          eq(users.role, 'school_admin'),
+          eq(users.role, 'teacher'),
+          eq(users.role, 'platform_admin')
+        ),
+        eq(users.isActive, true)
+      )
+    );
+    
+    // Convert users to staff format for compatibility
+    const convertedUserStaff = userStaff.map(user => ({
+      id: user.id,
+      schoolId: user.schoolId || '',
+      firstName: user.name.split(' ')[0] || user.name,
+      lastName: user.name.split(' ').slice(1).join(' ') || '',
+      title: '',
+      email: user.email,
+      phone: user.phoneE164 || '',
+      role: user.role === 'platform_admin' ? 'Administrator' : 
+            user.role === 'school_admin' ? 'Administrator' : 'Teacher',
+      password: user.passwordHash || '',
+      photoUrl: user.photoUrl,
+      isActive: user.isActive ? 1 : 0,
+      createdAt: user.createdAt
+    }));
+    
+    return [...legacyStaff, ...convertedUserStaff];
   }
 
   async getStaffBySchool(schoolId: string): Promise<Staff[]> {
-    return await db.select().from(staff).where(eq(staff.schoolId, schoolId));
+    // Get staff from both tables: legacy staff table + users table with staff roles
+    const legacyStaff = await db.select().from(staff).where(eq(staff.schoolId, schoolId));
+    const userStaff = await db.select().from(users).where(
+      and(
+        eq(users.schoolId, schoolId),
+        or(
+          eq(users.role, 'school_admin'),
+          eq(users.role, 'teacher')
+        ),
+        eq(users.isActive, true)
+      )
+    );
+    
+    // Convert users to staff format for compatibility
+    const convertedUserStaff = userStaff.map(user => ({
+      id: user.id,
+      schoolId: user.schoolId || '',
+      firstName: user.name.split(' ')[0] || user.name,
+      lastName: user.name.split(' ').slice(1).join(' ') || '',
+      title: '',
+      email: user.email,
+      phone: user.phoneE164 || '',
+      role: user.role === 'school_admin' ? 'Administrator' : 'Teacher',
+      password: user.passwordHash || '',
+      photoUrl: user.photoUrl,
+      isActive: user.isActive ? 1 : 0,
+      createdAt: user.createdAt
+    }));
+    
+    return [...legacyStaff, ...convertedUserStaff];
   }
 
   async getStaffMember(id: string): Promise<Staff | undefined> {

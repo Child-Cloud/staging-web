@@ -11,9 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, Key, User as UserIcon, Eye, EyeOff, Monitor } from 'lucide-react';
+import { Shield, Key, User as UserIcon, Eye, EyeOff, Monitor, Phone } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import { PhoneInput } from '@/components/ui/phone-input';
 import type { User } from '@shared/schema';
 
 const changePasswordSchema = z.object({
@@ -25,7 +26,20 @@ const changePasswordSchema = z.object({
   path: ["confirmPassword"],
 });
 
+const phoneUpdateSchema = z.object({
+  phone_raw: z.string().min(1, "Phone number is required"),
+  country_iso2: z.string().length(2, "Country code must be 2 characters"),
+  consent: z.boolean().refine(val => val === true, "Phone consent is required for POPIA compliance")
+});
+
 type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
+type PhoneUpdateForm = z.infer<typeof phoneUpdateSchema>;
+
+interface Country {
+  code: string;
+  name: string;
+  dialCode: string;
+}
 
 export default function ProfilePage() {
   const { toast } = useToast();
@@ -34,6 +48,11 @@ export default function ProfilePage() {
   const [twoFASetup, setTwoFASetup] = useState<{ secret: string; qrCode: string } | null>(null);
   const [twoFAToken, setTwoFAToken] = useState('');
   const [useMobileDashboard, setUseMobileDashboard] = useState(true);
+  // Phone management state
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [countryCode, setCountryCode] = useState('ZA');
+  const [phoneConsent, setPhoneConsent] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
 
   // Load mobile dashboard preference on mount
   useEffect(() => {
@@ -59,6 +78,28 @@ export default function ProfilePage() {
   const { data: user, isLoading } = useQuery<User>({
     queryKey: ['/api/auth/me'],
   });
+
+  // Fetch available countries for phone picker
+  const { data: countries = [] } = useQuery<Country[]>({
+    queryKey: ['/api/phone/countries'],
+  });
+
+  // Update phone state when user data loads
+  useEffect(() => {
+    if (user) {
+      if (user.phoneE164) {
+        // If user has a phone number, we need to extract the raw format
+        // For display, we'll show the E.164 format initially
+        setPhoneNumber(user.phoneE164);
+      }
+      if (user.countryIso2) {
+        setCountryCode(user.countryIso2);
+      }
+      if (user.phoneConsentAt) {
+        setPhoneConsent(true);
+      }
+    }
+  }, [user]);
 
   const passwordForm = useForm<ChangePasswordForm>({
     resolver: zodResolver(changePasswordSchema),
@@ -192,6 +233,61 @@ export default function ProfilePage() {
     },
   });
 
+  // Phone update mutation
+  const phoneUpdateMutation = useMutation({
+    mutationFn: async (data: PhoneUpdateForm) => {
+      const response = await fetch('/api/profile/phone', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update phone number');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: 'Phone Number Updated',
+        description: `Your mobile number has been saved in E.164 format: ${data.phone_e164}`,
+      });
+      setPhoneError('');
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+    },
+    onError: (error: any) => {
+      const errorMessage = error.message || 'Failed to update phone number';
+      setPhoneError(errorMessage);
+      toast({
+        title: 'Error',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Handle phone form submission
+  const handlePhoneSubmit = () => {
+    // Clear previous errors
+    setPhoneError('');
+    
+    // Validate form data
+    const formData = {
+      phone_raw: phoneNumber,
+      country_iso2: countryCode,
+      consent: phoneConsent
+    };
+
+    const validation = phoneUpdateSchema.safeParse(formData);
+    if (!validation.success) {
+      const errorMessages = validation.error.errors.map(err => err.message).join(', ');
+      setPhoneError(errorMessages);
+      return;
+    }
+
+    phoneUpdateMutation.mutate(formData);
+  };
+
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'platform_admin': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
@@ -230,6 +326,10 @@ export default function ProfilePage() {
           <TabsTrigger value="general" className="flex items-center gap-2">
             <UserIcon className="h-4 w-4" />
             General
+          </TabsTrigger>
+          <TabsTrigger value="contact" className="flex items-center gap-2">
+            <Phone className="h-4 w-4" />
+            Contact Info
           </TabsTrigger>
           <TabsTrigger value="display" className="flex items-center gap-2">
             <Monitor className="h-4 w-4" />
@@ -277,6 +377,87 @@ export default function ProfilePage() {
                     </Badge>
                   </div>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="contact" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Mobile Phone Number</CardTitle>
+              <CardDescription>
+                Add your mobile number for OTP authentication and important notifications. 
+                Your number will be stored in E.164 international format.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {user?.phoneE164 && user?.phoneVerifiedAt && (
+                <Alert>
+                  <Phone className="h-4 w-4" />
+                  <AlertDescription>
+                    Your mobile number <strong>{user.phoneE164}</strong> is verified and ready for OTP authentication.
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              {user?.phoneE164 && !user?.phoneVerifiedAt && (
+                <Alert>
+                  <Phone className="h-4 w-4" />
+                  <AlertDescription>
+                    Your mobile number <strong>{user.phoneE164}</strong> is saved but not yet verified. 
+                    Verification will be required for OTP authentication.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <PhoneInput
+                value={phoneNumber}
+                onValueChange={setPhoneNumber}
+                countryCode={countryCode}
+                onCountryChange={setCountryCode}
+                countries={countries}
+                label="Mobile Number"
+                error={phoneError}
+                disabled={phoneUpdateMutation.isPending}
+                required={true}
+                consent={phoneConsent}
+                onConsentChange={setPhoneConsent}
+              />
+
+              <div className="flex gap-2">
+                <Button 
+                  onClick={handlePhoneSubmit}
+                  disabled={phoneUpdateMutation.isPending || !phoneNumber || !phoneConsent}
+                  data-testid="button-save-phone"
+                >
+                  {phoneUpdateMutation.isPending ? 'Saving...' : 'Save Mobile Number'}
+                </Button>
+                
+                {user?.phoneE164 && (
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      setPhoneNumber('');
+                      setPhoneConsent(false);
+                      setPhoneError('');
+                    }}
+                    disabled={phoneUpdateMutation.isPending}
+                    data-testid="button-clear-phone"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+
+              <div className="text-xs text-muted-foreground space-y-1">
+                <p><strong>Important:</strong> Your mobile number will be:</p>
+                <ul className="list-disc list-inside pl-4 space-y-1">
+                  <li>Stored in E.164 international format (e.g., +27821234567)</li>
+                  <li>Used for OTP authentication when logging in</li>
+                  <li>Protected according to POPIA compliance requirements</li>
+                  <li>Not shared with third parties without your consent</li>
+                </ul>
               </div>
             </CardContent>
           </Card>

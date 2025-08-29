@@ -1,0 +1,104 @@
+Task: Country-aware phone capture and storage in E.164
+Goal
+
+Collect and store user mobile numbers in strict E.164 format with a mandatory country picker. No spaces. No local formatting in DB.
+
+UI Requirements
+
+Country picker is mandatory. Default to ZA. User can change.
+
+Single phone input bound to the picker.
+
+Disallow spaces and letters in real time. Allow only digits and a single leading “+”.
+
+On paste: strip spaces, hyphens, parentheses. Preserve “+” if present.
+
+Show helper hint: “Example ZA: 0821234567 → +27821234567”.
+
+Show validation errors inline. Disable Save until valid.
+
+Formatting and Validation
+
+Use a phone library (google-libphonenumber or libphonenumber-js).
+
+Convert to E.164 before submit.
+
+Validate with region selected in the picker.
+
+ZA rule example: input “0821234567” with ZA → store “+27821234567”. Do not enforce “10 digits”; enforce valid E.164 for region.
+
+Do not store spaces or formatting characters anywhere.
+
+Server Requirements
+
+Re-validate using the same library. Never trust client.
+
+Reject if number is not a valid E.164 for the provided country.
+
+Normalize and store:
+
+users.phone_e164 (TEXT, UNIQUE, non-nullable once set)
+
+users.country_iso2 (CHAR(2), uppercased, e.g., “ZA”)
+
+users.phone_verified_at (TIMESTAMP NULL) for later OTP flows
+
+Trim input. Reject if any character besides “+” and digits remains after normalization.
+
+DB Constraints
+
+Unique index on users.phone_e164.
+
+Optional partial unique on lower(email) remains unchanged.
+
+Migration adds the three columns and the unique index.
+
+API Contract
+
+PUT /api/profile/phone
+
+Body: { phone_raw: string, country_iso2: "ZA" | ... }
+
+Server parses → phone_e164. On success returns { phone_e164, country_iso2 }.
+
+400 on invalid, 409 on unique conflict.
+
+Edge Cases
+
+Leading 0 for many regions should be dropped on format to E.164.
+
+If user switches country after typing, revalidate and reformat.
+
+Disallow reusing a number already owned by another account. Return 409 with message “This mobile number is already in use.”
+
+Preserve number across form reload until saved.
+
+RTL locales: ensure input caret logic still blocks spaces.
+
+Security and Compliance
+
+Log changes: actor, old value hash, new value hash, timestamp, IP.
+
+POPIA: show purpose text and consent checkbox when first storing a phone number. Record consent timestamp.
+
+Rate-limit phone updates to 5 per day per account.
+
+QA Checklist
+
+ZA: 0821234567 → +27821234567 valid.
+
+US: (415) 555-2671 with US → +14155552671 valid.
+
+UK: 07400 123456 with GB → +447400123456 valid.
+
+Reject +27 82123 456 with spaces unless auto-stripped then validated.
+
+Reject letters or multiple plus signs.
+
+Unique constraint prevents duplicates across users.
+
+Future-proofing
+
+Store only E.164. Render local formats on UI using the library when displaying.
+
+Field ready for OTP verification to set phone_verified_at.

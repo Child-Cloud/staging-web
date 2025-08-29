@@ -73,6 +73,8 @@ import { insertStudentActivitySchema, insertActivityCommentSchema, insertActivit
 import multer from "multer";
 import mimeTypes from "mime-types";
 import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
+import { validatePhoneNumber, PHONE_COUNTRIES } from "./phone-utils";
+import { z } from "zod";
 import { db } from './db';
 import { eq, and, inArray, asc } from "drizzle-orm";
 import { NotificationService } from './notification-service';
@@ -3358,6 +3360,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Phone update API endpoint - PUT /api/profile/phone
+  app.put("/api/profile/phone", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Validation schema for phone update request
+      const phoneUpdateSchema = z.object({
+        phone_raw: z.string().min(1, "Phone number is required"),
+        country_iso2: z.string().length(2, "Country code must be 2 characters").regex(/^[A-Z]{2}$/, "Country code must be uppercase"),
+        consent: z.boolean().refine(val => val === true, "Phone consent is required for POPIA compliance")
+      });
+
+      const validationResult = phoneUpdateSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request data", 
+          errors: validationResult.error.errors
+        });
+      }
+
+      const { phone_raw, country_iso2, consent } = validationResult.data;
+
+      // Validate the phone number using libphonenumber-js
+      const phoneValidation = validatePhoneNumber(phone_raw, country_iso2);
+      if (!phoneValidation.isValid) {
+        return res.status(400).json({ 
+          message: "Invalid phone number", 
+          error: phoneValidation.error 
+        });
+      }
+
+      // Check if phone number is already in use by another user
+      const existingUsers = await storage.getUsers();
+      const phoneConflict = existingUsers.find(user => 
+        user.phoneE164 === phoneValidation.phoneE164 && user.id !== req.session.userId
+      );
+
+      if (phoneConflict) {
+        return res.status(409).json({ 
+          message: "This mobile number is already in use by another account" 
+        });
+      }
+
+      // Update user with the validated phone data
+      const updateData = {
+        phoneE164: phoneValidation.phoneE164,
+        countryIso2: phoneValidation.countryIso2,
+        phoneConsentAt: consent ? new Date() : null,
+        phoneVerifiedAt: null // Reset verification status when phone changes
+      };
+
+      const updatedUser = await storage.updateUser(req.session.userId, updateData);
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Log the phone update for security auditing
+      console.log(`Phone updated for user ${req.session.userId}: ${phoneValidation.phoneE164} (${phoneValidation.countryIso2})`);
+
+      res.json({
+        message: "Phone number updated successfully",
+        phone_e164: phoneValidation.phoneE164,
+        country_iso2: phoneValidation.countryIso2,
+        phone_verified: false
+      });
+
+    } catch (error) {
+      console.error("Phone update error:", error);
+      res.status(500).json({ message: "Failed to update phone number" });
+    }
+  });
+
+  // Get available countries for phone picker
+  app.get("/api/phone/countries", (req, res) => {
+    res.json(PHONE_COUNTRIES);
+  });
+
   // API endpoint for parent to get emails sent to them
   app.get("/api/emails/parent", async (req, res) => {
     try {
@@ -4155,6 +4236,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: staffMember.createdAt || new Date(),
         passwordHash: staffMember.passwordHash || '',
         photoUrl: staffMember.photoUrl || null,
+        phoneE164: staffMember.phoneE164 || null,
+        countryIso2: staffMember.countryIso2 || null,
+        phoneVerifiedAt: staffMember.phoneVerifiedAt || null,
+        phoneConsentAt: staffMember.phoneConsentAt || null,
         twoFAEnabled: staffMember.twoFAEnabled || null,
         twoFASecret: staffMember.twoFASecret || null,
         lastLoginAt: staffMember.lastLoginAt || null,

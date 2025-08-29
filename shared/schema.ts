@@ -108,6 +108,11 @@ export const users = pgTable("users", {
   role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
   schoolId: varchar("school_id").references(() => schools.id),
   photoUrl: text("photo_url"), // Profile photo URL
+  // Phone fields for E.164 format storage and OTP authentication
+  phoneE164: text("phone_e164").unique(), // E.164 format: +27821234567
+  countryIso2: varchar("country_iso2", { length: 2 }), // ISO 3166-1 alpha-2: ZA, US, GB
+  phoneVerifiedAt: timestamp("phone_verified_at"), // NULL until OTP verification
+  phoneConsentAt: timestamp("phone_consent_at"), // POPIA compliance timestamp
   twoFAEnabled: boolean("two_fa_enabled").default(false),
   twoFASecret: text("two_fa_secret"),
   isActive: boolean("is_active").default(true),

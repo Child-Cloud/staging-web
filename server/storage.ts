@@ -250,8 +250,10 @@ export interface IStorage {
   // User methods for authentication
   getUserById(id: string): Promise<any>;
   getUser(id: string): Promise<any>;
+  getUsers(): Promise<any[]>;
   getUserByUsername(username: string): Promise<any>;
   createUser(user: any): Promise<any>;
+  updateUser(userId: string, updates: any): Promise<any>;
   updateUserEmail(userId: string, newEmail: string): Promise<any>;
 
   // Application system
@@ -1678,6 +1680,20 @@ export class DatabaseStorage implements IStorage {
     const [updatedUser] = await db
       .update(users)
       .set({ email: newEmail.toLowerCase().trim() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser || undefined;
+  }
+
+  async getUsers(): Promise<any[]> {
+    const allUsers = await db.select().from(users);
+    return allUsers;
+  }
+
+  async updateUser(userId: string, updates: any): Promise<any> {
+    const [updatedUser] = await db
+      .update(users)
+      .set(updates)
       .where(eq(users.id, userId))
       .returning();
     return updatedUser || undefined;

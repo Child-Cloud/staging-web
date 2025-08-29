@@ -45,19 +45,23 @@ export default function Schools() {
       const response = await fetch(`/api/schools/${id}`, {
         method: 'DELETE',
       });
-      if (!response.ok) throw new Error('Failed to delete school');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete school');
+      }
+      return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/schools"] });
       toast({
         title: "Success",
-        description: "School deleted successfully",
+        description: data?.message || "School deleted successfully",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: "Failed to delete school",
+        description: error.message || "Failed to delete school",
         variant: "destructive",
       });
     },

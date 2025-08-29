@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Users, MapPin, Edit, Trash2, Plus } from "lucide-react";
+import { Users, MapPin, Edit, Trash2, Plus, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
@@ -25,6 +25,18 @@ const classroomSchema = z.object({
 });
 
 type ClassroomFormData = z.infer<typeof classroomSchema>;
+
+interface AgeGroup {
+  id: string;
+  schoolId: string;
+  name: string;
+  shortCode: string;
+  minAgeMonths: number;
+  maxAgeMonths: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
 
 interface ClassroomWithStats {
   id: string;
@@ -40,6 +52,23 @@ interface ClassroomWithStats {
   updatedAt: string;
 }
 
+// Format age range helper function
+function formatAgeRange(minMonths: number, maxMonths: number): string {
+  const formatAge = (months: number) => {
+    if (months < 12) {
+      return `${months}m`;
+    } else if (months % 12 === 0) {
+      return `${Math.floor(months / 12)}y`;
+    } else {
+      const years = Math.floor(months / 12);
+      const remainingMonths = months % 12;
+      return `${years}y ${remainingMonths}m`;
+    }
+  };
+
+  return `${formatAge(minMonths)} - ${formatAge(maxMonths)}`;
+}
+
 export default function Classrooms() {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -49,6 +78,17 @@ export default function Classrooms() {
   const { data: classrooms = [], isLoading } = useQuery<ClassroomWithStats[]>({
     queryKey: ["/api/classrooms"],
   });
+
+  // Fetch active age groups for the dropdown
+  const { data: ageGroups = [] } = useQuery<AgeGroup[]>({
+    queryKey: ["/api/age-groups"],
+    select: (data) => data.filter(ag => ag.isActive), // Only show active age groups
+  });
+
+  // Navigation helper
+  const navigateToAgeGroups = () => {
+    window.location.href = "/age-groups";
+  };
 
   // Create classroom form
   const createForm = useForm<ClassroomFormData>({
@@ -277,13 +317,23 @@ export default function Classrooms() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="infants">Infants (0-12 months)</SelectItem>
-                          <SelectItem value="toddlers">Toddlers (1-2 years)</SelectItem>
-                          <SelectItem value="preschool">Preschool (3-4 years)</SelectItem>
-                          <SelectItem value="kindergarten">Kindergarten (5-6 years)</SelectItem>
-                          <SelectItem value="primary">Primary (6-11 years)</SelectItem>
-                          <SelectItem value="secondary">Secondary (12-18 years)</SelectItem>
-                          <SelectItem value="mixed">Mixed Ages</SelectItem>
+                          {ageGroups.map((ageGroup) => (
+                            <SelectItem key={ageGroup.id} value={ageGroup.name}>
+                              {ageGroup.name} ({formatAgeRange(ageGroup.minAgeMonths, ageGroup.maxAgeMonths)})
+                            </SelectItem>
+                          ))}
+                          {ageGroups.length > 0 && <div className="border-t my-1" />}
+                          <div 
+                            className="flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm"
+                            onClick={() => {
+                              setIsCreateDialogOpen(false);
+                              navigateToAgeGroups();
+                            }}
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>Add age group...</span>
+                            <ExternalLink className="w-3 h-3 ml-auto" />
+                          </div>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -471,13 +521,23 @@ export default function Classrooms() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="infants">Infants (0-12 months)</SelectItem>
-                        <SelectItem value="toddlers">Toddlers (1-2 years)</SelectItem>
-                        <SelectItem value="preschool">Preschool (3-4 years)</SelectItem>
-                        <SelectItem value="kindergarten">Kindergarten (5-6 years)</SelectItem>
-                        <SelectItem value="primary">Primary (6-11 years)</SelectItem>
-                        <SelectItem value="secondary">Secondary (12-18 years)</SelectItem>
-                        <SelectItem value="mixed">Mixed Ages</SelectItem>
+                        {ageGroups.map((ageGroup) => (
+                          <SelectItem key={ageGroup.id} value={ageGroup.name}>
+                            {ageGroup.name} ({formatAgeRange(ageGroup.minAgeMonths, ageGroup.maxAgeMonths)})
+                          </SelectItem>
+                        ))}
+                        {ageGroups.length > 0 && <div className="border-t my-1" />}
+                        <div 
+                          className="flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground rounded-sm"
+                          onClick={() => {
+                            setEditingClassroom(null);
+                            navigateToAgeGroups();
+                          }}
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Add age group...</span>
+                          <ExternalLink className="w-3 h-3 ml-auto" />
+                        </div>
                       </SelectContent>
                     </Select>
                     <FormMessage />

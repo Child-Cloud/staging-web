@@ -441,7 +441,14 @@ export default function Classrooms() {
                   {classroom.ageGroup && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Age Group:</span>
-                      <span data-testid={`text-age-group-${classroom.id}`}>{classroom.ageGroup}</span>
+                      <span data-testid={`text-age-group-${classroom.id}`}>
+                        {(() => {
+                          const ageGroup = ageGroups.find(ag => ag.name === classroom.ageGroup);
+                          return ageGroup 
+                            ? `${classroom.ageGroup} (${formatAgeRange(ageGroup.minAgeMonths, ageGroup.maxAgeMonths)})`
+                            : classroom.ageGroup;
+                        })()}
+                      </span>
                     </div>
                   )}
                   {classroom.description && (

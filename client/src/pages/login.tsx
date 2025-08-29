@@ -16,7 +16,7 @@ import { Link, useLocation } from 'wouter';
 import { TermsLink } from '@/components/TermsModal';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  emailOrPhone: z.string().min(1, 'Email or mobile number is required'),
   password: z.string().min(1, 'Password is required'),
   twoFAToken: z.string().optional(),
   rememberMe: z.boolean().optional(),
@@ -34,7 +34,7 @@ export default function LoginPage() {
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: '',
+      emailOrPhone: '',
       password: '',
       twoFAToken: '',
       rememberMe: false,
@@ -43,17 +43,34 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: LoginForm) => {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // Important for session cookies
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Login failed');
+      // Check if input is email or phone number
+      const isEmail = data.emailOrPhone.includes('@');
+      const isPhone = /^\+?[\d\s\-\(\)]{8,}$/.test(data.emailOrPhone.replace(/\s/g, ''));
+      
+      if (isEmail) {
+        // Use traditional email/password login
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            email: data.emailOrPhone,
+            password: data.password,
+            twoFAToken: data.twoFAToken,
+            rememberMe: data.rememberMe
+          }),
+        });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Login failed');
+        }
+        return response.json();
+      } else if (isPhone) {
+        // For phone numbers, we need to verify via phone first, then check password
+        throw new Error('Phone number authentication requires SMS verification. Please use email login or contact support.');
+      } else {
+        throw new Error('Please enter a valid email address or mobile number');
       }
-      return response.json();
     },
     onSuccess: (data) => {
       if (data.requireTwoFA) {
@@ -91,7 +108,7 @@ export default function LoginPage() {
           <div className="flex items-center justify-center mb-4">
             <Shield className="h-8 w-8 text-blue-600" />
           </div>
-          <CardTitle className="text-2xl font-bold text-center">Sign in to ChildCloud</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">Welcome Back!</CardTitle>
           <CardDescription className="text-center">
             Enter your credentials to access your account
           </CardDescription>
@@ -105,15 +122,15 @@ export default function LoginPage() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="emailOrPhone">Email or Mobile Number</Label>
               <Input
-                {...form.register('email')}
-                type="email"
-                placeholder="Enter your email"
+                {...form.register('emailOrPhone')}
+                type="text"
+                placeholder="0789153445"
                 disabled={loginMutation.isPending}
               />
-              {form.formState.errors.email && (
-                <p className="text-sm text-red-600">{form.formState.errors.email.message}</p>
+              {form.formState.errors.emailOrPhone && (
+                <p className="text-sm text-red-600">{form.formState.errors.emailOrPhone.message}</p>
               )}
             </div>
 
@@ -184,18 +201,10 @@ export default function LoginPage() {
               {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
             </Button>
 
-            <div className="text-center pt-4 border-t space-y-2">
+            <div className="text-center pt-4 border-t">
               <Link href="/forgot-password">
                 <Button variant="link" className="text-sm text-blue-600 hover:text-blue-800" data-testid="link-forgot-password">
-                  Forgot your password?
-                </Button>
-              </Link>
-              
-              <div className="text-sm text-gray-500">or</div>
-              
-              <Link href="/phone-login">
-                <Button variant="link" className="text-sm text-green-600 hover:text-green-800" data-testid="link-phone-login">
-                  📱 Sign in with phone number
+                  Forgotten Password
                 </Button>
               </Link>
             </div>

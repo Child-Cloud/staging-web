@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, ArrowLeft, Shield } from 'lucide-react';
+import { Link } from 'wouter';
 import { sendPhoneOTP, verifyPhoneOTP, setupRecaptcha } from '@/lib/phone-auth';
 import { useToast } from '@/hooks/use-toast';
 import type { RecaptchaVerifier, ConfirmationResult } from 'firebase/auth';

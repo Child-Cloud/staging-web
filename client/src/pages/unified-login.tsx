@@ -270,7 +270,7 @@ export default function UnifiedLoginPage() {
                   <Input
                     {...form.register('emailOrPhone')}
                     type="text"
-                    placeholder="0789153445"
+                    placeholder="Enter your email or mobile"
                     disabled={loginMutation.isPending}
                     data-testid="input-email-or-phone"
                   />

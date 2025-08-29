@@ -12,6 +12,15 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || 'demo-app-id',
 };
 
+// Debug Firebase configuration
+console.log('Firebase config status:', {
+  hasApiKey: !!import.meta.env.VITE_FIREBASE_API_KEY,
+  hasProjectId: !!import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  hasAppId: !!import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKeyLength: import.meta.env.VITE_FIREBASE_API_KEY?.length || 0,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'not-set',
+});
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 

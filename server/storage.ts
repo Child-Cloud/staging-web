@@ -1370,6 +1370,11 @@ export class DatabaseStorage implements IStorage {
       )
     );
     
+    console.log(`Staff query for school ${schoolId}:`);
+    console.log(`- Legacy staff count: ${legacyStaff.length}`);
+    console.log(`- User staff count: ${userStaff.length}`);
+    console.log('- User staff:', userStaff.map(u => ({ name: u.name, role: u.role, email: u.email })));
+    
     // Convert users to staff format for compatibility
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,

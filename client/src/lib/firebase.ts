@@ -5,9 +5,9 @@ import { getAuth, connectAuthEmulator, RecaptchaVerifier, signInWithPhoneNumber,
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
-  authDomain: `${import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project'}.firebaseapp.com`,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || `${import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project'}.firebaseapp.com`,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project',
-  storageBucket: `${import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project'}.appspot.com`,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || `${import.meta.env.VITE_FIREBASE_PROJECT_ID || 'demo-project'}.appspot.com`,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '123456789',
   appId: import.meta.env.VITE_FIREBASE_APP_ID || 'demo-app-id',
 };
@@ -15,10 +15,14 @@ const firebaseConfig = {
 // Debug Firebase configuration
 console.log('Firebase config status:', {
   hasApiKey: !!import.meta.env.VITE_FIREBASE_API_KEY,
+  hasAuthDomain: !!import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   hasProjectId: !!import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  hasStorageBucket: !!import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  hasMessagingSenderId: !!import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   hasAppId: !!import.meta.env.VITE_FIREBASE_APP_ID,
   apiKeyLength: import.meta.env.VITE_FIREBASE_API_KEY?.length || 0,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'not-set',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'not-set',
 });
 
 // Initialize Firebase

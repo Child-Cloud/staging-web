@@ -330,22 +330,22 @@ export default function EditStaff() {
                         <SelectValue placeholder="Select role" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="school_admin">
+                        <SelectItem value="Administrator">
                           <div className="flex items-center gap-2">
                             <Shield className="h-4 w-4 text-blue-500" />
-                            School Administrator
+                            Administrator
                           </div>
                         </SelectItem>
-                        <SelectItem value="teacher">
+                        <SelectItem value="Teacher">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-green-500" />
                             Teacher
                           </div>
                         </SelectItem>
-                        <SelectItem value="assistant">
+                        <SelectItem value="General">
                           <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-purple-500" />
-                            Teaching Assistant
+                            <User className="h-4 w-4 text-gray-500" />
+                            General (no login)
                           </div>
                         </SelectItem>
                       </SelectContent>

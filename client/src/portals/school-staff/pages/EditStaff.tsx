@@ -108,11 +108,16 @@ export default function EditStaff() {
   });
 
   const onSubmit = (data: InsertStaff) => {
+    console.log('Form submission data:', data);
+    console.log('Current photoUrl in form:', form.getValues("photoUrl"));
+    
     // Remove password if it's empty (don't update password)
     if (!data.password) {
       const { password, ...dataWithoutPassword } = data;
+      console.log('Submitting data without password:', dataWithoutPassword);
       editStaffMutation.mutate(dataWithoutPassword as any);
     } else {
+      console.log('Submitting data with password:', data);
       editStaffMutation.mutate(data);
     }
   };
@@ -204,6 +209,9 @@ export default function EditStaff() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Hidden field for photoUrl */}
+                <input type="hidden" {...form.register("photoUrl")} />
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="firstName">First Name</Label>

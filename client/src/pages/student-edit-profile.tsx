@@ -14,6 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { 
   ArrowLeft, 
   Save, 
@@ -138,6 +139,8 @@ export default function StudentEditProfile() {
   const [activeTab, setActiveTab] = useState("student");
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
+  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
   const { toast } = useToast();
 
   // Media consent state
@@ -310,10 +313,12 @@ export default function StudentEditProfile() {
     return () => clearTimeout(timeoutId);
   }, [watchedValues, hasUnsavedChanges, consentDirty]);
 
-  // Track changes
+  // Track changes - Only set unsaved changes if form has been modified since last save
   useEffect(() => {
-    setHasUnsavedChanges(true);
-  }, [watchedValues]);
+    if (data?.student && Object.keys(form.formState.dirtyFields).length > 0) {
+      setHasUnsavedChanges(true);
+    }
+  }, [watchedValues, data, form.formState.dirtyFields]);
 
   // Helper function to clean form data
   const cleanFormData = (formData: StudentEditFormData) => {
@@ -341,6 +346,8 @@ export default function StudentEditProfile() {
       queryClient.invalidateQueries({ queryKey: ["/api/students", id, "profile"] });
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
       setHasUnsavedChanges(false);
+      // Reset form dirty state after successful save
+      form.reset(form.getValues());
       toast({
         title: "Success",
         description: "Settings updated successfully",
@@ -402,10 +409,24 @@ export default function StudentEditProfile() {
   // Handle navigation with unsaved changes warning
   const handleNavigation = (path: string) => {
     if (hasUnsavedChanges || consentDirty) {
-      const proceed = confirm("You have unsaved changes. Are you sure you want to leave?");
-      if (!proceed) return;
+      setPendingNavigation(path);
+      setShowUnsavedDialog(true);
+      return;
     }
     setLocation(path);
+  };
+
+  const confirmNavigation = () => {
+    if (pendingNavigation) {
+      setLocation(pendingNavigation);
+      setPendingNavigation(null);
+    }
+    setShowUnsavedDialog(false);
+  };
+
+  const cancelNavigation = () => {
+    setPendingNavigation(null);
+    setShowUnsavedDialog(false);
   };
 
   if (isLoading) {
@@ -1636,6 +1657,26 @@ export default function StudentEditProfile() {
           </Button>
         </div>
       </div>
+
+      {/* Unsaved Changes Dialog */}
+      <AlertDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have unsaved changes. Are you sure you want to leave without saving?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={cancelNavigation}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmNavigation} className="bg-red-600 hover:bg-red-700">
+              Leave Without Saving
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

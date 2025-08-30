@@ -1329,18 +1329,15 @@ export class DatabaseStorage implements IStorage {
     // Get staff from both tables: legacy staff table + users table with staff roles
     const legacyStaff = await db.select().from(staff);
     const userStaff = await db.select().from(users).where(
-      and(
-        or(
-          eq(users.role, 'Master Administrator'),
-          eq(users.role, 'Administrator'),
-          eq(users.role, 'Teacher'),
-          eq(users.role, 'General'),
-          // Legacy role support
-          eq(users.role, 'school_admin'),
-          eq(users.role, 'teacher'),
-          eq(users.role, 'platform_admin')
-        ),
-        eq(users.isActive, true)
+      or(
+        eq(users.role, 'Master Administrator'),
+        eq(users.role, 'Administrator'),
+        eq(users.role, 'Teacher'),
+        eq(users.role, 'General'),
+        // Legacy role support
+        eq(users.role, 'school_admin'),
+        eq(users.role, 'teacher'),
+        eq(users.role, 'platform_admin')
       )
     );
     
@@ -1383,8 +1380,7 @@ export class DatabaseStorage implements IStorage {
           // Legacy role support
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher')
-        ),
-        eq(users.isActive, true)
+        )
       )
     );
     
@@ -1430,8 +1426,7 @@ export class DatabaseStorage implements IStorage {
           // Legacy role support
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher')
-        ),
-        eq(users.isActive, true)
+        )
       )
     );
     

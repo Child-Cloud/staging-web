@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { Plus, Search, Edit, Eye, Trash2, Download } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddStaffModal from "@/components/modals/add-staff-modal";
-import EditStaffModal from "@/components/modals/edit-staff-modal";
 import ViewStaffModal from "@/components/modals/view-staff-modal";
 import type { Staff, School } from "@shared/schema";
 import { getStaffFullName } from "@shared/schema";
@@ -20,9 +19,9 @@ export default function StaffPage() {
   const [schoolFilter, setSchoolFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
 
   const { data: staff = [], isLoading: staffLoading } = useQuery<Staff[]>({
@@ -74,8 +73,7 @@ export default function StaffPage() {
   };
 
   const handleEdit = (member: Staff) => {
-    setSelectedStaff(member);
-    setShowEditModal(true);
+    setLocation(`/staff/${member.id}/edit`);
   };
 
   const handleView = (member: Staff) => {
@@ -265,19 +263,11 @@ export default function StaffPage() {
       />
       
       {selectedStaff && (
-        <>
-          <EditStaffModal
-            open={showEditModal}
-            onOpenChange={setShowEditModal}
-            staff={selectedStaff}
-          />
-          
-          <ViewStaffModal
-            open={showViewModal}
-            onOpenChange={setShowViewModal}
-            staff={selectedStaff}
-          />
-        </>
+        <ViewStaffModal
+          open={showViewModal}
+          onOpenChange={setShowViewModal}
+          staff={selectedStaff}
+        />
       )}
     </section>
   );

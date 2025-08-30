@@ -46,6 +46,7 @@ import { MobileDashboard } from "@/pages/mobile-dashboard";
 import MediaManagement from "./pages/MediaManagement";
 import MediaUpload from "./pages/MediaUpload";
 import AuditLog from "./pages/AuditLog";
+import EditStaff from "./pages/EditStaff";
 
 interface User {
   id: string;
@@ -197,6 +198,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/" component={Dashboard} />
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/staff" component={Staff} />
+        <Route path="/staff/:id/edit" component={EditStaff} />
         <Route path="/students" component={Students} />
         <Route path="/students/add" component={AddStudentPage} />
         <Route path="/students/:id" component={({ params }: { params: { id: string } }) => <StudentProfile />} />

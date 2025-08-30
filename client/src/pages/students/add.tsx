@@ -168,7 +168,7 @@ export default function AddStudentPage() {
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <Label htmlFor="dateOfBirth">Date of Birth *</Label>
+                    <Label htmlFor="dateOfBirth">Date of Birth</Label>
                     <Input
                       {...form.register("dateOfBirth")}
                       type="date"
@@ -283,6 +283,9 @@ export default function AddStudentPage() {
                     
                     <p className="text-xs text-gray-500">
                       Upload a profile photo for the student (max 5MB, images only)
+                    </p>
+                    <p className="text-xs text-gray-600 mt-2">
+                      You can add additional information when editing the child's profile
                     </p>
                   </div>
                 </div>

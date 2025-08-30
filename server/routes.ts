@@ -4563,7 +4563,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // TEMPORARY FIX: Force refresh session for David John Whitehead
       if (currentUser.email === 'admin@davidjohnwhitehead.edu' && currentUser.role !== 'platform_admin') {
         console.log('Fixing David John Whitehead session role...');
-        const staffData = await storage.getStaff();
+        // Use direct user lookup instead of getStaff to avoid column issues
+        const staffData = currentUser.schoolId ? await storage.getStaffBySchool(currentUser.schoolId) : [];
         const dbUser = staffData.find(s => s.email === 'admin@davidjohnwhitehead.edu');
         if (dbUser) {
           req.session.user!.role = dbUser.role;
@@ -4574,7 +4575,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const [schools, staff, students, parents, classrooms, termDates] = await Promise.all([
         storage.getSchools(),
-        storage.getStaff(),
+        currentUser.schoolId ? storage.getStaffBySchool(currentUser.schoolId) : storage.getStaff(),
         storage.getStudents(),
         storage.getParents(),
         storage.getClassrooms(),
@@ -4667,7 +4668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else if (currentUser.schoolId) {
         const [schools, staff, students, parents] = await Promise.all([
           storage.getSchools(),
-          storage.getStaff(),
+          storage.getStaffBySchool(currentUser.schoolId),
           storage.getStudents(),
           storage.getParents()
         ]);

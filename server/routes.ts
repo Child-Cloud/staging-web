@@ -2660,6 +2660,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         schoolId: currentUser.schoolId || req.body.schoolId
       };
 
+      // Handle empty phone field before validation to avoid constraint issues
+      if (!staffData.phone || staffData.phone.trim() === '') {
+        delete staffData.phone; // Remove empty phone to avoid unique constraint
+      }
+
       const validatedData = insertStaffSchema.parse(staffData);
       const staffMember = await storage.createStaff(validatedData);
       res.status(201).json(staffMember);

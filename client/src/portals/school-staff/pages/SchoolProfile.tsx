@@ -41,6 +41,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/hooks/useUser";
 import { ObjectUploader } from "../components/ObjectUploader";
 import { DocumentUploader } from "../components/DocumentUploader";
+import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
 import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST, getDefaultTimezoneForCountry } from "@/data/globalCountries";
 import { getAcademicFrameworks, schoolTypes } from "@/data/academicFrameworks";
 import type { UploadResult } from "@uppy/core";
@@ -966,11 +967,11 @@ export default function SchoolProfile() {
                 </div>
                 <div>
                   <Label htmlFor="billingEmail">Billing Email</Label>
-                  <Input
+                  <EnhancedEmailInput
                     id="billingEmail"
-                    type="email"
                     value={formData.billingEmail || ""}
-                    onChange={(e) => setFormData(prev => ({ ...prev, billingEmail: e.target.value }))}
+                    onChange={(value) => setFormData(prev => ({ ...prev, billingEmail: value }))}
+                    placeholder="Enter billing email address"
                   />
                 </div>
               </>

@@ -1458,6 +1458,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createStaff(insertStaff: InsertStaff): Promise<Staff> {
+    console.log('DEBUG createStaff - full insertStaff object:', JSON.stringify(insertStaff, null, 2));
+    
     // Convert staff format to user format for insertion into users table
     // Handle empty email by generating a unique placeholder to avoid constraint violations
     let email = insertStaff.email;
@@ -1473,12 +1475,21 @@ export class DatabaseStorage implements IStorage {
     // Handle empty phone by generating a unique placeholder to avoid constraint violations
     let phoneE164 = insertStaff.phone;
     console.log('DEBUG createStaff - original phone:', JSON.stringify(insertStaff.phone));
+    console.log('DEBUG createStaff - phoneE164 type:', typeof phoneE164);
+    console.log('DEBUG createStaff - phoneE164 value check:', { 
+      isUndefined: phoneE164 === undefined,
+      isNull: phoneE164 === null,
+      isEmpty: phoneE164 === '',
+      isTrimEmpty: phoneE164 && phoneE164.trim() === ''
+    });
     
     if (!phoneE164 || phoneE164.trim() === '') {
       // Use undefined for empty phones instead of empty string to avoid unique constraint
       // undefined fields are not included in the insert, avoiding the constraint
       phoneE164 = undefined;
       console.log('DEBUG createStaff - set phone to undefined');
+    } else {
+      console.log('DEBUG createStaff - keeping phone value:', JSON.stringify(phoneE164));
     }
     
     const userInsertData: any = {

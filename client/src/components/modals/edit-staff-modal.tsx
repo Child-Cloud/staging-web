@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
+import { insertStaffSchema, type InsertStaff, type Staff } from "@shared/schema";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useState } from "react";
 import imageCompression from "browser-image-compression";
@@ -24,9 +24,6 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
   const { toast } = useToast();
   const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string>(staff.photoUrl || "");
   
-  const { data: schools = [] } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
-  });
 
   const form = useForm<InsertStaff>({
     resolver: zodResolver(insertStaffSchema),
@@ -170,24 +167,6 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
               />
               {form.formState.errors.phone && (
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.phone.message}</p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="school">School</Label>
-              <Select onValueChange={(value) => form.setValue("schoolId", value)} defaultValue={form.getValues("schoolId")}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select school" />
-                </SelectTrigger>
-                <SelectContent>
-                  {schools.map((school) => (
-                    <SelectItem key={school.id} value={school.id}>
-                      {school.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {form.formState.errors.schoolId && (
-                <p className="text-sm text-red-600 mt-1">{form.formState.errors.schoolId.message}</p>
               )}
             </div>
             <div>

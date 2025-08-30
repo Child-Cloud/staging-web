@@ -10,10 +10,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
+import { insertStaffSchema, type InsertStaff, type Staff } from "@shared/schema";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, Building2, ImageIcon } from "lucide-react";
+import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, ImageIcon } from "lucide-react";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
 
 export default function EditStaff() {
@@ -37,9 +37,6 @@ export default function EditStaff() {
   });
 
 
-  const { data: schools = [] } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
-  });
 
   const form = useForm<InsertStaff>({
     resolver: zodResolver(insertStaffSchema),
@@ -322,27 +319,6 @@ export default function EditStaff() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="school">School</Label>
-                  <Select onValueChange={(value) => form.setValue("schoolId", value)} value={form.watch("schoolId")}>
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select school" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {schools.map((school) => (
-                        <SelectItem key={school.id} value={school.id}>
-                          <div className="flex items-center gap-2">
-                            <Building2 className="h-4 w-4" />
-                            {school.name}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {form.formState.errors.schoolId && (
-                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.schoolId.message}</p>
-                  )}
-                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="role">Role</Label>

@@ -23,15 +23,21 @@ export default function EditStaff() {
   const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string>("");
 
   // Fetch staff member data
-  const { data: staff, isLoading: staffLoading } = useQuery<Staff>({
+  const { data: staff, isLoading: staffLoading, error } = useQuery<Staff>({
     queryKey: ["/api/staff", id],
     queryFn: async () => {
       const response = await fetch(`/api/staff/${id}`);
-      if (!response.ok) throw new Error('Staff member not found');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Staff member not found');
+      }
       return response.json();
     },
     enabled: !!id,
   });
+
+  // Debug logging
+  console.log('Edit Staff Debug:', { id, staff, staffLoading, error });
 
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
@@ -231,7 +237,7 @@ export default function EditStaff() {
                       <SelectValue placeholder="Please choose..." />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">None</SelectItem>
+                      <SelectItem value="none">None</SelectItem>
                       <SelectItem value="Ms">Ms</SelectItem>
                       <SelectItem value="Miss">Miss</SelectItem>
                       <SelectItem value="Mrs">Mrs</SelectItem>

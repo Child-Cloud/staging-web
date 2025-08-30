@@ -182,14 +182,6 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
           </div>
 
 
-          <div>
-            <Label htmlFor="photoUrl">Profile Photo URL (optional)</Label>
-            <Input
-              {...form.register("photoUrl")}
-              placeholder="https://example.com/photo.jpg"
-              className="mt-1"
-            />
-          </div>
 
           <div className="flex justify-end space-x-2 pt-4">
             <Button 

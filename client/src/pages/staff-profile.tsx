@@ -25,10 +25,19 @@ interface StaffProfileData {
 export default function StaffProfile() {
   const { id } = useParams<{ id: string }>();
 
-  const { data, isLoading, error } = useQuery<StaffProfileData>({
-    queryKey: ["/api/staff", id, "profile"],
+  const { data: staffData, isLoading: staffLoading, error: staffError } = useQuery<Staff>({
+    queryKey: ["/api/staff", id],
     enabled: !!id,
   });
+
+  const { data: schoolData, isLoading: schoolLoading } = useQuery<School>({
+    queryKey: ["/api/schools", staffData?.schoolId],
+    enabled: !!staffData?.schoolId,
+  });
+
+  const isLoading = staffLoading || schoolLoading;
+  const error = staffError;
+  const data = staffData && schoolData ? { staff: staffData, school: schoolData } : null;
 
   const getStatusBadge = (isActive: number) => {
     return isActive === 1 ? (

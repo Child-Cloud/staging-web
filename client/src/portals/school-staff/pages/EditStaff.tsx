@@ -36,8 +36,6 @@ export default function EditStaff() {
     enabled: !!id,
   });
 
-  // Debug logging
-  console.log('Edit Staff Debug:', { id, staff, staffLoading, error });
 
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
@@ -108,16 +106,11 @@ export default function EditStaff() {
   });
 
   const onSubmit = (data: InsertStaff) => {
-    console.log('Form submission data:', data);
-    console.log('Current photoUrl in form:', form.getValues("photoUrl"));
-    
     // Remove password if it's empty (don't update password)
     if (!data.password) {
       const { password, ...dataWithoutPassword } = data;
-      console.log('Submitting data without password:', dataWithoutPassword);
       editStaffMutation.mutate(dataWithoutPassword as any);
     } else {
-      console.log('Submitting data with password:', data);
       editStaffMutation.mutate(data);
     }
   };

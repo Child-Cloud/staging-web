@@ -95,15 +95,15 @@ export default function StaffPage() {
   };
 
   const getRegistrationStatus = (member: Staff) => {
-    // Check if staff has a password and is active - means they've registered
-    if (member.password && member.isActive === 1) {
+    // Check if staff has a password - means they've completed registration
+    if (member.password && member.password.trim() !== '') {
       return 'registered';
     }
-    // If they have an email but no password, they've been invited but not registered
-    if (member.email && !member.password) {
-      return 'invited';
+    // If they have an email but no password, they've been created but not sent invite yet
+    if (member.email && member.email.trim() !== '') {
+      return 'not_registered'; // Staff added but no welcome email sent yet
     }
-    // If they don't have an email or password, they're not registered
+    // If they don't have an email, they're not registered
     return 'not_registered';
   };
 

@@ -1472,16 +1472,19 @@ export class DatabaseStorage implements IStorage {
     
     // Handle empty phone by generating a unique placeholder to avoid constraint violations
     let phoneE164 = insertStaff.phone;
+    console.log('DEBUG createStaff - original phone:', JSON.stringify(insertStaff.phone));
+    
     if (!phoneE164 || phoneE164.trim() === '') {
-      // Use null for empty phones instead of empty string to avoid unique constraint
-      phoneE164 = null;
+      // Use undefined for empty phones instead of empty string to avoid unique constraint
+      // undefined fields are not included in the insert, avoiding the constraint
+      phoneE164 = undefined;
+      console.log('DEBUG createStaff - set phone to undefined');
     }
     
-    const userInsertData: typeof users.$inferInsert = {
+    const userInsertData: any = {
       schoolId: insertStaff.schoolId,
       name: `${insertStaff.firstName} ${insertStaff.lastName}`.trim(),
       email: email,
-      phoneE164: phoneE164,
       title: insertStaff.title || '',
       role: insertStaff.role === 'Administrator' ? 'school_admin' : 
             insertStaff.role === 'Master Administrator' ? 'platform_admin' :
@@ -1493,7 +1496,13 @@ export class DatabaseStorage implements IStorage {
       isSchoolFounder: false // New staff are never founders
     };
     
+    // Only include phoneE164 if it has a value to avoid unique constraint issues
+    if (phoneE164 !== undefined) {
+      userInsertData.phoneE164 = phoneE164;
+    }
+    
     console.log('DEBUG createStaff - userInsertData.email:', JSON.stringify(userInsertData.email));
+    console.log('DEBUG createStaff - userInsertData.phoneE164:', JSON.stringify(userInsertData.phoneE164));
     
     const [newUser] = await db
       .insert(users)

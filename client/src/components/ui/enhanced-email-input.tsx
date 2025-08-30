@@ -395,9 +395,9 @@ export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
           )}
           
           {emailStatus && emailStatus.status === 'unknown' && (
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <XCircle className="h-4 w-4" />
-              <span>No delivery history found for this email</span>
+            <div className="flex items-center gap-2 text-sm text-green-600">
+              <CheckCircle className="h-4 w-4" />
+              <span>Email looks good - ready to send</span>
             </div>
           )}
         </div>

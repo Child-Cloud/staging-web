@@ -1461,9 +1461,13 @@ export class DatabaseStorage implements IStorage {
     // Convert staff format to user format for insertion into users table
     // Handle empty email by generating a unique placeholder to avoid constraint violations
     let email = insertStaff.email;
+    
+    console.log('DEBUG createStaff - original email:', JSON.stringify(insertStaff.email));
+    
     if (!email || email.trim() === '') {
       // Generate unique placeholder email to avoid duplicate key errors
       email = `noemail_${Date.now()}_${Math.random().toString(36).substr(2, 9)}@placeholder.local`;
+      console.log('DEBUG createStaff - generated placeholder email:', email);
     }
     
     const userInsertData: typeof users.$inferInsert = {
@@ -1481,6 +1485,8 @@ export class DatabaseStorage implements IStorage {
       notes: insertStaff.notes || '',
       isSchoolFounder: false // New staff are never founders
     };
+    
+    console.log('DEBUG createStaff - userInsertData.email:', JSON.stringify(userInsertData.email));
     
     const [newUser] = await db
       .insert(users)

@@ -330,6 +330,12 @@ export default function EditStaff() {
                         <SelectValue placeholder="Select role" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="Master Administrator">
+                          <div className="flex items-center gap-2">
+                            <Shield className="h-4 w-4 text-purple-500" />
+                            Master Administrator
+                          </div>
+                        </SelectItem>
                         <SelectItem value="Administrator">
                           <div className="flex items-center gap-2">
                             <Shield className="h-4 w-4 text-blue-500" />
@@ -524,7 +530,8 @@ export default function EditStaff() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Role</span>
                   <Badge variant="outline">
-                    {staff.role === 'Administrator' || staff.role === 'school_admin' ? 'Administrator' : 
+                    {staff.role === 'Master Administrator' ? 'Master Administrator' :
+                     staff.role === 'Administrator' || staff.role === 'school_admin' ? 'Administrator' : 
                      staff.role === 'Teacher' || staff.role === 'teacher' ? 'Teacher' : 
                      staff.role === 'General' ? 'General (No Login Access)' : 'General'}
                   </Badge>

@@ -61,22 +61,16 @@ export function setupRecaptcha(elementId: string): RecaptchaVerifier {
 
 // Improved OTP sending function with timeout
 export async function sendOtp(phoneE164: string): Promise<ConfirmationResult> {
-  console.log('🔄 Step 1: Creating fresh reCAPTCHA...');
   const v = await freshRecaptcha("normal"); // change to "invisible" after testing
-  console.log('✅ Step 2: reCAPTCHA ready, sending OTP...');
   
   // Add timeout wrapper to prevent hanging
   const result = await Promise.race([
     signInWithPhoneNumber(auth, phoneE164, v),
     new Promise((_, reject) => 
-      setTimeout(() => {
-        console.log('❌ Step 3: Timeout reached!');
-        reject(new Error('Request timeout. Please try again.'));
-      }, 30000)
+      setTimeout(() => reject(new Error('Request timeout. Please try again.')), 30000)
     )
   ]) as ConfirmationResult;
   
-  console.log('✅ Step 3: OTP sent successfully!');
   return result;
 }
 

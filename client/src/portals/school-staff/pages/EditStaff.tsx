@@ -155,7 +155,7 @@ export default function EditStaff() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-6 max-w-6xl mx-auto pb-24">
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center justify-between">
@@ -538,29 +538,32 @@ export default function EditStaff() {
               </CardContent>
             </Card>
 
-            {/* Actions */}
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex flex-col gap-2">
-                  <Button 
-                    type="submit" 
-                    disabled={editStaffMutation.isPending}
-                    className="w-full"
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    {editStaffMutation.isPending ? "Saving..." : "Save Changes"}
-                  </Button>
-                  <Button 
-                    type="button" 
-                    variant="outline"
-                    onClick={handleGoBack}
-                    className="w-full"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+          </div>
+        </div>
+        
+        {/* Sticky Action Buttons */}
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50">
+          <div className="max-w-6xl mx-auto p-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:justify-end">
+              <Button 
+                type="button" 
+                variant="outline"
+                onClick={handleGoBack}
+                className="w-full sm:w-auto min-w-[120px]"
+                data-testid="button-cancel"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={editStaffMutation.isPending}
+                className="w-full sm:w-auto min-w-[140px]"
+                data-testid="button-save"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {editStaffMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
           </div>
         </div>
       </form>

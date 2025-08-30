@@ -2645,10 +2645,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/staff", async (req, res) => {
     try {
-      const validatedData = insertStaffSchema.parse(req.body);
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - admin privileges required" });
+      }
+
+      // Ensure the new staff member is assigned to the correct school
+      const staffData = {
+        ...req.body,
+        schoolId: currentUser.schoolId || req.body.schoolId
+      };
+
+      const validatedData = insertStaffSchema.parse(staffData);
       const staffMember = await storage.createStaff(validatedData);
       res.status(201).json(staffMember);
     } catch (error) {
+      console.error('Create staff error:', error);
       res.status(400).json({ message: "Invalid staff data", error });
     }
   });

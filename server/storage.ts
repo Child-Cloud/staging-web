@@ -1460,11 +1460,44 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createStaff(insertStaff: InsertStaff): Promise<Staff> {
-    const [staffMember] = await db
-      .insert(staff)
-      .values(insertStaff)
+    // Convert staff format to user format for insertion into users table
+    const userInsertData: typeof users.$inferInsert = {
+      schoolId: insertStaff.schoolId,
+      name: `${insertStaff.firstName} ${insertStaff.lastName}`.trim(),
+      email: insertStaff.email,
+      phoneE164: insertStaff.phone || '',
+      title: insertStaff.title || '',
+      role: insertStaff.role === 'Administrator' ? 'school_admin' : 
+            insertStaff.role === 'Master Administrator' ? 'platform_admin' :
+            insertStaff.role === 'Teacher' ? 'teacher' : 'general',
+      passwordHash: insertStaff.password,
+      photoUrl: insertStaff.photoUrl || null,
+      isActive: insertStaff.isActive === 1,
+      isSchoolFounder: false // New staff are never founders
+    };
+    
+    const [newUser] = await db
+      .insert(users)
+      .values(userInsertData)
       .returning();
-    return staffMember;
+    
+    // Convert back to staff format for response
+    return {
+      id: newUser.id,
+      schoolId: newUser.schoolId || '',
+      firstName: newUser.name.split(' ')[0] || newUser.name,
+      lastName: newUser.name.split(' ').slice(1).join(' ') || '',
+      title: newUser.title || '',
+      email: newUser.email,
+      phone: newUser.phoneE164 || '',
+      role: newUser.role === 'school_admin' ? 'Administrator' : 
+            newUser.role === 'platform_admin' ? 'Master Administrator' :
+            newUser.role === 'teacher' ? 'Teacher' : 'General',
+      password: newUser.passwordHash || '',
+      photoUrl: newUser.photoUrl,
+      isActive: newUser.isActive ? 1 : 0,
+      createdAt: newUser.createdAt
+    };
   }
 
   async updateStaff(id: string, updateData: Partial<InsertStaff>): Promise<Staff | undefined> {

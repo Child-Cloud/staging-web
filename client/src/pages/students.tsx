@@ -10,22 +10,18 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Filter, Edit, Eye, Trash2, Download, GraduationCap } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Student, School, Parent, Classroom } from "@shared/schema";
+import type { Student, Parent, Classroom } from "@shared/schema";
 
 export default function Students() {
   const [searchTerm, setSearchTerm] = useState("");
   const [classFilter, setClassFilter] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
-  const [schoolFilter, setSchoolFilter] = useState("");
   const { toast } = useToast();
 
   const { data: students = [], isLoading: studentsLoading } = useQuery<Student[]>({
     queryKey: ["/api/students"],
   });
 
-  const { data: schools = [] } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
-  });
 
   const { data: parents = [] } = useQuery<Parent[]>({
     queryKey: ["/api/parents"],
@@ -72,9 +68,8 @@ export default function Students() {
     const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesClass = !classFilter || classFilter === "all" || student.className === classFilter;
     const matchesGender = !genderFilter || genderFilter === "all" || student.gender === genderFilter;
-    const matchesSchool = !schoolFilter || schoolFilter === "all" || student.schoolId === schoolFilter;
     
-    return matchesSearch && matchesClass && matchesGender && matchesSchool;
+    return matchesSearch && matchesClass && matchesGender;
   });
 
   const handleDelete = (id: string) => {
@@ -84,10 +79,6 @@ export default function Students() {
   };
 
 
-  const getSchoolName = (schoolId: string) => {
-    const school = schools.find(s => s.id === schoolId);
-    return school?.name || 'Unknown School';
-  };
 
   const getStudentParents = (studentId: string) => {
     return parents.filter(p => p.studentId === studentId);
@@ -174,7 +165,7 @@ export default function Students() {
               </div>
               
               {/* Filter controls - responsive grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <Select value={classFilter} onValueChange={setClassFilter}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Classes" />
@@ -203,20 +194,6 @@ export default function Students() {
                   </SelectContent>
                 </Select>
 
-                <Select value={schoolFilter} onValueChange={setSchoolFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Schools" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Schools</SelectItem>
-                    {schools.map(school => (
-                      <SelectItem key={school.id} value={school.id}>
-                        {school.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
                 <Button variant="outline" className="w-full">
                   <Filter className="w-4 h-4 mr-2" />
                   Filter
@@ -240,7 +217,6 @@ export default function Students() {
                   <TableRow>
                     <TableHead>Student</TableHead>
                     <TableHead>Class</TableHead>
-                    <TableHead>School</TableHead>
                     <TableHead>Age</TableHead>
                     <TableHead>Gender</TableHead>
                     <TableHead>Parents</TableHead>
@@ -273,7 +249,6 @@ export default function Students() {
                             {student.className}
                           </Badge>
                         </TableCell>
-                        <TableCell>{getSchoolName(student.schoolId)}</TableCell>
                         <TableCell>{calculateAge(student.dateOfBirth)} years</TableCell>
                         <TableCell>{student.gender}</TableCell>
                         <TableCell>

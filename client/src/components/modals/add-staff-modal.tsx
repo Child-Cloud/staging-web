@@ -172,8 +172,7 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
                 <SelectContent>
                   <SelectItem value="Administrator">Administrator</SelectItem>
                   <SelectItem value="Teacher">Teacher</SelectItem>
-                  <SelectItem value="Assistant">Teaching Assistant</SelectItem>
-                  <SelectItem value="Support Staff">Support Staff</SelectItem>
+                  <SelectItem value="General">General (No Login Access)</SelectItem>
                 </SelectContent>
               </Select>
               {form.formState.errors.role && (

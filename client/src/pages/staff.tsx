@@ -106,9 +106,10 @@ export default function StaffPage() {
 
   const getRoleBadge = (role: string) => {
     const colors: Record<string, string> = {
+      'Master Administrator': 'bg-red-100 text-red-800',
       'Administrator': 'bg-blue-100 text-blue-800',
       'Teacher': 'bg-green-100 text-green-800',
-      'Assistant': 'bg-purple-100 text-purple-800',
+      'General': 'bg-gray-100 text-gray-800',
     };
     return (
       <Badge className={colors[role] || 'bg-gray-100 text-gray-800'}>
@@ -177,9 +178,10 @@ export default function StaffPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
+                  <SelectItem value="Master Administrator">Master Administrator</SelectItem>
                   <SelectItem value="Administrator">Administrator</SelectItem>
                   <SelectItem value="Teacher">Teacher</SelectItem>
-                  <SelectItem value="Assistant">Teaching Assistant</SelectItem>
+                  <SelectItem value="General">General</SelectItem>
                 </SelectContent>
               </Select>
 

@@ -197,9 +197,9 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="school_admin">School Administrator</SelectItem>
-                  <SelectItem value="teacher">Teacher</SelectItem>
-                  <SelectItem value="assistant">Teaching Assistant</SelectItem>
+                  <SelectItem value="Administrator">Administrator</SelectItem>
+                  <SelectItem value="Teacher">Teacher</SelectItem>
+                  <SelectItem value="General">General (No Login Access)</SelectItem>
                 </SelectContent>
               </Select>
               {form.formState.errors.role && (

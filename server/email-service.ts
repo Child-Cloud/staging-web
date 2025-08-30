@@ -10,7 +10,7 @@ import {
   emailDeliveryLogs,
   parents,
   students,
-  staff,
+  users, // Use users instead of staff
 
   schools,
   type InsertEmail,

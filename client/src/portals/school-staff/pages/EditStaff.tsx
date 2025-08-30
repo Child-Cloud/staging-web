@@ -10,7 +10,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
+import { insertUserSchema, type InsertUser, type User, type School } from "@shared/schema";
+
+// Type aliases for backward compatibility
+type Staff = User;
+type InsertStaff = InsertUser;
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { StatusIndicator } from "@/components/ui/status-indicator";
@@ -22,7 +26,7 @@ import { format } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, Building2, ImageIcon, FileText, Lock, MessageCircle } from "lucide-react";
+import { ArrowLeft, Save, Eye, User as UserIcon, Phone, Mail, Shield, Building2, ImageIcon, FileText, Lock, MessageCircle } from "lucide-react";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
 
 export default function EditStaff() {
@@ -51,7 +55,7 @@ export default function EditStaff() {
   });
 
   const form = useForm<InsertStaff>({
-    resolver: zodResolver(insertStaffSchema),
+    resolver: zodResolver(insertUserSchema),
     defaultValues: {
       schoolId: "",
       firstName: "",

@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import { 
   schools,
-  staff,
+  users, // Use users instead of staff
   students,
   parents,
   groups,
@@ -16,7 +16,7 @@ import {
   insertSchoolGroupSchema,
   insertSchoolSchema,
   insertSchoolDocumentSchema,
-  insertStaffSchema,
+  insertUserSchema, // Use insertUserSchema instead of insertStaffSchema
   insertStudentSchema,
   updateStudentSchema,
   insertParentSchema,
@@ -2645,7 +2645,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/staff", async (req, res) => {
     try {
-      const validatedData = insertStaffSchema.parse(req.body);
+      const validatedData = insertUserSchema.parse(req.body);
       const staffMember = await storage.createStaff(validatedData);
       res.status(201).json(staffMember);
     } catch (error) {
@@ -2655,7 +2655,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/staff/:id", async (req, res) => {
     try {
-      const validatedData = insertStaffSchema.partial().parse(req.body);
+      const validatedData = insertUserSchema.partial().parse(req.body);
       const staffMember = await storage.updateStaff(req.params.id, validatedData);
       if (!staffMember) {
         return res.status(404).json({ message: "Staff member not found" });

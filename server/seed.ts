@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { schools, staff, students, parents, financeContacts, financeItems } from "@shared/schema";
+import { schools, users, students, parents, financeContacts, financeItems } from "@shared/schema"; // Use users instead of staff
 
 async function seedDatabase() {
   console.log("🌱 Seeding database...");
@@ -9,7 +9,7 @@ async function seedDatabase() {
   await db.delete(financeContacts);
   await db.delete(parents);
   await db.delete(students);
-  await db.delete(staff);
+  await db.delete(users); // Clear users instead of staff
   await db.delete(schools);
 
   // Insert schools
@@ -45,33 +45,39 @@ async function seedDatabase() {
 
   console.log(`✅ Inserted ${insertedSchools.length} schools`);
 
-  // Insert staff
-  const insertedStaff = await db.insert(staff).values([
+  // Insert staff into users table
+  const insertedStaff = await db.insert(users).values([
     {
       schoolId: insertedSchools[0].id,
-      name: "Sarah Johnson",
+      firstName: "Sarah",
+      lastName: "Johnson",
       email: "sarah.j@greenfield.edu",
       phone: "+44 20 1234 5678",
       role: "Teacher",
-      password: "hashed_password",
+      userType: "staff",
+      passwordHash: "hashed_password",
       isActive: 1,
     },
     {
       schoolId: insertedSchools[1].id,
-      name: "Michael Chen",
+      firstName: "Michael",
+      lastName: "Chen", 
       email: "m.chen@sunshine.edu.au",
       phone: "+61 2 9876 5432",
       role: "Administrator",
-      password: "hashed_password",
+      userType: "staff",
+      passwordHash: "hashed_password",
       isActive: 1,
     },
     {
       schoolId: insertedSchools[2].id,
-      name: "Emma Thompson",
+      firstName: "Emma",
+      lastName: "Thompson",
       email: "e.thompson@rivervalley.ca",
       phone: "+1 416 555 0123",
       role: "Teacher",
-      password: "hashed_password",
+      userType: "staff",
+      passwordHash: "hashed_password",
       isActive: 0,
     },
   ]).returning();

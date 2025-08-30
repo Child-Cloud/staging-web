@@ -209,35 +209,7 @@ export const auditLog = pgTable("audit_log", {
   severityIdx: sql`CREATE INDEX IF NOT EXISTS idx_audit_log_severity ON ${table} (severity, ts_utc DESC)`,
 }));
 
-export const staff = pgTable("staff", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  firstName: text("first_name").notNull(),
-  lastName: text("last_name").notNull(),
-  title: text("title"), // Mr., Mrs., Dr., etc.
-  email: text("email").notNull().unique(),
-  phone: text("phone"),
-  role: text("role").notNull(), // Admin, Teacher, Assistant, etc.
-  password: text("password").notNull(),
-  photoUrl: text("photo_url"),
-  
-  // New staff fields
-  employmentType: text("employment_type"), // 'full_time', 'part_time', 'contract', 'intern'
-  dateOfBirth: date("date_of_birth"), // Staff date of birth
-  bio: text("bio"), // Staff bio - qualifications, interests (visible to all users)
-  onlineStatus: text("online_status").default("offline"), // 'online', 'offline'
-  cvUrl: text("cv_url"), // URL to uploaded CV document
-  userType: text("user_type"), // 'administrator', 'teacher', 'general_staff'
-  roles: text("roles").array().default([]), // Multi-select roles
-  classroomsAllocated: text("classrooms_allocated").array().default([]), // Multi-select classrooms
-  subjectsAllocated: text("subjects_allocated").array().default([]), // Multi-select subjects
-  groupsAllocated: text("groups_allocated").array().default([]), // Multi-select groups
-  requiresTwoFANext: boolean("requires_two_fa_next").default(false), // Force 2FA at next login
-  adminNotes: text("admin_notes"), // Notes only visible to admins
-  
-  isActive: integer("is_active").default(1),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+// Staff data is now stored in users table - no separate staff table needed
 
 export const students = pgTable("students", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -531,7 +503,7 @@ export const schoolsRelations = relations(schools, ({ one, many }) => ({
     fields: [schools.groupId],
     references: [schoolGroups.id],
   }),
-  staff: many(staff),
+  users: many(users), // Use users relation instead of staff
   students: many(students),
 }));
 
@@ -575,10 +547,8 @@ export const insertStudentPhotoConsentSchema = createInsertSchema(studentPhotoCo
   updatedAt: true,
 });
 
-export const insertStaffSchema = createInsertSchema(staff).omit({
-  id: true,
-  createdAt: true,
-});
+// Staff schema removed - use User schema instead
+// For staff-specific operations, filter users by role and userType
 
 export const insertStudentSchema = createInsertSchema(students).omit({
   id: true,
@@ -676,7 +646,7 @@ export const insertAuditLogSchema = createInsertSchema(userAuditLog).omit({
 export type SchoolGroup = typeof schoolGroups.$inferSelect;
 export type School = typeof schools.$inferSelect;
 export type SchoolDocument = typeof schoolDocuments.$inferSelect;
-export type Staff = typeof staff.$inferSelect;
+// Staff type removed - use User type instead, filter by role/userType
 export type Student = typeof students.$inferSelect;
 export type Parent = typeof parents.$inferSelect;
 export type User = typeof users.$inferSelect;
@@ -699,7 +669,7 @@ export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type InsertSchoolDocument = z.infer<typeof insertSchoolDocumentSchema>;
 export type StudentPhotoConsent = typeof studentPhotoConsent.$inferSelect;
 export type InsertStudentPhotoConsent = z.infer<typeof insertStudentPhotoConsentSchema>;
-export type InsertStaff = z.infer<typeof insertStaffSchema>;
+// InsertStaff type removed - use InsertUser type instead
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type InsertParent = z.infer<typeof insertParentSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -750,12 +720,7 @@ export type SignupData = z.infer<typeof signupSchema>;
 
 
 
-export const staffRelations = relations(staff, ({ one }) => ({
-  school: one(schools, {
-    fields: [staff.schoolId],
-    references: [schools.id],
-  }),
-}));
+// Staff relations removed - staff data is now in users table
 
 export const studentsRelations = relations(students, ({ one, many }) => ({
   school: one(schools, {
@@ -1085,7 +1050,7 @@ export const groupStudents = pgTable("group_students", {
 export const groupStaff = pgTable("group_staff", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   groupId: varchar("group_id").references(() => groups.id).notNull(),
-  staffId: varchar("staff_id").references(() => staff.id).notNull(),
+  staffId: varchar("staff_id").references(() => users.id).notNull(), // Now references users table
   addedAt: timestamp("added_at").defaultNow(),
 });
 
@@ -3039,9 +3004,9 @@ export const groupStaffRelations = relations(groupStaff, ({ one }) => ({
     fields: [groupStaff.groupId],
     references: [groups.id],
   }),
-  staff: one(staff, {
+  user: one(users, { // Now references users table instead of staff
     fields: [groupStaff.staffId],
-    references: [staff.id],
+    references: [users.id],
   }),
 }));
 

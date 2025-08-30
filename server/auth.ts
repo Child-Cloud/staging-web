@@ -3,7 +3,7 @@ import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
 import { Request, Response, NextFunction } from 'express';
 import { db } from './db';
-import { users, userAuditLog, staff, parents, type User, type InsertUser, type InsertAuditLog, type Staff, type Parent } from '@shared/schema';
+import { users, userAuditLog, parents, type User, type InsertUser, type InsertAuditLog, type Parent } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 
 // Session types are defined in @types/express-session.d.ts

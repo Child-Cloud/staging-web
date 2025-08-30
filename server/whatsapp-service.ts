@@ -1,6 +1,6 @@
 import twilio from 'twilio';
 import { db } from "./db";
-import { users, schools, students, parents, staff } from "@shared/schema";
+import { users, schools, students, parents } from "@shared/schema"; // Removed staff - use users instead
 import { eq, and, or, inArray } from "drizzle-orm";
 
 // Initialize Twilio client

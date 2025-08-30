@@ -2,7 +2,6 @@ import {
   type SchoolGroup,
   type School, 
   type SchoolDocument,
-  type Staff, 
   type Student, 
   type Parent,
   type User,
@@ -30,9 +29,9 @@ import {
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertSchoolDocument,
-  type InsertStaff,
   type InsertStudent,
   type InsertParent,
+  type InsertUser,
   type InsertEmail,
   type InsertEmailTemplate,
   type InsertEmailAttachment,
@@ -57,7 +56,7 @@ import {
   schoolGroups,
   schools,
   schoolDocuments,
-  staff,
+  // staff table removed - using users table instead
   students,
   parents,
   users,
@@ -124,6 +123,10 @@ import {
   type InsertCurriculumItem,
 } from "@shared/schema";
 import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray } from "drizzle-orm";
+
+// Type aliases for backward compatibility - staff operations now use User types
+type Staff = User;
+type InsertStaff = InsertUser;
 import { db } from "./db";
 
 export interface IStorage {
@@ -1353,7 +1356,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.profilePhotoPath || user.photoUrl || '',
       employmentType: user.employmentType,
-      dateOfBirth: user.dob,
+      dateOfBirth: user.dateOfBirth || null, // Use dateOfBirth field from users table
       bio: user.bio,
       onlineStatus: user.status === 'active' ? 'online' : 'offline',
       cvUrl: '',
@@ -1402,7 +1405,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.profilePhotoPath || user.photoUrl || '',
       employmentType: user.employmentType,
-      dateOfBirth: user.dob,
+      dateOfBirth: user.dateOfBirth || null, // Use dateOfBirth field from users table
       bio: user.bio,
       onlineStatus: user.status === 'active' ? 'online' : 'offline',
       cvUrl: '',

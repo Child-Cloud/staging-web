@@ -7,7 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertStaffSchema, type InsertStaff } from "@shared/schema";
+import { insertUserSchema, type InsertUser } from "@shared/schema";
+
+// Type aliases for backward compatibility
+type InsertStaff = InsertUser;
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -25,7 +28,7 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
   });
 
   const form = useForm<InsertStaff>({
-    resolver: zodResolver(insertStaffSchema),
+    resolver: zodResolver(insertUserSchema),
     defaultValues: {
       schoolId: currentUser?.schoolId ?? "",
       firstName: "",

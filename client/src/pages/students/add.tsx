@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { insertStudentSchema, type InsertStudent, type School } from "@shared/schema";
+import { insertStudentSchema, type InsertStudent } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "@/components/ObjectUploader";
@@ -26,9 +26,6 @@ export default function AddStudentPage() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   
-  const { data: schools = [] } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
-  });
 
   const { data: classrooms = [] } = useQuery<Classroom[]>({
     queryKey: ["/api/classrooms"],
@@ -50,10 +47,12 @@ export default function AddStudentPage() {
 
   const createStudentMutation = useMutation({
     mutationFn: async (data: InsertStudent) => {
+      // Remove schoolId from the data - it will be set by the backend from session
+      const { schoolId, ...studentData } = data;
       const response = await fetch('/api/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(studentData),
       });
       if (!response.ok) throw new Error('Failed to create student');
       return response.json();
@@ -203,46 +202,25 @@ export default function AddStudentPage() {
               {/* School Assignment */}
               <div className="space-y-4">
                 <h3 className="text-base sm:text-lg font-medium text-gray-900">School Assignment</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div>
-                    <Label htmlFor="schoolId">School *</Label>
-                    <Select onValueChange={(value) => form.setValue("schoolId", value)}>
-                      <SelectTrigger className="mt-1" data-testid="select-school">
-                        <SelectValue placeholder="Select School" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {schools.map(school => (
-                          <SelectItem key={school.id} value={school.id}>
-                            {school.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {form.formState.errors.schoolId && (
-                      <p className="text-sm text-red-600 mt-1">{form.formState.errors.schoolId.message}</p>
-                    )}
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="className">Classroom *</Label>
-                    <Select onValueChange={(value) => form.setValue("className", value)}>
-                      <SelectTrigger className="mt-1" data-testid="select-classroom">
-                        <SelectValue placeholder="Select Classroom" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {classrooms.map((classroom) => (
-                          <SelectItem key={classroom.id} value={classroom.name}>
-                            {classroom.name}
-                            {classroom.location && ` (${classroom.location})`}
-                            {classroom.ageGroup && ` - ${classroom.ageGroup}`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {form.formState.errors.className && (
-                      <p className="text-sm text-red-600 mt-1">{form.formState.errors.className.message}</p>
-                    )}
-                  </div>
+                <div>
+                  <Label htmlFor="className">Classroom *</Label>
+                  <Select onValueChange={(value) => form.setValue("className", value)}>
+                    <SelectTrigger className="mt-1" data-testid="select-classroom">
+                      <SelectValue placeholder="Select Classroom" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classrooms.map((classroom) => (
+                        <SelectItem key={classroom.id} value={classroom.name}>
+                          {classroom.name}
+                          {classroom.location && ` (${classroom.location})`}
+                          {classroom.ageGroup && ` - ${classroom.ageGroup}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {form.formState.errors.className && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.className.message}</p>
+                  )}
                 </div>
               </div>
 

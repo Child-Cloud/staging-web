@@ -13,7 +13,7 @@ import { Eye, EyeOff, Shield, ArrowLeft, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Link } from 'wouter';
 import { TermsLink } from '@/components/TermsModal';
-import { sendPhoneOTP, verifyPhoneOTP, setupRecaptcha } from '@/lib/phone-auth';
+import { sendPhoneOTP, verifyPhoneOTP, setupRecaptcha, sendOtp } from '@/lib/phone-auth';
 import type { RecaptchaVerifier, ConfirmationResult } from 'firebase/auth';
 import { parsePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 
@@ -114,23 +114,22 @@ export default function UnifiedLoginPage() {
         }
         return response.json();
       } else {
-        // Phone login flow - send OTP
-        if (!recaptchaVerifier) {
-          throw new Error('Security verification not ready. Please refresh the page.');
-        }
-
+        // Phone login flow - send OTP with improved error handling
         // Parse phone number to E.164 format
         let phoneNumber = emailOrPhone;
         if (!phoneNumber.startsWith('+')) {
           phoneNumber = '+27' + phoneNumber.replace(/^0/, ''); // Default to South Africa
         }
 
-        const result = await sendPhoneOTP(phoneNumber, 'ZA', recaptchaVerifier);
-        if (!result.success) {
-          throw new Error(result.error || 'Failed to send verification code');
+        console.log('Starting OTP send to:', phoneNumber);
+        
+        try {
+          const confirmationResult = await sendOtp(phoneNumber);
+          return { requireOTP: true, confirmationResult };
+        } catch (error: any) {
+          console.error(error.code, error.message);
+          throw new Error(error.code || error.message || 'Failed to send verification code');
         }
-
-        return { requireOTP: true, confirmationResult: result.confirmationResult };
       }
     },
     onSuccess: (data) => {

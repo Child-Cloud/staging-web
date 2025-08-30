@@ -1,6 +1,10 @@
+import { setLogLevel } from "firebase/app";
 import { auth, RecaptchaVerifier, signInWithPhoneNumber, PhoneAuthProvider, signInWithCredential } from './firebase';
 import { isValidPhoneNumber, parsePhoneNumber } from 'libphonenumber-js';
 import type { ConfirmationResult } from 'firebase/auth';
+
+// Enable Firebase debug logging
+setLogLevel("debug");
 
 export interface PhoneAuthResult {
   success: boolean;
@@ -15,7 +19,28 @@ export interface VerifyCodeResult {
   idToken?: string;
 }
 
-// Setup reCAPTCHA verifier
+let verifier: RecaptchaVerifier | null = null;
+
+// Fresh reCAPTCHA verifier with better error handling
+async function freshRecaptcha(size: "normal" | "invisible" = "normal"): Promise<RecaptchaVerifier> {
+  if (verifier) await verifier.clear();
+  verifier = new RecaptchaVerifier(auth, "recaptcha-container", { 
+    size,
+    callback: () => {
+      console.log('reCAPTCHA verified');
+    },
+    'expired-callback': () => {
+      console.log('reCAPTCHA expired');
+    },
+    'error-callback': (error: any) => {
+      console.error('reCAPTCHA error:', error);
+    }
+  });
+  await verifier.render();
+  return verifier;
+}
+
+// Setup reCAPTCHA verifier (legacy function for compatibility)
 export function setupRecaptcha(elementId: string): RecaptchaVerifier {
   const recaptchaVerifier = new RecaptchaVerifier(auth, elementId, {
     size: 'normal',
@@ -32,6 +57,12 @@ export function setupRecaptcha(elementId: string): RecaptchaVerifier {
   });
 
   return recaptchaVerifier;
+}
+
+// Improved OTP sending function
+export async function sendOtp(phoneE164: string): Promise<ConfirmationResult> {
+  const v = await freshRecaptcha("normal"); // change to "invisible" after testing
+  return signInWithPhoneNumber(auth, phoneE164, v);
 }
 
 // Send SMS OTP to phone number

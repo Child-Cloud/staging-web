@@ -1124,14 +1124,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/objects/upload", async (req, res) => {
     try {
-      console.log('Upload request debug:', {
-        sessionID: req.sessionID,
-        hasUserId: !!req.session.userId,
-        hasUser: !!req.session.user,
-        sessionExists: !!req.session,
-        cookies: req.headers.cookie ? req.headers.cookie.substring(0, 50) + '...' : 'none'
-      });
-      
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
       }

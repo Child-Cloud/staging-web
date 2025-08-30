@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
-import { ObjectUploader } from "../components/ObjectUploader";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import { useState, useEffect } from "react";
 import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, Building2, ImageIcon } from "lucide-react";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";

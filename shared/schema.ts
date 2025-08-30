@@ -217,7 +217,7 @@ export const students = pgTable("students", {
   firstName: text("first_name").notNull(),
   middleName: text("middle_name"),
   lastName: text("last_name").notNull(),
-  dateOfBirth: date("date_of_birth").notNull(),
+  dateOfBirth: date("date_of_birth"),
   className: text("class_name").notNull(),
   gender: text("gender").notNull(),
   photoUrl: text("photo_url"),

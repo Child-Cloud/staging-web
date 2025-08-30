@@ -2884,10 +2884,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/students", async (req, res) => {
     try {
-      const validatedData = insertStudentSchema.parse(req.body);
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Add schoolId from session and handle optional dateOfBirth
+      const studentData = {
+        ...req.body,
+        schoolId: currentUser.schoolId,
+        dateOfBirth: req.body.dateOfBirth || null // Allow empty date of birth
+      };
+
+      const validatedData = insertStudentSchema.parse(studentData);
       const student = await storage.createStudent(validatedData);
       res.status(201).json(student);
     } catch (error) {
+      console.error('Create student error:', error);
       res.status(400).json({ message: "Invalid student data", error });
     }
   });

@@ -9,11 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { insertUserSchema, type InsertUser, type User, type School } from "@shared/schema";
-
-// Type aliases for backward compatibility
-type Staff = User;
-type InsertStaff = InsertUser;
+import { insertStaffSchema, type InsertStaff, type Staff, type School } from "@shared/schema";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useState } from "react";
 import imageCompression from "browser-image-compression";
@@ -33,7 +29,7 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
   });
 
   const form = useForm<InsertStaff>({
-    resolver: zodResolver(insertUserSchema),
+    resolver: zodResolver(insertStaffSchema),
     defaultValues: {
       schoolId: staff.schoolId,
       firstName: staff.firstName,

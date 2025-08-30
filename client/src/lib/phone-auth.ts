@@ -61,8 +61,13 @@ export async function sendPhoneOTP(
     const e164Number = parsedNumber.format('E.164');
     console.log('Sending OTP to:', e164Number);
 
-    // Send SMS via Firebase
-    const confirmationResult = await signInWithPhoneNumber(auth, e164Number, recaptchaVerifier);
+    // Send SMS via Firebase with timeout
+    const confirmationResult = await Promise.race([
+      signInWithPhoneNumber(auth, e164Number, recaptchaVerifier),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Request timeout. Please try again.')), 30000)
+      )
+    ]) as any;
     
     return {
       success: true,

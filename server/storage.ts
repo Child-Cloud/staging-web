@@ -1362,6 +1362,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
+      notes: user.notes || '',
       isSchoolFounder: user.isSchoolFounder || false,
       createdAt: user.createdAt
     }));
@@ -1408,6 +1409,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
+      notes: user.notes || '',
       isSchoolFounder: user.isSchoolFounder || false,
       createdAt: user.createdAt
     }));
@@ -1451,6 +1453,7 @@ export class DatabaseStorage implements IStorage {
         password: userStaffMember.passwordHash || '',
         photoUrl: userStaffMember.photoUrl,
         isActive: userStaffMember.isActive ? 1 : 0,
+        notes: userStaffMember.notes || '',
         isSchoolFounder: userStaffMember.isSchoolFounder || false,
         createdAt: userStaffMember.createdAt
       };
@@ -1473,6 +1476,7 @@ export class DatabaseStorage implements IStorage {
       passwordHash: insertStaff.password,
       photoUrl: insertStaff.photoUrl || null,
       isActive: insertStaff.isActive === 1,
+      notes: insertStaff.notes || '',
       isSchoolFounder: false // New staff are never founders
     };
     
@@ -1496,6 +1500,7 @@ export class DatabaseStorage implements IStorage {
       password: newUser.passwordHash || '',
       photoUrl: newUser.photoUrl,
       isActive: newUser.isActive ? 1 : 0,
+      notes: newUser.notes || '',
       createdAt: newUser.createdAt
     };
   }
@@ -1520,6 +1525,9 @@ export class DatabaseStorage implements IStorage {
     if (updateData.isActive !== undefined) {
       userUpdateData.isActive = updateData.isActive === 1;
     }
+    if (updateData.notes !== undefined) {
+      userUpdateData.notes = updateData.notes;
+    }
     
     const [updatedUser] = await db
       .update(users)
@@ -1541,6 +1549,7 @@ export class DatabaseStorage implements IStorage {
         password: updatedUser.passwordHash || '',
         photoUrl: updatedUser.photoUrl,
         isActive: updatedUser.isActive ? 1 : 0,
+        notes: updatedUser.notes || '',
         createdAt: updatedUser.createdAt
       };
     }

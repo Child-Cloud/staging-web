@@ -1382,7 +1382,7 @@ export class DatabaseStorage implements IStorage {
       schoolId: user.schoolId || '',
       firstName: user.name.split(' ')[0] || user.name,
       lastName: user.name.split(' ').slice(1).join(' ') || '',
-      title: '',
+      title: user.title || '',
       email: user.email,
       phone: user.phoneE164 || '',
       role: user.role === 'school_admin' ? 'Administrator' : 'Teacher',
@@ -1415,7 +1415,7 @@ export class DatabaseStorage implements IStorage {
         schoolId: userStaffMember.schoolId || '',
         firstName: userStaffMember.name.split(' ')[0] || userStaffMember.name,
         lastName: userStaffMember.name.split(' ').slice(1).join(' ') || '',
-        title: '',
+        title: userStaffMember.title || '',
         email: userStaffMember.email,
         phone: userStaffMember.phoneE164 || '',
         role: userStaffMember.role === 'school_admin' ? 'Administrator' : 'Teacher',
@@ -1450,6 +1450,7 @@ export class DatabaseStorage implements IStorage {
     if (updateData.email) userUpdateData.email = updateData.email;
     if (updateData.phone) userUpdateData.phoneE164 = updateData.phone;
     if (updateData.photoUrl !== undefined) userUpdateData.photoUrl = updateData.photoUrl;
+    if (updateData.title !== undefined) userUpdateData.title = updateData.title;
     if (updateData.role) {
       userUpdateData.role = updateData.role === 'Administrator' ? 'school_admin' : 'teacher';
     }
@@ -1470,7 +1471,7 @@ export class DatabaseStorage implements IStorage {
         schoolId: updatedUser.schoolId || '',
         firstName: updatedUser.name.split(' ')[0] || updatedUser.name,
         lastName: updatedUser.name.split(' ').slice(1).join(' ') || '',
-        title: '',
+        title: updatedUser.title || '',
         email: updatedUser.email,
         phone: updatedUser.phoneE164 || '',
         role: updatedUser.role === 'school_admin' ? 'Administrator' : 'Teacher',

@@ -107,6 +107,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"), // Make optional for Firebase auth
   role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
   schoolId: varchar("school_id").references(() => schools.id),
+  title: text("title"), // Professional title (Mr, Ms, Dr, etc.)
   photoUrl: text("photo_url"), // Profile photo URL
   // Firebase authentication
   firebaseUid: text("firebase_uid").unique(), // Firebase user UID

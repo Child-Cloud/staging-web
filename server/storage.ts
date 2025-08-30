@@ -432,10 +432,10 @@ export class DatabaseStorage implements IStorage {
     // Get tokens for staff with specific role
     const staffTokens = await db.select({ token: fcmTokens.token })
       .from(fcmTokens)
-      .innerJoin(staff, eq(fcmTokens.userId, staff.id))
+      .innerJoin(users, eq(fcmTokens.userId, users.id))
       .where(and(
-        eq(staff.role, role),
-        eq(staff.schoolId, schoolId),
+        eq(users.role, role),
+        eq(users.schoolId, schoolId),
         eq(fcmTokens.isActive, true)
       ));
 
@@ -462,8 +462,8 @@ export class DatabaseStorage implements IStorage {
     // Get tokens for all staff and parents in a school
     const staffTokens = await db.select({ token: fcmTokens.token })
       .from(fcmTokens)
-      .innerJoin(staff, eq(fcmTokens.userId, staff.id))
-      .where(and(eq(staff.schoolId, schoolId), eq(fcmTokens.isActive, true)));
+      .innerJoin(users, eq(fcmTokens.userId, users.id))
+      .where(and(eq(users.schoolId, schoolId), eq(fcmTokens.isActive, true)));
 
     const parentTokens = await db.select({ token: fcmTokens.token })
       .from(fcmTokens)
@@ -1326,14 +1326,14 @@ export class DatabaseStorage implements IStorage {
 
   // Staff
   async getStaff(): Promise<Staff[]> {
-    // Get staff from both tables: legacy staff table + users table with staff roles
-    const legacyStaff = await db.select().from(staff);
+    // Get staff from users table only (post-migration)
     const userStaff = await db.select().from(users).where(
       and(
         or(
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher'),
-          eq(users.role, 'platform_admin')
+          eq(users.role, 'platform_admin'),
+          eq(users.userType, 'staff')
         ),
         eq(users.isActive, true)
       )
@@ -1343,20 +1343,32 @@ export class DatabaseStorage implements IStorage {
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,
       schoolId: user.schoolId || '',
-      firstName: user.name.split(' ')[0] || user.name,
-      lastName: user.name.split(' ').slice(1).join(' ') || '',
-      title: '',
+      firstName: user.firstName || user.name?.split(' ')[0] || user.name || '',
+      lastName: user.lastName || user.name?.split(' ').slice(1).join(' ') || '',
+      title: user.jobTitle || '',
       email: user.email,
-      phone: user.phoneE164 || '',
+      phone: user.phone || user.phoneE164 || '',
       role: user.role === 'platform_admin' ? 'Administrator' : 
             user.role === 'school_admin' ? 'Administrator' : 'Teacher',
       password: user.passwordHash || '',
-      photoUrl: user.photoUrl,
+      photoUrl: user.profilePhotoPath || user.photoUrl || '',
+      employmentType: user.employmentType,
+      dateOfBirth: user.dob,
+      bio: user.bio,
+      onlineStatus: user.status === 'active' ? 'online' : 'offline',
+      cvUrl: '',
+      userType: user.userType,
+      roles: [],
+      classroomsAllocated: [],
+      subjectsAllocated: [],
+      groupsAllocated: [],
+      requiresTwoFANext: user.twoFAEnabled || false,
+      adminNotes: '',
       isActive: user.isActive ? 1 : 0,
       createdAt: user.createdAt
     }));
     
-    return [...legacyStaff, ...convertedUserStaff];
+    return convertedUserStaff;
   }
 
   async getStaffBySchool(schoolId: string): Promise<Staff[]> {
@@ -1366,7 +1378,8 @@ export class DatabaseStorage implements IStorage {
         eq(users.schoolId, schoolId),
         or(
           eq(users.role, 'school_admin'),
-          eq(users.role, 'teacher')
+          eq(users.role, 'teacher'),
+          eq(users.userType, 'staff')
         ),
         eq(users.isActive, true)
       )
@@ -1380,14 +1393,26 @@ export class DatabaseStorage implements IStorage {
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,
       schoolId: user.schoolId || '',
-      firstName: user.name.split(' ')[0] || user.name,
-      lastName: user.name.split(' ').slice(1).join(' ') || '',
-      title: user.title || '',
+      firstName: user.firstName || user.name?.split(' ')[0] || user.name || '',
+      lastName: user.lastName || user.name?.split(' ').slice(1).join(' ') || '',
+      title: user.jobTitle || '',
       email: user.email,
-      phone: user.phoneE164 || '',
+      phone: user.phone || user.phoneE164 || '',
       role: user.role === 'school_admin' ? 'Administrator' : 'Teacher',
       password: user.passwordHash || '',
-      photoUrl: user.photoUrl,
+      photoUrl: user.profilePhotoPath || user.photoUrl || '',
+      employmentType: user.employmentType,
+      dateOfBirth: user.dob,
+      bio: user.bio,
+      onlineStatus: user.status === 'active' ? 'online' : 'offline',
+      cvUrl: '',
+      userType: user.userType,
+      roles: [],
+      classroomsAllocated: [],
+      subjectsAllocated: [],
+      groupsAllocated: [],
+      requiresTwoFANext: user.twoFAEnabled || false,
+      adminNotes: '',
       isActive: user.isActive ? 1 : 0,
       createdAt: user.createdAt
     }));
@@ -1402,9 +1427,10 @@ export class DatabaseStorage implements IStorage {
         eq(users.id, id),
         or(
           eq(users.role, 'school_admin'),
-          eq(users.role, 'teacher')
-        ),
-        eq(users.isActive, true)
+          eq(users.role, 'teacher'),
+          eq(users.role, 'platform_admin'),
+          eq(users.userType, 'staff')
+        )
       )
     );
     
@@ -1413,14 +1439,27 @@ export class DatabaseStorage implements IStorage {
       return {
         id: userStaffMember.id,
         schoolId: userStaffMember.schoolId || '',
-        firstName: userStaffMember.name.split(' ')[0] || userStaffMember.name,
-        lastName: userStaffMember.name.split(' ').slice(1).join(' ') || '',
-        title: userStaffMember.title || '',
+        firstName: userStaffMember.firstName || userStaffMember.name?.split(' ')[0] || userStaffMember.name || '',
+        lastName: userStaffMember.lastName || userStaffMember.name?.split(' ').slice(1).join(' ') || '',
+        title: userStaffMember.jobTitle || '',
         email: userStaffMember.email,
-        phone: userStaffMember.phoneE164 || '',
-        role: userStaffMember.role === 'school_admin' ? 'Administrator' : 'Teacher',
+        phone: userStaffMember.phone || userStaffMember.phoneE164 || '',
+        role: userStaffMember.role === 'platform_admin' ? 'Administrator' : 
+              userStaffMember.role === 'school_admin' ? 'Administrator' : 'Teacher',
         password: userStaffMember.passwordHash || '',
-        photoUrl: userStaffMember.photoUrl,
+        photoUrl: userStaffMember.profilePhotoPath || userStaffMember.photoUrl || '',
+        employmentType: userStaffMember.employmentType,
+        dateOfBirth: userStaffMember.dob,
+        bio: userStaffMember.bio,
+        onlineStatus: userStaffMember.status === 'active' ? 'online' : 'offline',
+        cvUrl: '',
+        userType: userStaffMember.userType,
+        roles: [],
+        classroomsAllocated: [],
+        subjectsAllocated: [],
+        groupsAllocated: [],
+        requiresTwoFANext: userStaffMember.twoFAEnabled || false,
+        adminNotes: '',
         isActive: userStaffMember.isActive ? 1 : 0,
         createdAt: userStaffMember.createdAt
       };
@@ -1430,33 +1469,94 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createStaff(insertStaff: InsertStaff): Promise<Staff> {
-    const [staffMember] = await db
-      .insert(staff)
-      .values(insertStaff)
+    // Convert staff format to user format for insertion
+    const userInsertData: typeof users.$inferInsert = {
+      id: insertStaff.id,
+      schoolId: insertStaff.schoolId,
+      firstName: insertStaff.firstName,
+      lastName: insertStaff.lastName,
+      name: `${insertStaff.firstName} ${insertStaff.lastName}`.trim(),
+      email: insertStaff.email,
+      phone: insertStaff.phone,
+      role: insertStaff.role === 'Administrator' ? 'school_admin' : 'teacher',
+      passwordHash: insertStaff.password,
+      profilePhotoPath: insertStaff.photoUrl,
+      jobTitle: insertStaff.title,
+      userType: 'staff',
+      status: insertStaff.isActive === 1 ? 'active' : 'inactive',
+      isActive: insertStaff.isActive === 1,
+      employmentType: insertStaff.employmentType,
+      dob: insertStaff.dateOfBirth,
+      bio: insertStaff.bio,
+      twoFAEnabled: insertStaff.requiresTwoFANext || false
+    };
+
+    const [newUser] = await db
+      .insert(users)
+      .values(userInsertData)
       .returning();
-    return staffMember;
+
+    // Convert back to staff format
+    return {
+      id: newUser.id,
+      schoolId: newUser.schoolId || '',
+      firstName: newUser.firstName || '',
+      lastName: newUser.lastName || '',
+      title: newUser.jobTitle || '',
+      email: newUser.email,
+      phone: newUser.phone || '',
+      role: newUser.role === 'school_admin' ? 'Administrator' : 'Teacher',
+      password: newUser.passwordHash || '',
+      photoUrl: newUser.profilePhotoPath || '',
+      employmentType: newUser.employmentType,
+      dateOfBirth: newUser.dob,
+      bio: newUser.bio,
+      onlineStatus: newUser.status === 'active' ? 'online' : 'offline',
+      cvUrl: '',
+      userType: newUser.userType,
+      roles: [],
+      classroomsAllocated: [],
+      subjectsAllocated: [],
+      groupsAllocated: [],
+      requiresTwoFANext: newUser.twoFAEnabled || false,
+      adminNotes: '',
+      isActive: newUser.isActive ? 1 : 0,
+      createdAt: newUser.createdAt
+    };
   }
 
   async updateStaff(id: string, updateData: Partial<InsertStaff>): Promise<Staff | undefined> {
     // Convert staff format to user format for updating
     const userUpdateData: Partial<typeof users.$inferInsert> = {};
     
-    if (updateData.firstName && updateData.lastName) {
-      userUpdateData.name = `${updateData.firstName} ${updateData.lastName}`.trim();
-    } else if (updateData.firstName) {
-      userUpdateData.name = updateData.firstName;
+    // Update individual fields
+    if (updateData.firstName !== undefined) userUpdateData.firstName = updateData.firstName;
+    if (updateData.lastName !== undefined) userUpdateData.lastName = updateData.lastName;
+    if (updateData.firstName || updateData.lastName) {
+      const firstName = updateData.firstName || (await db.select().from(users).where(eq(users.id, id)))[0]?.firstName || '';
+      const lastName = updateData.lastName || (await db.select().from(users).where(eq(users.id, id)))[0]?.lastName || '';
+      userUpdateData.name = `${firstName} ${lastName}`.trim();
     }
     
     if (updateData.email) userUpdateData.email = updateData.email;
-    if (updateData.phone) userUpdateData.phoneE164 = updateData.phone;
-    if (updateData.photoUrl !== undefined) userUpdateData.photoUrl = updateData.photoUrl;
-    if (updateData.title !== undefined) userUpdateData.title = updateData.title;
+    if (updateData.phone !== undefined) userUpdateData.phone = updateData.phone;
+    if (updateData.photoUrl !== undefined) userUpdateData.profilePhotoPath = updateData.photoUrl;
+    if (updateData.title !== undefined) userUpdateData.jobTitle = updateData.title;
+    if (updateData.employmentType !== undefined) userUpdateData.employmentType = updateData.employmentType;
+    if (updateData.dateOfBirth !== undefined) userUpdateData.dob = updateData.dateOfBirth;
+    if (updateData.bio !== undefined) userUpdateData.bio = updateData.bio;
+    if (updateData.onlineStatus !== undefined) userUpdateData.status = updateData.onlineStatus === 'online' ? 'active' : 'inactive';
+    if (updateData.userType !== undefined) userUpdateData.userType = updateData.userType;
+    if (updateData.requiresTwoFANext !== undefined) userUpdateData.twoFAEnabled = updateData.requiresTwoFANext;
     if (updateData.role) {
       userUpdateData.role = updateData.role === 'Administrator' ? 'school_admin' : 'teacher';
     }
     if (updateData.isActive !== undefined) {
       userUpdateData.isActive = updateData.isActive === 1;
     }
+    
+    // Add updated timestamp
+    userUpdateData.updatedAt = new Date();
     
     const [updatedUser] = await db
       .update(users)
@@ -1469,14 +1569,26 @@ export class DatabaseStorage implements IStorage {
       return {
         id: updatedUser.id,
         schoolId: updatedUser.schoolId || '',
-        firstName: updatedUser.name.split(' ')[0] || updatedUser.name,
-        lastName: updatedUser.name.split(' ').slice(1).join(' ') || '',
-        title: updatedUser.title || '',
+        firstName: updatedUser.firstName || '',
+        lastName: updatedUser.lastName || '',
+        title: updatedUser.jobTitle || '',
         email: updatedUser.email,
-        phone: updatedUser.phoneE164 || '',
+        phone: updatedUser.phone || '',
         role: updatedUser.role === 'school_admin' ? 'Administrator' : 'Teacher',
         password: updatedUser.passwordHash || '',
-        photoUrl: updatedUser.photoUrl,
+        photoUrl: updatedUser.profilePhotoPath || '',
+        employmentType: updatedUser.employmentType,
+        dateOfBirth: updatedUser.dob,
+        bio: updatedUser.bio,
+        onlineStatus: updatedUser.status === 'active' ? 'online' : 'offline',
+        cvUrl: '',
+        userType: updatedUser.userType,
+        roles: [],
+        classroomsAllocated: [],
+        subjectsAllocated: [],
+        groupsAllocated: [],
+        requiresTwoFANext: updatedUser.twoFAEnabled || false,
+        adminNotes: '',
         isActive: updatedUser.isActive ? 1 : 0,
         createdAt: updatedUser.createdAt
       };
@@ -1486,7 +1598,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteStaff(id: string): Promise<boolean> {
-    const result = await db.delete(staff).where(eq(staff.id, id));
+    // Delete from users table instead of staff
+    const result = await db.delete(users).where(eq(users.id, id));
     return (result.rowCount ?? 0) > 0;
   }
 
@@ -1740,20 +1853,7 @@ export class DatabaseStorage implements IStorage {
       };
     }
     
-    // Fallback: Check if user exists in staff table (legacy)
-    const [staffMember] = await db.select().from(staff).where(eq(staff.id, id));
-    if (staffMember) {
-      return {
-        id: staffMember.id,
-        username: staffMember.email,
-        role: staffMember.role,
-        schoolId: staffMember.schoolId,
-        name: `${staffMember.firstName} ${staffMember.lastName}`,
-        email: staffMember.email,
-        password: staffMember.password
-      };
-    }
-    
+    // Legacy fallback removed - all staff data now in users table
     return undefined;
   }
 
@@ -1777,20 +1877,7 @@ export class DatabaseStorage implements IStorage {
       };
     }
     
-    // Fallback: Check staff table for legacy authentication
-    const [staffMember] = await db.select().from(staff).where(eq(staff.email, username));
-    if (staffMember) {
-      return {
-        id: staffMember.id,
-        username: staffMember.email,
-        password: staffMember.password,
-        role: staffMember.role,
-        schoolId: staffMember.schoolId,
-        name: `${staffMember.firstName} ${staffMember.lastName}`,
-        email: staffMember.email
-      };
-    }
-    
+    // Legacy fallback removed - all staff data now in users table
     return undefined;
   }
 
@@ -2051,13 +2138,13 @@ export class DatabaseStorage implements IStorage {
         // Fetch staff for this group
         const groupStaffList = await db
           .select({
-            id: staff.id,
-            firstName: staff.firstName,
-            lastName: staff.lastName,
-            role: staff.role,
+            id: users.id,
+            firstName: users.firstName,
+            lastName: users.lastName,
+            role: users.role,
           })
           .from(groupStaff)
-          .innerJoin(staff, eq(groupStaff.staffId, staff.id))
+          .innerJoin(users, eq(groupStaff.staffId, users.id))
           .where(eq(groupStaff.groupId, group.id));
 
         return {
@@ -2157,7 +2244,17 @@ export class DatabaseStorage implements IStorage {
       }
 
       // 2. Staff overview
-      const staffList = await db.select().from(staff).where(eq(staff.schoolId, schoolId));
+      const staffList = await db.select().from(users).where(
+        and(
+          eq(users.schoolId, schoolId),
+          or(
+            eq(users.role, 'school_admin'),
+            eq(users.role, 'teacher'),
+            eq(users.userType, 'staff')
+          ),
+          eq(users.isActive, true)
+        )
+      );
       const totalStaff = staffList.length;
 
       // 3. Student overview

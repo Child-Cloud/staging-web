@@ -1331,6 +1331,11 @@ export class DatabaseStorage implements IStorage {
     const userStaff = await db.select().from(users).where(
       and(
         or(
+          eq(users.role, 'Master Administrator'),
+          eq(users.role, 'Administrator'),
+          eq(users.role, 'Teacher'),
+          eq(users.role, 'General'),
+          // Legacy role support
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher'),
           eq(users.role, 'platform_admin')
@@ -1349,7 +1354,11 @@ export class DatabaseStorage implements IStorage {
       email: user.email,
       phone: user.phoneE164 || '',
       role: user.role === 'platform_admin' ? 'Administrator' : 
-            user.role === 'school_admin' ? 'Administrator' : 'Teacher',
+            user.role === 'school_admin' ? 'Administrator' :
+            user.role === 'Master Administrator' ? 'Master Administrator' :
+            user.role === 'Administrator' ? 'Administrator' :
+            user.role === 'Teacher' ? 'Teacher' :
+            user.role === 'General' ? 'General' : 'Teacher',
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
@@ -1366,6 +1375,11 @@ export class DatabaseStorage implements IStorage {
       and(
         eq(users.schoolId, schoolId),
         or(
+          eq(users.role, 'Master Administrator'),
+          eq(users.role, 'Administrator'),
+          eq(users.role, 'Teacher'),
+          eq(users.role, 'General'),
+          // Legacy role support
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher')
         ),
@@ -1386,7 +1400,11 @@ export class DatabaseStorage implements IStorage {
       title: user.title || '',
       email: user.email,
       phone: user.phoneE164 || '',
-      role: user.role === 'school_admin' ? 'Administrator' : 'Teacher',
+      role: user.role === 'school_admin' ? 'Administrator' :
+            user.role === 'Master Administrator' ? 'Master Administrator' :
+            user.role === 'Administrator' ? 'Administrator' :
+            user.role === 'Teacher' ? 'Teacher' :
+            user.role === 'General' ? 'General' : 'Teacher',
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
@@ -1403,6 +1421,11 @@ export class DatabaseStorage implements IStorage {
       and(
         eq(users.id, id),
         or(
+          eq(users.role, 'Master Administrator'),
+          eq(users.role, 'Administrator'),
+          eq(users.role, 'Teacher'),
+          eq(users.role, 'General'),
+          // Legacy role support
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher')
         ),
@@ -1420,7 +1443,11 @@ export class DatabaseStorage implements IStorage {
         title: userStaffMember.title || '',
         email: userStaffMember.email,
         phone: userStaffMember.phoneE164 || '',
-        role: userStaffMember.role === 'school_admin' ? 'Administrator' : 'Teacher',
+        role: userStaffMember.role === 'school_admin' ? 'Administrator' :
+              userStaffMember.role === 'Master Administrator' ? 'Master Administrator' :
+              userStaffMember.role === 'Administrator' ? 'Administrator' :
+              userStaffMember.role === 'Teacher' ? 'Teacher' :
+              userStaffMember.role === 'General' ? 'General' : 'Teacher',
         password: userStaffMember.passwordHash || '',
         photoUrl: userStaffMember.photoUrl,
         isActive: userStaffMember.isActive ? 1 : 0,

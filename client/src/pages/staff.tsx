@@ -12,12 +12,11 @@ import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddStaffModal from "@/components/modals/add-staff-modal";
 import ViewStaffModal from "@/components/modals/view-staff-modal";
-import type { Staff, School } from "@shared/schema";
+import type { Staff } from "@shared/schema";
 import { getStaffFullName } from "@shared/schema";
 
 export default function StaffPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [schoolFilter, setSchoolFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
@@ -31,9 +30,6 @@ export default function StaffPage() {
     queryKey: ["/api/staff"],
   });
 
-  const { data: schools = [] } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
-  });
 
   const deleteStaffMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -59,14 +55,12 @@ export default function StaffPage() {
   });
 
   const filteredStaff = staff.filter(member => {
-    const school = schools.find(s => s.id === member.schoolId);
     const fullName = getStaffFullName(member);
     const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           member.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesSchool = !schoolFilter || schoolFilter === "all" || member.schoolId === schoolFilter;
     const matchesRole = !roleFilter || roleFilter === "all" || member.role === roleFilter;
     
-    return matchesSearch && matchesSchool && matchesRole;
+    return matchesSearch && matchesRole;
   });
 
   const handleDelete = (member: Staff) => {
@@ -91,10 +85,6 @@ export default function StaffPage() {
     setShowViewModal(true);
   };
 
-  const getSchoolName = (schoolId: string) => {
-    const school = schools.find(s => s.id === schoolId);
-    return school?.name || 'Unknown School';
-  };
 
   const getStatusBadge = (isActive: number) => {
     return isActive === 1 ? (
@@ -150,27 +140,13 @@ export default function StaffPage() {
         {/* Filters */}
         <Card className="mb-6">
           <CardContent className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
               <Input
                 type="text"
                 placeholder="Search staff..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
-              
-              <Select value={schoolFilter} onValueChange={setSchoolFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Schools" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Schools</SelectItem>
-                  {schools.map(school => (
-                    <SelectItem key={school.id} value={school.id}>
-                      {school.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
 
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger>
@@ -210,10 +186,6 @@ export default function StaffPage() {
                 {getStatusBadge(member.isActive || 0)}
                 
                 <div className="text-left mt-4 space-y-2">
-                  <div className="flex items-center text-sm text-gray-600">
-                    <span className="font-medium w-12">School:</span>
-                    <span>{getSchoolName(member.schoolId)}</span>
-                  </div>
                   <div className="flex items-center text-sm text-gray-600">
                     <span className="font-medium w-12">Email:</span>
                     <span className="truncate">{member.email}</span>

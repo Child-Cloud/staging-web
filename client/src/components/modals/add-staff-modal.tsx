@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertStaffSchema, type InsertStaff } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
 
 interface AddStaffModalProps {
   open: boolean;
@@ -141,12 +142,20 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
               )}
             </div>
             <div>
-              <Label htmlFor="email">Email</Label>
-              <Input
-                {...form.register("email")}
-                type="email"
-                placeholder="staff@school.edu"
+              <Label htmlFor="email">Email Address</Label>
+              <EnhancedEmailInput
+                id="email"
+                value={form.watch("email")}
+                onChange={(value) => form.setValue("email", value)}
+                placeholder="Enter email address"
+                showEmailStatus={true}
                 className="mt-1"
+                onEmailReactivated={() => {
+                  toast({
+                    title: "Email Reactivated",
+                    description: "The email address has been reactivated for delivery.",
+                  });
+                }}
               />
               {form.formState.errors.email && (
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.email.message}</p>

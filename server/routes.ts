@@ -2655,14 +2655,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/staff/:id", async (req, res) => {
     try {
-      console.log('Staff update request body:', req.body);
       const validatedData = insertStaffSchema.partial().parse(req.body);
-      console.log('Validated staff data:', validatedData);
       const staffMember = await storage.updateStaff(req.params.id, validatedData);
       if (!staffMember) {
         return res.status(404).json({ message: "Staff member not found" });
       }
-      console.log('Updated staff member:', staffMember);
       res.json(staffMember);
     } catch (error) {
       console.error('Staff update error:', error);

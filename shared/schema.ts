@@ -105,10 +105,25 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash"), // Make optional for Firebase auth
-  role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
+  role: text("role").notNull(), // platform_admin, school_admin, teacher, parent, general_staff
   schoolId: varchar("school_id").references(() => schools.id),
   title: text("title"), // Professional title (Mr, Ms, Dr, etc.)
   photoUrl: text("photo_url"), // Profile photo URL
+  
+  // Staff specific fields
+  employmentType: text("employment_type"), // 'full_time', 'part_time', 'contract', 'intern'
+  dateOfBirth: date("date_of_birth"), // Staff date of birth
+  bio: text("bio"), // Staff bio - qualifications, interests (visible to all users)
+  onlineStatus: text("online_status").default("offline"), // 'online', 'offline'
+  cvUrl: text("cv_url"), // URL to uploaded CV document
+  userType: text("user_type"), // 'administrator', 'teacher', 'general_staff'
+  roles: text("roles").array().default([]), // Multi-select roles
+  classroomsAllocated: text("classrooms_allocated").array().default([]), // Multi-select classrooms
+  subjectsAllocated: text("subjects_allocated").array().default([]), // Multi-select subjects
+  groupsAllocated: text("groups_allocated").array().default([]), // Multi-select groups
+  requiresTwoFANext: boolean("requires_two_fa_next").default(false), // Force 2FA at next login
+  adminNotes: text("admin_notes"), // Notes only visible to admins
+  
   // Firebase authentication
   firebaseUid: text("firebase_uid").unique(), // Firebase user UID
   // Phone fields for E.164 format storage and OTP authentication
@@ -205,6 +220,21 @@ export const staff = pgTable("staff", {
   role: text("role").notNull(), // Admin, Teacher, Assistant, etc.
   password: text("password").notNull(),
   photoUrl: text("photo_url"),
+  
+  // New staff fields
+  employmentType: text("employment_type"), // 'full_time', 'part_time', 'contract', 'intern'
+  dateOfBirth: date("date_of_birth"), // Staff date of birth
+  bio: text("bio"), // Staff bio - qualifications, interests (visible to all users)
+  onlineStatus: text("online_status").default("offline"), // 'online', 'offline'
+  cvUrl: text("cv_url"), // URL to uploaded CV document
+  userType: text("user_type"), // 'administrator', 'teacher', 'general_staff'
+  roles: text("roles").array().default([]), // Multi-select roles
+  classroomsAllocated: text("classrooms_allocated").array().default([]), // Multi-select classrooms
+  subjectsAllocated: text("subjects_allocated").array().default([]), // Multi-select subjects
+  groupsAllocated: text("groups_allocated").array().default([]), // Multi-select groups
+  requiresTwoFANext: boolean("requires_two_fa_next").default(false), // Force 2FA at next login
+  adminNotes: text("admin_notes"), // Notes only visible to admins
+  
   isActive: integer("is_active").default(1),
   createdAt: timestamp("created_at").defaultNow(),
 });

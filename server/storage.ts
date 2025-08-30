@@ -1360,8 +1360,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStaffBySchool(schoolId: string): Promise<Staff[]> {
-    // Get staff from both tables: legacy staff table + users table with staff roles
-    const legacyStaff = await db.select().from(staff).where(eq(staff.schoolId, schoolId));
+    // Get staff from users table with staff roles
     const userStaff = await db.select().from(users).where(
       and(
         eq(users.schoolId, schoolId),
@@ -1374,7 +1373,6 @@ export class DatabaseStorage implements IStorage {
     );
     
     console.log(`Staff query for school ${schoolId}:`);
-    console.log(`- Legacy staff count: ${legacyStaff.length}`);
     console.log(`- User staff count: ${userStaff.length}`);
     console.log('- User staff:', userStaff.map(u => ({ name: u.name, role: u.role, email: u.email })));
     
@@ -1394,12 +1392,41 @@ export class DatabaseStorage implements IStorage {
       createdAt: user.createdAt
     }));
     
-    return [...legacyStaff, ...convertedUserStaff];
+    return convertedUserStaff;
   }
 
   async getStaffMember(id: string): Promise<Staff | undefined> {
-    const [staffMember] = await db.select().from(staff).where(eq(staff.id, id));
-    return staffMember || undefined;
+    // Get staff member from users table
+    const [userStaffMember] = await db.select().from(users).where(
+      and(
+        eq(users.id, id),
+        or(
+          eq(users.role, 'school_admin'),
+          eq(users.role, 'teacher')
+        ),
+        eq(users.isActive, true)
+      )
+    );
+    
+    if (userStaffMember) {
+      // Convert user to staff format for compatibility
+      return {
+        id: userStaffMember.id,
+        schoolId: userStaffMember.schoolId || '',
+        firstName: userStaffMember.name.split(' ')[0] || userStaffMember.name,
+        lastName: userStaffMember.name.split(' ').slice(1).join(' ') || '',
+        title: '',
+        email: userStaffMember.email,
+        phone: userStaffMember.phoneE164 || '',
+        role: userStaffMember.role === 'school_admin' ? 'Administrator' : 'Teacher',
+        password: userStaffMember.passwordHash || '',
+        photoUrl: userStaffMember.photoUrl,
+        isActive: userStaffMember.isActive ? 1 : 0,
+        createdAt: userStaffMember.createdAt
+      };
+    }
+    
+    return undefined;
   }
 
   async createStaff(insertStaff: InsertStaff): Promise<Staff> {
@@ -1411,12 +1438,50 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateStaff(id: string, updateData: Partial<InsertStaff>): Promise<Staff | undefined> {
-    const [staffMember] = await db
-      .update(staff)
-      .set(updateData)
-      .where(eq(staff.id, id))
+    // Convert staff format to user format for updating
+    const userUpdateData: Partial<typeof users.$inferInsert> = {};
+    
+    if (updateData.firstName && updateData.lastName) {
+      userUpdateData.name = `${updateData.firstName} ${updateData.lastName}`.trim();
+    } else if (updateData.firstName) {
+      userUpdateData.name = updateData.firstName;
+    }
+    
+    if (updateData.email) userUpdateData.email = updateData.email;
+    if (updateData.phone) userUpdateData.phoneE164 = updateData.phone;
+    if (updateData.photoUrl !== undefined) userUpdateData.photoUrl = updateData.photoUrl;
+    if (updateData.role) {
+      userUpdateData.role = updateData.role === 'Administrator' ? 'school_admin' : 'teacher';
+    }
+    if (updateData.isActive !== undefined) {
+      userUpdateData.isActive = updateData.isActive === 1;
+    }
+    
+    const [updatedUser] = await db
+      .update(users)
+      .set(userUpdateData)
+      .where(eq(users.id, id))
       .returning();
-    return staffMember || undefined;
+    
+    if (updatedUser) {
+      // Convert back to staff format
+      return {
+        id: updatedUser.id,
+        schoolId: updatedUser.schoolId || '',
+        firstName: updatedUser.name.split(' ')[0] || updatedUser.name,
+        lastName: updatedUser.name.split(' ').slice(1).join(' ') || '',
+        title: '',
+        email: updatedUser.email,
+        phone: updatedUser.phoneE164 || '',
+        role: updatedUser.role === 'school_admin' ? 'Administrator' : 'Teacher',
+        password: updatedUser.passwordHash || '',
+        photoUrl: updatedUser.photoUrl,
+        isActive: updatedUser.isActive ? 1 : 0,
+        createdAt: updatedUser.createdAt
+      };
+    }
+    
+    return undefined;
   }
 
   async deleteStaff(id: string): Promise<boolean> {

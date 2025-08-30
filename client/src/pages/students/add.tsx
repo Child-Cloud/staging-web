@@ -54,7 +54,10 @@ export default function AddStudentPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(studentData),
       });
-      if (!response.ok) throw new Error('Failed to create student');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Failed to create student' }));
+        throw new Error(errorData.message || 'Failed to create student');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -66,10 +69,11 @@ export default function AddStudentPage() {
       });
       navigate('/students');
     },
-    onError: () => {
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to create student";
       toast({
         title: "Error",
-        description: "Failed to create student",
+        description: errorMessage,
         variant: "destructive",
       });
     },

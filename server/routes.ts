@@ -2903,9 +2903,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertStudentSchema.parse(studentData);
       const student = await storage.createStudent(validatedData);
       res.status(201).json(student);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Create student error:', error);
-      res.status(400).json({ message: "Invalid student data", error });
+      
+      // Provide specific error messages for common issues
+      let errorMessage = "Failed to create student";
+      
+      if (error?.code === '23502') {
+        // NOT NULL constraint violation
+        if (error.column === 'first_name') {
+          errorMessage = "First name is required";
+        } else if (error.column === 'last_name') {
+          errorMessage = "Last name is required";
+        } else if (error.column === 'gender') {
+          errorMessage = "Gender selection is required";
+        } else if (error.column === 'class_name') {
+          errorMessage = "Classroom selection is required";
+        } else {
+          errorMessage = `Required field missing: ${error.column}`;
+        }
+      } else if (error?.code === '23505') {
+        // Unique constraint violation
+        errorMessage = "A student with this information already exists";
+      } else if (error?.issues) {
+        // Zod validation error
+        const firstIssue = error.issues[0];
+        errorMessage = `${firstIssue.path.join('.')} - ${firstIssue.message}`;
+      }
+      
+      res.status(400).json({ 
+        message: errorMessage,
+        details: error?.message || 'Unknown error'
+      });
     }
   });
 

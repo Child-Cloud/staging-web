@@ -214,7 +214,7 @@ export default function StaffPage() {
               {getRegistrationRibbon(getRegistrationStatus(member))}
               <CardContent className="p-6 text-center">
                 <img 
-                  src={member.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(getStaffFullName(member))}&background=3b82f6&color=fff&size=80`}
+                  src={member.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(`${member.firstName} ${member.lastName}`)}&background=3b82f6&color=fff&size=80`}
                   alt={`${getStaffFullName(member)} - ${member.role}`}
                   className="rounded-full mb-4 mx-auto w-20 h-20 object-cover"
                 />

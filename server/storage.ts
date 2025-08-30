@@ -1326,31 +1326,8 @@ export class DatabaseStorage implements IStorage {
 
   // Staff
   async getStaff(): Promise<Staff[]> {
-    // Get staff from users table only (post-migration) with explicit column selection
-    const userStaff = await db.select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      schoolId: users.schoolId,
-      passwordHash: users.passwordHash,
-      photoUrl: users.photoUrl,
-      title: users.title,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      phone: users.phone,
-      phoneE164: users.phoneE164,
-      jobTitle: users.jobTitle,
-      employmentType: users.employmentType,
-      dob: users.dob,
-      bio: users.bio,
-      status: users.status,
-      userType: users.userType,
-      profilePhotoPath: users.profilePhotoPath,
-      twoFAEnabled: users.twoFAEnabled,
-      isActive: users.isActive,
-      createdAt: users.createdAt
-    }).from(users).where(
+    // Get staff from users table only (post-migration)
+    const userStaff = await db.select().from(users).where(
       and(
         or(
           eq(users.role, 'school_admin'),
@@ -1362,7 +1339,7 @@ export class DatabaseStorage implements IStorage {
       )
     );
     
-    // Convert users to staff format for compatibility
+    // Convert users to staff format for compatibility using actual column names
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,
       schoolId: user.schoolId || '',
@@ -1395,31 +1372,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStaffBySchool(schoolId: string): Promise<Staff[]> {
-    // Get staff from users table with staff roles and explicit column selection
-    const userStaff = await db.select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      schoolId: users.schoolId,
-      passwordHash: users.passwordHash,
-      photoUrl: users.photoUrl,
-      title: users.title,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      phone: users.phone,
-      phoneE164: users.phoneE164,
-      jobTitle: users.jobTitle,
-      employmentType: users.employmentType,
-      dob: users.dob,
-      bio: users.bio,
-      status: users.status,
-      userType: users.userType,
-      profilePhotoPath: users.profilePhotoPath,
-      twoFAEnabled: users.twoFAEnabled,
-      isActive: users.isActive,
-      createdAt: users.createdAt
-    }).from(users).where(
+    // Get staff from users table with staff roles
+    const userStaff = await db.select().from(users).where(
       and(
         eq(users.schoolId, schoolId),
         or(
@@ -1435,7 +1389,7 @@ export class DatabaseStorage implements IStorage {
     console.log(`- User staff count: ${userStaff.length}`);
     console.log('- User staff:', userStaff.map(u => ({ name: u.name, role: u.role, email: u.email })));
     
-    // Convert users to staff format for compatibility
+    // Convert users to staff format for compatibility using actual column names
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,
       schoolId: user.schoolId || '',
@@ -1467,31 +1421,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStaffMember(id: string): Promise<Staff | undefined> {
-    // Get staff member from users table with explicit column selection
-    const [userStaffMember] = await db.select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      schoolId: users.schoolId,
-      passwordHash: users.passwordHash,
-      photoUrl: users.photoUrl,
-      title: users.title,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      phone: users.phone,
-      phoneE164: users.phoneE164,
-      jobTitle: users.jobTitle,
-      employmentType: users.employmentType,
-      dob: users.dob,
-      bio: users.bio,
-      status: users.status,
-      userType: users.userType,
-      profilePhotoPath: users.profilePhotoPath,
-      twoFAEnabled: users.twoFAEnabled,
-      isActive: users.isActive,
-      createdAt: users.createdAt
-    }).from(users).where(
+    // Get staff member from users table
+    const [userStaffMember] = await db.select().from(users).where(
       and(
         eq(users.id, id),
         or(
@@ -1504,7 +1435,7 @@ export class DatabaseStorage implements IStorage {
     );
     
     if (userStaffMember) {
-      // Convert user to staff format for compatibility
+      // Convert user to staff format for compatibility using actual column names
       return {
         id: userStaffMember.id,
         schoolId: userStaffMember.schoolId || '',

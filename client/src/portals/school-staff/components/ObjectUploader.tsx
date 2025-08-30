@@ -84,14 +84,14 @@ export function ObjectUploader({
                 fileType: file.type as string
               };
               
-              const originalSize = file.size;
+              const originalSize = file.size || 0;
               const compressedFile = await imageCompression(file.data, options);
               
               // Replace the original file data with compressed version
               file.data = compressedFile;
               file.size = compressedFile.size;
               
-              const compressionRatio = Math.round((1 - compressedFile.size / originalSize) * 100);
+              const compressionRatio = originalSize > 0 ? Math.round((1 - compressedFile.size / originalSize) * 100) : 0;
               console.log(`Image compressed: ${Math.round(originalSize / 1024)}KB → ${Math.round(compressedFile.size / 1024)}KB (${compressionRatio}% reduction)`);
             }
             
@@ -113,14 +113,24 @@ export function ObjectUploader({
 
   return (
     <div>
-      <Button onClick={() => setShowModal(true)} className={buttonClassName} data-testid="button-upload-logo">
+      <Button 
+        onClick={() => {
+          console.log('ObjectUploader: Upload button clicked, opening modal');
+          setShowModal(true);
+        }} 
+        className={buttonClassName} 
+        data-testid="button-upload-logo"
+      >
         {children}
       </Button>
 
       <DashboardModal
         uppy={uppy}
         open={showModal}
-        onRequestClose={() => setShowModal(false)}
+        onRequestClose={() => {
+          console.log('ObjectUploader: Modal close requested');
+          setShowModal(false);
+        }}
         proudlyDisplayPoweredByUppy={false}
       />
     </div>

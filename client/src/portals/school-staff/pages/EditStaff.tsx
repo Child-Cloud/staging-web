@@ -524,7 +524,9 @@ export default function EditStaff() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Role</span>
                   <Badge variant="outline">
-                    {staff.role === 'school_admin' ? 'Administrator' : staff.role === 'teacher' ? 'Teacher' : 'Assistant'}
+                    {staff.role === 'Administrator' || staff.role === 'school_admin' ? 'Administrator' : 
+                     staff.role === 'Teacher' || staff.role === 'teacher' ? 'Teacher' : 
+                     staff.role === 'General' ? 'General (No Login Access)' : 'General'}
                   </Badge>
                 </div>
                 {staff.createdAt && (

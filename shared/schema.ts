@@ -121,6 +121,7 @@ export const users = pgTable("users", {
   twoFASecret: text("two_fa_secret"),
   isActive: boolean("is_active").default(true),
   lastLoginAt: timestamp("last_login_at"),
+  notes: text("notes"), // Internal notes for staff member - employment terms, certifications, emergency info, etc.
   createdAt: timestamp("created_at").defaultNow(),
 });
 

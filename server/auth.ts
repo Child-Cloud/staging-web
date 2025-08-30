@@ -22,6 +22,9 @@ export class AuthService {
 
   // Create user
   static async createUser(userData: InsertUser): Promise<User> {
+    if (!userData.passwordHash) {
+      throw new Error('Password hash is required');
+    }
     const hashedPassword = await this.hashPassword(userData.passwordHash);
     const [user] = await db
       .insert(users)
@@ -63,19 +66,20 @@ export class AuthService {
       // Convert staff to User format for session compatibility
       const staffAsUser = {
         id: staffMember.id,
-        name: staffMember.name,
+        name: `${staffMember.firstName} ${staffMember.lastName}`,
         email: staffMember.email,
         role: staffMember.role === 'Administrator' ? 'school_admin' : 
               staffMember.role === 'Teacher' ? 'teacher' : 
               staffMember.role === 'platform_admin' ? 'platform_admin' : 'teacher',
-        schoolId: staffMember.schoolId,
-        passwordHash: staffMember.password,
+        schoolId: staffMember.schoolId || '',
+        passwordHash: staffMember.password || '',
         isActive: staffMember.isActive === 1,
         twoFAEnabled: false,
         twoFASecret: null,
         createdAt: staffMember.createdAt,
         lastLoginAt: null,
-        photoUrl: staffMember.photoUrl || null
+        photoUrl: staffMember.photoUrl || null,
+        isSchoolFounder: staffMember.isSchoolFounder || false
       } as User;
       roles.push(staffAsUser);
     }
@@ -90,17 +94,18 @@ export class AuthService {
         const baseUser = roles[0]; // Use first authenticated user as base
         const parentAsUser = {
           id: parentRecord.id, // Keep parent record ID for session consistency with existing data
-          name: parentRecord.name,
+          name: `${parentRecord.firstName} ${parentRecord.lastName}`,
           email: parentRecord.email,
           role: 'parent' as const,
-          schoolId: baseUser.schoolId,
+          schoolId: baseUser.schoolId || '',
           passwordHash: baseUser.passwordHash,
           isActive: true,
           twoFAEnabled: false,
           twoFASecret: null,
           createdAt: parentRecord.createdAt,
           lastLoginAt: null,
-          photoUrl: null
+          photoUrl: null,
+          isSchoolFounder: false
         } as User;
         roles.push(parentAsUser);
       }
@@ -115,9 +120,11 @@ export class AuthService {
     const authenticatedRoles: User[] = [];
 
     for (const role of allRoles) {
-      const isValid = await this.verifyPassword(password, role.passwordHash);
-      if (isValid) {
-        authenticatedRoles.push(role);
+      if (role.passwordHash) {
+        const isValid = await this.verifyPassword(password, role.passwordHash);
+        if (isValid) {
+          authenticatedRoles.push(role);
+        }
       }
     }
 

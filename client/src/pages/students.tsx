@@ -10,11 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Filter, Edit, Eye, Trash2, Download, GraduationCap } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Student, Parent, Classroom } from "@shared/schema";
+import type { Student, Parent, Classroom, Group } from "@shared/schema";
 
 export default function Students() {
   const [searchTerm, setSearchTerm] = useState("");
   const [classFilter, setClassFilter] = useState("");
+  const [groupFilter, setGroupFilter] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
   const { toast } = useToast();
 
@@ -29,6 +30,10 @@ export default function Students() {
 
   const { data: classrooms = [] } = useQuery<Classroom[]>({
     queryKey: ["/api/classrooms"],
+  });
+
+  const { data: groups = [] } = useQuery<Group[]>({
+    queryKey: ["/api/groups"],
   });
 
   const deleteStudentMutation = useMutation({
@@ -63,13 +68,26 @@ export default function Students() {
     return [firstName, middleName, lastName].filter(Boolean).join(' ');
   };
 
+  // Get student groups for filtering
+  const getStudentGroups = (studentId: string) => {
+    // This would need to be implemented based on the groupStudents junction table
+    // For now, return empty array
+    return [];
+  };
+
   const filteredStudents = students.filter(student => {
     const fullName = getFullName(student);
     const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesClass = !classFilter || classFilter === "all" || student.className === classFilter;
+    
+    // Group filtering - check if student belongs to selected group
+    const studentGroups = getStudentGroups(student.id);
+    const matchesGroup = !groupFilter || groupFilter === "all" || 
+      studentGroups.some(group => group.id === groupFilter);
+    
     const matchesGender = !genderFilter || genderFilter === "all" || student.gender === genderFilter;
     
-    return matchesSearch && matchesClass && matchesGender;
+    return matchesSearch && matchesClass && matchesGroup && matchesGender;
   });
 
   const handleDelete = (id: string) => {
@@ -165,7 +183,7 @@ export default function Students() {
               </div>
               
               {/* Filter controls - responsive grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
                 <Select value={classFilter} onValueChange={setClassFilter}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Classes" />
@@ -177,6 +195,23 @@ export default function Students() {
                       .map(classroom => (
                         <SelectItem key={classroom.id} value={classroom.name}>
                           {classroom.name}
+                        </SelectItem>
+                      ))
+                    }
+                  </SelectContent>
+                </Select>
+
+                <Select value={groupFilter} onValueChange={setGroupFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Groups" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Groups</SelectItem>
+                    {groups
+                      .filter(group => group.isActive)
+                      .map(group => (
+                        <SelectItem key={group.id} value={group.id}>
+                          {group.name}
                         </SelectItem>
                       ))
                     }

@@ -51,6 +51,9 @@ const DOMAIN_CORRECTIONS: Record<string, string> = {
   'gmial.com': 'gmail.com',
   'gmail.co': 'gmail.com',
   'gmil.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'gnail.co': 'gmail.com',
+  'gnail.con': 'gmail.com',
   'outlok.com': 'outlook.com',
   'outllok.com': 'outlook.com',
   'outlook.co': 'outlook.com',
@@ -63,6 +66,31 @@ const DOMAIN_CORRECTIONS: Record<string, string> = {
   'hotmal.com': 'hotmail.com',
   'hotmial.com': 'hotmail.com',
   'hotmail.co': 'hotmail.com',
+};
+
+// Valid TLD list (most common ones)
+const VALID_TLDS = new Set([
+  'com', 'org', 'net', 'edu', 'gov', 'mil', 'int',
+  'co.za', 'ac.za', 'org.za', 'net.za', 'gov.za',
+  'co.uk', 'org.uk', 'ac.uk', 'gov.uk',
+  'co', 'io', 'me', 'info', 'biz', 'tv', 'cc',
+  'us', 'ca', 'au', 'de', 'fr', 'jp', 'in', 'br'
+]);
+
+// Check if domain has valid TLD
+const hasValidTLD = (domain: string): boolean => {
+  const parts = domain.split('.');
+  if (parts.length < 2) return false;
+  
+  // Check for common two-part TLDs like co.za
+  if (parts.length >= 3) {
+    const twoPartTLD = parts.slice(-2).join('.');
+    if (VALID_TLDS.has(twoPartTLD)) return true;
+  }
+  
+  // Check for single TLD
+  const tld = parts[parts.length - 1];
+  return VALID_TLDS.has(tld);
 };
 
 export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
@@ -85,9 +113,16 @@ export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
-  // Email status checking
-  const isValidEmail = validator.isEmail(value);
-  const shouldCheckStatus = showEmailStatus && isValidEmail && value.length > 0;
+  // Email status checking - only check status for truly valid emails
+  const isValidEmail = (() => {
+    if (!validator.isEmail(value)) return false;
+    const atIndex = value.indexOf('@');
+    if (atIndex === -1) return false;
+    const domain = value.substring(atIndex + 1);
+    return hasValidTLD(domain);
+  })();
+  
+  const shouldCheckStatus = showEmailStatus && isValidEmail && value.length > 0 && !validationMessage;
   
   const { data: emailStatus, isLoading: isLoadingStatus, refetch: refetchStatus } = useQuery<EmailStatus>({
     queryKey: ['/api/email-status', value],
@@ -161,26 +196,44 @@ export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
       return;
     }
 
-    // Check if it's a valid email using validator.js
-    const isValid = validator.isEmail(email);
+    // First check basic email format with validator.js
+    const isValidFormat = validator.isEmail(email);
     
-    if (!isValid) {
-      setValidationMessage('Please enter a valid email address');
-    } else {
-      setValidationMessage('');
-    }
-
-    // Check for domain typos
+    // Additional domain validation
     const atIndex = email.indexOf('@');
-    if (atIndex !== -1) {
+    let isValid = isValidFormat;
+    
+    if (isValidFormat && atIndex !== -1) {
       const domain = email.substring(atIndex + 1);
-      const correction = DOMAIN_CORRECTIONS[domain];
-      if (correction) {
-        const correctedEmail = email.substring(0, atIndex + 1) + correction;
-        setTypoSuggestion(`Did you mean: ${correctedEmail}?`);
+      const hasValidDomain = hasValidTLD(domain);
+      
+      if (!hasValidDomain) {
+        isValid = false;
+        // Check if there's a typo correction available
+        const correction = DOMAIN_CORRECTIONS[domain];
+        if (correction) {
+          const correctedEmail = email.substring(0, atIndex + 1) + correction;
+          setTypoSuggestion(`Did you mean: ${correctedEmail}?`);
+          setValidationMessage('Invalid domain - see suggestion below');
+        } else {
+          setTypoSuggestion('');
+          setValidationMessage('Invalid domain - please check the domain name');
+        }
       } else {
-        setTypoSuggestion('');
+        // Check for domain typos even with valid TLD
+        const correction = DOMAIN_CORRECTIONS[domain];
+        if (correction) {
+          const correctedEmail = email.substring(0, atIndex + 1) + correction;
+          setTypoSuggestion(`Did you mean: ${correctedEmail}?`);
+          setValidationMessage('');
+        } else {
+          setTypoSuggestion('');
+          setValidationMessage('');
+        }
       }
+    } else if (!isValidFormat) {
+      setValidationMessage('Please enter a valid email address');
+      setTypoSuggestion('');
     }
   };
 

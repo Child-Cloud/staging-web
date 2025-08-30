@@ -1348,7 +1348,7 @@ export class DatabaseStorage implements IStorage {
       firstName: user.name.split(' ')[0] || user.name,
       lastName: user.name.split(' ').slice(1).join(' ') || '',
       title: '',
-      email: user.email,
+      email: user.email.includes('@placeholder.local') ? '' : user.email,
       phone: user.phoneE164 || '',
       role: user.role === 'platform_admin' ? 'Administrator' : 
             user.role === 'school_admin' ? 'Administrator' :
@@ -1395,7 +1395,7 @@ export class DatabaseStorage implements IStorage {
       firstName: user.name.split(' ')[0] || user.name,
       lastName: user.name.split(' ').slice(1).join(' ') || '',
       title: user.title || '',
-      email: user.email,
+      email: user.email.includes('@placeholder.local') ? '' : user.email,
       phone: user.phoneE164 || '',
       role: user.role === 'school_admin' ? 'Administrator' :
             user.role === 'Master Administrator' ? 'Master Administrator' :
@@ -1438,7 +1438,7 @@ export class DatabaseStorage implements IStorage {
         firstName: userStaffMember.name.split(' ')[0] || userStaffMember.name,
         lastName: userStaffMember.name.split(' ').slice(1).join(' ') || '',
         title: userStaffMember.title || '',
-        email: userStaffMember.email,
+        email: userStaffMember.email.includes('@placeholder.local') ? '' : userStaffMember.email,
         phone: userStaffMember.phoneE164 || '',
         role: userStaffMember.role === 'school_admin' ? 'Administrator' :
               userStaffMember.role === 'Master Administrator' ? 'Master Administrator' :
@@ -1459,10 +1459,17 @@ export class DatabaseStorage implements IStorage {
 
   async createStaff(insertStaff: InsertStaff): Promise<Staff> {
     // Convert staff format to user format for insertion into users table
+    // Handle empty email by generating a unique placeholder to avoid constraint violations
+    let email = insertStaff.email;
+    if (!email || email.trim() === '') {
+      // Generate unique placeholder email to avoid duplicate key errors
+      email = `noemail_${Date.now()}_${Math.random().toString(36).substr(2, 9)}@placeholder.local`;
+    }
+    
     const userInsertData: typeof users.$inferInsert = {
       schoolId: insertStaff.schoolId,
       name: `${insertStaff.firstName} ${insertStaff.lastName}`.trim(),
-      email: insertStaff.email,
+      email: email,
       phoneE164: insertStaff.phone || '',
       title: insertStaff.title || '',
       role: insertStaff.role === 'Administrator' ? 'school_admin' : 
@@ -1481,13 +1488,16 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     // Convert back to staff format for response
+    // If we used a placeholder email, return empty string instead
+    const displayEmail = newUser.email.includes('@placeholder.local') ? '' : newUser.email;
+    
     return {
       id: newUser.id,
       schoolId: newUser.schoolId || '',
       firstName: newUser.name.split(' ')[0] || newUser.name,
       lastName: newUser.name.split(' ').slice(1).join(' ') || '',
       title: newUser.title || '',
-      email: newUser.email,
+      email: displayEmail,
       phone: newUser.phoneE164 || '',
       role: newUser.role === 'school_admin' ? 'Administrator' : 
             newUser.role === 'platform_admin' ? 'Master Administrator' :

@@ -208,6 +208,7 @@ export const staff = pgTable("staff", {
   photoUrl: text("photo_url"),
   isActive: integer("is_active").default(1),
   isSchoolFounder: boolean("is_school_founder").default(false), // Backward compatibility for legacy staff table
+  notes: text("notes"), // Internal notes for staff member - employment terms, certifications, emergency info, etc.
   createdAt: timestamp("created_at").defaultNow(),
 });
 

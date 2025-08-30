@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { insertStaffSchema, type InsertStaff, type Staff } from "@shared/schema";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, ImageIcon } from "lucide-react";
+import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, ImageIcon, FileText } from "lucide-react";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
 
 export default function EditStaff() {
@@ -51,6 +52,7 @@ export default function EditStaff() {
       password: "",
       photoUrl: "",
       isActive: 1,
+      notes: "",
     },
   });
 
@@ -68,6 +70,7 @@ export default function EditStaff() {
         password: "", // Keep empty for edits
         photoUrl: staff.photoUrl || "",
         isActive: staff.isActive || 1,
+        notes: staff.notes || "",
       });
       setUploadedPhotoUrl(staff.photoUrl || "");
     }
@@ -230,7 +233,7 @@ export default function EditStaff() {
                 </div>
                 <div>
                   <Label htmlFor="title">Title (Optional)</Label>
-                  <Select onValueChange={(value) => form.setValue("title", value)} value={form.watch("title")}>
+                  <Select onValueChange={(value) => form.setValue("title", value)} value={form.watch("title") || ""}>
                     <SelectTrigger className="mt-1" data-testid="select-title">
                       <SelectValue placeholder="Please choose..." />
                     </SelectTrigger>
@@ -385,6 +388,32 @@ export default function EditStaff() {
                   <p className="text-sm text-gray-500 mt-1">Leave blank to keep current password</p>
                   {form.formState.errors.password && (
                     <p className="text-sm text-red-600 mt-1">{form.formState.errors.password.message}</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Notes (Internal) */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Notes (Internal)
+                </CardTitle>
+                <CardDescription>
+                  Only visible to admins.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <Textarea
+                    {...form.register("notes")}
+                    placeholder="Employment terms, certifications, emergency info, etc."
+                    className="mt-1 min-h-[100px]"
+                    data-testid="textarea-notes"
+                  />
+                  {form.formState.errors.notes && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.notes.message}</p>
                   )}
                 </div>
               </CardContent>

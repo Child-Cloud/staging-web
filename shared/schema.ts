@@ -431,6 +431,23 @@ export const insertSchoolGroupSchema = createInsertSchema(schoolGroups).omit({
 export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
+}).extend({
+  // Enhanced email validation for billing email
+  billingEmail: z.string().optional().refine((val) => {
+    if (!val || val.trim() === '') return true; // Allow empty
+    // Basic email validation - more comprehensive validation in server routes
+    return z.string().email().safeParse(val).success;
+  }, {
+    message: "Please enter a valid billing email address",
+  }),
+  // Enhanced email validation for main email
+  email: z.string().optional().refine((val) => {
+    if (!val || val.trim() === '') return true; // Allow empty
+    // Basic email validation - more comprehensive validation in server routes
+    return z.string().email().safeParse(val).success;
+  }, {
+    message: "Please enter a valid email address",
+  }),
 });
 
 export const insertSchoolDocumentSchema = createInsertSchema(schoolDocuments).omit({

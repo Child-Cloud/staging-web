@@ -1348,8 +1348,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/schools/:id", async (req, res) => {
     try {
+      // Import email validation
+      const { validateEmailStructure, normalizeEmail } = await import('./utils/emailValidation');
+      
       // Only validate fields that exist in the schema, ignore extra fields
       const allowedFields = ['name', 'registrationNumber', 'schoolType', 'yearFounded', 'address', 'suburb', 'province', 'country', 'postalCode', 'timezone', 'googleMapsEmbed', 'phone', 'email', 'bankName', 'accountHolder', 'accountNumber', 'branchCode', 'billingEmail', 'academicFramework', 'academicFrameworkOther', 'studentCount', 'preferredLanguage', 'logoUrl', 'primaryColor', 'secondaryColor', 'websiteUrl', 'facebookUrl', 'instagramUrl', 'groupId', 'isMainCampus', 'campusCode'];
+      
       const filteredData = Object.keys(req.body)
         .filter(key => allowedFields.includes(key))
         .reduce((obj: any, key) => {
@@ -1358,6 +1362,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Don't include groupId if it's empty to avoid foreign key constraint issues
             return obj;
           }
+          
+          // Special handling for billing email - validate and normalize
+          if (key === 'billingEmail' && req.body[key]) {
+            const emailValue = req.body[key];
+            
+            // Skip validation if it's empty (allow optional billing email)
+            if (!emailValue || emailValue.trim() === '') {
+              obj[key] = '';
+              return obj;
+            }
+            
+            // Validate email structure
+            const validation = validateEmailStructure(emailValue);
+            
+            if (!validation.isValid) {
+              throw new Error(`Invalid billing email: ${validation.error}`);
+            }
+            
+            // Use normalized email
+            obj[key] = validation.normalizedEmail;
+            return obj;
+          }
+          
+          // Special handling for regular email field
+          if (key === 'email' && req.body[key]) {
+            const emailValue = req.body[key];
+            
+            // Skip validation if it's empty (allow optional email)
+            if (!emailValue || emailValue.trim() === '') {
+              obj[key] = '';
+              return obj;
+            }
+            
+            // Validate email structure
+            const validation = validateEmailStructure(emailValue);
+            
+            if (!validation.isValid) {
+              throw new Error(`Invalid email: ${validation.error}`);
+            }
+            
+            // Use normalized email
+            obj[key] = validation.normalizedEmail;
+            return obj;
+          }
+          
           obj[key] = req.body[key];
           return obj;
         }, {});
@@ -4242,6 +4291,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: staffMember.createdAt || new Date(),
         passwordHash: staffMember.passwordHash || '',
         photoUrl: staffMember.photoUrl || null,
+        firebaseUid: staffMember.firebaseUid || null,
         phoneE164: staffMember.phoneE164 || null,
         countryIso2: staffMember.countryIso2 || null,
         phoneVerifiedAt: staffMember.phoneVerifiedAt || null,

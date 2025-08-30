@@ -73,6 +73,8 @@ export function ObjectUploader({
         shouldUseMultipart: false,
         getUploadParameters: async (file) => {
           try {
+            console.log('ObjectUploader: Starting upload process for file:', file.name);
+            
             // Only compress if it's an actual File object
             if (file.data instanceof File) {
               const options = {
@@ -93,9 +95,12 @@ export function ObjectUploader({
               console.log(`Image compressed: ${Math.round(originalSize / 1024)}KB → ${Math.round(compressedFile.size / 1024)}KB (${compressionRatio}% reduction)`);
             }
             
-            return await onGetUploadParameters();
+            console.log('ObjectUploader: Getting upload parameters...');
+            const result = await onGetUploadParameters();
+            console.log('ObjectUploader: Got upload parameters:', { method: result.method, urlLength: result.url.length });
+            return result;
           } catch (error) {
-            console.error('Image compression failed:', error);
+            console.error('ObjectUploader: Error in getUploadParameters:', error);
             return await onGetUploadParameters();
           }
         },

@@ -408,6 +408,88 @@ export const studentFees = pgTable("student_fees", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Email events from SendGrid webhooks
+export const emailEvents = pgTable("email_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  email: text("email").notNull(),
+  eventType: text("event_type").notNull(), // bounce, blocked, invalid, spamreport, unsubscribe, delivered, open, click
+  reason: text("reason"), // bounce reason, block reason, etc.
+  timestamp: timestamp("timestamp").notNull(),
+  messageId: text("message_id"), // SendGrid message ID
+  sendgridEventId: text("sendgrid_event_id").unique(), // Unique event ID from SendGrid
+  category: text("category"), // Email category/tag
+  // SendGrid specific data
+  bounceType: text("bounce_type"), // hard_bounce, soft_bounce, block
+  attemptCount: integer("attempt_count"),
+  url: text("url"), // For click events
+  userAgent: text("user_agent"), // For open/click events
+  ip: text("ip"), // User IP for open/click events
+  // Raw webhook data for debugging
+  rawData: text("raw_data"), // JSON string of full webhook payload
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  emailIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_events_email ON ${table} (email, event_type, timestamp DESC)`,
+  schoolIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_events_school ON ${table} (school_id, timestamp DESC)`,
+  eventTypeIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_events_type ON ${table} (event_type, timestamp DESC)`,
+}));
+
+// Email suppression list - emails that should not receive further emails
+export const emailSuppressionList = pgTable("email_suppression_list", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  suppressionType: text("suppression_type").notNull(), // bounce, blocked, invalid, spamreport, unsubscribe
+  reason: text("reason"), // Detailed reason for suppression
+  schoolId: varchar("school_id").references(() => schools.id), // Null for global suppressions
+  source: text("source").notNull().default('webhook'), // webhook, manual, api
+  // Bounce-specific fields
+  bounceType: text("bounce_type"), // hard_bounce, soft_bounce, block
+  bounceCount: integer("bounce_count").default(1),
+  lastBounceAt: timestamp("last_bounce_at"),
+  // Manual override options
+  canReactivate: boolean("can_reactivate").default(true), // Allow manual reactivation
+  reactivatedAt: timestamp("reactivated_at"), // When manually reactivated
+  reactivatedBy: varchar("reactivated_by").references(() => users.id), // Who reactivated
+  // Metadata
+  addedAt: timestamp("added_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  emailIdx: sql`CREATE INDEX IF NOT EXISTS idx_suppression_email ON ${table} (email)`,
+  schoolIdx: sql`CREATE INDEX IF NOT EXISTS idx_suppression_school ON ${table} (school_id, suppression_type)`,
+  typeIdx: sql`CREATE INDEX IF NOT EXISTS idx_suppression_type ON ${table} (suppression_type, added_at DESC)`,
+}));
+
+// Email status tracking for users/parents/staff
+export const emailStatus = pgTable("email_status", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull(),
+  schoolId: varchar("school_id").references(() => schools.id),
+  entityType: text("entity_type").notNull(), // user, parent, staff, school
+  entityId: varchar("entity_id").notNull(), // ID of the user/parent/staff/school
+  status: text("status").notNull().default('active'), // active, bounced, blocked, invalid, spam_reported, unsubscribed
+  statusReason: text("status_reason"), // Detailed reason for status
+  lastEventAt: timestamp("last_event_at"), // Last email event timestamp
+  bounceCount: integer("bounce_count").default(0),
+  lastSuccessfulDelivery: timestamp("last_successful_delivery"),
+  // Verification and reactivation
+  verificationStatus: text("verification_status").default('unverified'), // unverified, pending, verified, failed
+  verificationToken: text("verification_token"), // Token for email verification
+  verificationSentAt: timestamp("verification_sent_at"),
+  verificationAttempts: integer("verification_attempts").default(0),
+  // Manual override
+  manuallyVerified: boolean("manually_verified").default(false),
+  verifiedBy: varchar("verified_by").references(() => users.id), // Who manually verified
+  verifiedAt: timestamp("verified_at"),
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  emailIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_status_email ON ${table} (email)`,
+  entityIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_status_entity ON ${table} (entity_type, entity_id)`,
+  schoolIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_status_school ON ${table} (school_id, status)`,
+  statusIdx: sql`CREATE INDEX IF NOT EXISTS idx_email_status_status ON ${table} (status, last_event_at DESC)`,
+}));
+
 // Relations
 export const schoolGroupsRelations = relations(schoolGroups, ({ many }) => ({
   schools: many(schools),
@@ -531,6 +613,23 @@ export const insertStudentFeeSchema = createInsertSchema(studentFees).omit({
   createdAt: true,
 });
 
+export const insertEmailEventSchema = createInsertSchema(emailEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEmailSuppressionSchema = createInsertSchema(emailSuppressionList).omit({
+  id: true,
+  addedAt: true,
+  updatedAt: true,
+});
+
+export const insertEmailStatusSchema = createInsertSchema(emailStatus).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -560,6 +659,9 @@ export type HealthRecord = typeof healthRecords.$inferSelect;
 export type StudentExtracurricular = typeof studentExtracurriculars.$inferSelect;
 export type StudentDocument = typeof studentDocuments.$inferSelect;
 export type StudentFee = typeof studentFees.$inferSelect;
+export type EmailEvent = typeof emailEvents.$inferSelect;
+export type EmailSuppression = typeof emailSuppressionList.$inferSelect;
+export type EmailStatus = typeof emailStatus.$inferSelect;
 
 export type InsertSchoolGroup = z.infer<typeof insertSchoolGroupSchema>;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
@@ -575,6 +677,9 @@ export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 // Student-related insert types
 export type InsertStudentAttendance = z.infer<typeof insertStudentAttendanceSchema>;
 export type InsertAcademicReport = z.infer<typeof insertAcademicReportSchema>;
+export type InsertEmailEvent = z.infer<typeof insertEmailEventSchema>;
+export type InsertEmailSuppression = z.infer<typeof insertEmailSuppressionSchema>;
+export type InsertEmailStatus = z.infer<typeof insertEmailStatusSchema>;
 export type InsertBehaviorRecord = z.infer<typeof insertBehaviorRecordSchema>;
 export type InsertHealthRecord = z.infer<typeof insertHealthRecordSchema>;
 export type InsertStudentExtracurricular = z.infer<typeof insertStudentExtracurricularSchema>;

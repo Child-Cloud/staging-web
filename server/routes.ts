@@ -80,6 +80,7 @@ import { z } from "zod";
 import { db } from './db';
 import { eq, and, inArray, asc } from "drizzle-orm";
 import { NotificationService } from './notification-service';
+import { sendGridWebhookService } from './services/sendgridWebhookService';
 
 const homeworkService = new HomeworkService();
 
@@ -4014,20 +4015,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sendgrid/webhook", async (req, res) => {
     try {
       const events = req.body;
-      console.log('SendGrid webhook received:', JSON.stringify(events, null, 2));
       
       if (!Array.isArray(events)) {
         return res.status(400).json({ message: "Invalid webhook payload" });
       }
 
-      for (const event of events) {
-        await EmailService.processSendGridWebhook(event);
+      // Verify webhook signature if public key is available
+      const signature = req.headers['x-twilio-email-event-webhook-signature'] as string;
+      const timestamp = req.headers['x-twilio-email-event-webhook-timestamp'] as string;
+      
+      if (signature && timestamp) {
+        const publicKey = process.env.SENDGRID_WEBHOOK_PUBLIC_KEY;
+        if (publicKey) {
+          const isValid = sendGridWebhookService.verifySignature({
+            publicKey,
+            signature,
+            timestamp,
+            body: JSON.stringify(req.body)
+          });
+          
+          if (!isValid) {
+            console.warn('SendGrid webhook signature verification failed');
+            return res.status(401).json({ message: "Unauthorized webhook request" });
+          }
+        }
       }
 
-      res.status(200).json({ message: "Webhook processed successfully" });
+      // Process events using the comprehensive webhook service
+      const result = await sendGridWebhookService.processWebhookEvents(events);
+      
+      console.log('SendGrid webhook processed:', {
+        processed: result.processed,
+        errors: result.errors,
+        totalEvents: events.length
+      });
+
+      res.status(200).json({ 
+        message: "Webhook processed successfully",
+        processed: result.processed,
+        errors: result.errors
+      });
     } catch (error) {
       console.error('SendGrid webhook error:', error);
       res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
+  // Email status management endpoints
+  app.get("/api/email-status/:email", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const schoolId = currentUser?.schoolId;
+      
+      const emailStatus = await sendGridWebhookService.getEmailStatus(
+        req.params.email,
+        schoolId || undefined
+      );
+      
+      if (!emailStatus) {
+        return res.status(404).json({ message: "Email status not found" });
+      }
+      
+      res.json(emailStatus);
+    } catch (error) {
+      console.error('Get email status error:', error);
+      res.status(500).json({ message: "Failed to fetch email status" });
+    }
+  });
+
+  app.post("/api/email-status/:email/reactivate", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      const schoolId = currentUser?.schoolId;
+      
+      const success = await sendGridWebhookService.reactivateEmail(
+        req.params.email,
+        req.session.userId,
+        schoolId || undefined
+      );
+      
+      if (!success) {
+        return res.status(400).json({ message: "Failed to reactivate email" });
+      }
+      
+      res.json({ message: "Email reactivated successfully" });
+    } catch (error) {
+      console.error('Reactivate email error:', error);
+      res.status(500).json({ message: "Failed to reactivate email" });
     }
   });
 

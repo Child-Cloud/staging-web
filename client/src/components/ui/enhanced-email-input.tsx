@@ -2,10 +2,22 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Input } from './input';
 import { cn } from '@/lib/utils';
 import validator from 'validator';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import { Button } from './button';
 
 interface EmailSuggestion {
   domain: string;
   display: string;
+}
+
+interface EmailStatus {
+  status: string;
+  reason?: string;
+  bounceCount: number;
+  lastEventAt?: string;
+  canReactivate: boolean;
+  isSuppressed: boolean;
 }
 
 interface EnhancedEmailInputProps {
@@ -15,6 +27,8 @@ interface EnhancedEmailInputProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  showEmailStatus?: boolean; // New prop to enable status checking
+  onEmailReactivated?: () => void; // Callback for when email is reactivated
 }
 
 // Common domain suggestions
@@ -58,6 +72,8 @@ export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
   placeholder = 'Enter email address',
   className,
   disabled = false,
+  showEmailStatus = false,
+  onEmailReactivated,
 }) => {
   const [displayValue, setDisplayValue] = useState(value);
   const [suggestions, setSuggestions] = useState<EmailSuggestion[]>([]);
@@ -68,6 +84,42 @@ export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
   
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
+
+  // Email status checking
+  const isValidEmail = validator.isEmail(value);
+  const shouldCheckStatus = showEmailStatus && isValidEmail && value.length > 0;
+  
+  const { data: emailStatus, isLoading: isLoadingStatus, refetch: refetchStatus } = useQuery<EmailStatus>({
+    queryKey: ['/api/email-status', value],
+    enabled: shouldCheckStatus,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Email reactivation
+  const [isReactivating, setIsReactivating] = useState(false);
+  
+  const handleReactivateEmail = async () => {
+    if (!emailStatus?.isSuppressed || !isValidEmail) return;
+    
+    setIsReactivating(true);
+    try {
+      const response = await fetch(`/api/email-status/${encodeURIComponent(value)}/reactivate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (response.ok) {
+        await refetchStatus();
+        onEmailReactivated?.();
+      }
+    } catch (error) {
+      console.error('Failed to reactivate email:', error);
+    } finally {
+      setIsReactivating(false);
+    }
+  };
 
   // Update display value when value prop changes
   useEffect(() => {
@@ -273,6 +325,81 @@ export const EnhancedEmailInput: React.FC<EnhancedEmailInputProps> = ({
           >
             {typoSuggestion}
           </button>
+        </div>
+      )}
+
+      {/* Email Status Warning */}
+      {showEmailStatus && shouldCheckStatus && (
+        <div className="mt-2">
+          {isLoadingStatus && (
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              <span>Checking email status...</span>
+            </div>
+          )}
+          
+          {emailStatus && emailStatus.isSuppressed && (
+            <div className="flex items-start gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+              <AlertTriangle className="h-4 w-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+              <div className="flex-1">
+                <div className="text-sm font-medium text-yellow-800">
+                  Email delivery issue detected
+                </div>
+                <div className="text-sm text-yellow-700 mt-1">
+                  {emailStatus.status === 'bounced' && (
+                    <>This email has bounced {emailStatus.bounceCount} time(s). {emailStatus.reason && `Reason: ${emailStatus.reason}`}</>
+                  )}
+                  {emailStatus.status === 'blocked' && (
+                    <>This email is blocked by the recipient's email provider. {emailStatus.reason && `Reason: ${emailStatus.reason}`}</>
+                  )}
+                  {emailStatus.status === 'invalid' && (
+                    <>This email address appears to be invalid or does not exist.</>
+                  )}
+                  {emailStatus.status === 'spam_reported' && (
+                    <>This email has been marked as spam by the recipient.</>
+                  )}
+                  {emailStatus.status === 'unsubscribed' && (
+                    <>This email has unsubscribed from receiving messages.</>
+                  )}
+                </div>
+                {emailStatus.canReactivate && (
+                  <div className="mt-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleReactivateEmail}
+                      disabled={isReactivating}
+                      className="text-xs"
+                    >
+                      {isReactivating ? (
+                        <>
+                          <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                          Reactivating...
+                        </>
+                      ) : (
+                        <>Try Reactivate</>
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {emailStatus && !emailStatus.isSuppressed && emailStatus.status === 'active' && (
+            <div className="flex items-center gap-2 text-sm text-green-600">
+              <CheckCircle className="h-4 w-4" />
+              <span>Email deliverability looks good</span>
+            </div>
+          )}
+          
+          {emailStatus && emailStatus.status === 'unknown' && (
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <XCircle className="h-4 w-4" />
+              <span>No delivery history found for this email</span>
+            </div>
+          )}
         </div>
       )}
       

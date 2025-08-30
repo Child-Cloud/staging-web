@@ -972,6 +972,14 @@ export default function SchoolProfile() {
                     value={formData.billingEmail || ""}
                     onChange={(value) => setFormData(prev => ({ ...prev, billingEmail: value }))}
                     placeholder="Enter billing email address"
+                    showEmailStatus={true}
+                    onEmailReactivated={() => {
+                      // Optionally show a success message or refresh data
+                      toast({
+                        title: "Email Reactivated",
+                        description: "The email address has been reactivated for delivery.",
+                      });
+                    }}
                   />
                 </div>
               </>

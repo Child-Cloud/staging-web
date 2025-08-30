@@ -107,6 +107,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"), // Make optional for Firebase auth
   role: text("role").notNull(), // platform_admin, school_admin, teacher, parent
   schoolId: varchar("school_id").references(() => schools.id),
+  isSchoolFounder: boolean("is_school_founder").default(false), // First school admin who set up the school - cannot be deleted
   title: text("title"), // Professional title (Mr, Ms, Dr, etc.)
   photoUrl: text("photo_url"), // Profile photo URL
   // Firebase authentication
@@ -206,6 +207,7 @@ export const staff = pgTable("staff", {
   password: text("password").notNull(),
   photoUrl: text("photo_url"),
   isActive: integer("is_active").default(1),
+  isSchoolFounder: boolean("is_school_founder").default(false), // Backward compatibility for legacy staff table
   createdAt: timestamp("created_at").defaultNow(),
 });
 

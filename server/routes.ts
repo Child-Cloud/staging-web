@@ -2674,7 +2674,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Staff member not found" });
       }
       res.status(204).send();
-    } catch (error) {
+    } catch (error: any) {
+      if (error.message === 'School founder account cannot be deleted') {
+        return res.status(403).json({ message: error.message });
+      }
       res.status(500).json({ message: "Failed to delete staff member" });
     }
   });

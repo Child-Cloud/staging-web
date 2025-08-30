@@ -241,15 +241,28 @@ export default function StaffPage() {
                   >
                     <Eye className="w-4 h-4" />
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => handleDelete(member)}
-                    className="text-red-600 hover:text-red-800"
-                    data-testid={`button-delete-${member.id}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  {!member.isSchoolFounder ? (
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleDelete(member)}
+                      className="text-red-600 hover:text-red-800"
+                      data-testid={`button-delete-${member.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  ) : (
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      disabled
+                      className="text-gray-400 cursor-not-allowed"
+                      title="School founder account cannot be deleted"
+                      data-testid={`button-delete-disabled-${member.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

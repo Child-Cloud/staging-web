@@ -1353,6 +1353,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
+      isSchoolFounder: user.isSchoolFounder || false,
       createdAt: user.createdAt
     }));
     
@@ -1389,6 +1390,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
+      isSchoolFounder: user.isSchoolFounder || false,
       createdAt: user.createdAt
     }));
     
@@ -1422,6 +1424,7 @@ export class DatabaseStorage implements IStorage {
         password: userStaffMember.passwordHash || '',
         photoUrl: userStaffMember.photoUrl,
         isActive: userStaffMember.isActive ? 1 : 0,
+        isSchoolFounder: userStaffMember.isSchoolFounder || false,
         createdAt: userStaffMember.createdAt
       };
     }
@@ -1486,6 +1489,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteStaff(id: string): Promise<boolean> {
+    // Check if the user is a school founder - cannot be deleted
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    if (user?.isSchoolFounder) {
+      throw new Error('School founder account cannot be deleted');
+    }
+    
     const result = await db.delete(users).where(eq(users.id, id));
     return (result.rowCount ?? 0) > 0;
   }

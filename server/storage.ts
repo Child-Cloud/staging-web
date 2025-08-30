@@ -1496,6 +1496,7 @@ export class DatabaseStorage implements IStorage {
       photoUrl: newUser.photoUrl,
       isActive: newUser.isActive ? 1 : 0,
       notes: newUser.notes || '',
+      isSchoolFounder: newUser.isSchoolFounder || false,
       createdAt: newUser.createdAt
     };
   }
@@ -1515,7 +1516,9 @@ export class DatabaseStorage implements IStorage {
     if (updateData.photoUrl !== undefined) userUpdateData.photoUrl = updateData.photoUrl;
     if (updateData.title !== undefined) userUpdateData.title = updateData.title;
     if (updateData.role) {
-      userUpdateData.role = updateData.role === 'Administrator' ? 'school_admin' : 'teacher';
+      userUpdateData.role = updateData.role === 'Master Administrator' ? 'Master Administrator' :
+                            updateData.role === 'Administrator' ? 'Administrator' :
+                            updateData.role === 'Teacher' ? 'Teacher' : 'General';
     }
     if (updateData.isActive !== undefined) {
       userUpdateData.isActive = updateData.isActive === 1;
@@ -1540,11 +1543,14 @@ export class DatabaseStorage implements IStorage {
         title: updatedUser.title || '',
         email: updatedUser.email,
         phone: updatedUser.phoneE164 || '',
-        role: updatedUser.role === 'school_admin' ? 'Administrator' : 'Teacher',
+        role: updatedUser.role === 'Master Administrator' ? 'Master Administrator' :
+              updatedUser.role === 'Administrator' || updatedUser.role === 'school_admin' ? 'Administrator' :
+              updatedUser.role === 'Teacher' || updatedUser.role === 'teacher' ? 'Teacher' : 'General',
         password: updatedUser.passwordHash || '',
         photoUrl: updatedUser.photoUrl,
         isActive: updatedUser.isActive ? 1 : 0,
         notes: updatedUser.notes || '',
+        isSchoolFounder: updatedUser.isSchoolFounder || false,
         createdAt: updatedUser.createdAt
       };
     }

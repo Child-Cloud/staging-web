@@ -94,6 +94,44 @@ export default function StaffPage() {
     );
   };
 
+  const getRegistrationStatus = (member: Staff) => {
+    // Check if staff has a password and is active - means they've registered
+    if (member.password && member.isActive === 1) {
+      return 'registered';
+    }
+    // If they have an email but no password, they've been invited but not registered
+    if (member.email && !member.password) {
+      return 'invited';
+    }
+    // If they don't have an email or password, they're not registered
+    return 'not_registered';
+  };
+
+  const getRegistrationRibbon = (status: string) => {
+    switch (status) {
+      case 'registered':
+        return (
+          <div className="absolute top-0 right-0 bg-green-500 text-white text-xs px-2 py-1 rounded-bl-md font-medium">
+            Registered
+          </div>
+        );
+      case 'invited':
+        return (
+          <div className="absolute top-0 right-0 bg-yellow-500 text-white text-xs px-2 py-1 rounded-bl-md font-medium">
+            Invited
+          </div>
+        );
+      case 'not_registered':
+        return (
+          <div className="absolute top-0 right-0 bg-red-500 text-white text-xs px-2 py-1 rounded-bl-md font-medium">
+            Not Registered
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
   const getRoleBadge = (role: string) => {
     const colors: Record<string, string> = {
       'Master Administrator': 'bg-red-100 text-red-800',
@@ -172,7 +210,8 @@ export default function StaffPage() {
         {/* Staff Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredStaff.map((member) => (
-            <Card key={member.id} className="hover-lift">
+            <Card key={member.id} className="hover-lift relative overflow-hidden">
+              {getRegistrationRibbon(getRegistrationStatus(member))}
               <CardContent className="p-6 text-center">
                 <img 
                   src={member.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(getStaffFullName(member))}&background=3b82f6&color=fff&size=80`}

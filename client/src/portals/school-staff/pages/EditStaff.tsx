@@ -345,7 +345,7 @@ export default function EditStaff() {
                         <SelectItem value="General">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-gray-500" />
-                            General (no login)
+                            General (No Login Access)
                           </div>
                         </SelectItem>
                       </SelectContent>

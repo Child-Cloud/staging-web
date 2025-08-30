@@ -1296,7 +1296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (currentUser.role === 'platform_admin') {
         // Platform admin sees all schools
         res.json(schools);
-      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
         // School staff only see their own school
         if (!currentUser.schoolId) {
           return res.status(403).json({ message: "School ID required for school staff" });
@@ -1675,7 +1675,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         staff = schoolId 
           ? await storage.getStaffBySchool(schoolId)
           : await storage.getStaff();
-      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
         // School staff only see staff from their own school
         if (!currentUser.schoolId) {
           return res.status(403).json({ message: "School ID required for school staff" });
@@ -2723,7 +2723,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         students = schoolId 
           ? await storage.getStudentsBySchool(schoolId)
           : await storage.getStudents();
-      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
         // School staff only see students from their own school
         if (!currentUser.schoolId) {
           return res.status(403).json({ message: "School ID required for school staff" });
@@ -2774,7 +2774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check access permissions
       if (currentUser.role !== 'platform_admin') {
-        if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+        if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
           // School staff can only access students from their school
           if (!currentUser.schoolId || student.schoolId !== currentUser.schoolId) {
             return res.status(403).json({ message: "Access denied - student not in your school" });
@@ -3069,7 +3069,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parents = studentId 
           ? await storage.getParentsByStudent(studentId)
           : await storage.getParents();
-      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
         // School staff only see parents from their own school's students
         if (!currentUser.schoolId) {
           return res.status(403).json({ message: "School ID required for school staff" });
@@ -4664,7 +4664,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           activeParents: parents.filter(p => p.isActive === 1).length,
           userRole: 'platform_admin'
         };
-      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
         // Staff Portal - School staff only see their school's data
         if (!currentUser.schoolId) {
           return res.status(403).json({ message: "School ID required for school staff" });
@@ -5038,7 +5038,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         });
 
-      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher') {
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
         // School staff only see their school's activity
         if (!currentUser.schoolId) {
           return res.status(403).json({ message: "School ID required for school staff" });

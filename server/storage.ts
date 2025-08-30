@@ -1330,13 +1330,36 @@ export class DatabaseStorage implements IStorage {
   // Staff
   async getStaff(): Promise<Staff[]> {
     // Get staff from users table only (post-migration)
-    const userStaff = await db.select().from(users).where(
+    // Explicitly select only the columns we need to avoid column mismatch errors
+    const userStaff = await db.select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      passwordHash: users.passwordHash,
+      role: users.role,
+      schoolId: users.schoolId,
+      title: users.title,
+      photoUrl: users.photoUrl,
+      employmentType: users.employmentType,
+      dateOfBirth: users.dateOfBirth,
+      bio: users.bio,
+      onlineStatus: users.onlineStatus,
+      cvUrl: users.cvUrl,
+      userType: users.userType,
+      roles: users.roles,
+      classroomsAllocated: users.classroomsAllocated,
+      subjectsAllocated: users.subjectsAllocated,
+      groupsAllocated: users.groupsAllocated,
+      requiresTwoFANext: users.requiresTwoFANext,
+      adminNotes: users.adminNotes,
+      phoneE164: users.phoneE164,
+      isActive: users.isActive
+    }).from(users).where(
       and(
         or(
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher'),
-          eq(users.role, 'platform_admin'),
-          eq(users.userType, 'staff')
+          eq(users.role, 'platform_admin')
         ),
         eq(users.isActive, true)
       )
@@ -1346,27 +1369,27 @@ export class DatabaseStorage implements IStorage {
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,
       schoolId: user.schoolId || '',
-      firstName: user.firstName || user.name?.split(' ')[0] || user.name || '',
-      lastName: user.lastName || user.name?.split(' ').slice(1).join(' ') || '',
-      title: user.jobTitle || '',
+      firstName: user.name?.split(' ')[0] || user.name || '',
+      lastName: user.name?.split(' ').slice(1).join(' ') || '',
+      title: user.title || '',
       email: user.email,
-      phone: user.phone || user.phoneE164 || '',
+      phone: user.phoneE164 || '',
       role: user.role === 'platform_admin' ? 'Administrator' : 
             user.role === 'school_admin' ? 'Administrator' : 'Teacher',
       password: user.passwordHash || '',
-      photoUrl: user.profilePhotoPath || user.photoUrl || '',
+      photoUrl: user.photoUrl || '',
       employmentType: user.employmentType,
-      dateOfBirth: user.dateOfBirth || null, // Use dateOfBirth field from users table
+      dateOfBirth: user.dateOfBirth || null,
       bio: user.bio,
-      onlineStatus: user.status === 'active' ? 'online' : 'offline',
-      cvUrl: '',
+      onlineStatus: user.onlineStatus || 'offline',
+      cvUrl: user.cvUrl || '',
       userType: user.userType,
-      roles: [],
-      classroomsAllocated: [],
-      subjectsAllocated: [],
-      groupsAllocated: [],
-      requiresTwoFANext: user.twoFAEnabled || false,
-      adminNotes: '',
+      roles: user.roles || [],
+      classroomsAllocated: user.classroomsAllocated || [],
+      subjectsAllocated: user.subjectsAllocated || [],
+      groupsAllocated: user.groupsAllocated || [],
+      requiresTwoFANext: user.requiresTwoFANext || false,
+      adminNotes: user.adminNotes || '',
       isActive: user.isActive ? 1 : 0,
       createdAt: user.createdAt
     }));
@@ -1375,14 +1398,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStaffBySchool(schoolId: string): Promise<Staff[]> {
-    // Get staff from users table with staff roles
-    const userStaff = await db.select().from(users).where(
+    // Get staff from users table with staff roles - explicit column selection
+    const userStaff = await db.select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      passwordHash: users.passwordHash,
+      role: users.role,
+      schoolId: users.schoolId,
+      title: users.title,
+      photoUrl: users.photoUrl,
+      employmentType: users.employmentType,
+      dateOfBirth: users.dateOfBirth,
+      bio: users.bio,
+      onlineStatus: users.onlineStatus,
+      cvUrl: users.cvUrl,
+      userType: users.userType,
+      roles: users.roles,
+      classroomsAllocated: users.classroomsAllocated,
+      subjectsAllocated: users.subjectsAllocated,
+      groupsAllocated: users.groupsAllocated,
+      requiresTwoFANext: users.requiresTwoFANext,
+      adminNotes: users.adminNotes,
+      phoneE164: users.phoneE164,
+      isActive: users.isActive,
+      createdAt: users.createdAt
+    }).from(users).where(
       and(
         eq(users.schoolId, schoolId),
         or(
           eq(users.role, 'school_admin'),
-          eq(users.role, 'teacher'),
-          eq(users.userType, 'staff')
+          eq(users.role, 'teacher')
         ),
         eq(users.isActive, true)
       )
@@ -1396,26 +1442,26 @@ export class DatabaseStorage implements IStorage {
     const convertedUserStaff = userStaff.map(user => ({
       id: user.id,
       schoolId: user.schoolId || '',
-      firstName: user.firstName || user.name?.split(' ')[0] || user.name || '',
-      lastName: user.lastName || user.name?.split(' ').slice(1).join(' ') || '',
-      title: user.jobTitle || '',
+      firstName: user.name?.split(' ')[0] || user.name || '',
+      lastName: user.name?.split(' ').slice(1).join(' ') || '',
+      title: user.title || '',
       email: user.email,
-      phone: user.phone || user.phoneE164 || '',
+      phone: user.phoneE164 || '',
       role: user.role === 'school_admin' ? 'Administrator' : 'Teacher',
       password: user.passwordHash || '',
-      photoUrl: user.profilePhotoPath || user.photoUrl || '',
+      photoUrl: user.photoUrl || '',
       employmentType: user.employmentType,
-      dateOfBirth: user.dateOfBirth || null, // Use dateOfBirth field from users table
+      dateOfBirth: user.dateOfBirth || null,
       bio: user.bio,
-      onlineStatus: user.status === 'active' ? 'online' : 'offline',
-      cvUrl: '',
+      onlineStatus: user.onlineStatus || 'offline',
+      cvUrl: user.cvUrl || '',
       userType: user.userType,
-      roles: [],
-      classroomsAllocated: [],
-      subjectsAllocated: [],
-      groupsAllocated: [],
-      requiresTwoFANext: user.twoFAEnabled || false,
-      adminNotes: '',
+      roles: user.roles || [],
+      classroomsAllocated: user.classroomsAllocated || [],
+      subjectsAllocated: user.subjectsAllocated || [],
+      groupsAllocated: user.groupsAllocated || [],
+      requiresTwoFANext: user.requiresTwoFANext || false,
+      adminNotes: user.adminNotes || '',
       isActive: user.isActive ? 1 : 0,
       createdAt: user.createdAt
     }));
@@ -1424,15 +1470,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStaffMember(id: string): Promise<Staff | undefined> {
-    // Get staff member from users table
-    const [userStaffMember] = await db.select().from(users).where(
+    // Get staff member from users table - explicit column selection
+    const [userStaffMember] = await db.select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      passwordHash: users.passwordHash,
+      role: users.role,
+      schoolId: users.schoolId,
+      title: users.title,
+      photoUrl: users.photoUrl,
+      employmentType: users.employmentType,
+      dateOfBirth: users.dateOfBirth,
+      bio: users.bio,
+      onlineStatus: users.onlineStatus,
+      cvUrl: users.cvUrl,
+      userType: users.userType,
+      roles: users.roles,
+      classroomsAllocated: users.classroomsAllocated,
+      subjectsAllocated: users.subjectsAllocated,
+      groupsAllocated: users.groupsAllocated,
+      requiresTwoFANext: users.requiresTwoFANext,
+      adminNotes: users.adminNotes,
+      phoneE164: users.phoneE164,
+      isActive: users.isActive,
+      createdAt: users.createdAt
+    }).from(users).where(
       and(
         eq(users.id, id),
         or(
           eq(users.role, 'school_admin'),
           eq(users.role, 'teacher'),
-          eq(users.role, 'platform_admin'),
-          eq(users.userType, 'staff')
+          eq(users.role, 'platform_admin')
         )
       )
     );
@@ -1442,27 +1511,27 @@ export class DatabaseStorage implements IStorage {
       return {
         id: userStaffMember.id,
         schoolId: userStaffMember.schoolId || '',
-        firstName: userStaffMember.firstName || userStaffMember.name?.split(' ')[0] || userStaffMember.name || '',
-        lastName: userStaffMember.lastName || userStaffMember.name?.split(' ').slice(1).join(' ') || '',
-        title: userStaffMember.jobTitle || '',
+        firstName: userStaffMember.name?.split(' ')[0] || userStaffMember.name || '',
+        lastName: userStaffMember.name?.split(' ').slice(1).join(' ') || '',
+        title: userStaffMember.title || '',
         email: userStaffMember.email,
-        phone: userStaffMember.phone || userStaffMember.phoneE164 || '',
+        phone: userStaffMember.phoneE164 || '',
         role: userStaffMember.role === 'platform_admin' ? 'Administrator' : 
               userStaffMember.role === 'school_admin' ? 'Administrator' : 'Teacher',
         password: userStaffMember.passwordHash || '',
-        photoUrl: userStaffMember.profilePhotoPath || userStaffMember.photoUrl || '',
+        photoUrl: userStaffMember.photoUrl || '',
         employmentType: userStaffMember.employmentType,
-        dateOfBirth: userStaffMember.dob,
+        dateOfBirth: userStaffMember.dateOfBirth || null,
         bio: userStaffMember.bio,
-        onlineStatus: userStaffMember.status === 'active' ? 'online' : 'offline',
-        cvUrl: '',
+        onlineStatus: userStaffMember.onlineStatus || 'offline',
+        cvUrl: userStaffMember.cvUrl || '',
         userType: userStaffMember.userType,
-        roles: [],
-        classroomsAllocated: [],
-        subjectsAllocated: [],
-        groupsAllocated: [],
-        requiresTwoFANext: userStaffMember.twoFAEnabled || false,
-        adminNotes: '',
+        roles: userStaffMember.roles || [],
+        classroomsAllocated: userStaffMember.classroomsAllocated || [],
+        subjectsAllocated: userStaffMember.subjectsAllocated || [],
+        groupsAllocated: userStaffMember.groupsAllocated || [],
+        requiresTwoFANext: userStaffMember.requiresTwoFANext || false,
+        adminNotes: userStaffMember.adminNotes || '',
         isActive: userStaffMember.isActive ? 1 : 0,
         createdAt: userStaffMember.createdAt
       };

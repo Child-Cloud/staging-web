@@ -1486,16 +1486,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteStaff(id: string): Promise<boolean> {
-    console.log('deleteStaff called with id:', id);
-    try {
-      const result = await db.delete(users).where(eq(users.id, id));
-      console.log('Delete result:', result);
-      console.log('Row count:', result.rowCount);
-      return (result.rowCount ?? 0) > 0;
-    } catch (error) {
-      console.error('Error in deleteStaff:', error);
-      throw error;
-    }
+    const result = await db.delete(users).where(eq(users.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Students

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Search, Edit, Eye, Trash2, Download } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -20,7 +21,9 @@ export default function StaffPage() {
   const [roleFilter, setRoleFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
+  const [staffToDelete, setStaffToDelete] = useState<Staff | null>(null);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -66,9 +69,16 @@ export default function StaffPage() {
     return matchesSearch && matchesSchool && matchesRole;
   });
 
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this staff member?')) {
-      deleteStaffMutation.mutate(id);
+  const handleDelete = (member: Staff) => {
+    setStaffToDelete(member);
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = () => {
+    if (staffToDelete) {
+      deleteStaffMutation.mutate(staffToDelete.id);
+      setShowDeleteDialog(false);
+      setStaffToDelete(null);
     }
   };
 
@@ -234,7 +244,7 @@ export default function StaffPage() {
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => handleDelete(member.id)}
+                    onClick={() => handleDelete(member)}
                     className="text-red-600 hover:text-red-800"
                     data-testid={`button-delete-${member.id}`}
                   >
@@ -269,6 +279,35 @@ export default function StaffPage() {
           staff={selectedStaff}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Staff Member</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete {staffToDelete ? getStaffFullName(staffToDelete) : 'this staff member'}? This action cannot be undone and will permanently remove all their data from the system.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button 
+              variant="outline" 
+              onClick={() => setShowDeleteDialog(false)}
+              data-testid="button-delete-cancel"
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={confirmDelete}
+              disabled={deleteStaffMutation.isPending}
+              data-testid="button-delete-confirm"
+            >
+              {deleteStaffMutation.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

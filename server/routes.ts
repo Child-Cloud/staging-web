@@ -2669,15 +2669,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/staff/:id", async (req, res) => {
     try {
-      console.log('Attempting to delete staff:', req.params.id);
       const deleted = await storage.deleteStaff(req.params.id);
-      console.log('Delete result:', deleted);
       if (!deleted) {
         return res.status(404).json({ message: "Staff member not found" });
       }
       res.status(204).send();
     } catch (error) {
-      console.error('Delete staff error:', error);
       res.status(500).json({ message: "Failed to delete staff member" });
     }
   });

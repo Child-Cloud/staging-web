@@ -11,6 +11,7 @@ import { insertStaffSchema, type InsertStaff } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
+import { useState, useEffect } from "react";
 
 interface AddStaffModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ interface AddStaffModalProps {
 
 export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps) {
   const { toast } = useToast();
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   
   // Get current user to set schoolId automatically
   const { data: currentUser } = useQuery<{ schoolId?: string }>({
@@ -165,12 +167,63 @@ export default function AddStaffModal({ open, onOpenChange }: AddStaffModalProps
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="phone">Phone</Label>
+              <Label htmlFor="phone">Mobile Number</Label>
               <Input
-                {...form.register("phone")}
-                placeholder="Enter phone number"
-                className="mt-1"
+                {...form.register("phone", {
+                  onChange: (e) => {
+                    const value = e.target.value;
+                    // Remove any non-digit characters
+                    const digitsOnly = value.replace(/\D/g, '');
+                    
+                    // Format as South African mobile (10 digits)
+                    let formatted = '';
+                    if (digitsOnly.length > 0) {
+                      // Remove leading 0 if present and add it back for display
+                      const cleanDigits = digitsOnly.startsWith('0') ? digitsOnly.slice(1) : digitsOnly;
+                      if (cleanDigits.length <= 9) {
+                        formatted = '0' + cleanDigits;
+                        // Add spacing for readability: 0XX XXX XXXX
+                        if (formatted.length > 3) {
+                          formatted = formatted.slice(0, 3) + ' ' + formatted.slice(3);
+                        }
+                        if (formatted.length > 7) {
+                          formatted = formatted.slice(0, 7) + ' ' + formatted.slice(7);
+                        }
+                      } else {
+                        // Limit to 10 digits total
+                        formatted = '0' + cleanDigits.slice(0, 9);
+                        formatted = formatted.slice(0, 3) + ' ' + formatted.slice(3, 6) + ' ' + formatted.slice(6);
+                      }
+                    }
+                    
+                    // Update form value with digits only (no spaces)
+                    const phoneDigits = formatted.replace(/\s/g, '');
+                    form.setValue('phone', phoneDigits);
+                    
+                    // Validate format
+                    if (phoneDigits.length === 0) {
+                      setPhoneError(null);
+                    } else if (phoneDigits.length !== 10 || !phoneDigits.startsWith('0')) {
+                      setPhoneError('Mobile number must be 10 digits starting with 0 (e.g., 0821234567)');
+                    } else {
+                      setPhoneError(null);
+                    }
+                    
+                    // Update display value with formatting
+                    e.target.value = formatted;
+                  }
+                })}
+                placeholder="082 123 4567"
+                className={`mt-1 ${phoneError ? 'border-red-500 focus:border-red-500' : ''}`}
+                maxLength={13} // "0XX XXX XXXX" format
               />
+              {phoneError && (
+                <p className="text-sm text-red-600 mt-1">{phoneError}</p>
+              )}
+              {form.formState.errors.phone && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.phone.message}</p>
+              )}
+              <p className="text-xs text-gray-500 mt-1">Format: 10 digits starting with 0 (e.g., 0821234567)</p>
             </div>
             <div>
               <Label htmlFor="role">Role</Label>

@@ -75,6 +75,12 @@ export async function sendPhoneOTP(
     };
   } catch (error: any) {
     console.error('Send OTP error:', error);
+    console.error('Error details:', {
+      code: error?.code,
+      message: error?.message,
+      stack: error?.stack,
+      name: error?.name
+    });
     
     // Map Firebase errors to user-friendly messages
     let errorMessage = 'Failed to send verification code. Please try again.';

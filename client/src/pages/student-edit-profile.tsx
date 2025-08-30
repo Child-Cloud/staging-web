@@ -551,6 +551,12 @@ export default function StudentEditProfile() {
                                 const aclData = await aclResponse.json();
                                 form.setValue("photoUrl", aclData.objectPath);
                                 setHasUnsavedChanges(true);
+                                
+                                // Invalidate student cache to refresh the profile view immediately
+                                queryClient.invalidateQueries({ queryKey: [`/api/students/${id}`] });
+                                queryClient.invalidateQueries({ queryKey: [`/api/students/${id}/profile`] });
+                                queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+                                
                                 toast({
                                   title: "Success",
                                   description: "Photo uploaded successfully",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,6 @@ import { insertStaffSchema, type InsertStaff } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
-import { useState, useEffect } from "react";
 
 interface AddStaffModalProps {
   open: boolean;

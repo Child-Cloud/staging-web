@@ -1470,11 +1470,18 @@ export class DatabaseStorage implements IStorage {
       console.log('DEBUG createStaff - generated placeholder email:', email);
     }
     
+    // Handle empty phone by generating a unique placeholder to avoid constraint violations
+    let phoneE164 = insertStaff.phone;
+    if (!phoneE164 || phoneE164.trim() === '') {
+      // Use null for empty phones instead of empty string to avoid unique constraint
+      phoneE164 = null;
+    }
+    
     const userInsertData: typeof users.$inferInsert = {
       schoolId: insertStaff.schoolId,
       name: `${insertStaff.firstName} ${insertStaff.lastName}`.trim(),
       email: email,
-      phoneE164: insertStaff.phone || '',
+      phoneE164: phoneE164,
       title: insertStaff.title || '',
       role: insertStaff.role === 'Administrator' ? 'school_admin' : 
             insertStaff.role === 'Master Administrator' ? 'platform_admin' :

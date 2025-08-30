@@ -18,7 +18,7 @@ interface User {
   id: string;
   name: string;
   email: string;
-  role: 'platform_admin' | 'school_admin' | 'teacher' | 'parent' | 'student';
+  role: 'platform_admin' | 'Master Administrator' | 'school_admin' | 'teacher' | 'parent' | 'student';
   schoolId?: string;
 }
 
@@ -100,6 +100,7 @@ export default function PortalRouter() {
   // Route to appropriate portal based on user role
   switch (user.role) {
     case 'platform_admin':
+    case 'Master Administrator': // Handle legacy Master Administrator role
       return <SuperAdminPortal user={user} />;
     
     case 'school_admin':

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -41,16 +41,19 @@ import {
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { User, Parent, Student, SmsTemplate } from "@shared/schema";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { User, Parent, Student, SmsTemplate, Staff, SchoolGroup } from "@shared/schema";
 
 const smsComposeSchema = z.object({
   message: z.string()
     .min(1, "Message is required")
     .max(160, "Message must be 160 characters or less for single SMS"),
-  recipientType: z.enum(["parents", "staff", "mixed"], {
+  recipientType: z.enum(["please_choose", "specific_class", "specific_group", "all_parents", "all_staff", "all_parents_staff"], {
     required_error: "Please select recipient type",
   }),
   recipients: z.array(z.string()).min(1, "At least one recipient is required"),
+  selectedClasses: z.array(z.string()).optional(),
+  selectedGroups: z.array(z.string()).optional(),
 });
 
 type SMSComposeData = z.infer<typeof smsComposeSchema>;
@@ -93,8 +96,10 @@ export default function SMSCompose() {
     resolver: zodResolver(smsComposeSchema),
     defaultValues: {
       message: "",
-      recipientType: "parents",
+      recipientType: "please_choose",
       recipients: [],
+      selectedClasses: [],
+      selectedGroups: [],
     },
   });
 
@@ -102,6 +107,8 @@ export default function SMSCompose() {
   const watchMessage = form.watch("message");
   const watchRecipients = form.watch("recipients");
   const watchRecipientType = form.watch("recipientType");
+  const watchSelectedClasses = form.watch("selectedClasses");
+  const watchSelectedGroups = form.watch("selectedGroups");
 
   // Calculate character count and SMS parts
   const messageLength = watchMessage?.length || 0;
@@ -147,8 +154,17 @@ export default function SMSCompose() {
       return;
     }
 
+    // Map the new recipient types to the legacy format expected by backend
+    let backendRecipientType = "parents";
+    if (data.recipientType === "all_staff") {
+      backendRecipientType = "staff";
+    } else if (data.recipientType === "all_parents_staff") {
+      backendRecipientType = "mixed";
+    }
+
     const smsData = {
       ...data,
+      recipientType: backendRecipientType,
       schoolId: currentUser.schoolId,
       senderId: currentUser.id,
     };
@@ -166,16 +182,31 @@ export default function SMSCompose() {
     enabled: !!currentUser?.schoolId
   });
 
+  // Get staff for recipient selection
+  const { data: staff = [] } = useQuery<Staff[]>({
+    queryKey: ['/api/staff'],
+    enabled: !!currentUser?.schoolId
+  });
+
+  // Get groups for selection
+  const { data: groups = [] } = useQuery<SchoolGroup[]>({
+    queryKey: ['/api/groups'],
+    enabled: !!currentUser?.schoolId
+  });
+
+  // Extract unique classrooms from students
+  const classrooms = [...new Set(students.map(s => s.className).filter(Boolean))].map(className => ({ className }));
+
   const getAvailableRecipients = () => {
-    if (watchRecipientType === "parents") {
-      return parents
+    const recipients: any[] = [];
+
+    if (watchRecipientType === "all_parents") {
+      // All active parents
+      const parentRecipients = parents
         .filter(p => p.phone && p.status !== 'archived' && p.isActive === 1)
         .map(p => {
-          // Find the student for this parent
           const student = students.find(s => s.id === p.studentId);
-          // Construct parent full name from firstName and lastName
           const parentName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || 'Unknown Parent';
-          // Construct student full name from firstName and lastName
           const studentName = student ? 
             [student.firstName, student.lastName].filter(Boolean).join(' ').trim() || 'Unknown Student' :
             'Unknown Student';
@@ -188,11 +219,135 @@ export default function SMSCompose() {
             childName: studentName
           };
         });
+      recipients.push(...parentRecipients);
     }
-    return [];
+
+    if (watchRecipientType === "all_staff") {
+      // All active staff
+      const staffRecipients = staff
+        .filter(s => s.phone && s.isActive === 1)
+        .map(s => {
+          const staffName = [s.firstName, s.lastName].filter(Boolean).join(' ').trim() || 'Unknown Staff';
+          return {
+            id: s.id,
+            name: staffName,
+            contact: s.phone,
+            type: "Staff",
+            role: s.role
+          };
+        });
+      recipients.push(...staffRecipients);
+    }
+
+    if (watchRecipientType === "all_parents_staff") {
+      // All active parents
+      const parentRecipients = parents
+        .filter(p => p.phone && p.status !== 'archived' && p.isActive === 1)
+        .map(p => {
+          const student = students.find(s => s.id === p.studentId);
+          const parentName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || 'Unknown Parent';
+          const studentName = student ? 
+            [student.firstName, student.lastName].filter(Boolean).join(' ').trim() || 'Unknown Student' :
+            'Unknown Student';
+          
+          return {
+            id: p.id,
+            name: parentName,
+            contact: p.phone,
+            type: "Parent",
+            childName: studentName
+          };
+        });
+      
+      // All active staff
+      const staffRecipients = staff
+        .filter(s => s.phone && s.isActive === 1)
+        .map(s => {
+          const staffName = [s.firstName, s.lastName].filter(Boolean).join(' ').trim() || 'Unknown Staff';
+          return {
+            id: s.id,
+            name: staffName,
+            contact: s.phone,
+            type: "Staff",
+            role: s.role
+          };
+        });
+      
+      recipients.push(...parentRecipients, ...staffRecipients);
+    }
+
+    if (watchRecipientType === "specific_class" && watchSelectedClasses && watchSelectedClasses.length > 0) {
+      // Parents of students in selected classes
+      const classStudents = students.filter(s => watchSelectedClasses.includes(s.className));
+      const classParents = parents
+        .filter(p => p.phone && p.status !== 'archived' && p.isActive === 1 && 
+          classStudents.some(s => s.id === p.studentId))
+        .map(p => {
+          const student = students.find(s => s.id === p.studentId);
+          const parentName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || 'Unknown Parent';
+          const studentName = student ? 
+            [student.firstName, student.lastName].filter(Boolean).join(' ').trim() || 'Unknown Student' :
+            'Unknown Student';
+          
+          return {
+            id: p.id,
+            name: parentName,
+            contact: p.phone,
+            type: "Parent",
+            childName: studentName,
+            className: student?.className
+          };
+        });
+      recipients.push(...classParents);
+    }
+
+    if (watchRecipientType === "specific_group" && watchSelectedGroups && watchSelectedGroups.length > 0) {
+      // Parents of students in selected groups
+      const groupStudents = students.filter(s => 
+        s.groups && s.groups.some(g => watchSelectedGroups.includes(g))
+      );
+      const groupParents = parents
+        .filter(p => p.phone && p.status !== 'archived' && p.isActive === 1 && 
+          groupStudents.some(s => s.id === p.studentId))
+        .map(p => {
+          const student = students.find(s => s.id === p.studentId);
+          const parentName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || 'Unknown Parent';
+          const studentName = student ? 
+            [student.firstName, student.lastName].filter(Boolean).join(' ').trim() || 'Unknown Student' :
+            'Unknown Student';
+          
+          return {
+            id: p.id,
+            name: parentName,
+            contact: p.phone,
+            type: "Parent",
+            childName: studentName,
+            groups: student?.groups
+          };
+        });
+      recipients.push(...groupParents);
+    }
+
+    return recipients;
   };
 
   const availableRecipients = getAvailableRecipients();
+
+  // Auto-select all recipients for bulk options
+  useEffect(() => {
+    if (watchRecipientType === "all_parents" || watchRecipientType === "all_staff" || watchRecipientType === "all_parents_staff") {
+      const allIds = availableRecipients.map(r => r.id);
+      form.setValue("recipients", allIds);
+    }
+  }, [watchRecipientType, availableRecipients, form]);
+
+  // Auto-select recipients when class/group selections change
+  useEffect(() => {
+    if (watchRecipientType === "specific_class" || watchRecipientType === "specific_group") {
+      const allIds = availableRecipients.map(r => r.id);
+      form.setValue("recipients", allIds);
+    }
+  }, [watchSelectedClasses, watchSelectedGroups, availableRecipients, form]);
 
   const toggleRecipient = (recipientId: string) => {
     const currentRecipients = form.getValues("recipients");
@@ -290,22 +445,129 @@ export default function SMSCompose() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Recipient Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={(value) => {
+                          field.onChange(value);
+                          // Clear selections when type changes
+                          form.setValue("recipients", []);
+                          form.setValue("selectedClasses", []);
+                          form.setValue("selectedGroups", []);
+                        }} defaultValue={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select recipient type" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="parents">Parents</SelectItem>
-                            <SelectItem value="staff">Staff</SelectItem>
-                            <SelectItem value="mixed">Mixed (Parents & Staff)</SelectItem>
+                            <SelectItem value="please_choose">Please Choose</SelectItem>
+                            <SelectItem value="specific_class">A specific Class</SelectItem>
+                            <SelectItem value="specific_group">A specific Group</SelectItem>
+                            <SelectItem value="all_parents">All Parents (whole school)</SelectItem>
+                            <SelectItem value="all_staff">All Staff</SelectItem>
+                            <SelectItem value="all_parents_staff">All Parents & Staff (Whole school)</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {/* Class Selection - Show when "specific_class" is selected */}
+                  {watchRecipientType === "specific_class" && (
+                    <FormField
+                      control={form.control}
+                      name="selectedClasses"
+                      render={() => (
+                        <FormItem>
+                          <FormLabel>Select Classes</FormLabel>
+                          <FormDescription>
+                            Choose one or more classes to send SMS to their parents
+                          </FormDescription>
+                          <div className="border rounded-lg p-4 max-h-48 overflow-y-auto space-y-3">
+                            {classrooms.length === 0 ? (
+                              <p className="text-sm text-muted-foreground text-center py-4">
+                                No classes found
+                              </p>
+                            ) : (
+                              classrooms.map((classroom) => (
+                                <div key={classroom.className} className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id={`class-${classroom.className}`}
+                                    checked={watchSelectedClasses?.includes(classroom.className) || false}
+                                    onCheckedChange={(checked) => {
+                                      const current = form.getValues("selectedClasses") || [];
+                                      if (checked) {
+                                        form.setValue("selectedClasses", [...current, classroom.className]);
+                                      } else {
+                                        form.setValue("selectedClasses", current.filter(c => c !== classroom.className));
+                                      }
+                                      // Clear individual recipients when classes change
+                                      form.setValue("recipients", []);
+                                    }}
+                                  />
+                                  <label
+                                    htmlFor={`class-${classroom.className}`}
+                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                  >
+                                    {classroom.className}
+                                  </label>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  {/* Group Selection - Show when "specific_group" is selected */}
+                  {watchRecipientType === "specific_group" && (
+                    <FormField
+                      control={form.control}
+                      name="selectedGroups"
+                      render={() => (
+                        <FormItem>
+                          <FormLabel>Select Groups</FormLabel>
+                          <FormDescription>
+                            Choose one or more groups to send SMS to their members' parents
+                          </FormDescription>
+                          <div className="border rounded-lg p-4 max-h-48 overflow-y-auto space-y-3">
+                            {groups.length === 0 ? (
+                              <p className="text-sm text-muted-foreground text-center py-4">
+                                No groups found
+                              </p>
+                            ) : (
+                              groups.map((group) => (
+                                <div key={group.id} className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id={`group-${group.id}`}
+                                    checked={watchSelectedGroups?.includes(group.id) || false}
+                                    onCheckedChange={(checked) => {
+                                      const current = form.getValues("selectedGroups") || [];
+                                      if (checked) {
+                                        form.setValue("selectedGroups", [...current, group.id]);
+                                      } else {
+                                        form.setValue("selectedGroups", current.filter(g => g !== group.id));
+                                      }
+                                      // Clear individual recipients when groups change
+                                      form.setValue("recipients", []);
+                                    }}
+                                  />
+                                  <label
+                                    htmlFor={`group-${group.id}`}
+                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                  >
+                                    {group.name}
+                                  </label>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
 
                   {/* Message */}
                   <FormField
@@ -343,13 +605,14 @@ export default function SMSCompose() {
                     )}
                   />
 
-                  {/* Recipients */}
-                  <FormField
-                    control={form.control}
-                    name="recipients"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Recipients ({recipientCount} selected)</FormLabel>
+                  {/* Recipients - Only show when recipient type is not "please_choose" */}
+                  {watchRecipientType !== "please_choose" && (
+                    <FormField
+                      control={form.control}
+                      name="recipients"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Recipients ({recipientCount} selected)</FormLabel>
                         
                         <div className="flex gap-2 mb-3">
                           <Button
@@ -391,6 +654,9 @@ export default function SMSCompose() {
                                   {recipient.childName && (
                                     <p className="text-xs text-blue-600 font-medium">Child: {recipient.childName}</p>
                                   )}
+                                  {recipient.role && (
+                                    <p className="text-xs text-green-600 font-medium">Role: {recipient.role}</p>
+                                  )}
                                   <p className="text-xs text-muted-foreground">{recipient.contact}</p>
                                 </div>
                                 <Badge
@@ -407,6 +673,7 @@ export default function SMSCompose() {
                       </FormItem>
                     )}
                   />
+                  )}
 
                   <Separator />
 

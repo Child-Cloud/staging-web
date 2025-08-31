@@ -366,9 +366,33 @@ export default function Parents() {
     }
   };
 
+  // Calculate archived parents count from original data (not filtered by showArchived)
+  const allGroupedParents = parents.reduce((acc, parent) => {
+    if (!acc[parent.email]) {
+      acc[parent.email] = {
+        ...parent,
+        allChildren: [parent],
+        allRelationships: [parent.relationship]
+      };
+    } else {
+      // Add this child to the existing parent group
+      acc[parent.email].allChildren.push(parent);
+      if (!acc[parent.email].allRelationships.includes(parent.relationship)) {
+        acc[parent.email].allRelationships.push(parent.relationship);
+      }
+      // Use the most recent creation date
+      if (new Date(parent.createdAt || 0) > new Date(acc[parent.email].createdAt || 0)) {
+        acc[parent.email].createdAt = parent.createdAt;
+      }
+    }
+    return acc;
+  }, {} as Record<string, any>);
+
+  const allUniqueParents = Object.values(allGroupedParents);
+  const archivedParents = allUniqueParents.filter((p: any) => p.status === 'archived');
+  
   // Calculate stats only for non-archived parents
   const activeUniqueParents = uniqueParents.filter((p: any) => p.status !== 'archived');
-  const archivedParents = uniqueParents.filter((p: any) => p.status === 'archived');
   
   const totalParents = showArchived ? archivedParents.length : activeUniqueParents.length;
   const activeParents = activeUniqueParents.filter((p: any) => p.isActive === 1).length;

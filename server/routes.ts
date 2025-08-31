@@ -78,7 +78,7 @@ import { emailAttachments, insertEmailAttachmentSchema } from "@shared/schema";
 import { validatePhoneNumber, PHONE_COUNTRIES } from "./phone-utils";
 import { z } from "zod";
 import { db } from './db';
-import { eq, and, inArray, asc } from "drizzle-orm";
+import { eq, and, inArray, asc, sql } from "drizzle-orm";
 import { NotificationService } from './notification-service';
 import { sendGridWebhookService } from './services/sendgridWebhookService';
 
@@ -4955,7 +4955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "School ID is required" });
       }
 
-      // Get students with their group memberships
+      // Get students with their group memberships (using correct column names)
       const studentsWithGroups = await db
         .select({
           id: students.id,
@@ -4965,10 +4965,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           dateOfBirth: students.dateOfBirth,
           gender: students.gender,
           className: students.className,
-          enrollmentDate: students.enrollmentDate,
-          medicalInfo: students.medicalInfo,
-          emergencyContact: students.emergencyContact,
-          notes: students.notes,
           createdAt: students.createdAt,
           updatedAt: students.updatedAt,
           groups: sql<string[]>`ARRAY_AGG(DISTINCT ${groups.id}) FILTER (WHERE ${groups.id} IS NOT NULL)`
@@ -4985,10 +4981,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           students.dateOfBirth,
           students.gender,
           students.className,
-          students.enrollmentDate,
-          students.medicalInfo,
-          students.emergencyContact,
-          students.notes,
           students.createdAt,
           students.updatedAt
         );

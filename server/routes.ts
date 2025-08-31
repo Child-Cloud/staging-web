@@ -2946,6 +2946,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/students/:id", async (req, res) => {
     try {
       console.log("PUT /api/students/:id - Request body:", JSON.stringify(req.body, null, 2));
+      
+      // Get current student data to check for status changes
+      const currentStudent = await storage.getStudent(req.params.id);
+      if (!currentStudent) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
       const validatedData = updateStudentSchema.parse(req.body);
       console.log("PUT /api/students/:id - Validated data:", JSON.stringify(validatedData, null, 2));
       console.log("PUT /api/students/:id - Enrollment status specifically:", validatedData.enrollmentStatus);
@@ -2957,6 +2964,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log("PUT /api/students/:id - Updated student:", JSON.stringify(student, null, 2));
       console.log("PUT /api/students/:id - Updated enrollment status:", student.enrollmentStatus);
+      
+      // Log activity for enrollment status changes
+      if (validatedData.enrollmentStatus && validatedData.enrollmentStatus !== currentStudent.enrollmentStatus) {
+        try {
+          const currentUser = req.session?.user;
+          let activityTitle = "Student Status Changed";
+          let activityDescription = `${student.firstName} ${student.lastName}'s enrollment status changed from ${currentStudent.enrollmentStatus} to ${validatedData.enrollmentStatus}`;
+          
+          if (validatedData.enrollmentStatus === 'inactive') {
+            activityTitle = "Student Archived";
+            activityDescription = `${student.firstName} ${student.lastName} has been archived and is no longer active`;
+          } else if (currentStudent.enrollmentStatus === 'inactive' && validatedData.enrollmentStatus === 'active') {
+            activityTitle = "Student Unarchived";
+            activityDescription = `${student.firstName} ${student.lastName} has been unarchived and is now active again`;
+          }
+          
+          await activityService.logActivity(
+            "student_status_changed",
+            student.schoolId,
+            activityTitle,
+            activityDescription,
+            {
+              studentId: student.id,
+              studentName: `${student.firstName} ${student.lastName}`,
+              previousStatus: currentStudent.enrollmentStatus,
+              newStatus: validatedData.enrollmentStatus,
+              updatedBy: currentUser?.name || 'System'
+            }
+          );
+        } catch (activityError) {
+          console.log('Failed to log student status change activity:', activityError);
+        }
+      }
       
       res.json(student);
     } catch (error) {
@@ -3490,7 +3530,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isActive: 0 // Also set isActive to 0 for backward compatibility
       });
 
-      // TODO: Add audit logging for archive action
+      // Log archive activity
+      try {
+        const student = await storage.getStudent(parent.studentId);
+        await activityService.logActivity(
+          "parent_archived",
+          student?.schoolId || currentUser.schoolId!,
+          "Parent Archived",
+          `${parent.name} has been archived and will no longer receive communications or be able to log in`,
+          {
+            parentId: parent.id,
+            parentName: parent.name,
+            studentId: parent.studentId,
+            studentName: student?.name,
+            archivedBy: currentUser.name
+          }
+        );
+      } catch (activityError) {
+        console.log('Failed to log parent archive activity:', activityError);
+      }
 
       res.json(updatedParent);
     } catch (error) {
@@ -3534,7 +3592,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isActive: 1 // Restore active status
       });
 
-      // TODO: Add audit logging for unarchive action
+      // Log unarchive activity
+      try {
+        const student = await storage.getStudent(parent.studentId);
+        await activityService.logActivity(
+          "parent_unarchived",
+          student?.schoolId || currentUser.schoolId!,
+          "Parent Unarchived",
+          `${parent.name} has been unarchived and can now receive communications and log in again`,
+          {
+            parentId: parent.id,
+            parentName: parent.name,
+            studentId: parent.studentId,
+            studentName: student?.name,
+            unarchivedBy: currentUser.name
+          }
+        );
+      } catch (activityError) {
+        console.log('Failed to log parent unarchive activity:', activityError);
+      }
 
       res.json(updatedParent);
     } catch (error) {

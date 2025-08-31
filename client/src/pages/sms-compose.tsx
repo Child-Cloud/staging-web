@@ -365,10 +365,13 @@ export default function SMSCompose() {
 
   const selectAllRecipients = () => {
     const currentRecipients = getAvailableRecipients();
-    form.setValue("recipients", currentRecipients.map(r => r.id));
+    const recipientIds = currentRecipients.map(r => r.id);
+    console.log("Selecting all recipients:", recipientIds);
+    form.setValue("recipients", recipientIds);
   };
 
   const clearAllRecipients = () => {
+    console.log("Clearing all recipients");
     form.setValue("recipients", []);
   };
 
@@ -620,7 +623,10 @@ export default function SMSCompose() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={selectAllRecipients}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              selectAllRecipients();
+                            }}
                           >
                             Select All
                           </Button>
@@ -628,7 +634,10 @@ export default function SMSCompose() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={clearAllRecipients}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              clearAllRecipients();
+                            }}
                           >
                             Clear All
                           </Button>

@@ -3569,7 +3569,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // API endpoint for parent to get their profile
+  // API endpoint for getting a specific parent's profile (for staff viewing)
+  app.get("/api/parents/:id/profile", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const parentId = req.params.id;
+      const parent = await storage.getParent(parentId);
+      
+      if (!parent) {
+        return res.status(404).json({ message: "Parent not found" });
+      }
+
+      // Check if user has permission to view this parent (school isolation)
+      if (currentUser.role !== 'platform_admin') {
+        const student = await storage.getStudent(parent.studentId);
+        if (!student || student.schoolId !== currentUser.schoolId) {
+          return res.status(403).json({ message: "Access denied - parent belongs to different school" });
+        }
+      }
+
+      // Get all children for this parent (same email)
+      const allParentsWithEmail = await storage.getParents();
+      const siblingParents = allParentsWithEmail.filter(p => p.email === parent.email);
+      const children: any[] = [];
+      const schools: any[] = [];
+
+      for (const siblingParent of siblingParents) {
+        const child = await storage.getStudent(siblingParent.studentId);
+        if (child) {
+          children.push(child);
+          const school = await storage.getSchool(child.schoolId);
+          if (school && !schools.find(s => s.id === school.id)) {
+            schools.push(school);
+          }
+        }
+      }
+
+      res.json({
+        parent,
+        children,
+        schools
+      });
+    } catch (error) {
+      console.error('Get parent profile error:', error);
+      res.status(500).json({ message: "Failed to get parent profile" });
+    }
+  });
+
+  // API endpoint for parent to get their own profile
   app.get("/api/parents/profile", async (req, res) => {
     try {
       if (!req.session.userId) {

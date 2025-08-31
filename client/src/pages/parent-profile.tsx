@@ -177,13 +177,15 @@ export default function ParentProfile() {
                   <div key={child.id} className="border rounded-lg p-4">
                     <div className="flex items-center gap-3 mb-2">
                       <img 
-                        src={child.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(child.name)}&background=random&size=40`}
-                        alt={child.name}
+                        src={child.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(`${child.firstName} ${child.lastName}`)}&background=random&size=40`}
+                        alt={`${child.firstName} ${child.lastName}`}
                         className="rounded-full w-10 h-10 object-cover"
                       />
                       <div>
                         <Link href={`/students/${child.id}`} className="hover:text-blue-600 transition-colors">
-                          <h4 className="font-semibold text-gray-900 cursor-pointer">{child.name}</h4>
+                          <h4 className="font-semibold text-gray-900 cursor-pointer">
+                            {[child.firstName, child.middleName, child.lastName].filter(Boolean).join(' ')}
+                          </h4>
                         </Link>
                         <p className="text-sm text-gray-500">{child.className} • {getSchoolName(child.schoolId)}</p>
                       </div>

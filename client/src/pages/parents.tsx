@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Edit, Mail, Lock, Users, UserPlus } from "lucide-react";
+import { Plus, Search, Edit, Mail, Lock, Users, UserPlus, Trash2 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddParentModal from "@/components/modals/add-parent-modal";
@@ -110,6 +110,30 @@ export default function Parents() {
 
   const handleSendWelcomeEmail = (parentId: string) => {
     sendWelcomeEmailMutation.mutate(parentId);
+  };
+
+  // Mutation for deleting parent
+  const deleteParentMutation = useMutation({
+    mutationFn: (parentId: string) => apiRequest(`/api/parents/${parentId}`, 'DELETE'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({ title: "Parent deleted successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete parent", variant: "destructive" });
+    }
+  });
+
+  const handleDeleteParent = (parent: any) => {
+    const parentName = `${parent.firstName} ${parent.lastName}`;
+    const childrenNames = parent.allChildren ? 
+      parent.allChildren.map((child: any) => getStudentName(child.studentId)).join(', ') :
+      getStudentName(parent.studentId);
+    
+    if (window.confirm(`Are you sure you want to delete ${parentName}?\n\nThis will remove their access to the Parent Portal and all associated records for: ${childrenNames}\n\nThis action cannot be undone.`)) {
+      deleteParentMutation.mutate(parent.allChildren ? parent.allChildren[0].id : parent.id);
+    }
   };
 
   // Mutation for updating parent
@@ -481,6 +505,17 @@ export default function Parents() {
                             title="View password"
                           >
                             <Lock className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleDeleteParent(parent)}
+                            disabled={deleteParentMutation.isPending}
+                            title="Delete parent"
+                            className="border-red-200 text-red-600 hover:bg-red-50"
+                            data-testid={`button-delete-parent-${parent.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
                       </TableCell>

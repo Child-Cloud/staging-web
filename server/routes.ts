@@ -3471,10 +3471,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Parent not found" });
       }
 
+      // If status is being changed, add required fields for archiving/unarchiving
+      if (validatedData.status && validatedData.status !== currentParent.status) {
+        const currentUser = req.session?.user;
+        if (validatedData.status === 'archived') {
+          validatedData.archivedAt = new Date();
+          validatedData.archivedBy = currentUser?.id;
+          validatedData.isActive = 0;
+        } else if (validatedData.status === 'active') {
+          validatedData.archivedAt = null;
+          validatedData.archivedBy = null;
+          validatedData.isActive = 1;
+        }
+      }
+
       // Update parent record
       const parent = await storage.updateParent(req.params.id, validatedData);
       if (!parent) {
         return res.status(404).json({ message: "Parent not found" });
+      }
+
+      // Log activity for status changes
+      if (validatedData.status && validatedData.status !== currentParent.status) {
+        try {
+          const currentUser = req.session?.user;
+          const student = await storage.getStudent(parent.studentId);
+          const parentName = `${parent.firstName} ${parent.lastName}`.trim();
+          const studentName = student ? `${student.firstName} ${student.lastName}`.trim() : 'Unknown Student';
+          
+          let activityTitle = "Parent Status Changed";
+          let activityDescription = `${parentName}'s status changed from ${currentParent.status} to ${validatedData.status}`;
+          
+          if (validatedData.status === 'archived') {
+            activityTitle = "Parent Archived";
+            activityDescription = `${parentName} has been archived and will no longer receive communications or be able to log in`;
+          } else if (currentParent.status === 'archived' && validatedData.status === 'active') {
+            activityTitle = "Parent Unarchived";
+            activityDescription = `${parentName} has been unarchived and can now receive communications and log in again`;
+          }
+          
+          await activityService.logActivity(
+            validatedData.status === 'archived' ? "parent_archived" : "parent_unarchived",
+            student?.schoolId || currentUser?.schoolId!,
+            activityTitle,
+            activityDescription,
+            {
+              parentId: parent.id,
+              parentName: parentName,
+              studentId: parent.studentId,
+              studentName: studentName,
+              previousStatus: currentParent.status,
+              newStatus: validatedData.status,
+              updatedBy: currentUser?.name || 'System'
+            }
+          );
+        } catch (activityError) {
+          console.log('Failed to log parent status change activity:', activityError);
+        }
       }
 
       // If email was changed, update the corresponding user account

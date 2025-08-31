@@ -29,8 +29,11 @@ export default function Parents() {
     email: "",
     phone: "",
     relationship: "",
+    status: "active",
     isActive: 1,
-    studentId: ""
+    studentId: "",
+    archivedAt: null as Date | null,
+    archivedBy: null as string | null
   });
   const [siblingForm, setSiblingForm] = useState({
     studentId: "",
@@ -217,8 +220,11 @@ export default function Parents() {
       email: parent.email,
       phone: parent.phone || "",
       relationship: parent.relationship,
+      status: parent.status || "active",
       isActive: parent.isActive || 1,
-      studentId: parent.studentId
+      studentId: parent.studentId,
+      archivedAt: (parent as any).archivedAt || null,
+      archivedBy: (parent as any).archivedBy || null
     });
   };
 
@@ -783,18 +789,33 @@ export default function Parents() {
             <div>
               <Label htmlFor="edit-status">Status</Label>
               <Select
-                value={editForm.isActive.toString()}
-                onValueChange={(value) => setEditForm(prev => ({ ...prev, isActive: parseInt(value) }))}
+                value={editForm.status}
+                onValueChange={(value) => setEditForm(prev => ({ 
+                  ...prev, 
+                  status: value,
+                  // When archiving, also set appropriate timestamps
+                  ...(value === 'archived' ? {
+                    archivedAt: new Date(),
+                    isActive: 0
+                  } : value === 'active' ? {
+                    archivedAt: null,
+                    isActive: 1
+                  } : {})
+                }))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1">Active</SelectItem>
-                  <SelectItem value="0">Pending Invite</SelectItem>
-                  <SelectItem value="-1">Inactive</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="archived">Archived</SelectItem>
                 </SelectContent>
               </Select>
+              {editForm.status === 'archived' && (
+                <p className="text-sm text-amber-600 mt-1">
+                  ⚠️ Archived parents cannot log in and won't receive any communications
+                </p>
+              )}
             </div>
           </div>
           

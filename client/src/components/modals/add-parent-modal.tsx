@@ -38,15 +38,73 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
     },
   });
 
+  // Query for existing parents to check for duplicates
+  const { data: existingParents = [] } = useQuery<any[]>({
+    queryKey: ["/api/parents"],
+  });
+
   const createParentMutation = useMutation({
     mutationFn: async (data: InsertParent) => {
       if (!data.studentId) {
         throw new Error('Please select a student to assign this parent to');
       }
+
+      // Email validation
+      if (!data.email || data.email.trim() === '') {
+        throw new Error('Email address is required');
+      }
+
+      // Basic email format validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(data.email.trim())) {
+        throw new Error('Please enter a valid email address');
+      }
+
+      // Normalize email (lowercase, trim)
+      const normalizedEmail = data.email.trim().toLowerCase();
+      
+      // Check for duplicate email
+      const duplicateEmail = existingParents.find(parent => 
+        parent.email && parent.email.toLowerCase() === normalizedEmail
+      );
+      if (duplicateEmail) {
+        throw new Error('A parent with this email address already exists');
+      }
+
+      // Phone validation if provided
+      if (data.phone && data.phone.trim() !== '') {
+        const phone = data.phone.trim();
+        
+        // Basic phone format validation (allowing various formats)
+        const phoneRegex = /^[\+]?[(]?[\d\s\-\(\)]{10,}$/;
+        if (!phoneRegex.test(phone)) {
+          throw new Error('Please enter a valid mobile number (minimum 10 digits)');
+        }
+
+        // Extract digits only for duplicate checking
+        const phoneDigitsOnly = phone.replace(/\D/g, '');
+        if (phoneDigitsOnly.length < 10) {
+          throw new Error('Mobile number must contain at least 10 digits');
+        }
+
+        // Check for duplicate phone number
+        const duplicatePhone = existingParents.find(parent => {
+          if (!parent.phone) return false;
+          const existingPhoneDigits = parent.phone.replace(/\D/g, '');
+          return existingPhoneDigits === phoneDigitsOnly;
+        });
+        if (duplicatePhone) {
+          throw new Error('A parent with this mobile number already exists');
+        }
+      }
+
       const response = await fetch('/api/parents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          email: normalizedEmail
+        }),
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -80,6 +138,43 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
   });
 
   const onSubmit = (data: InsertParent) => {
+    // Additional client-side validation
+    if (!data.email || data.email.trim() === '') {
+      toast({
+        title: "Validation Error",
+        description: "Email address is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!data.firstName || data.firstName.trim() === '') {
+      toast({
+        title: "Validation Error", 
+        description: "First name is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!data.lastName || data.lastName.trim() === '') {
+      toast({
+        title: "Validation Error",
+        description: "Last name is required", 
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!data.relationship || data.relationship.trim() === '') {
+      toast({
+        title: "Validation Error",
+        description: "Relationship is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Set isActive based on sendInvite preference
     const parentData = {
       ...data,
@@ -148,7 +243,22 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
             <div>
               <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
               <Input
-                {...form.register("email")}
+                {...form.register("email", {
+                  required: "Email address is required",
+                  pattern: {
+                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                    message: "Please enter a valid email address"
+                  },
+                  validate: (value) => {
+                    if (!value) return "Email address is required";
+                    const normalizedEmail = value.trim().toLowerCase();
+                    const duplicate = existingParents.find(parent => 
+                      parent.email && parent.email.toLowerCase() === normalizedEmail
+                    );
+                    if (duplicate) return "A parent with this email address already exists";
+                    return true;
+                  }
+                })}
                 type="email"
                 placeholder="parent@email.com"
                 className="mt-1"
@@ -156,14 +266,52 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
               {form.formState.errors.email && (
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.email.message}</p>
               )}
+              <p className="text-xs text-gray-600 mt-1">
+                Used for account login and communication
+              </p>
             </div>
             <div>
-              <Label htmlFor="phone">Phone</Label>
+              <Label htmlFor="phone">Mobile</Label>
               <Input
-                {...form.register("phone")}
-                placeholder="Enter phone number"
+                {...form.register("phone", {
+                  validate: (value) => {
+                    if (!value || value.trim() === '') return true; // Phone is optional
+                    
+                    const phone = value.trim();
+                    // Basic phone format validation
+                    const phoneRegex = /^[\+]?[(]?[\d\s\-\(\)]{10,}$/;
+                    if (!phoneRegex.test(phone)) {
+                      return "Please enter a valid mobile number (minimum 10 digits)";
+                    }
+
+                    // Extract digits only for validation
+                    const phoneDigitsOnly = phone.replace(/\D/g, '');
+                    if (phoneDigitsOnly.length < 10) {
+                      return "Mobile number must contain at least 10 digits";
+                    }
+
+                    // Check for duplicate phone number
+                    const duplicate = existingParents.find(parent => {
+                      if (!parent.phone) return false;
+                      const existingPhoneDigits = parent.phone.replace(/\D/g, '');
+                      return existingPhoneDigits === phoneDigitsOnly;
+                    });
+                    if (duplicate) {
+                      return "A parent with this mobile number already exists";
+                    }
+
+                    return true;
+                  }
+                })}
+                placeholder="Enter mobile number (optional)"
                 className="mt-1"
               />
+              {form.formState.errors.phone && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.phone.message}</p>
+              )}
+              <p className="text-xs text-gray-600 mt-1">
+                Format: +27821234567, 0821234567, or (082) 123-4567
+              </p>
             </div>
             <div>
               <Label htmlFor="relationship">Relationship <span className="text-red-500">*</span></Label>

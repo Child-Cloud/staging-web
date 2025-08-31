@@ -1,8 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft, 
   User, 
@@ -23,11 +29,70 @@ interface ParentProfileData {
 
 export default function ParentProfile() {
   const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    relationship: "",
+    status: "active",
+    isActive: 1,
+    archivedAt: null as Date | null,
+    archivedBy: null as string | null
+  });
 
   const { data, isLoading, error } = useQuery<ParentProfileData>({
     queryKey: ["/api/parents", id, "profile"],
     enabled: !!id,
   });
+
+  // Mutation to update parent
+  const updateParentMutation = useMutation({
+    mutationFn: async (updatedData: any) => {
+      const response = await fetch(`/api/parents/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedData),
+      });
+      if (!response.ok) throw new Error("Failed to update parent");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents", id, "profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      setShowEditDialog(false);
+      toast({ title: "Parent updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update parent", variant: "destructive" });
+    }
+  });
+
+  const handleEditParent = () => {
+    if (!data?.parent) return;
+    const parent = data.parent;
+    setEditForm({
+      title: parent.title || "",
+      firstName: parent.firstName,
+      lastName: parent.lastName,
+      email: parent.email,
+      phone: parent.phone || "",
+      relationship: parent.relationship,
+      status: (parent as any).status || "active",
+      isActive: parent.isActive || 1,
+      archivedAt: (parent as any).archivedAt || null,
+      archivedBy: (parent as any).archivedBy || null
+    });
+    setShowEditDialog(true);
+  };
+
+  const handleSaveEdit = () => {
+    updateParentMutation.mutate(editForm);
+  };
 
   const getStatusBadge = (isActive: number) => {
     return isActive === 1 ? (
@@ -95,7 +160,7 @@ export default function ParentProfile() {
           </div>
           <div className="flex gap-2">
             {getStatusBadge(parent.isActive || 0)}
-            <Button>
+            <Button onClick={handleEditParent}>
               <Edit className="w-4 h-4 mr-2" />
               Edit Profile
             </Button>
@@ -207,6 +272,136 @@ export default function ParentProfile() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Parent Profile</DialogTitle>
+            <DialogDescription>
+              Update the parent's personal information and contact details.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-title">Title</Label>
+                <Input
+                  id="edit-title"
+                  value={editForm.title}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, title: e.target.value }))}
+                  placeholder="Mr./Mrs./Dr./etc."
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-firstName">First Name *</Label>
+                <Input
+                  id="edit-firstName"
+                  value={editForm.firstName}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, firstName: e.target.value }))}
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-lastName">Last Name *</Label>
+              <Input
+                id="edit-lastName"
+                value={editForm.lastName}
+                onChange={(e) => setEditForm(prev => ({ ...prev, lastName: e.target.value }))}
+                required
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-email">Email *</Label>
+              <Input
+                id="edit-email"
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
+                required
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-phone">Phone</Label>
+              <Input
+                id="edit-phone"
+                value={editForm.phone}
+                onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                placeholder="+1 (555) 123-4567"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-relationship">Relationship</Label>
+              <Select
+                value={editForm.relationship}
+                onValueChange={(value) => setEditForm(prev => ({ ...prev, relationship: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select relationship" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Mother">Mother</SelectItem>
+                  <SelectItem value="Father">Father</SelectItem>
+                  <SelectItem value="Guardian">Guardian</SelectItem>
+                  <SelectItem value="Grandmother">Grandmother</SelectItem>
+                  <SelectItem value="Grandfather">Grandfather</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-status">Status</Label>
+              <Select
+                value={editForm.status}
+                onValueChange={(value) => setEditForm(prev => ({ 
+                  ...prev, 
+                  status: value,
+                  // When archiving, also set appropriate timestamps
+                  ...(value === 'archived' ? {
+                    archivedAt: new Date(),
+                    isActive: 0
+                  } : value === 'active' ? {
+                    archivedAt: null,
+                    isActive: 1
+                  } : {})
+                }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="archived">Archived</SelectItem>
+                </SelectContent>
+              </Select>
+              {editForm.status === 'archived' && (
+                <p className="text-sm text-amber-600 mt-1">
+                  ⚠️ Archived parents cannot log in and won't receive any communications
+                </p>
+              )}
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-2 mt-6">
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveEdit}
+              disabled={updateParentMutation.isPending}
+            >
+              {updateParentMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

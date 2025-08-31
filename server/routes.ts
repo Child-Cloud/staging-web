@@ -3533,16 +3533,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Log archive activity
       try {
         const student = await storage.getStudent(parent.studentId);
+        const parentName = `${parent.firstName} ${parent.lastName}`.trim();
+        const studentName = student ? `${student.firstName} ${student.lastName}`.trim() : 'Unknown Student';
+        
         await activityService.logActivity(
           "parent_archived",
           student?.schoolId || currentUser.schoolId!,
           "Parent Archived",
-          `${parent.name} has been archived and will no longer receive communications or be able to log in`,
+          `${parentName} has been archived and will no longer receive communications or be able to log in`,
           {
             parentId: parent.id,
-            parentName: parent.name,
+            parentName: parentName,
             studentId: parent.studentId,
-            studentName: student?.name,
+            studentName: studentName,
             archivedBy: currentUser.name
           }
         );
@@ -3595,16 +3598,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Log unarchive activity
       try {
         const student = await storage.getStudent(parent.studentId);
+        const parentName = `${parent.firstName} ${parent.lastName}`.trim();
+        const studentName = student ? `${student.firstName} ${student.lastName}`.trim() : 'Unknown Student';
+        
         await activityService.logActivity(
           "parent_unarchived",
           student?.schoolId || currentUser.schoolId!,
           "Parent Unarchived",
-          `${parent.name} has been unarchived and can now receive communications and log in again`,
+          `${parentName} has been unarchived and can now receive communications and log in again`,
           {
             parentId: parent.id,
-            parentName: parent.name,
+            parentName: parentName,
             studentId: parent.studentId,
-            studentName: student?.name,
+            studentName: studentName,
             unarchivedBy: currentUser.name
           }
         );

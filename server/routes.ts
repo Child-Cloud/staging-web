@@ -4934,6 +4934,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get students with group memberships for SMS targeting
+  app.get("/api/sms/students-with-groups", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' 
+        ? req.query.schoolId as string
+        : currentUser.schoolId;
+        
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      // Get students with their group memberships
+      const studentsWithGroups = await db
+        .select({
+          id: students.id,
+          schoolId: students.schoolId,
+          firstName: students.firstName,
+          lastName: students.lastName,
+          dateOfBirth: students.dateOfBirth,
+          gender: students.gender,
+          className: students.className,
+          enrollmentDate: students.enrollmentDate,
+          medicalInfo: students.medicalInfo,
+          emergencyContact: students.emergencyContact,
+          notes: students.notes,
+          createdAt: students.createdAt,
+          updatedAt: students.updatedAt,
+          groups: sql<string[]>`ARRAY_AGG(DISTINCT ${groups.id}) FILTER (WHERE ${groups.id} IS NOT NULL)`
+        })
+        .from(students)
+        .leftJoin(groupStudents, eq(students.id, groupStudents.studentId))
+        .leftJoin(groups, eq(groupStudents.groupId, groups.id))
+        .where(eq(students.schoolId, schoolId))
+        .groupBy(
+          students.id,
+          students.schoolId, 
+          students.firstName,
+          students.lastName,
+          students.dateOfBirth,
+          students.gender,
+          students.className,
+          students.enrollmentDate,
+          students.medicalInfo,
+          students.emergencyContact,
+          students.notes,
+          students.createdAt,
+          students.updatedAt
+        );
+
+      res.json(studentsWithGroups);
+    } catch (error) {
+      console.error('Get students with groups error:', error);
+      res.status(500).json({ message: "Failed to fetch students with groups" });
+    }
+  });
+
   // Removed duplicate object storage upload endpoint - consolidated above
 
   // Removed duplicate object serving endpoint - using main one above

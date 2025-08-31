@@ -176,9 +176,9 @@ export default function SMSCompose() {
     form.setValue("message", template.message);
   };
 
-  // Get students for parent-child relationships
+  // Get students with group memberships for parent-child relationships and SMS targeting
   const { data: students = [] } = useQuery({
-    queryKey: ['/api/students'],
+    queryKey: ['/api/sms/students-with-groups'],
     enabled: !!currentUser?.schoolId
   });
 
@@ -366,12 +366,10 @@ export default function SMSCompose() {
   const selectAllRecipients = () => {
     const currentRecipients = getAvailableRecipients();
     const recipientIds = currentRecipients.map(r => r.id);
-    console.log("Selecting all recipients:", recipientIds);
     form.setValue("recipients", recipientIds);
   };
 
   const clearAllRecipients = () => {
-    console.log("Clearing all recipients");
     form.setValue("recipients", []);
   };
 

@@ -221,7 +221,7 @@ export default function Dashboard() {
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="text-3xl font-bold text-green-600">{stats?.totalStaff || 0}</h3>
-                  <p className="text-gray-600">Staff Members</p>
+                  <p className="text-gray-600">Active Staff</p>
                 </div>
                 <UserCheck className="w-8 h-8 text-green-600 opacity-50" />
               </div>
@@ -236,7 +236,7 @@ export default function Dashboard() {
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="text-3xl font-bold text-yellow-600">{stats?.totalStudents || 0}</h3>
-                  <p className="text-gray-600">Students</p>
+                  <p className="text-gray-600">Active Students</p>
                 </div>
                 <GraduationCap className="w-8 h-8 text-yellow-600 opacity-50" />
               </div>
@@ -251,7 +251,7 @@ export default function Dashboard() {
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="text-3xl font-bold text-blue-600">{stats?.totalParents || 0}</h3>
-                  <p className="text-gray-600">Parents</p>
+                  <p className="text-gray-600">Active Parents</p>
                 </div>
                 <Users className="w-8 h-8 text-blue-600 opacity-50" />
               </div>

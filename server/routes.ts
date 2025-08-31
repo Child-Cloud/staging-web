@@ -4950,13 +4950,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Master Dashboard - Platform admin sees ALL schools
         stats = {
           totalSchools: schools.length,
-          totalStaff: staff.length,
-          totalStudents: students.length,
-          totalParents: parents.length,
+          totalStaff: staff.filter(s => s.isActive === 1).length, // Only active staff
+          totalStudents: students.filter(s => s.enrollmentStatus === 'active').length, // Only active students
+          totalParents: parents.filter(p => p.status !== 'archived' && p.isActive === 1).length, // Only active parents
           totalClassrooms: classrooms.length,
           totalTermDates: termDates.length,
           activeStaff: staff.filter(s => s.isActive === 1).length,
-          activeParents: parents.filter(p => p.isActive === 1).length,
+          activeStudents: students.filter(s => s.enrollmentStatus === 'active').length,
+          activeParents: parents.filter(p => p.status !== 'archived' && p.isActive === 1).length,
           userRole: 'platform_admin'
         };
       } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
@@ -4978,13 +4979,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         stats = {
           totalSchools: 1, // Only their school
-          totalStaff: schoolStaff.length,
-          totalStudents: schoolStudents.length,
-          totalParents: schoolParents.length,
+          totalStaff: schoolStaff.filter(s => s.isActive === 1).length, // Only active staff
+          totalStudents: schoolStudents.filter(s => s.enrollmentStatus === 'active').length, // Only active students
+          totalParents: schoolParents.filter(p => p.status !== 'archived' && p.isActive === 1).length, // Only active parents
           totalClassrooms: schoolClassrooms.length,
           totalTermDates: schoolTermDates.length,
           activeStaff: schoolStaff.filter(s => s.isActive === 1).length,
-          activeParents: schoolParents.filter(p => p.isActive === 1).length,
+          activeStudents: schoolStudents.filter(s => s.enrollmentStatus === 'active').length,
+          activeParents: schoolParents.filter(p => p.status !== 'archived' && p.isActive === 1).length,
           userRole: currentUser.role,
           schoolId: currentUser.schoolId
         };

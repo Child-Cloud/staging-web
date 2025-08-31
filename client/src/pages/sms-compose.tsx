@@ -168,17 +168,19 @@ export default function SMSCompose() {
 
   const getAvailableRecipients = () => {
     if (watchRecipientType === "parents") {
-      return parents.filter(p => p.phone).map(p => {
-        // Find the student for this parent
-        const student = students.find(s => s.id === p.studentId);
-        return {
-          id: p.id,
-          name: p.name,
-          contact: p.phone,
-          type: "Parent",
-          childName: student?.name || "Unknown Student"
-        };
-      });
+      return parents
+        .filter(p => p.phone && p.status !== 'archived' && p.isActive === 1)
+        .map(p => {
+          // Find the student for this parent
+          const student = students.find(s => s.id === p.studentId);
+          return {
+            id: p.id,
+            name: p.name,
+            contact: p.phone,
+            type: "Parent",
+            childName: student?.name || "Unknown Student"
+          };
+        });
     }
     return [];
   };

@@ -428,10 +428,10 @@ export default function Parents() {
             </CardContent>
           </Card>
           
-          <Card className="border-gray-200">
+          <Card className="border-gray-200 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setShowArchived(true)}>
             <CardContent className="p-6 text-center">
-              <h4 className="text-2xl font-bold text-gray-600">{showArchived ? 0 : inactiveParents}</h4>
-              <p className="text-gray-600">{showArchived ? 'Archived Today' : 'Inactive'}</p>
+              <h4 className="text-2xl font-bold text-gray-600">{archivedParents.length}</h4>
+              <p className="text-gray-600">Archived Parents</p>
             </CardContent>
           </Card>
         </div>

@@ -49,21 +49,36 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
         throw new Error('Please select a student to assign this parent to');
       }
 
-      // Email validation
+      // Enhanced email validation using backend validation endpoint
       if (!data.email || data.email.trim() === '') {
         throw new Error('Email address is required');
       }
 
-      // Basic email format validation
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(data.email.trim())) {
-        throw new Error('Please enter a valid email address');
+      // Call backend email validation for comprehensive checking
+      const emailValidationResponse = await fetch('/api/auth/validate-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          email: data.email.trim(),
+          checkMx: true,
+          allowWarnings: true
+        }),
+      });
+
+      if (!emailValidationResponse.ok) {
+        const emailError = await emailValidationResponse.json();
+        throw new Error(emailError.message || 'Email validation failed');
       }
 
-      // Normalize email (lowercase, trim)
-      const normalizedEmail = data.email.trim().toLowerCase();
+      const emailValidation = await emailValidationResponse.json();
+      if (!emailValidation.isValid) {
+        throw new Error(emailValidation.error || 'Invalid email address');
+      }
+
+      // Use normalized email from validation
+      const normalizedEmail = emailValidation.normalizedEmail || data.email.trim().toLowerCase();
       
-      // Check for duplicate email
+      // Check for duplicate email in existing parents
       const duplicateEmail = existingParents.find(parent => 
         parent.email && parent.email.toLowerCase() === normalizedEmail
       );
@@ -71,27 +86,33 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
         throw new Error('A parent with this email address already exists');
       }
 
-      // Phone validation if provided
+      // Enhanced phone validation if provided
       if (data.phone && data.phone.trim() !== '') {
-        const phone = data.phone.trim();
-        
-        // Basic phone format validation (allowing various formats)
-        const phoneRegex = /^[\+]?[(]?[\d\s\-\(\)]{10,}$/;
-        if (!phoneRegex.test(phone)) {
-          throw new Error('Please enter a valid mobile number (minimum 10 digits)');
+        const phoneValidationResponse = await fetch('/api/auth/validate-phone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            phone_raw: data.phone.trim(),
+            country_iso2: 'ZA' // Default to South Africa
+          }),
+        });
+
+        if (!phoneValidationResponse.ok) {
+          const phoneError = await phoneValidationResponse.json();
+          throw new Error(phoneError.message || 'Phone validation failed');
         }
 
-        // Extract digits only for duplicate checking
-        const phoneDigitsOnly = phone.replace(/\D/g, '');
-        if (phoneDigitsOnly.length < 10) {
-          throw new Error('Mobile number must contain at least 10 digits');
+        const phoneValidation = await phoneValidationResponse.json();
+        if (!phoneValidation.isValid) {
+          throw new Error(phoneValidation.error || 'Invalid mobile number format');
         }
 
         // Check for duplicate phone number
         const duplicatePhone = existingParents.find(parent => {
           if (!parent.phone) return false;
           const existingPhoneDigits = parent.phone.replace(/\D/g, '');
-          return existingPhoneDigits === phoneDigitsOnly;
+          const newPhoneDigits = phoneValidation.phoneE164.replace(/\D/g, '');
+          return existingPhoneDigits === newPhoneDigits;
         });
         if (duplicatePhone) {
           throw new Error('A parent with this mobile number already exists');

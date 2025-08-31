@@ -3566,6 +3566,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(PHONE_COUNTRIES);
   });
 
+  // Email validation API endpoint
+  app.post("/api/auth/validate-email", async (req, res) => {
+    try {
+      const { email, checkMx = true, allowWarnings = true } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ 
+          isValid: false, 
+          error: "Email address is required" 
+        });
+      }
+
+      // Import email validation utilities
+      const { validateEmail } = await import('./utils/emailValidation');
+      
+      // Perform comprehensive email validation
+      const validation = await validateEmail(email, { checkMx, allowWarnings });
+      
+      res.json(validation);
+    } catch (error) {
+      console.error('Email validation error:', error);
+      res.status(500).json({ 
+        isValid: false, 
+        error: "Email validation service unavailable" 
+      });
+    }
+  });
+
+  // Phone validation API endpoint
+  app.post("/api/auth/validate-phone", async (req, res) => {
+    try {
+      const { phone_raw, country_iso2 = 'ZA' } = req.body;
+      
+      if (!phone_raw) {
+        return res.status(400).json({ 
+          isValid: false, 
+          error: "Phone number is required" 
+        });
+      }
+
+      // Import phone validation utilities
+      const { validatePhoneNumber } = await import('./phone-utils');
+
+      // Validate phone number using libphonenumber-js
+      const phoneValidation = validatePhoneNumber(phone_raw, country_iso2);
+      
+      res.json(phoneValidation);
+    } catch (error) {
+      console.error('Phone validation error:', error);
+      res.status(500).json({ 
+        isValid: false, 
+        error: "Phone validation service unavailable" 
+      });
+    }
+  });
+
   // API endpoint for parent to get emails sent to them
   app.get("/api/emails/parent", async (req, res) => {
     try {

@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Edit, Mail, Lock, Users, UserPlus, Trash2 } from "lucide-react";
+import { Plus, Search, Edit, Mail, Lock, Users, UserPlus, Archive, RotateCcw, MoreVertical, Trash2 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddParentModal from "@/components/modals/add-parent-modal";
@@ -37,6 +38,7 @@ export default function Parents() {
   });
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [selectedParent, setSelectedParent] = useState<any>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const { toast } = useToast();
 
   const { data: parents = [], isLoading: parentsLoading } = useQuery<Parent[]>({
@@ -47,8 +49,17 @@ export default function Parents() {
     queryKey: ["/api/students"],
   });
 
+  const { data: currentUser } = useQuery<any>({
+    queryKey: ["/api/auth/me"],
+  });
+
+  // Filter parents based on archive status
+  const filteredParentsByStatus = parents.filter(parent => 
+    showArchived ? parent.status === 'archived' : parent.status !== 'archived'
+  );
+
   // Group parents by email to avoid showing duplicates
-  const groupedParents = parents.reduce((acc, parent) => {
+  const groupedParents = filteredParentsByStatus.reduce((acc, parent) => {
     if (!acc[parent.email]) {
       acc[parent.email] = {
         ...parent,
@@ -87,10 +98,12 @@ export default function Parents() {
     return student ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ') || 'Unknown Student' : 'Unknown Student';
   };
 
-  const getStatusBadge = (isActive: number) => {
-    if (isActive === 1) {
+  const getStatusBadge = (parent: any) => {
+    if (parent.status === 'archived') {
+      return <Badge variant="secondary" className="bg-red-100 text-red-800">Archived</Badge>;
+    } else if (parent.isActive === 1) {
       return <Badge className="bg-green-100 text-green-800">Active</Badge>;
-    } else if (isActive === 0) {
+    } else if (parent.isActive === 0) {
       return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Pending Invite</Badge>;
     } else {
       return <Badge variant="secondary" className="bg-gray-100 text-gray-800">Inactive</Badge>;
@@ -112,27 +125,72 @@ export default function Parents() {
     sendWelcomeEmailMutation.mutate(parentId);
   };
 
-  // Mutation for deleting parent
+  // Mutation for archiving parent
+  const archiveParentMutation = useMutation({
+    mutationFn: (parentId: string) => apiRequest(`/api/parents/${parentId}/archive`, 'POST'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({ title: "Parent archived successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to archive parent", variant: "destructive" });
+    }
+  });
+
+  // Mutation for unarchiving parent
+  const unarchiveParentMutation = useMutation({
+    mutationFn: (parentId: string) => apiRequest(`/api/parents/${parentId}/unarchive`, 'POST'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({ title: "Parent restored successfully!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to restore parent", variant: "destructive" });
+    }
+  });
+
+  const handleArchiveParent = (parent: any) => {
+    const parentName = `${parent.firstName} ${parent.lastName}`;
+    const childrenNames = parent.allChildren ? 
+      parent.allChildren.map((child: any) => getStudentName(child.studentId)).join(', ') :
+      getStudentName(parent.studentId);
+    
+    if (window.confirm(`Archive ${parentName}?\n\nThis will remove their access to the Parent Portal while preserving all records for: ${childrenNames}\n\nYou can restore this parent later if needed.`)) {
+      archiveParentMutation.mutate(parent.allChildren ? parent.allChildren[0].id : parent.id);
+    }
+  };
+
+  const handleUnarchiveParent = (parent: any) => {
+    const parentName = `${parent.firstName} ${parent.lastName}`;
+    unarchiveParentMutation.mutate(parent.allChildren ? parent.allChildren[0].id : parent.id);
+  };
+
+  // Mutation for permanent deletion (owner only)
   const deleteParentMutation = useMutation({
     mutationFn: (parentId: string) => apiRequest(`/api/parents/${parentId}`, 'DELETE'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      toast({ title: "Parent deleted successfully!" });
+      toast({ title: "Parent permanently deleted!" });
     },
     onError: () => {
       toast({ title: "Failed to delete parent", variant: "destructive" });
     }
   });
 
-  const handleDeleteParent = (parent: any) => {
+  const handlePermanentDelete = (parent: any) => {
     const parentName = `${parent.firstName} ${parent.lastName}`;
     const childrenNames = parent.allChildren ? 
       parent.allChildren.map((child: any) => getStudentName(child.studentId)).join(', ') :
       getStudentName(parent.studentId);
     
-    if (window.confirm(`Are you sure you want to delete ${parentName}?\n\nThis will remove their access to the Parent Portal and all associated records for: ${childrenNames}\n\nThis action cannot be undone.`)) {
-      deleteParentMutation.mutate(parent.allChildren ? parent.allChildren[0].id : parent.id);
+    if (window.confirm(`⚠️ PERMANENT DELETION\n\nThis will permanently delete ${parentName} and ALL associated records for: ${childrenNames}\n\nThis action CANNOT be undone and will remove all data from the system.\n\nType "DELETE" to confirm:`)) {
+      const confirmation = window.prompt('Type "DELETE" to confirm permanent deletion:');
+      if (confirmation === 'DELETE') {
+        deleteParentMutation.mutate(parent.allChildren ? parent.allChildren[0].id : parent.id);
+      }
     }
   };
 
@@ -302,10 +360,14 @@ export default function Parents() {
     }
   };
 
-  const totalParents = uniqueParents.length;
-  const activeParents = uniqueParents.filter((p: any) => p.isActive === 1).length;
-  const pendingInvites = uniqueParents.filter((p: any) => p.isActive === 0).length;
-  const inactiveParents = totalParents - activeParents - pendingInvites;
+  // Calculate stats only for non-archived parents
+  const activeUniqueParents = uniqueParents.filter((p: any) => p.status !== 'archived');
+  const archivedParents = uniqueParents.filter((p: any) => p.status === 'archived');
+  
+  const totalParents = showArchived ? archivedParents.length : activeUniqueParents.length;
+  const activeParents = activeUniqueParents.filter((p: any) => p.isActive === 1).length;
+  const pendingInvites = activeUniqueParents.filter((p: any) => p.isActive === 0).length;
+  const inactiveParents = activeUniqueParents.length - activeParents - pendingInvites;
 
   if (parentsLoading) {
     return (
@@ -328,8 +390,8 @@ export default function Parents() {
       <div className="container-fluid">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900">Parents Management</h2>
-            <p className="text-gray-600 mt-2">Manage parent accounts and relationships</p>
+            <h2 className="text-3xl font-bold text-gray-900">{showArchived ? 'Archived Parents' : 'Parents Management'}</h2>
+            <p className="text-gray-600 mt-2">{showArchived ? 'View and restore archived parent accounts' : 'Manage parent accounts and relationships'}</p>
           </div>
           <Button onClick={() => setShowAddModal(true)} className="bg-blue-600 hover:bg-blue-700">
             <Plus className="w-4 h-4 mr-2" />
@@ -342,28 +404,28 @@ export default function Parents() {
           <Card className="border-blue-200">
             <CardContent className="p-6 text-center">
               <h4 className="text-2xl font-bold text-blue-600">{totalParents}</h4>
-              <p className="text-gray-600">Total Parents</p>
+              <p className="text-gray-600">{showArchived ? 'Archived Parents' : 'Total Parents'}</p>
             </CardContent>
           </Card>
           
-          <Card className="border-green-200">
+          <Card className={showArchived ? "border-gray-200" : "border-green-200"}>
             <CardContent className="p-6 text-center">
-              <h4 className="text-2xl font-bold text-green-600">{activeParents}</h4>
-              <p className="text-gray-600">Active Accounts</p>
+              <h4 className={`text-2xl font-bold ${showArchived ? 'text-gray-600' : 'text-green-600'}`}>{showArchived ? archivedParents.length : activeParents}</h4>
+              <p className="text-gray-600">{showArchived ? 'Total Archived' : 'Active Accounts'}</p>
             </CardContent>
           </Card>
           
-          <Card className="border-yellow-200">
+          <Card className={showArchived ? "border-gray-200" : "border-yellow-200"}>
             <CardContent className="p-6 text-center">
-              <h4 className="text-2xl font-bold text-yellow-600">{pendingInvites}</h4>
-              <p className="text-gray-600">Pending Invites</p>
+              <h4 className={`text-2xl font-bold ${showArchived ? 'text-gray-600' : 'text-yellow-600'}`}>{showArchived ? 0 : pendingInvites}</h4>
+              <p className="text-gray-600">{showArchived ? 'Cannot Restore' : 'Pending Invites'}</p>
             </CardContent>
           </Card>
           
           <Card className="border-gray-200">
             <CardContent className="p-6 text-center">
-              <h4 className="text-2xl font-bold text-gray-600">{inactiveParents}</h4>
-              <p className="text-gray-600">Inactive</p>
+              <h4 className="text-2xl font-bold text-gray-600">{showArchived ? 0 : inactiveParents}</h4>
+              <p className="text-gray-600">{showArchived ? 'Archived Today' : 'Inactive'}</p>
             </CardContent>
           </Card>
         </div>
@@ -372,7 +434,7 @@ export default function Parents() {
         <Card>
           <CardHeader className="bg-gray-50/50">
             <div className="flex justify-between items-center">
-              <CardTitle>Parent Directory</CardTitle>
+              <CardTitle>{showArchived ? 'Archived Parents' : 'Parent Directory'}</CardTitle>
               <div className="flex items-center space-x-2">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -384,8 +446,14 @@ export default function Parents() {
                     className="pl-10 w-64"
                   />
                 </div>
-                <Button variant="outline" size="sm">
-                  <Search className="w-4 h-4" />
+                <Button 
+                  variant={showArchived ? "default" : "outline"} 
+                  size="sm"
+                  onClick={() => setShowArchived(!showArchived)}
+                  title={showArchived ? "View active parents" : "View archived parents"}
+                >
+                  {showArchived ? <RotateCcw className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+                  {showArchived ? "Active" : "Archived"}
                 </Button>
               </div>
             </div>
@@ -458,65 +526,108 @@ export default function Parents() {
                           <div className="text-gray-500">{parent.phone}</div>
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge(parent.isActive || 1)}</TableCell>
+                      <TableCell>{getStatusBadge(parent)}</TableCell>
                       <TableCell>
                         <div className="flex space-x-1">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleEditParent(parent.allChildren ? parent.allChildren[0] : parent)}
-                            title="Edit parent details"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleSendWelcomeEmail(parent.allChildren ? parent.allChildren[0].id : parent.id)}
-                            disabled={sendWelcomeEmailMutation.isPending}
-                            title="Send welcome email"
-                          >
-                            <Mail className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleAddSibling(parent.allChildren ? parent.allChildren[0] : parent)}
-                            title="Add sibling"
-                          >
-                            <UserPlus className="w-4 h-4" />
-                          </Button>
-                          {hasTrueDuplicates(parent) && (
+                          {parent.status !== 'archived' && (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleEditParent(parent.allChildren ? parent.allChildren[0] : parent)}
+                                title="Edit parent details"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleSendWelcomeEmail(parent.allChildren ? parent.allChildren[0].id : parent.id)}
+                                disabled={sendWelcomeEmailMutation.isPending}
+                                title="Send welcome email"
+                              >
+                                <Mail className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleAddSibling(parent.allChildren ? parent.allChildren[0] : parent)}
+                                title="Add sibling"
+                              >
+                                <UserPlus className="w-4 h-4" />
+                              </Button>
+                              {hasTrueDuplicates(parent) && (
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => handleConsolidateDuplicates(parent.email)}
+                                  disabled={consolidateDuplicatesMutation.isPending}
+                                  title="Fix duplicate records"
+                                  className="border-red-200 text-red-600 hover:bg-red-50"
+                                >
+                                  <Users className="w-4 h-4" />
+                                </Button>
+                              )}
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleViewPassword(parent)}
+                                title="View password"
+                              >
+                                <Lock className="w-4 h-4" />
+                              </Button>
+                            </>
+                          )}
+                          {parent.status === 'archived' ? (
                             <Button 
                               variant="outline" 
                               size="sm"
-                              onClick={() => handleConsolidateDuplicates(parent.email)}
-                              disabled={consolidateDuplicatesMutation.isPending}
-                              title="Fix duplicate records"
-                              className="border-red-200 text-red-600 hover:bg-red-50"
+                              onClick={() => handleUnarchiveParent(parent)}
+                              disabled={unarchiveParentMutation.isPending}
+                              title="Restore parent"
+                              className="border-green-200 text-green-600 hover:bg-green-50"
+                              data-testid={`button-unarchive-parent-${parent.id}`}
                             >
-                              <Users className="w-4 h-4" />
+                              <RotateCcw className="w-4 h-4" />
+                            </Button>
+                          ) : (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleArchiveParent(parent)}
+                              disabled={archiveParentMutation.isPending}
+                              title="Archive parent"
+                              className="border-red-200 text-red-600 hover:bg-red-50"
+                              data-testid={`button-archive-parent-${parent.id}`}
+                            >
+                              <Archive className="w-4 h-4" />
                             </Button>
                           )}
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleViewPassword(parent)}
-                            title="View password"
-                          >
-                            <Lock className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleDeleteParent(parent)}
-                            disabled={deleteParentMutation.isPending}
-                            title="Delete parent"
-                            className="border-red-200 text-red-600 hover:bg-red-50"
-                            data-testid={`button-delete-parent-${parent.id}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          {/* Kebab menu for additional actions (Owner only) */}
+                          {currentUser?.isSchoolFounder && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  title="More actions"
+                                  data-testid={`button-more-actions-${parent.id}`}
+                                >
+                                  <MoreVertical className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem 
+                                  onClick={() => handlePermanentDelete(parent)}
+                                  className="text-red-600 focus:text-red-600"
+                                  data-testid={`menu-item-delete-parent-${parent.id}`}
+                                >
+                                  <Trash2 className="w-4 h-4 mr-2" />
+                                  Permanent Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -529,9 +640,16 @@ export default function Parents() {
 
         {filteredParents.length === 0 && (
           <div className="text-center py-12">
-            <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-600 mb-2">No parents found</h3>
-            <p className="text-gray-500">Try adjusting your search criteria or add a new parent.</p>
+            {showArchived ? <Archive className="w-16 h-16 text-gray-400 mx-auto mb-4" /> : <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />}
+            <h3 className="text-lg font-semibold text-gray-600 mb-2">
+              {showArchived ? 'No archived parents found' : 'No parents found'}
+            </h3>
+            <p className="text-gray-500">
+              {showArchived 
+                ? 'No parents have been archived yet.' 
+                : 'Try adjusting your search criteria or add a new parent.'
+              }
+            </p>
           </div>
         )}
       </div>

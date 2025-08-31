@@ -3455,14 +3455,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Archive parent endpoint
+  app.post("/api/parents/:id/archive", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (!['platform_admin', 'school_admin', 'Master Administrator'].includes(currentUser.role))) {
+        return res.status(403).json({ message: "Access denied - admin privileges required" });
+      }
+
+      const parentId = req.params.id;
+      const parent = await storage.getParent(parentId);
+      
+      if (!parent) {
+        return res.status(404).json({ message: "Parent not found" });
+      }
+
+      // Check if user has permission to modify this parent (school isolation)
+      if (currentUser.role !== 'platform_admin') {
+        const student = await storage.getStudent(parent.studentId);
+        if (!student || student.schoolId !== currentUser.schoolId) {
+          return res.status(403).json({ message: "Access denied - parent belongs to different school" });
+        }
+      }
+
+      // Archive the parent
+      const updatedParent = await storage.updateParent(parentId, {
+        status: 'archived',
+        archivedAt: new Date(),
+        archivedBy: currentUser.id,
+        isActive: 0 // Also set isActive to 0 for backward compatibility
+      });
+
+      // TODO: Add audit logging for archive action
+
+      res.json(updatedParent);
+    } catch (error) {
+      console.error('Archive parent error:', error);
+      res.status(500).json({ message: "Failed to archive parent" });
+    }
+  });
+
+  // Unarchive parent endpoint
+  app.post("/api/parents/:id/unarchive", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (!['platform_admin', 'school_admin', 'Master Administrator'].includes(currentUser.role))) {
+        return res.status(403).json({ message: "Access denied - admin privileges required" });
+      }
+
+      const parentId = req.params.id;
+      const parent = await storage.getParent(parentId);
+      
+      if (!parent) {
+        return res.status(404).json({ message: "Parent not found" });
+      }
+
+      // Check if user has permission to modify this parent (school isolation)
+      if (currentUser.role !== 'platform_admin') {
+        const student = await storage.getStudent(parent.studentId);
+        if (!student || student.schoolId !== currentUser.schoolId) {
+          return res.status(403).json({ message: "Access denied - parent belongs to different school" });
+        }
+      }
+
+      // Unarchive the parent
+      const updatedParent = await storage.updateParent(parentId, {
+        status: 'active',
+        archivedAt: null,
+        archivedBy: null,
+        isActive: 1 // Restore active status
+      });
+
+      // TODO: Add audit logging for unarchive action
+
+      res.json(updatedParent);
+    } catch (error) {
+      console.error('Unarchive parent error:', error);
+      res.status(500).json({ message: "Failed to unarchive parent" });
+    }
+  });
+
   app.delete("/api/parents/:id", async (req, res) => {
     try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      // Only school founders (owners) can permanently delete
+      if (!currentUser || !currentUser.isSchoolFounder) {
+        return res.status(403).json({ message: "Access denied - school owner privileges required for permanent deletion" });
+      }
+
       const deleted = await storage.deleteParent(req.params.id);
       if (!deleted) {
         return res.status(404).json({ message: "Parent not found" });
       }
+
+      // TODO: Add audit logging for permanent deletion
+
       res.status(204).send();
     } catch (error) {
+      console.error('Delete parent error:', error);
       res.status(500).json({ message: "Failed to delete parent" });
     }
   });

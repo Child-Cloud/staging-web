@@ -302,6 +302,9 @@ export const parents = pgTable("parents", {
   phone: text("phone"),
   relationship: text("relationship").notNull(), // Mother, Father, Guardian, etc.
   isActive: integer("is_active").default(1),
+  status: text("status").default("active"), // active, archived
+  archivedAt: timestamp("archived_at"), // When parent was archived
+  archivedBy: varchar("archived_by").references(() => users.id), // Who archived the parent
   createdAt: timestamp("created_at").defaultNow(),
 });
 

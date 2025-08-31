@@ -173,12 +173,19 @@ export default function SMSCompose() {
         .map(p => {
           // Find the student for this parent
           const student = students.find(s => s.id === p.studentId);
+          // Construct parent full name from firstName and lastName
+          const parentName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || 'Unknown Parent';
+          // Construct student full name from firstName and lastName
+          const studentName = student ? 
+            [student.firstName, student.lastName].filter(Boolean).join(' ').trim() || 'Unknown Student' :
+            'Unknown Student';
+          
           return {
             id: p.id,
-            name: p.name,
+            name: parentName,
             contact: p.phone,
             type: "Parent",
-            childName: student?.name || "Unknown Student"
+            childName: studentName
           };
         });
     }

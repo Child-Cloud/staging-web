@@ -20,27 +20,20 @@ export function OnlinePresenceCard({ userRole, schoolId }: OnlinePresenceCardPro
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
 
-    console.log('OnlinePresenceCard - UserRole:', userRole, 'SchoolId:', schoolId);
-
     // Subscribe to real-time online count updates
     if (userRole === 'platform_admin') {
       // Platform admin sees global counts
-      console.log('OnlinePresenceCard - Setting up global subscription for platform admin');
       unsubscribe = presenceService.subscribeToGlobalOnlineCount((counts) => {
-        console.log('OnlinePresenceCard - Global counts received:', counts);
         setOnlineCounts(counts);
         setIsLoading(false);
       });
     } else if (schoolId && (userRole === 'school_admin' || userRole === 'teacher' || userRole === 'Master Administrator')) {
       // School staff see their school's counts (including Master Administrator)
-      console.log('OnlinePresenceCard - Setting up school subscription for:', userRole, 'School:', schoolId);
       unsubscribe = presenceService.subscribeToOnlineCount(schoolId, (counts) => {
-        console.log('OnlinePresenceCard - School counts received:', counts);
         setOnlineCounts(counts);
         setIsLoading(false);
       });
     } else {
-      console.log('OnlinePresenceCard - No subscription set up, role not recognized or missing schoolId');
       setIsLoading(false);
     }
 

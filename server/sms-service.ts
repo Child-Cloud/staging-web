@@ -82,8 +82,9 @@ export class SMSService {
     name: string;
     type: string;
     id: string;
+    childName?: string;
   }>> {
-    const recipients: Array<{phone: string; name: string; type: string; id: string}> = [];
+    const recipients: Array<{phone: string; name: string; type: string; id: string; childName?: string}> = [];
 
     if (recipientType === "parents" || recipientType === "mixed") {
       const parentResults = await db.select()
@@ -97,12 +98,14 @@ export class SMSService {
       
       for (const result of parentResults) {
         const parent = result.parents || result;
+        const student = result.students || result.student;
         if (parent.phone) {
           recipients.push({
             phone: this.normalizePhoneNumber(parent.phone),
             name: parent.name,
             type: "parent",
             id: parent.id,
+            childName: student?.name || undefined,
           });
         }
       }

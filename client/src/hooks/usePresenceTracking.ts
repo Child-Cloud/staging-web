@@ -30,7 +30,6 @@ export function usePresenceTracking(user: User | null) {
     }
 
     // Set user as online
-    console.log('usePresenceTracking - Setting user online:', user.id, presenceRole, user.schoolId);
     presenceService.setUserOnline(user.id, presenceRole, user.schoolId);
 
     // Cleanup when component unmounts or user changes

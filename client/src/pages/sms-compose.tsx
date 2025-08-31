@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { User, Parent, SmsTemplate } from "@shared/schema";
+import type { User, Parent, Student, SmsTemplate } from "@shared/schema";
 
 const smsComposeSchema = z.object({
   message: z.string()
@@ -160,14 +160,25 @@ export default function SMSCompose() {
     form.setValue("message", template.message);
   };
 
+  // Get students for parent-child relationships
+  const { data: students = [] } = useQuery({
+    queryKey: ['/api/students'],
+    enabled: !!currentUser?.schoolId
+  });
+
   const getAvailableRecipients = () => {
     if (watchRecipientType === "parents") {
-      return parents.filter(p => p.phone).map(p => ({
-        id: p.id,
-        name: p.name,
-        contact: p.phone,
-        type: "Parent"
-      }));
+      return parents.filter(p => p.phone).map(p => {
+        // Find the student for this parent
+        const student = students.find(s => s.id === p.studentId);
+        return {
+          id: p.id,
+          name: p.name,
+          contact: p.phone,
+          type: "Parent",
+          childName: student?.name || "Unknown Student"
+        };
+      });
     }
     return [];
   };
@@ -368,6 +379,9 @@ export default function SMSCompose() {
                               >
                                 <div>
                                   <p className="font-medium text-sm">{recipient.name}</p>
+                                  {recipient.childName && (
+                                    <p className="text-xs text-blue-600 font-medium">Child: {recipient.childName}</p>
+                                  )}
                                   <p className="text-xs text-muted-foreground">{recipient.contact}</p>
                                 </div>
                                 <Badge

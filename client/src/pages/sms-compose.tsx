@@ -364,7 +364,8 @@ export default function SMSCompose() {
   };
 
   const selectAllRecipients = () => {
-    form.setValue("recipients", availableRecipients.map(r => r.id));
+    const currentRecipients = getAvailableRecipients();
+    form.setValue("recipients", currentRecipients.map(r => r.id));
   };
 
   const clearAllRecipients = () => {

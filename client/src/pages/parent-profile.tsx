@@ -94,7 +94,14 @@ export default function ParentProfile() {
     updateParentMutation.mutate(editForm);
   };
 
-  const getStatusBadge = (isActive: number) => {
+  const getStatusBadge = (parent: any) => {
+    // Check for archived status first
+    if (parent.status === 'archived') {
+      return <Badge className="bg-gray-100 text-gray-800">Archived</Badge>;
+    }
+    
+    // Then check isActive for other statuses
+    const isActive = parent.isActive || 0;
     return isActive === 1 ? (
       <Badge className="bg-green-100 text-green-800">Active</Badge>
     ) : isActive === 0 ? (
@@ -159,7 +166,7 @@ export default function ParentProfile() {
             <p className="text-gray-600 mt-1">Parent/Guardian</p>
           </div>
           <div className="flex gap-2">
-            {getStatusBadge(parent.isActive || 0)}
+            {getStatusBadge(parent)}
             <Button onClick={handleEditParent}>
               <Edit className="w-4 h-4 mr-2" />
               Edit Profile
@@ -189,7 +196,7 @@ export default function ParentProfile() {
                   {parent.title ? `${parent.title} ` : ''}{parent.firstName} {parent.lastName}
                 </h2>
                 <div className="flex items-center gap-4 mt-2">
-                  {getStatusBadge(parent.isActive || 0)}
+                  {getStatusBadge(parent)}
                   <Badge variant="outline">{parent.relationship || 'Guardian'}</Badge>
                 </div>
               </div>

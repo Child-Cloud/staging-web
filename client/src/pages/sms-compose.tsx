@@ -333,21 +333,21 @@ export default function SMSCompose() {
 
   const availableRecipients = getAvailableRecipients();
 
-  // Auto-select all recipients for bulk options
+  // Auto-select all recipients for bulk options - only when type changes
   useEffect(() => {
     if (watchRecipientType === "all_parents" || watchRecipientType === "all_staff" || watchRecipientType === "all_parents_staff") {
       const allIds = availableRecipients.map(r => r.id);
       form.setValue("recipients", allIds);
     }
-  }, [watchRecipientType, availableRecipients, form]);
+  }, [watchRecipientType, form]);
 
-  // Auto-select recipients when class/group selections change
+  // Auto-select recipients when class/group selections change - only when selections change
   useEffect(() => {
     if (watchRecipientType === "specific_class" || watchRecipientType === "specific_group") {
       const allIds = availableRecipients.map(r => r.id);
       form.setValue("recipients", allIds);
     }
-  }, [watchSelectedClasses, watchSelectedGroups, availableRecipients, form]);
+  }, [watchSelectedClasses, watchSelectedGroups, watchRecipientType, form]);
 
   const toggleRecipient = (recipientId: string) => {
     const currentRecipients = form.getValues("recipients");

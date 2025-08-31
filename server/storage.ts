@@ -439,7 +439,7 @@ export class DatabaseStorage implements IStorage {
         eq(fcmTokens.isActive, true)
       ));
 
-    // For parent role, also get tokens from parents table
+    // For parent role, also get tokens from parents table (exclude archived parents)
     if (role === 'parent') {
       const parentTokens = await db.select({ token: fcmTokens.token })
         .from(fcmTokens)
@@ -447,7 +447,8 @@ export class DatabaseStorage implements IStorage {
         .innerJoin(students, eq(parents.studentId, students.id))
         .where(and(
           eq(students.schoolId, schoolId),
-          eq(fcmTokens.isActive, true)
+          eq(fcmTokens.isActive, true),
+          ne(parents.status, 'archived')
         ));
       
       console.log(`Found ${staffTokens.length} staff tokens and ${parentTokens.length} parent tokens`);
@@ -469,7 +470,11 @@ export class DatabaseStorage implements IStorage {
       .from(fcmTokens)
       .innerJoin(parents, eq(fcmTokens.userId, parents.id))
       .innerJoin(students, eq(parents.studentId, students.id))
-      .where(and(eq(students.schoolId, schoolId), eq(fcmTokens.isActive, true)));
+      .where(and(
+        eq(students.schoolId, schoolId),
+        eq(fcmTokens.isActive, true),
+        ne(parents.status, 'archived')
+      ));
 
     return [...staffTokens.map(t => t.token), ...parentTokens.map(t => t.token)];
   }
@@ -492,34 +497,51 @@ export class DatabaseStorage implements IStorage {
       .where(and(
         eq(students.className, classId),
         eq(students.schoolId, schoolId),
-        eq(fcmTokens.isActive, true)
+        eq(fcmTokens.isActive, true),
+        ne(parents.status, 'archived')
       ));
 
     return [...studentTokens.map(t => t.token), ...parentTokens.map(t => t.token)];
   }
 
   async getFCMTokensByConversation(conversationId: string, excludeUserId?: string): Promise<string[]> {
-    let query = db.select({ token: fcmTokens.token })
-      .from(fcmTokens)
-      .innerJoin(conversationParticipants, eq(fcmTokens.userId, conversationParticipants.userId))
-      .where(and(
-        eq(conversationParticipants.conversationId, conversationId),
-        eq(fcmTokens.isActive, true)
-      ));
+    // Build query conditions
+    const conditions = [
+      eq(conversationParticipants.conversationId, conversationId),
+      eq(fcmTokens.isActive, true)
+    ];
 
     if (excludeUserId) {
-      query = db.select({ token: fcmTokens.token })
-        .from(fcmTokens)
-        .innerJoin(conversationParticipants, eq(fcmTokens.userId, conversationParticipants.userId))
-        .where(and(
-          eq(conversationParticipants.conversationId, conversationId),
-          eq(fcmTokens.isActive, true),
-          ne(fcmTokens.userId, excludeUserId)
-        ));
+      conditions.push(ne(fcmTokens.userId, excludeUserId));
     }
 
-    const tokens = await query;
-    return tokens.map(t => t.token);
+    // Get tokens with user IDs
+    const tokenResults = await db.select({ 
+      token: fcmTokens.token,
+      userId: fcmTokens.userId 
+    })
+      .from(fcmTokens)
+      .innerJoin(conversationParticipants, eq(fcmTokens.userId, conversationParticipants.userId))
+      .where(and(...conditions));
+    
+    // Filter out tokens from archived parents
+    const validTokens: string[] = [];
+    for (const tokenResult of tokenResults) {
+      // Check if this user is an archived parent
+      const [archivedParent] = await db.select({ id: parents.id })
+        .from(parents)
+        .where(and(
+          eq(parents.id, tokenResult.userId),
+          eq(parents.status, 'archived')
+        ));
+      
+      // Only include token if user is not an archived parent
+      if (!archivedParent) {
+        validTokens.push(tokenResult.token);
+      }
+    }
+
+    return validTokens;
   }
 
   async removeInvalidFCMTokens(tokens: string[]): Promise<void> {

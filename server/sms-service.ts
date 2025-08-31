@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { smsMessages, smsRecipients, smsDeliveryLogs, parents, students, users } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, ne } from "drizzle-orm";
 import type { InsertSmsMessage, InsertSmsRecipient, InsertSmsDeliveryLog } from "@shared/schema";
 
 // BulkSMS Legacy EAPI configuration
@@ -91,6 +91,7 @@ export class SMSService {
         .innerJoin(students, eq(parents.studentId, students.id))
         .where(and(
           eq(parents.isActive, 1),
+          ne(parents.status, 'archived'),
           eq(students.schoolId, schoolId)
         ));
       

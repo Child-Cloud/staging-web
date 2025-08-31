@@ -1,7 +1,7 @@
 import twilio from 'twilio';
 import { db } from "./db";
 import { users, schools, students, parents, staff } from "@shared/schema";
-import { eq, and, or, inArray } from "drizzle-orm";
+import { eq, and, or, inArray, ne } from "drizzle-orm";
 
 // Initialize Twilio client
 const twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
@@ -104,7 +104,8 @@ export class WhatsAppService {
         .where(
           and(
             eq(students.schoolId, schoolId),
-            eq(parents.isActive, 1)
+            eq(parents.isActive, 1),
+            ne(parents.status, 'archived')
           )
         );
 
@@ -315,7 +316,10 @@ export class WhatsAppService {
     .from(students)
     .innerJoin(parents, eq(parents.studentId, students.id))
     .innerJoin(schools, eq(schools.id, students.schoolId))
-    .where(eq(students.id, studentId));
+    .where(and(
+      eq(students.id, studentId),
+      ne(parents.status, 'archived')
+    ));
 
     if (!studentData || !studentData.parentPhone) {
       console.log(`No parent phone found for student ${studentId}`);

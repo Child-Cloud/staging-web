@@ -21,7 +21,7 @@ import {
   type EmailAttachment,
   type EmailDeliveryLog
 } from '@shared/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq, and, inArray, ne } from 'drizzle-orm';
 
 // Initialize services
 const mailService = new MailService();
@@ -149,8 +149,11 @@ IMPORTANT:
       // For individual recipients, we need to determine the type based on the ID
       if (recipientIds && recipientIds.length > 0) {
         for (const id of recipientIds) {
-          // Try to find in parents first
-          const [parent] = await db.select().from(parents).where(eq(parents.id, id));
+          // Try to find in parents first (exclude archived parents)
+          const [parent] = await db.select().from(parents).where(and(
+            eq(parents.id, id),
+            ne(parents.status, 'archived')
+          ));
           if (parent) {
             recipients.push({
               email: parent.email,
@@ -176,8 +179,11 @@ IMPORTANT:
           // Try to find in students (though students don't have email in current schema)
           const [student] = await db.select().from(students).where(eq(students.id, id));
           if (student) {
-            // For students, we might want to send to their parent's email instead
-            const parentResults = await db.select().from(parents).where(eq(parents.studentId, student.id));
+            // For students, we might want to send to their parent's email instead (exclude archived parents)
+            const parentResults = await db.select().from(parents).where(and(
+              eq(parents.studentId, student.id),
+              ne(parents.status, 'archived')
+            ));
             for (const parent of parentResults) {
               recipients.push({
                 email: parent.email,
@@ -193,13 +199,15 @@ IMPORTANT:
       const parentsQuery = recipientIds && recipientIds.length > 0
         ? db.select().from(parents).where(and(
             eq(parents.isActive, 1),
+            ne(parents.status, 'archived'),
             inArray(parents.id, recipientIds)
           ))
         : db.select().from(parents)
             .innerJoin(students, eq(parents.studentId, students.id))
             .where(and(
               eq(students.schoolId, schoolId),
-              eq(parents.isActive, 1)
+              eq(parents.isActive, 1),
+              ne(parents.status, 'archived')
             ));
 
       const parentResults = await parentsQuery;

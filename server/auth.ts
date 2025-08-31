@@ -86,7 +86,7 @@ export class AuthService {
 
     // Check if user has parent records (for parent role access)
     const [parentRecord] = await db.select().from(parents).where(eq(parents.email, normalizedEmail));
-    if (parentRecord && parentRecord.isActive === 1) {
+    if (parentRecord && parentRecord.isActive === 1 && parentRecord.status !== 'archived') {
       // Check if there's already a parent role user account or if staff/admin password works for parent access
       const hasParentRole = roles.some(r => r.role === 'parent');
       if (!hasParentRole && roles.length > 0) {

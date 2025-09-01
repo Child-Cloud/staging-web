@@ -1381,6 +1381,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
+      dateOfBirth: user.dateOfBirth || '',
       notes: user.notes || '',
       isSchoolFounder: user.isSchoolFounder || false,
       createdAt: user.createdAt
@@ -1427,6 +1428,7 @@ export class DatabaseStorage implements IStorage {
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
+      dateOfBirth: user.dateOfBirth || '',
       notes: user.notes || '',
       isSchoolFounder: user.isSchoolFounder || false,
       createdAt: user.createdAt
@@ -1470,6 +1472,7 @@ export class DatabaseStorage implements IStorage {
         password: userStaffMember.passwordHash || '',
         photoUrl: userStaffMember.photoUrl,
         isActive: userStaffMember.isActive ? 1 : 0,
+        dateOfBirth: userStaffMember.dateOfBirth || '',
         notes: userStaffMember.notes || '',
         isSchoolFounder: userStaffMember.isSchoolFounder || false,
         createdAt: userStaffMember.createdAt
@@ -1560,6 +1563,7 @@ export class DatabaseStorage implements IStorage {
       password: newUser.passwordHash || '',
       photoUrl: newUser.photoUrl,
       isActive: newUser.isActive ? 1 : 0,
+      dateOfBirth: newUser.dateOfBirth || '',
       notes: newUser.notes || '',
       isSchoolFounder: newUser.isSchoolFounder || false,
       createdAt: newUser.createdAt
@@ -1591,6 +1595,9 @@ export class DatabaseStorage implements IStorage {
     if (updateData.notes !== undefined) {
       userUpdateData.notes = updateData.notes;
     }
+    if (updateData.dateOfBirth !== undefined) {
+      userUpdateData.dateOfBirth = updateData.dateOfBirth;
+    }
     
     const [updatedUser] = await db
       .update(users)
@@ -1614,6 +1621,7 @@ export class DatabaseStorage implements IStorage {
         password: updatedUser.passwordHash || '',
         photoUrl: updatedUser.photoUrl,
         isActive: updatedUser.isActive ? 1 : 0,
+        dateOfBirth: updatedUser.dateOfBirth || '',
         notes: updatedUser.notes || '',
         isSchoolFounder: updatedUser.isSchoolFounder || false,
         createdAt: updatedUser.createdAt

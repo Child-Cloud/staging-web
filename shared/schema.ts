@@ -109,6 +109,7 @@ export const users = pgTable("users", {
   schoolId: varchar("school_id").references(() => schools.id),
   isSchoolFounder: boolean("is_school_founder").default(false), // First school admin who set up the school - cannot be deleted
   title: text("title"), // Professional title (Mr, Ms, Dr, etc.)
+  dateOfBirth: date("date_of_birth"), // Date of birth for staff members
   photoUrl: text("photo_url"), // Profile photo URL
   // Firebase authentication
   firebaseUid: text("firebase_uid").unique(), // Firebase user UID

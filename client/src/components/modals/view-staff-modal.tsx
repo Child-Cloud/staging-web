@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Mail, Phone, Building2, UserCheck, Calendar, Clock } from "lucide-react";
+import { Mail, Phone, Building2, UserCheck, Calendar, Clock, Cake } from "lucide-react";
 import type { Staff, School } from "@shared/schema";
 
 interface ViewStaffModalProps {
@@ -122,7 +122,14 @@ export default function ViewStaffModal({ open, onOpenChange, staff }: ViewStaffM
                   <Phone className="w-5 h-5 text-gray-400" />
                   <div>
                     <p className="text-sm text-gray-500">Phone</p>
-                    <p className="font-medium">{staff.phone}</p>
+                    <p className="font-medium">{staff.phone || 'Not provided'}</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <Cake className="w-5 h-5 text-gray-400" />
+                  <div>
+                    <p className="text-sm text-gray-500">Date of Birth</p>
+                    <p className="font-medium">{staff.dateOfBirth ? formatDate(staff.dateOfBirth) : 'Not provided'}</p>
                   </div>
                 </div>
               </div>

@@ -43,6 +43,7 @@ const profileUpdateSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   phone: z.string().optional(),
+  dateOfBirth: z.string().optional(),
   title: z.string().optional(),
   photoUrl: z.string().optional(),
 });
@@ -135,6 +136,7 @@ export default function ProfilePage() {
       firstName: '',
       lastName: '',
       phone: '',
+      dateOfBirth: '',
       title: '',
       photoUrl: '',
     },
@@ -147,6 +149,7 @@ export default function ProfilePage() {
         firstName: staffProfile.firstName || '',
         lastName: staffProfile.lastName || '',
         phone: staffProfile.phone || '',
+        dateOfBirth: staffProfile.dateOfBirth || '',
         title: staffProfile.title || '',
         photoUrl: staffProfile.photoUrl || '',
       });
@@ -429,9 +432,9 @@ export default function ProfilePage() {
                       {(uploadedPhotoUrl || staffProfile?.photoUrl) ? (
                         <div className="flex items-center gap-4">
                           <img 
-                            src={(uploadedPhotoUrl || staffProfile?.photoUrl)?.startsWith('/objects/') 
-                              ? (uploadedPhotoUrl || staffProfile?.photoUrl) 
-                              : `/objects/${uploadedPhotoUrl || staffProfile?.photoUrl}`}
+                            src={(uploadedPhotoUrl || staffProfile?.photoUrl || '')?.startsWith('/objects/') 
+                              ? (uploadedPhotoUrl || staffProfile?.photoUrl || '') 
+                              : `/objects/${uploadedPhotoUrl || staffProfile?.photoUrl || ''}`}
                             alt="Profile preview" 
                             className="w-20 h-20 rounded-full object-cover border-2 border-gray-200 dark:border-gray-600"
                           />
@@ -478,15 +481,15 @@ export default function ProfilePage() {
                               
                               if (response.ok) {
                                 const { objectPath } = await response.json();
-                                setUploadedPhotoUrl(objectPath);
+                                setUploadedPhotoUrl(objectPath || '');
                                 profileForm.setValue("photoUrl", objectPath);
                               } else {
-                                setUploadedPhotoUrl(imageUrl);
+                                setUploadedPhotoUrl(imageUrl || '');
                                 profileForm.setValue("photoUrl", imageUrl);
                               }
                             } catch (error) {
                               console.error('Error processing staff photo:', error);
-                              const fallbackPath = '/objects/uploads/' + imageUrl.split('/').pop();
+                              const fallbackPath = '/objects/uploads/' + (imageUrl || '').split('/').pop();
                               setUploadedPhotoUrl(fallbackPath);
                               profileForm.setValue("photoUrl", fallbackPath);
                             }
@@ -555,7 +558,7 @@ export default function ProfilePage() {
                       )}
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <Label>Email</Label>
                       <Input value={staffProfile?.email || user?.email || ''} disabled />
@@ -568,6 +571,19 @@ export default function ProfilePage() {
                           <FormLabel>Mobile Number</FormLabel>
                           <FormControl>
                             <Input {...field} placeholder="Enter mobile number" data-testid="input-mobile-number" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={profileForm.control}
+                      name="dateOfBirth"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date of Birth</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="date" data-testid="input-date-of-birth" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

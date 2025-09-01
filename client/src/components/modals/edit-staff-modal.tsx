@@ -34,6 +34,7 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
       title: staff.title || "",
       email: staff.email,
       phone: staff.phone,
+      dateOfBirth: staff.dateOfBirth || "",
       role: staff.role,
       password: "", // Keep empty for edits
       photoUrl: staff.photoUrl || "",
@@ -167,6 +168,18 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
               />
               {form.formState.errors.phone && (
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.phone.message}</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="dateOfBirth">Date of Birth (optional)</Label>
+              <Input
+                {...form.register("dateOfBirth")}
+                type="date"
+                className="mt-1"
+                data-testid="input-dateOfBirth"
+              />
+              {form.formState.errors.dateOfBirth && (
+                <p className="text-sm text-red-600 mt-1">{form.formState.errors.dateOfBirth.message}</p>
               )}
             </div>
             <div>

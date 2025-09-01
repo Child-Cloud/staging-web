@@ -204,6 +204,7 @@ export const staff = pgTable("staff", {
   title: text("title"), // Mr., Mrs., Dr., etc.
   email: text("email").notNull().unique(),
   phone: text("phone"),
+  dateOfBirth: date("date_of_birth"),
   role: text("role").notNull(), // Admin, Teacher, Assistant, etc.
   password: text("password").notNull(),
   photoUrl: text("photo_url"),

@@ -177,6 +177,12 @@ export default function ProfilePage() {
       });
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
+      // Also invalidate the individual staff member query for the edit page
+      if (user?.id) {
+        queryClient.invalidateQueries({ queryKey: ['/api/staff', user.id] });
+      }
+      // Invalidate the staff list to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
     },
     onError: (error: any) => {
       toast({

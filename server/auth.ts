@@ -60,29 +60,7 @@ export class AuthService {
       roles.push(user);
     }
 
-    // Check staff table
-    const [staffMember] = await db.select().from(staff).where(eq(staff.email, normalizedEmail));
-    if (staffMember && staffMember.isActive && staffMember.password) {
-      // Convert staff to User format for session compatibility
-      const staffAsUser = {
-        id: staffMember.id,
-        name: `${staffMember.firstName} ${staffMember.lastName}`,
-        email: staffMember.email,
-        role: staffMember.role === 'Administrator' ? 'school_admin' : 
-              staffMember.role === 'Teacher' ? 'teacher' : 
-              staffMember.role === 'platform_admin' ? 'platform_admin' : 'teacher',
-        schoolId: staffMember.schoolId || '',
-        passwordHash: staffMember.password || '',
-        isActive: staffMember.isActive === 1,
-        twoFAEnabled: false,
-        twoFASecret: null,
-        createdAt: staffMember.createdAt,
-        lastLoginAt: null,
-        photoUrl: staffMember.photoUrl || null,
-        isSchoolFounder: staffMember.isSchoolFounder || false
-      } as User;
-      roles.push(staffAsUser);
-    }
+    // Legacy staff table is no longer used - all staff data is in users table
 
     // Check if user has parent records (for parent role access)
     const [parentRecord] = await db.select().from(parents).where(eq(parents.email, normalizedEmail));

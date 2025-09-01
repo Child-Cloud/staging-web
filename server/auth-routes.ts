@@ -132,22 +132,38 @@ router.get('/auth/me', async (req: Request, res: Response) => {
     try {
       console.log('Fetching staff photo for user:', { userId: user.id, role: user.role, email: user.email });
       
-      // Try to find staff by email since that's more reliable
-      const staffMember = await db.select({
-        id: staff.id,
-        email: staff.email,
-        photoUrl: staff.photoUrl
-      }).from(staff).where(eq(staff.email, user.email)).limit(1);
-      console.log('Staff member found:', staffMember.length > 0 ? { 
-        id: staffMember[0].id, 
-        email: staffMember[0].email, 
-        hasPhoto: !!staffMember[0].photoUrl,
-        photoUrl: staffMember[0].photoUrl 
-      } : 'No staff member found');
+      // Try to find staff by email - first check users table, then legacy staff table
+      let photoUrl = null;
       
-      if (staffMember.length > 0 && staffMember[0].photoUrl) {
-        responseData.photoUrl = staffMember[0].photoUrl;
-        console.log('Setting photoUrl:', staffMember[0].photoUrl);
+      // Check users table first (where most staff are now stored)
+      const userStaffMember = await db.select({
+        id: users.id,
+        email: users.email,
+        photoUrl: users.photoUrl
+      }).from(users).where(eq(users.email, user.email)).limit(1);
+      
+      if (userStaffMember.length > 0 && userStaffMember[0].photoUrl) {
+        photoUrl = userStaffMember[0].photoUrl;
+        console.log('Staff photo found in users table:', photoUrl);
+      } else {
+        // Fallback to legacy staff table
+        const staffMember = await db.select({
+          id: staff.id,
+          email: staff.email,
+          photoUrl: staff.photoUrl
+        }).from(staff).where(eq(staff.email, user.email)).limit(1);
+        
+        if (staffMember.length > 0 && staffMember[0].photoUrl) {
+          photoUrl = staffMember[0].photoUrl;
+          console.log('Staff photo found in legacy staff table:', photoUrl);
+        }
+      }
+      
+      if (photoUrl) {
+        responseData.photoUrl = photoUrl;
+        console.log('Setting final photoUrl:', photoUrl);
+      } else {
+        console.log('No staff photo found in either table');
       }
     } catch (error) {
       console.error('Error fetching staff photo:', error);

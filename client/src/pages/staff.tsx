@@ -27,12 +27,6 @@ export default function StaffPage() {
     queryKey: ["/api/staff"],
   });
 
-  // Temporary debug logging
-  React.useEffect(() => {
-    if (staff.length > 0) {
-      console.log('Frontend staff data:', staff.map(s => ({ name: `${s.firstName} ${s.lastName}`, role: s.role })));
-    }
-  }, [staff]);
 
 
   const deleteStaffMutation = useMutation({

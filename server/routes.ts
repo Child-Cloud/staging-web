@@ -2649,6 +2649,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update current user's staff profile
+  app.put("/api/auth/staff-profile", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Validate the request body
+      const profileData = {
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        phone: req.body.phone || undefined, // Convert empty string to undefined
+      };
+
+      // Update the staff member
+      const updatedStaff = await storage.updateStaff(req.session.userId, profileData);
+      if (!updatedStaff) {
+        return res.status(404).json({ message: "Staff profile not found" });
+      }
+
+      res.json(updatedStaff);
+    } catch (error) {
+      console.error('Update staff profile error:', error);
+      res.status(500).json({ message: "Failed to update staff profile" });
+    }
+  });
+
   app.get("/api/staff/:id", async (req, res) => {
     try {
       const staffMember = await storage.getStaffMember(req.params.id);

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -32,8 +33,15 @@ const phoneUpdateSchema = z.object({
   consent: z.boolean().refine(val => val === true, "Phone consent is required for POPIA compliance")
 });
 
+const profileUpdateSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phone: z.string().optional(),
+});
+
 type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
 type PhoneUpdateForm = z.infer<typeof phoneUpdateSchema>;
+type ProfileUpdateForm = z.infer<typeof profileUpdateSchema>;
 
 interface Country {
   code: string;
@@ -112,6 +120,57 @@ export default function ProfilePage() {
       currentPassword: '',
       newPassword: '',
       confirmPassword: '',
+    },
+  });
+
+  const profileForm = useForm<ProfileUpdateForm>({
+    resolver: zodResolver(profileUpdateSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      phone: '',
+    },
+  });
+
+  // Update form when staff profile loads
+  useEffect(() => {
+    if (staffProfile) {
+      profileForm.reset({
+        firstName: staffProfile.firstName || '',
+        lastName: staffProfile.lastName || '',
+        phone: staffProfile.phone || '',
+      });
+    }
+  }, [staffProfile, profileForm]);
+
+  // Profile update mutation
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: ProfileUpdateForm) => {
+      const response = await fetch('/api/auth/staff-profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update profile');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Profile Updated',
+        description: 'Your profile information has been updated successfully.',
+      });
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update profile',
+        variant: 'destructive',
+      });
     },
   });
 
@@ -354,27 +413,67 @@ export default function ProfilePage() {
                 Your account details and role information.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>First Name</Label>
-                  <Input value={staffProfile?.firstName || ''} disabled />
-                </div>
-                <div>
-                  <Label>Last Name</Label>
-                  <Input value={staffProfile?.lastName || ''} disabled />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Email</Label>
-                  <Input value={staffProfile?.email || user?.email || ''} disabled />
-                </div>
-                <div>
-                  <Label>Mobile Number</Label>
-                  <Input value={staffProfile?.phone || ''} disabled />
-                </div>
-              </div>
+            <CardContent>
+              <Form {...profileForm}>
+                <form onSubmit={profileForm.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={profileForm.control}
+                      name="firstName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>First Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} data-testid="input-first-name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={profileForm.control}
+                      name="lastName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Last Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} data-testid="input-last-name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Email</Label>
+                      <Input value={staffProfile?.email || user?.email || ''} disabled />
+                    </div>
+                    <FormField
+                      control={profileForm.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Mobile Number</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter mobile number" data-testid="input-mobile-number" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      type="submit" 
+                      disabled={updateProfileMutation.isPending}
+                      data-testid="button-save-profile"
+                    >
+                      {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Role</Label>

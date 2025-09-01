@@ -160,11 +160,7 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
             </div>
             <DropdownMenuItem onClick={() => setLocation('/profile')}>
               <User className="w-4 h-4 mr-2" />
-              Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShowThemeSettings(true)}>
-              <Settings className="w-4 h-4 mr-2" />
-              Settings
+              Your Profile
             </DropdownMenuItem>
             <RoleSwitcher />
             <DropdownMenuSeparator />

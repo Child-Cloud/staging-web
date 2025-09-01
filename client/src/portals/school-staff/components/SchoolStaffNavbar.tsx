@@ -134,19 +134,25 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center gap-2">
               {user?.photoUrl ? (
-                <img 
-                  src={user.photoUrl.startsWith('/objects/') ? user.photoUrl : `/objects/${user.photoUrl}`}
-                  alt={user.name || 'Profile'} 
-                  className="w-6 h-6 rounded-full object-cover border border-gray-200"
-                  onError={(e) => {
-                    console.error('Failed to load profile image:', user.photoUrl);
-                    // Hide broken image and show fallback
-                    (e.target as HTMLImageElement).style.display = 'none';
-                  }}
-                />
-              ) : null}
-              {!user?.photoUrl && (
-                <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-semibold">
+                <>
+                  <img 
+                    src={user.photoUrl.startsWith('/objects/') ? user.photoUrl : `/objects/${user.photoUrl}`}
+                    alt={user.name || 'Profile'} 
+                    className="w-8 h-8 rounded-full object-cover border border-gray-200"
+                    onError={(e) => {
+                      console.error('Failed to load profile image:', user.photoUrl);
+                      // Hide broken image and show fallback
+                      (e.target as HTMLImageElement).style.display = 'none';
+                      // Show the fallback by adding a class to the parent
+                      (e.target as HTMLImageElement).parentElement?.classList.add('show-fallback');
+                    }}
+                  />
+                  <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-semibold hidden [.show-fallback>&]:block">
+                    {user?.name?.charAt(0).toUpperCase() || 'U'}
+                  </div>
+                </>
+              ) : (
+                <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-semibold">
                   {user?.name?.charAt(0).toUpperCase() || 'U'}
                 </div>
               )}

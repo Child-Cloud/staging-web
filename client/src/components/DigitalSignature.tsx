@@ -209,17 +209,26 @@ export function DigitalSignature() {
       return;
     }
 
-    // Try to export as SVG first, fallback to PNG
+    // Export as PNG
     try {
-      // For now, we'll use PNG as SVG export requires additional libraries
       const dataUrl = canvas.toDataURL('image/png');
       const base64Data = dataUrl.split(',')[1];
+
+      if (!base64Data) {
+        toast({
+          title: 'Error',
+          description: 'Failed to process signature data',
+          variant: 'destructive',
+        });
+        return;
+      }
 
       saveSignatureMutation.mutate({
         signatureData: base64Data,
         format: 'png'
       });
     } catch (error) {
+      console.error('Canvas export error:', error);
       toast({
         title: 'Error',
         description: 'Failed to process signature',

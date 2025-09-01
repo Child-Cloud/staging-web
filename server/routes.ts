@@ -2632,6 +2632,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get current user's staff profile
+  app.get("/api/auth/staff-profile", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const staffMember = await storage.getStaffMember(req.session.userId);
+      if (!staffMember) {
+        return res.status(404).json({ message: "Staff profile not found" });
+      }
+      res.json(staffMember);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch staff profile" });
+    }
+  });
+
   app.get("/api/staff/:id", async (req, res) => {
     try {
       const staffMember = await storage.getStaffMember(req.params.id);

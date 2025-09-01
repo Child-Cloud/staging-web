@@ -15,7 +15,7 @@ import { Shield, Key, User as UserIcon, Eye, EyeOff, Monitor, Phone } from 'luci
 import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { PhoneInput } from '@/components/ui/phone-input';
-import type { User } from '@shared/schema';
+import type { User, Staff } from '@shared/schema';
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -77,6 +77,11 @@ export default function ProfilePage() {
   // Fetch current user
   const { data: user, isLoading } = useQuery<User>({
     queryKey: ['/api/auth/me'],
+  });
+
+  // Fetch current user's staff profile
+  const { data: staffProfile, isLoading: isLoadingStaff } = useQuery<Staff>({
+    queryKey: ['/api/auth/staff-profile'],
   });
 
   // Fetch available countries for phone picker
@@ -308,7 +313,7 @@ export default function ProfilePage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || isLoadingStaff) {
     return <div className="flex items-center justify-center h-64">Loading...</div>;
   }
 
@@ -352,12 +357,22 @@ export default function ProfilePage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Name</Label>
-                  <Input value={user?.name || ''} disabled />
+                  <Label>First Name</Label>
+                  <Input value={staffProfile?.firstName || ''} disabled />
                 </div>
                 <div>
+                  <Label>Last Name</Label>
+                  <Input value={staffProfile?.lastName || ''} disabled />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
                   <Label>Email</Label>
-                  <Input value={user?.email || ''} disabled />
+                  <Input value={staffProfile?.email || user?.email || ''} disabled />
+                </div>
+                <div>
+                  <Label>Mobile Number</Label>
+                  <Input value={staffProfile?.phone || ''} disabled />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">

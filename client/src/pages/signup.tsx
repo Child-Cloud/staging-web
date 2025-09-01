@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST, getDefaultTimezoneForCountry } from "@/data/globalCountries";
 import { TermsLink } from "@/components/TermsModal";
 import { PrivacyLink } from "@/components/PrivacyModal";
-import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search } from "lucide-react";
+import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search, Eye, EyeOff } from "lucide-react";
 
 const signupSchema = z.object({
   // School Information
@@ -29,7 +29,11 @@ const signupSchema = z.object({
   contactLastName: z.string().min(1, "Last name is required"),
   contactEmail: z.string().email("Please enter a valid email address"),
   contactPhone: z.string().min(10, "Please enter a valid phone number"),
-  password: z.string().min(8, "Password must be at least 8 characters long"),
+  password: z.string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+    .regex(/[0-9]/, "Password must contain at least one number"),
   confirmPassword: z.string().min(8, "Please confirm your password"),
   
   // Additional Details
@@ -73,6 +77,9 @@ export default function SignUp() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [password, setPassword] = useState("");
   
   // Country and timezone states
   const [showOtherCountries, setShowOtherCountries] = useState(false);
@@ -459,16 +466,72 @@ export default function SignUp() {
                   </div>
                 </div>
                 
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="password">Password *</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      data-testid="input-password"
-                      {...form.register("password")}
-                      placeholder="Enter a secure password"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        data-testid="input-password"
+                        value={password}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setPassword(value);
+                          form.setValue("password", value);
+                        }}
+                        placeholder="Create a secure password"
+                        autoComplete="new-password"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        tabIndex={-1}
+                      >
+                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                      </button>
+                    </div>
+                    
+                    <div className="text-xs text-gray-600 mt-2">
+                      <div className="mb-2 text-gray-700 font-medium">Password must have at least 8 characters, with one uppercase letter, one lowercase letter, and one number.</div>
+                      <ul className="space-y-1">
+                        <li className={`flex items-center transition-all duration-200 ${
+                          password.length >= 8 
+                            ? "text-green-600 line-through opacity-60" 
+                            : "text-gray-700"
+                        }`}>
+                          <span className={`w-2 h-2 rounded-full mr-2 transition-colors duration-200 ${password.length >= 8 ? 'bg-green-500' : 'bg-gray-300'}`}></span>
+                          at least 8 characters
+                        </li>
+                        <li className={`flex items-center transition-all duration-200 ${
+                          /[A-Z]/.test(password)
+                            ? "text-green-600 line-through opacity-60" 
+                            : "text-gray-700"
+                        }`}>
+                          <span className={`w-2 h-2 rounded-full mr-2 transition-colors duration-200 ${/[A-Z]/.test(password) ? 'bg-green-500' : 'bg-gray-300'}`}></span>
+                          an uppercase letter
+                        </li>
+                        <li className={`flex items-center transition-all duration-200 ${
+                          /[a-z]/.test(password)
+                            ? "text-green-600 line-through opacity-60" 
+                            : "text-gray-700"
+                        }`}>
+                          <span className={`w-2 h-2 rounded-full mr-2 transition-colors duration-200 ${/[a-z]/.test(password) ? 'bg-green-500' : 'bg-gray-300'}`}></span>
+                          a lowercase letter
+                        </li>
+                        <li className={`flex items-center transition-all duration-200 ${
+                          /[0-9]/.test(password)
+                            ? "text-green-600 line-through opacity-60" 
+                            : "text-gray-700"
+                        }`}>
+                          <span className={`w-2 h-2 rounded-full mr-2 transition-colors duration-200 ${/[0-9]/.test(password) ? 'bg-green-500' : 'bg-gray-300'}`}></span>
+                          a number
+                        </li>
+                      </ul>
+                    </div>
+                    
                     {form.formState.errors.password && (
                       <p className="text-sm text-red-600">{form.formState.errors.password.message}</p>
                     )}
@@ -476,13 +539,25 @@ export default function SignUp() {
                   
                   <div className="space-y-2">
                     <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      data-testid="input-confirm-password"
-                      {...form.register("confirmPassword")}
-                      placeholder="Confirm your password"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="confirmPassword"
+                        type={showConfirmPassword ? "text" : "password"}
+                        data-testid="input-confirm-password"
+                        {...form.register("confirmPassword")}
+                        placeholder="Confirm your password"
+                        autoComplete="new-password"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                      </button>
+                    </div>
                     {form.formState.errors.confirmPassword && (
                       <p className="text-sm text-red-600">{form.formState.errors.confirmPassword.message}</p>
                     )}

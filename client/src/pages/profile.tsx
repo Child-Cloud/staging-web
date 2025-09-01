@@ -660,6 +660,14 @@ export default function ProfilePage() {
                     </Badge>
                   </div>
                 </div>
+                {staffProfile?.jobTitle && (
+                  <div className="col-span-2">
+                    <Label>Job Title</Label>
+                    <div className="mt-2">
+                      <span className="text-sm text-gray-600">{staffProfile.jobTitle}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

@@ -46,6 +46,7 @@ export default function EditStaff() {
       firstName: "",
       lastName: "",
       title: "",
+      jobTitle: "",
       email: "",
       phone: "",
       dateOfBirth: "",
@@ -65,6 +66,7 @@ export default function EditStaff() {
         firstName: staff.firstName,
         lastName: staff.lastName,
         title: staff.title || "",
+        jobTitle: staff.jobTitle || "",
         email: staff.email,
         phone: staff.phone,
         dateOfBirth: staff.dateOfBirth || "",
@@ -261,6 +263,18 @@ export default function EditStaff() {
                   </Select>
                   {form.formState.errors.title && (
                     <p className="text-sm text-red-600 mt-1">{form.formState.errors.title.message}</p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="jobTitle">Job Title (Optional)</Label>
+                  <Input
+                    {...form.register("jobTitle")}
+                    placeholder="e.g., Head Teacher, Assistant Principal, Subject Coordinator"
+                    className="mt-1"
+                    data-testid="input-jobTitle"
+                  />
+                  {form.formState.errors.jobTitle && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.jobTitle.message}</p>
                   )}
                 </div>
               </CardContent>

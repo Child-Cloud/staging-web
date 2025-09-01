@@ -107,6 +107,9 @@ export default function StaffProfile() {
               {[staff.firstName, staff.lastName].filter(Boolean).join(' ')}
             </h1>
             <p className="text-gray-600 mt-1">{staff.role}</p>
+            {staff.jobTitle && (
+              <p className="text-gray-500 text-sm">{staff.jobTitle}</p>
+            )}
           </div>
           <div className="flex gap-2">
             {getStatusBadge(staff.isActive || 0)}
@@ -195,6 +198,13 @@ export default function StaffProfile() {
               <p className="font-medium text-gray-700">Role</p>
               <Badge variant="outline">{staff.role}</Badge>
             </div>
+
+            {staff.jobTitle && (
+              <div>
+                <p className="font-medium text-gray-700">Job Title</p>
+                <p className="text-gray-600">{staff.jobTitle}</p>
+              </div>
+            )}
 
             <div>
               <p className="font-medium text-gray-700">Status</p>

@@ -109,6 +109,7 @@ export const users = pgTable("users", {
   schoolId: varchar("school_id").references(() => schools.id),
   isSchoolFounder: boolean("is_school_founder").default(false), // First school admin who set up the school - cannot be deleted
   title: text("title"), // Professional title (Mr, Ms, Dr, etc.)
+  jobTitle: text("job_title"), // Job title (Head Teacher, Assistant Principal, etc.)
   dateOfBirth: date("date_of_birth"), // Date of birth for staff members
   photoUrl: text("photo_url"), // Profile photo URL
   // Firebase authentication
@@ -203,6 +204,7 @@ export const staff = pgTable("staff", {
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   title: text("title"), // Mr., Mrs., Dr., etc.
+  jobTitle: text("job_title"), // Job title (Head Teacher, Principal, etc.)
   email: text("email").notNull().unique(),
   phone: text("phone"),
   dateOfBirth: date("date_of_birth"),

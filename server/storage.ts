@@ -1427,6 +1427,7 @@ export class DatabaseStorage implements IStorage {
       firstName: user.name.split(' ')[0] || user.name,
       lastName: user.name.split(' ').slice(1).join(' ') || '',
       title: user.title || '',
+      jobTitle: user.jobTitle || '',
       email: user.email.includes('@placeholder.local') ? '' : user.email,
       phone: user.phoneE164 || '',
       role: user.role === 'school_admin' ? 'Administrator' :
@@ -1471,6 +1472,7 @@ export class DatabaseStorage implements IStorage {
         firstName: userStaffMember.name.split(' ')[0] || userStaffMember.name,
         lastName: userStaffMember.name.split(' ').slice(1).join(' ') || '',
         title: userStaffMember.title || '',
+        jobTitle: userStaffMember.jobTitle || '',
         email: userStaffMember.email.includes('@placeholder.local') ? '' : userStaffMember.email,
         phone: userStaffMember.phoneE164 || '',
         role: userStaffMember.role === 'school_admin' ? 'Administrator' :
@@ -1593,6 +1595,7 @@ export class DatabaseStorage implements IStorage {
     if (updateData.phone) userUpdateData.phoneE164 = updateData.phone;
     if (updateData.photoUrl !== undefined) userUpdateData.photoUrl = updateData.photoUrl;
     if (updateData.title !== undefined) userUpdateData.title = updateData.title;
+    if (updateData.jobTitle !== undefined) userUpdateData.jobTitle = updateData.jobTitle;
     if (updateData.role) {
       userUpdateData.role = updateData.role === 'Master Administrator' ? 'Master Administrator' :
                             updateData.role === 'Administrator' ? 'Administrator' :

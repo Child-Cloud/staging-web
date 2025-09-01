@@ -218,6 +218,9 @@ export default function StaffPage() {
                   <h5 className="font-semibold text-lg mb-1 cursor-pointer">{getStaffFullName(member)}</h5>
                 </Link>
                 <p className="text-gray-600 mb-2">{member.role}</p>
+                {member.jobTitle && (
+                  <p className="text-gray-500 text-sm mb-2">{member.jobTitle}</p>
+                )}
                 {getStatusBadge(member.isActive || 0)}
                 
                 <div className="text-left mt-4 space-y-2">

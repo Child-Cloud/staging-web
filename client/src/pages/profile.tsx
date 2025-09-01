@@ -11,6 +11,8 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ObjectUploader } from '@/components/ObjectUploader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Shield, Key, User as UserIcon, Eye, EyeOff, Phone } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
@@ -37,6 +39,8 @@ const profileUpdateSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   phone: z.string().optional(),
+  title: z.string().optional(),
+  photoUrl: z.string().optional(),
 });
 
 type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
@@ -60,6 +64,7 @@ export default function ProfilePage() {
   const [countryCode, setCountryCode] = useState('ZA');
   const [phoneConsent, setPhoneConsent] = useState(false);
   const [phoneError, setPhoneError] = useState('');
+  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string>('');
 
 
 
@@ -78,6 +83,15 @@ export default function ProfilePage() {
     queryKey: ['/api/phone/countries'],
   });
 
+  // Status badge function
+  const getStatusBadge = (isActive: number) => {
+    return isActive === 1 ? (
+      <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Active</Badge>
+    ) : (
+      <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">On Leave</Badge>
+    );
+  };
+
   // Update phone state when user data loads
   useEffect(() => {
     if (user) {
@@ -95,6 +109,13 @@ export default function ProfilePage() {
     }
   }, [user]);
 
+  // Update photo URL when staff profile loads
+  useEffect(() => {
+    if (staffProfile?.photoUrl) {
+      setUploadedPhotoUrl(staffProfile.photoUrl);
+    }
+  }, [staffProfile]);
+
   const passwordForm = useForm<ChangePasswordForm>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: {
@@ -110,6 +131,8 @@ export default function ProfilePage() {
       firstName: '',
       lastName: '',
       phone: '',
+      title: '',
+      photoUrl: '',
     },
   });
 
@@ -120,6 +143,8 @@ export default function ProfilePage() {
         firstName: staffProfile.firstName || '',
         lastName: staffProfile.lastName || '',
         phone: staffProfile.phone || '',
+        title: staffProfile.title || '',
+        photoUrl: staffProfile.photoUrl || '',
       });
     }
   }, [staffProfile, profileForm]);
@@ -392,8 +417,113 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent>
               <Form {...profileForm}>
-                <form onSubmit={profileForm.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <form onSubmit={profileForm.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-6">
+                  {/* Profile Photo Section */}
+                  <div className="space-y-4">
+                    <Label>Profile Photo</Label>
+                    <div className="flex items-center gap-4">
+                      {(uploadedPhotoUrl || staffProfile?.photoUrl) ? (
+                        <div className="flex items-center gap-4">
+                          <img 
+                            src={(uploadedPhotoUrl || staffProfile?.photoUrl)?.startsWith('/objects/') 
+                              ? (uploadedPhotoUrl || staffProfile?.photoUrl) 
+                              : `/objects/${uploadedPhotoUrl || staffProfile?.photoUrl}`}
+                            alt="Profile preview" 
+                            className="w-20 h-20 rounded-full object-cover border-2 border-gray-200 dark:border-gray-600"
+                          />
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => {
+                              setUploadedPhotoUrl("");
+                              profileForm.setValue("photoUrl", "");
+                            }}
+                          >
+                            Remove Photo
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="w-20 h-20 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center">
+                          <UserIcon className="w-8 h-8 text-gray-400" />
+                        </div>
+                      )}
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={5242880} // 5MB
+                        onGetUploadParameters={async () => {
+                          const response = await fetch('/api/objects/upload', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' }
+                          });
+                          if (!response.ok) throw new Error('Failed to get upload URL');
+                          const { uploadURL } = await response.json();
+                          return { method: 'PUT' as const, url: uploadURL };
+                        }}
+                        onComplete={async (result) => {
+                          if (result.successful && result.successful.length > 0) {
+                            const uploadedFile = result.successful[0];
+                            const imageUrl = uploadedFile.uploadURL;
+                            
+                            try {
+                              const response = await fetch('/api/staff-photos', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ photoURL: imageUrl })
+                              });
+                              
+                              if (response.ok) {
+                                const { objectPath } = await response.json();
+                                setUploadedPhotoUrl(objectPath);
+                                profileForm.setValue("photoUrl", objectPath);
+                              } else {
+                                setUploadedPhotoUrl(imageUrl);
+                                profileForm.setValue("photoUrl", imageUrl);
+                              }
+                            } catch (error) {
+                              console.error('Error processing staff photo:', error);
+                              const fallbackPath = '/objects/uploads/' + imageUrl.split('/').pop();
+                              setUploadedPhotoUrl(fallbackPath);
+                              profileForm.setValue("photoUrl", fallbackPath);
+                            }
+                          }
+                        }}
+                        buttonClassName="flex-shrink-0"
+                      >
+                        <span>Upload Photo</span>
+                      </ObjectUploader>
+                    </div>
+                  </div>
+
+                  {/* Personal Information */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                      control={profileForm.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value || ''}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-title">
+                                <SelectValue placeholder="Select title..." />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="none">None</SelectItem>
+                              <SelectItem value="Ms">Ms</SelectItem>
+                              <SelectItem value="Miss">Miss</SelectItem>
+                              <SelectItem value="Mrs">Mrs</SelectItem>
+                              <SelectItem value="Mr">Mr</SelectItem>
+                              <SelectItem value="Dr">Dr</SelectItem>
+                              <SelectItem value="Prof">Prof</SelectItem>
+                              <SelectItem value="Rev">Rev</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={profileForm.control}
                       name="firstName"
@@ -465,6 +595,34 @@ export default function ProfilePage() {
                   <div className="mt-2">
                     <Badge variant={user?.twoFAEnabled ? 'default' : 'secondary'}>
                       {user?.twoFAEnabled ? 'Enabled' : 'Disabled'}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Current Status Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Current Status</CardTitle>
+              <CardDescription>
+                Your current employment status and role information.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Employment Status</Label>
+                  <div className="mt-2">
+                    {getStatusBadge(staffProfile?.isActive || 0)}
+                  </div>
+                </div>
+                <div>
+                  <Label>Role</Label>
+                  <div className="mt-2">
+                    <Badge className={getRoleBadgeColor(user?.role || '')}>
+                      {getRoleDisplayName(user?.role || '')}
                     </Badge>
                   </div>
                 </div>

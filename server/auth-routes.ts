@@ -133,7 +133,11 @@ router.get('/auth/me', async (req: Request, res: Response) => {
       console.log('Fetching staff photo for user:', { userId: user.id, role: user.role, email: user.email });
       
       // Try to find staff by email since that's more reliable
-      const staffMember = await db.select().from(staff).where(eq(staff.email, user.email)).limit(1);
+      const staffMember = await db.select({
+        id: staff.id,
+        email: staff.email,
+        photoUrl: staff.photoUrl
+      }).from(staff).where(eq(staff.email, user.email)).limit(1);
       console.log('Staff member found:', staffMember.length > 0 ? { 
         id: staffMember[0].id, 
         email: staffMember[0].email, 

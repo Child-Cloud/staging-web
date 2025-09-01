@@ -1385,6 +1385,7 @@ export class DatabaseStorage implements IStorage {
         // Legacy role support
         eq(users.role, 'school_admin'),
         eq(users.role, 'teacher'),
+        eq(users.role, 'general'),
         eq(users.role, 'platform_admin')
       )
     );
@@ -1404,7 +1405,8 @@ export class DatabaseStorage implements IStorage {
             user.role === 'Master Administrator' ? 'Master Administrator' :
             user.role === 'Administrator' ? 'Administrator' :
             user.role === 'Teacher' ? 'Teacher' :
-            user.role === 'General' ? 'General' : 'Teacher',
+            user.role === 'General' ? 'General' :
+            user.role === 'general' ? 'General' : 'Teacher',
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
@@ -1429,7 +1431,8 @@ export class DatabaseStorage implements IStorage {
           eq(users.role, 'General'),
           // Legacy role support
           eq(users.role, 'school_admin'),
-          eq(users.role, 'teacher')
+          eq(users.role, 'teacher'),
+          eq(users.role, 'general')
         )
       )
     );
@@ -1452,7 +1455,8 @@ export class DatabaseStorage implements IStorage {
             user.role === 'Master Administrator' ? 'Master Administrator' :
             user.role === 'Administrator' ? 'Administrator' :
             user.role === 'Teacher' ? 'Teacher' :
-            user.role === 'General' ? 'General' : 'Teacher',
+            user.role === 'General' ? 'General' :
+            user.role === 'general' ? 'General' : 'Teacher',
       password: user.passwordHash || '',
       photoUrl: user.photoUrl,
       isActive: user.isActive ? 1 : 0,
@@ -1477,7 +1481,8 @@ export class DatabaseStorage implements IStorage {
           eq(users.role, 'General'),
           // Legacy role support
           eq(users.role, 'school_admin'),
-          eq(users.role, 'teacher')
+          eq(users.role, 'teacher'),
+          eq(users.role, 'general')
         )
       )
     );
@@ -1497,7 +1502,8 @@ export class DatabaseStorage implements IStorage {
               userStaffMember.role === 'Master Administrator' ? 'Master Administrator' :
               userStaffMember.role === 'Administrator' ? 'Administrator' :
               userStaffMember.role === 'Teacher' ? 'Teacher' :
-              userStaffMember.role === 'General' ? 'General' : 'Teacher',
+              userStaffMember.role === 'General' ? 'General' :
+              userStaffMember.role === 'general' ? 'General' : 'Teacher',
         password: userStaffMember.passwordHash || '',
         photoUrl: userStaffMember.photoUrl,
         isActive: userStaffMember.isActive ? 1 : 0,

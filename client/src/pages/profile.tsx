@@ -568,6 +568,9 @@ export default function ProfilePage() {
                     <div>
                       <Label>Email</Label>
                       <Input value={staffProfile?.email || user?.email || ''} disabled />
+                      <p className="text-xs text-gray-500 italic mt-1">
+                        This email is your login ID and cannot be changed. Contact your system administrator if it needs updating
+                      </p>
                     </div>
                     <FormField
                       control={profileForm.control}

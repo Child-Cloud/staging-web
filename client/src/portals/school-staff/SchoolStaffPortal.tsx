@@ -26,6 +26,7 @@ import Attendance from "@/pages/attendance";
 import Search from "@/pages/search";
 // import XeroInvoicing from "@/pages/xero-invoicing"; // Deprecated - moved to Finance → Integrations
 import Profile from "@/pages/profile";
+import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 import ContentManagement from "./pages/ContentManagement";
 import ContentCreate from "./pages/ContentCreate";
@@ -247,7 +248,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/system/data-imports-exports" component={ExportImport} />
         <Route path="/audit-log" component={AuditLog} />
         <Route path="/profile" component={Profile} />
-        <Route path="/settings" component={Profile} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </SchoolStaffLayout>

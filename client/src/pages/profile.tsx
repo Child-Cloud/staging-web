@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, Key, User as UserIcon, Eye, EyeOff, Monitor, Phone } from 'lucide-react';
+import { Shield, Key, User as UserIcon, Eye, EyeOff, Phone } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -55,32 +55,13 @@ export default function ProfilePage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [twoFASetup, setTwoFASetup] = useState<{ secret: string; qrCode: string } | null>(null);
   const [twoFAToken, setTwoFAToken] = useState('');
-  const [useMobileDashboard, setUseMobileDashboard] = useState(true);
   // Phone management state
   const [phoneNumber, setPhoneNumber] = useState('');
   const [countryCode, setCountryCode] = useState('ZA');
   const [phoneConsent, setPhoneConsent] = useState(false);
   const [phoneError, setPhoneError] = useState('');
 
-  // Load mobile dashboard preference on mount
-  useEffect(() => {
-    const savedPreference = localStorage.getItem('staffPortal_useMobileDashboard');
-    if (savedPreference !== null) {
-      setUseMobileDashboard(savedPreference === 'true');
-    }
-  }, []);
 
-  // Handle mobile dashboard toggle
-  const handleMobileDashboardToggle = (enabled: boolean) => {
-    setUseMobileDashboard(enabled);
-    localStorage.setItem('staffPortal_useMobileDashboard', enabled.toString());
-    toast({
-      title: 'Display Preference Updated',
-      description: enabled 
-        ? 'Mobile-first dashboard layout enabled for all devices.' 
-        : 'Mobile-first dashboard layout disabled.',
-    });
-  };
 
   // Fetch current user
   const { data: user, isLoading } = useQuery<User>({
@@ -395,10 +376,6 @@ export default function ProfilePage() {
             <Phone className="h-4 w-4" />
             Contact Info
           </TabsTrigger>
-          <TabsTrigger value="display" className="flex items-center gap-2">
-            <Monitor className="h-4 w-4" />
-            Display Preferences
-          </TabsTrigger>
           <TabsTrigger value="security" className="flex items-center gap-2">
             <Shield className="h-4 w-4" />
             Security
@@ -577,44 +554,6 @@ export default function ProfilePage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="display" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Layout Preferences</CardTitle>
-              <CardDescription>
-                Customize how the dashboard appears across different devices.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label htmlFor="mobile-dashboard-toggle" className="text-base font-medium">
-                    Use Mobile-First Dashboard Layout (Recommended for small screens)
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    Enable this design across all devices, not just mobile.
-                  </p>
-                </div>
-                <Switch
-                  id="mobile-dashboard-toggle"
-                  checked={useMobileDashboard}
-                  onCheckedChange={handleMobileDashboardToggle}
-                  data-testid="mobile-dashboard-toggle"
-                />
-              </div>
-
-              <Alert>
-                <Monitor className="h-4 w-4" />
-                <AlertDescription>
-                  The mobile-first layout features bottom navigation, quick actions, and an app launcher designed for touch-friendly interaction. 
-                  {useMobileDashboard 
-                    ? " This layout is currently enabled and will be used on all devices." 
-                    : " This layout is currently disabled and will only be used on mobile devices."}
-                </AlertDescription>
-              </Alert>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         <TabsContent value="security" className="space-y-4">
           <Card>

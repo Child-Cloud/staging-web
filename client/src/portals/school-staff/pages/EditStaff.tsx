@@ -48,6 +48,7 @@ export default function EditStaff() {
       title: "",
       email: "",
       phone: "",
+      dateOfBirth: "",
       role: "",
       password: "",
       photoUrl: "",
@@ -66,6 +67,7 @@ export default function EditStaff() {
         title: staff.title || "",
         email: staff.email,
         phone: staff.phone,
+        dateOfBirth: staff.dateOfBirth || "",
         role: staff.role,
         password: "", // Keep empty for edits
         photoUrl: staff.photoUrl || "",
@@ -305,6 +307,18 @@ export default function EditStaff() {
                   />
                   {form.formState.errors.phone && (
                     <p className="text-sm text-red-600 mt-1">{form.formState.errors.phone.message}</p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="dateOfBirth">Date of Birth (optional)</Label>
+                  <Input
+                    {...form.register("dateOfBirth")}
+                    type="date"
+                    placeholder="Select date of birth"
+                    className="mt-1"
+                  />
+                  {form.formState.errors.dateOfBirth && (
+                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.dateOfBirth.message}</p>
                   )}
                 </div>
               </CardContent>

@@ -13,7 +13,9 @@ import {
   GraduationCap,
   AlertTriangle,
   Edit,
-  Building
+  Building,
+  Cake,
+  Clock
 } from "lucide-react";
 import type { Staff, School } from "@shared/schema";
 
@@ -163,6 +165,14 @@ export default function StaffProfile() {
                 <p className="text-gray-700 ml-6">{staff.phone || 'Not provided'}</p>
               </div>
 
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Cake className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Date of Birth</span>
+                </div>
+                <p className="text-gray-700 ml-6">{staff.dateOfBirth ? formatDate(staff.dateOfBirth) : 'Not provided'}</p>
+              </div>
+
             </div>
           </CardContent>
         </Card>
@@ -191,6 +201,35 @@ export default function StaffProfile() {
               {getStatusBadge(staff.isActive || 0)}
             </div>
 
+          </CardContent>
+        </Card>
+
+        {/* Account Information Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="w-5 h-5" />
+              Account Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Calendar className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Created Date</span>
+                </div>
+                <p className="text-gray-700 ml-6">{formatDate(staff.createdAt)}</p>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Clock className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Staff ID</span>
+                </div>
+                <p className="text-gray-700 ml-6 font-mono text-sm">{staff.id}</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>

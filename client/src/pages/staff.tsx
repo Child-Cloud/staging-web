@@ -11,7 +11,6 @@ import { Plus, Search, Edit, Eye, Trash2, Download } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import AddStaffModal from "@/components/modals/add-staff-modal";
-import ViewStaffModal from "@/components/modals/view-staff-modal";
 import type { Staff } from "@shared/schema";
 import { getStaffFullName } from "@shared/schema";
 
@@ -19,9 +18,7 @@ export default function StaffPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showViewModal, setShowViewModal] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
   const [staffToDelete, setStaffToDelete] = useState<Staff | null>(null);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -81,8 +78,7 @@ export default function StaffPage() {
   };
 
   const handleView = (member: Staff) => {
-    setSelectedStaff(member);
-    setShowViewModal(true);
+    setLocation(`/staff/${member.id}`);
   };
 
 
@@ -298,13 +294,6 @@ export default function StaffPage() {
         onOpenChange={setShowAddModal}
       />
       
-      {selectedStaff && (
-        <ViewStaffModal
-          open={showViewModal}
-          onOpenChange={setShowViewModal}
-          staff={selectedStaff}
-        />
-      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

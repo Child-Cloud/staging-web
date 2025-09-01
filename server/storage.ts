@@ -27,6 +27,8 @@ import {
   type InsertGallery,
   type GalleryMediaFile,
   type InsertGalleryMediaFile,
+  type DigitalSignature,
+  type InsertDigitalSignature,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertSchoolDocument,
@@ -80,6 +82,7 @@ import {
   mediaFiles,
   galleries,
   galleryMediaFiles,
+  digitalSignatures,
   ageGroups,
   albumTargetGroups,
   studentPhotoConsent,
@@ -402,6 +405,12 @@ export interface IStorage {
   // Photo consent management
   getStudentPhotoConsent(studentId: string): Promise<any>;
   updateStudentPhotoConsent(studentId: string, consentData: any): Promise<any>;
+
+  // Digital Signatures
+  getDigitalSignature(staffId: string): Promise<DigitalSignature | undefined>;
+  createDigitalSignature(signature: InsertDigitalSignature): Promise<DigitalSignature>;
+  updateDigitalSignature(staffId: string, signature: Partial<InsertDigitalSignature>): Promise<DigitalSignature | undefined>;
+  deleteDigitalSignature(staffId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3916,6 +3925,42 @@ export class DatabaseStorage implements IStorage {
     const result = await db.update(ageGroups)
       .set({ isActive: false, updatedAt: new Date() })
       .where(eq(ageGroups.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Digital Signatures
+  async getDigitalSignature(staffId: string): Promise<DigitalSignature | undefined> {
+    const [signature] = await db.select()
+      .from(digitalSignatures)
+      .where(eq(digitalSignatures.staffId, staffId));
+    return signature;
+  }
+
+  async createDigitalSignature(signature: InsertDigitalSignature): Promise<DigitalSignature> {
+    const [newSignature] = await db.insert(digitalSignatures)
+      .values({
+        ...signature,
+        updatedAt: new Date()
+      })
+      .returning();
+    return newSignature;
+  }
+
+  async updateDigitalSignature(staffId: string, signature: Partial<InsertDigitalSignature>): Promise<DigitalSignature | undefined> {
+    const [updatedSignature] = await db.update(digitalSignatures)
+      .set({ 
+        ...signature, 
+        updatedAt: new Date(),
+        version: sql`${digitalSignatures.version} + 1` // Increment version number
+      })
+      .where(eq(digitalSignatures.staffId, staffId))
+      .returning();
+    return updatedSignature;
+  }
+
+  async deleteDigitalSignature(staffId: string): Promise<boolean> {
+    const result = await db.delete(digitalSignatures)
+      .where(eq(digitalSignatures.staffId, staffId));
     return (result.rowCount ?? 0) > 0;
   }
 }

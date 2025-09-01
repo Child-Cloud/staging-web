@@ -14,7 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ObjectUploader } from '@/components/ObjectUploader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Shield, Key, User as UserIcon, Eye, EyeOff, Phone } from 'lucide-react';
+import { Shield, Key, User as UserIcon, Eye, EyeOff, Phone, Pen } from 'lucide-react';
+import { DigitalSignature } from '@/components/DigitalSignature';
 import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -414,6 +415,10 @@ export default function ProfilePage() {
             <Phone className="h-4 w-4" />
             Contact Info
           </TabsTrigger>
+          <TabsTrigger value="signature" className="flex items-center gap-2">
+            <Pen className="h-4 w-4" />
+            Signature
+          </TabsTrigger>
           <TabsTrigger value="security" className="flex items-center gap-2">
             <Shield className="h-4 w-4" />
             Security
@@ -741,6 +746,9 @@ export default function ProfilePage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="signature" className="space-y-4">
+          <DigitalSignature />
+        </TabsContent>
 
         <TabsContent value="security" className="space-y-4">
           <Card>

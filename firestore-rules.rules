@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Firestore Security Rules for Digital Signature Metadata
+// These rules control access to signature metadata stored in Firestore
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Digital signature metadata - staff can only access their own signature metadata
+    match /signatures/{staffId} {
+      // Allow read/write access only to the staff member who owns the signature
+      allow read, write: if request.auth != null 
+                        && request.auth.uid == staffId;
+      
+      // Validation for signature metadata
+      allow create: if request.auth != null 
+                   && request.auth.uid == staffId
+                   && validateSignatureData(request.resource.data);
+      
+      allow update: if request.auth != null 
+                   && request.auth.uid == staffId
+                   && validateSignatureData(request.resource.data);
+      
+      allow delete: if request.auth != null 
+                   && request.auth.uid == staffId;
+    }
+
+    // Helper function to validate signature metadata
+    function validateSignatureData(data) {
+      return data.keys().hasAll(['storagePath', 'format', 'hash', 'createdAt']) &&
+             data.format in ['svg', 'png'] &&
+             data.storagePath is string &&
+             data.hash is string &&
+             data.createdAt is timestamp;
+    }
+
+    // Deny access to other signature documents
+    match /signatures/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Add your other Firestore rules here...
+  }
+}

@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules for Digital Signatures
+// These rules ensure that only authenticated staff members can manage their own signatures
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Digital Signatures - Staff can only access their own signature files
+    match /digital-signatures/{staffId}/{allPaths=**} {
+      // Allow read/write access only to the staff member who owns the signature
+      // The staffId in the path must match the authenticated user's ID
+      allow read, write: if request.auth != null 
+                        && request.auth.uid == staffId;
+      
+      // Additional validation for uploads
+      allow create: if request.auth != null 
+                   && request.auth.uid == staffId
+                   && request.resource.size <= 1024 * 1024  // 1MB limit
+                   && request.resource.contentType.matches('image/(png|svg\\+xml)');
+      
+      // Allow updates to existing files
+      allow update: if request.auth != null 
+                   && request.auth.uid == staffId
+                   && request.resource.size <= 1024 * 1024
+                   && request.resource.contentType.matches('image/(png|svg\\+xml)');
+      
+      // Allow deletion of own signature files
+      allow delete: if request.auth != null 
+                   && request.auth.uid == staffId;
+    }
+
+    // Deny all other access to the signatures directory
+    match /digital-signatures/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Allow other existing rules to continue working
+    // Add your other storage rules here...
+  }
+}

@@ -57,8 +57,11 @@ import {
   curriculumItems,
   insertFrameworkSchema,
   insertFrameworkVersionSchema,
-  insertCurriculumItemSchema
+  insertCurriculumItemSchema,
+  // Digital Signature schemas
+  insertDigitalSignatureSchema
 } from "@shared/schema";
+import { SignatureStorageService } from "./signature-storage";
 import authRoutes from "./auth-routes";
 import { AuthService, requireAuth } from "./auth";
 import { activityService } from "./activity-service";
@@ -8730,6 +8733,147 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Delete curriculum item error:', error);
       res.status(500).json({ message: "Failed to delete curriculum item" });
+    }
+  });
+
+  // Digital Signature endpoints
+  const signatureStorageService = new SignatureStorageService();
+
+  // Get staff's digital signature
+  app.get("/api/digital-signature", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const signature = await storage.getDigitalSignature(req.session.userId);
+      if (!signature) {
+        return res.status(404).json({ message: "No signature found" });
+      }
+
+      // Get signed URL for the signature file
+      const signedUrl = await signatureStorageService.getSignatureUrl(signature.storagePath);
+      if (!signedUrl) {
+        return res.status(404).json({ message: "Signature file not found" });
+      }
+
+      res.json({
+        ...signature,
+        signedUrl
+      });
+    } catch (error) {
+      console.error('Get signature error:', error);
+      res.status(500).json({ message: "Failed to get signature" });
+    }
+  });
+
+  // Upload digital signature (draw or upload)
+  app.post("/api/digital-signature", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { signatureData, format } = req.body;
+      
+      if (!signatureData || !format) {
+        return res.status(400).json({ message: "Signature data and format are required" });
+      }
+
+      if (!['svg', 'png'].includes(format)) {
+        return res.status(400).json({ message: "Format must be 'svg' or 'png'" });
+      }
+
+      // Convert base64 data to buffer
+      const fileBuffer = Buffer.from(signatureData, 'base64');
+      
+      // Validate file size (1MB limit)
+      if (fileBuffer.length > 1024 * 1024) {
+        return res.status(400).json({ message: "File size too large (max 1MB)" });
+      }
+
+      // Upload to Firebase Storage
+      const { storagePath, hash } = await signatureStorageService.uploadSignature(
+        req.session.userId,
+        fileBuffer,
+        format as 'svg' | 'png',
+        {
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        }
+      );
+
+      // Check if signature already exists
+      const existingSignature = await storage.getDigitalSignature(req.session.userId);
+      
+      let signature;
+      if (existingSignature) {
+        // Delete old signature file if it exists
+        if (existingSignature.storagePath !== storagePath) {
+          await signatureStorageService.deleteSignature(existingSignature.storagePath);
+        }
+        
+        // Update existing signature
+        signature = await storage.updateDigitalSignature(req.session.userId, {
+          storagePath,
+          format,
+          hash,
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        });
+      } else {
+        // Create new signature record
+        const signatureData = {
+          staffId: req.session.userId,
+          storagePath,
+          format,
+          hash,
+          ipAddress: req.ip,
+          userAgent: req.get('User-Agent')
+        };
+        
+        signature = await storage.createDigitalSignature(signatureData);
+      }
+
+      res.status(201).json({ 
+        message: "Signature saved successfully",
+        signature: {
+          ...signature,
+          signedUrl: await signatureStorageService.getSignatureUrl(storagePath)
+        }
+      });
+    } catch (error) {
+      console.error('Upload signature error:', error);
+      res.status(500).json({ message: "Failed to save signature" });
+    }
+  });
+
+  // Delete digital signature
+  app.delete("/api/digital-signature", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const signature = await storage.getDigitalSignature(req.session.userId);
+      if (!signature) {
+        return res.status(404).json({ message: "No signature found" });
+      }
+
+      // Delete file from Firebase Storage
+      await signatureStorageService.deleteSignature(signature.storagePath);
+      
+      // Delete signature record from database
+      const success = await storage.deleteDigitalSignature(req.session.userId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Failed to delete signature" });
+      }
+
+      res.json({ message: "Signature deleted successfully" });
+    } catch (error) {
+      console.error('Delete signature error:', error);
+      res.status(500).json({ message: "Failed to delete signature" });
     }
   });
 

@@ -3532,6 +3532,23 @@ export const albumTargetStudentsRelations = relations(albumTargetStudents, ({ on
   }),
 }));
 
+// Digital Signatures table for staff signatures
+export const digitalSignatures = pgTable("digital_signatures", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  staffId: varchar("staff_id").notNull().references(() => users.id), // Reference to staff member
+  storagePath: text("storage_path").notNull(), // Firebase Storage path
+  format: text("format").notNull(), // 'svg' or 'png'
+  version: integer("version").notNull().default(1), // Version number for signature updates
+  hash: text("hash"), // Hash of the signature file for integrity checking
+  ipAddress: text("ip_address"), // IP address of the uploader
+  userAgent: text("user_agent"), // User agent string for audit trail
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  // Ensure only one active signature per staff member
+  uniqueStaffSignature: unique().on(table.staffId),
+}));
+
 // Gallery media files relations
 export const galleryMediaFilesRelations = relations(galleryMediaFiles, ({ one }) => ({
   gallery: one(galleries, {
@@ -3547,6 +3564,21 @@ export const galleryMediaFilesRelations = relations(galleryMediaFiles, ({ one })
     references: [users.id],
   }),
 }));
+
+// Digital signatures relations
+export const digitalSignaturesRelations = relations(digitalSignatures, ({ one }) => ({
+  staff: one(users, {
+    fields: [digitalSignatures.staffId],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas for digital signatures
+export const insertDigitalSignatureSchema = createInsertSchema(digitalSignatures).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 
 // Insert schemas for galleries
 export const insertGallerySchema = createInsertSchema(galleries).omit({
@@ -3588,6 +3620,10 @@ export const insertComprehensiveAuditLogSchema = createInsertSchema(auditLog).om
 // Comprehensive audit log types
 export type ComprehensiveAuditLog = typeof auditLog.$inferSelect;
 export type InsertComprehensiveAuditLog = z.infer<typeof insertComprehensiveAuditLogSchema>;
+
+// Type exports for digital signatures
+export type DigitalSignature = typeof digitalSignatures.$inferSelect;
+export type InsertDigitalSignature = z.infer<typeof insertDigitalSignatureSchema>;
 
 // Type exports for media files and galleries
 export type MediaFile = typeof mediaFiles.$inferSelect;

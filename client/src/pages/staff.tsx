@@ -225,6 +225,9 @@ export default function StaffPage() {
                     <span className="font-medium w-12">Email:</span>
                     <span className="truncate">{member.email}</span>
                   </div>
+                  <p className="text-xs text-gray-500 italic ml-12">
+                    This email is your login ID and cannot be changed. Contact your system administrator if it needs updating
+                  </p>
                   <div className="flex items-center text-sm text-gray-600">
                     <span className="font-medium w-12">Phone:</span>
                     <span>{member.phone}</span>

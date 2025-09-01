@@ -841,13 +841,13 @@ export default function SchoolProfile() {
               <>
                 {school?.phone && (
                   <div>
-                    <Label className="text-sm font-bold text-gray-900">Phone</Label>
+                    <Label className="text-sm font-bold text-gray-900">School Landline Phone Number</Label>
                     <p className="text-sm mt-1">{school.phone}</p>
                   </div>
                 )}
                 {school?.email && (
                   <div>
-                    <Label className="text-sm font-bold text-gray-900">Email</Label>
+                    <Label className="text-sm font-bold text-gray-900">School Email Address</Label>
                     <p className="text-sm mt-1">{school.email}</p>
                   </div>
                 )}
@@ -855,7 +855,7 @@ export default function SchoolProfile() {
             ) : (
               <>
                 <div>
-                  <Label htmlFor="phone">Phone</Label>
+                  <Label htmlFor="phone">School Landline Phone Number</Label>
                   <Input
                     id="phone"
                     value={formData.phone || ""}
@@ -863,7 +863,7 @@ export default function SchoolProfile() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">School Email Address</Label>
                   <Input
                     id="email"
                     type="email"

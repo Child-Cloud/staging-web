@@ -108,10 +108,12 @@ export default function StaffProfile() {
           </div>
           <div className="flex gap-2">
             {getStatusBadge(staff.isActive || 0)}
-            <Button>
-              <Edit className="w-4 h-4 mr-2" />
-              Edit Profile
-            </Button>
+            <Link href={`/staff/${staff.id}/edit`}>
+              <Button>
+                <Edit className="w-4 h-4 mr-2" />
+                Edit Profile
+              </Button>
+            </Link>
           </div>
         </div>
       </div>

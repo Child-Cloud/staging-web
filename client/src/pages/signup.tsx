@@ -24,7 +24,8 @@ const signupSchema = z.object({
   timezone: z.string().min(1, "Please select a timezone"),
   
   // Contact Person Information  
-  contactName: z.string().min(2, "Contact name must be at least 2 characters"),
+  contactFirstName: z.string().min(1, "First name is required"),
+  contactLastName: z.string().min(1, "Last name is required"),
   contactEmail: z.string().email("Please enter a valid email address"),
   contactPhone: z.string().min(10, "Please enter a valid phone number"),
   password: z.string().min(8, "Password must be at least 8 characters long"),
@@ -86,7 +87,8 @@ export default function SignUp() {
       schoolName: "",
       country: "",
       timezone: "",
-      contactName: "",
+      contactFirstName: "",
+      contactLastName: "",
       contactEmail: "",
       contactPhone: "",
       password: "",
@@ -402,15 +404,28 @@ export default function SignUp() {
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="contactName">Full Name *</Label>
+                    <Label htmlFor="contactFirstName">First Name *</Label>
                     <Input
-                      id="contactName"
-                      data-testid="input-contact-name"
-                      {...form.register("contactName")}
-                      placeholder="Enter your full name"
+                      id="contactFirstName"
+                      data-testid="input-contact-first-name"
+                      {...form.register("contactFirstName")}
+                      placeholder="Enter your first name"
                     />
-                    {form.formState.errors.contactName && (
-                      <p className="text-sm text-red-600">{form.formState.errors.contactName.message}</p>
+                    {form.formState.errors.contactFirstName && (
+                      <p className="text-sm text-red-600">{form.formState.errors.contactFirstName.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="contactLastName">Last Name *</Label>
+                    <Input
+                      id="contactLastName"
+                      data-testid="input-contact-last-name"
+                      {...form.register("contactLastName")}
+                      placeholder="Enter your last name"
+                    />
+                    {form.formState.errors.contactLastName && (
+                      <p className="text-sm text-red-600">{form.formState.errors.contactLastName.message}</p>
                     )}
                   </div>
                   

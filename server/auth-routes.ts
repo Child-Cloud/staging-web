@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { AuthService, requireAuth, auditLog } from './auth';
-import { insertUserSchema, users, signupSchema, type SignupData, schools, insertSchoolSchema, passwordResetTokens, parents } from '@shared/schema';
+import { insertUserSchema, users, signupSchema, type SignupData, schools, staff, insertSchoolSchema, passwordResetTokens, parents } from '@shared/schema';
 import { z } from 'zod';
 import { db } from './db';
 import { eq, and, gt, or } from 'drizzle-orm';
@@ -384,11 +384,8 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     const [newSchool] = await db.insert(schools).values({
       name: signupData.schoolName,
       slug: slug,
-      address: signupData.schoolAddress,
       country: signupData.country,
       timezone: signupData.timezone,
-      phone: signupData.schoolPhone,
-      email: signupData.contactEmail.toLowerCase().trim(),
       studentCount: signupData.studentCount,
       isMainCampus: true, // First school is always main campus
       campusCode: 'MAIN',
@@ -397,9 +394,23 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     // Hash the user-provided password
     const hashedPassword = await bcrypt.hash(signupData.password, 10);
 
-    // Create the admin user
+    // Create the staff member (master administrator) with contact details
+    const fullName = `${signupData.contactFirstName} ${signupData.contactLastName}`;
+    const [newStaff] = await db.insert(staff).values({
+      schoolId: newSchool.id,
+      firstName: signupData.contactFirstName,
+      lastName: signupData.contactLastName,
+      email: signupData.contactEmail.toLowerCase().trim(),
+      phone: signupData.contactPhone,
+      role: 'Master Administrator',
+      password: hashedPassword,
+      isActive: 1,
+      isSchoolFounder: true,
+    }).returning();
+
+    // Also create a user record for backward compatibility
     const [newUser] = await db.insert(users).values({
-      name: signupData.contactName,
+      name: fullName,
       email: signupData.contactEmail.toLowerCase().trim(),
       passwordHash: hashedPassword,
       role: 'school_admin',
@@ -410,19 +421,27 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     // Log successful registration
     console.log('Signup successful for:', signupData.contactEmail);
     console.log('School created:', newSchool.name);
+    console.log('Staff member created:', fullName);
 
     res.status(201).json({
       message: 'Registration successful! You can now log in with your credentials.',
       school: {
         id: newSchool.id,
         name: newSchool.name,
-        email: newSchool.email,
       },
       user: {
         id: newUser.id,
         name: newUser.name,
         email: newUser.email,
         role: newUser.role,
+      },
+      staff: {
+        id: newStaff.id,
+        firstName: newStaff.firstName,
+        lastName: newStaff.lastName,
+        email: newStaff.email,
+        phone: newStaff.phone,
+        role: newStaff.role,
       }
     });
 

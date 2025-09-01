@@ -20,8 +20,6 @@ import { School, ArrowLeft, Mail, Phone, MapPin, Building, Users, Search } from 
 const signupSchema = z.object({
   // School Information
   schoolName: z.string().min(2, "School name must be at least 2 characters"),
-  schoolPhone: z.string().min(10, "Please enter a valid phone number"),
-  schoolAddress: z.string().min(10, "Please enter the complete school address"),
   country: z.string().min(1, "Country is required"),
   timezone: z.string().min(1, "Please select a timezone"),
   
@@ -29,13 +27,11 @@ const signupSchema = z.object({
   contactName: z.string().min(2, "Contact name must be at least 2 characters"),
   contactEmail: z.string().email("Please enter a valid email address"),
   contactPhone: z.string().min(10, "Please enter a valid phone number"),
-  position: z.string().min(1, "Please select your position"),
   password: z.string().min(8, "Password must be at least 8 characters long"),
   confirmPassword: z.string().min(8, "Please confirm your password"),
   
   // Additional Details
   studentCount: z.string().min(1, "Please select approximate student count"),
-  hearAboutUs: z.string().optional(),
   
   // Terms and Privacy
   agreeTerms: z.boolean().refine(val => val === true, "You must agree to the terms and conditions"),
@@ -70,25 +66,6 @@ const studentCounts = [
   "510+ students"
 ];
 
-const positions = [
-  "Headmaster/Principal",
-  "Deputy Head/Vice Principal", 
-  "School Administrator",
-  "IT Coordinator",
-  "Teacher",
-  "Board Member",
-  "Other"
-];
-
-const hearAboutUsOptions = [
-  "Google Search",
-  "Social Media",
-  "Educational Conference",
-  "Colleague Recommendation", 
-  "Educational Blog/Website",
-  "Email Marketing",
-  "Other"
-];
 
 export default function SignUp() {
   const [, setLocation] = useLocation();
@@ -107,18 +84,14 @@ export default function SignUp() {
     resolver: zodResolver(signupSchema),
     defaultValues: {
       schoolName: "",
-      schoolPhone: "",
-      schoolAddress: "",
       country: "",
       timezone: "",
       contactName: "",
       contactEmail: "",
       contactPhone: "",
-      position: "",
       password: "",
       confirmPassword: "",
       studentCount: "",
-      hearAboutUs: "",
       agreeTerms: false,
       agreePrivacy: false,
     },
@@ -282,19 +255,6 @@ export default function SignUp() {
                   
                   
                   <div className="space-y-2">
-                    <Label htmlFor="schoolPhone">School Phone *</Label>
-                    <Input
-                      id="schoolPhone"
-                      data-testid="input-school-phone"
-                      {...form.register("schoolPhone")}
-                      placeholder="+44 20 1234 5678"
-                    />
-                    {form.formState.errors.schoolPhone && (
-                      <p className="text-sm text-red-600">{form.formState.errors.schoolPhone.message}</p>
-                    )}
-                  </div>
-                  
-                  <div className="space-y-2">
                     <Label htmlFor="studentCount">Approximate Student Count *</Label>
                     <Select onValueChange={(value) => form.setValue("studentCount", value)}>
                       <SelectTrigger data-testid="select-student-count">
@@ -310,20 +270,6 @@ export default function SignUp() {
                       <p className="text-sm text-red-600">{form.formState.errors.studentCount.message}</p>
                     )}
                   </div>
-                </div>
-                
-                <div className="space-y-2 mt-4">
-                  <Label htmlFor="schoolAddress">School Address *</Label>
-                  <Textarea
-                    id="schoolAddress"
-                    data-testid="textarea-school-address"
-                    {...form.register("schoolAddress")}
-                    placeholder="Enter complete school address including postal code"
-                    rows={3}
-                  />
-                  {form.formState.errors.schoolAddress && (
-                    <p className="text-sm text-red-600">{form.formState.errors.schoolAddress.message}</p>
-                  )}
                 </div>
                 
                 <div className="grid md:grid-cols-2 gap-4 mt-4">
@@ -494,23 +440,6 @@ export default function SignUp() {
                       <p className="text-sm text-red-600">{form.formState.errors.contactPhone.message}</p>
                     )}
                   </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="position">Position at School *</Label>
-                    <Select onValueChange={(value) => form.setValue("position", value)}>
-                      <SelectTrigger data-testid="select-position">
-                        <SelectValue placeholder="Select your position" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {positions.map((pos) => (
-                          <SelectItem key={pos} value={pos}>{pos}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {form.formState.errors.position && (
-                      <p className="text-sm text-red-600">{form.formState.errors.position.message}</p>
-                    )}
-                  </div>
                 </div>
                 
                 <div className="grid md:grid-cols-2 gap-4">
@@ -544,22 +473,6 @@ export default function SignUp() {
                 </div>
               </div>
 
-              {/* Additional Information */}
-              <div>
-                <div className="space-y-2">
-                  <Label htmlFor="hearAboutUs">How did you hear about ChildCloud?</Label>
-                  <Select onValueChange={(value) => form.setValue("hearAboutUs", value)}>
-                    <SelectTrigger data-testid="select-hear-about-us">
-                      <SelectValue placeholder="Please select an option" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {hearAboutUsOptions.map((option) => (
-                        <SelectItem key={option} value={option}>{option}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
 
               {/* Terms and Privacy */}
               <div className="space-y-4">

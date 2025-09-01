@@ -2701,9 +2701,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentUser = req.session.user;
-      console.log(`Staff creation attempt - User: ${currentUser?.name}, Role: ${currentUser?.role}, Session exists: ${!!currentUser}`);
       if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin' && currentUser.role !== 'Master Administrator')) {
-        console.log(`Access denied for role: ${currentUser?.role}`);
         return res.status(403).json({ message: "Access denied - admin privileges required" });
       }
 

@@ -1378,7 +1378,8 @@ export class DatabaseStorage implements IStorage {
       schoolId: user.schoolId || '',
       firstName: user.name.split(' ')[0] || user.name,
       lastName: user.name.split(' ').slice(1).join(' ') || '',
-      title: '',
+      title: user.title || '',
+      jobTitle: user.jobTitle || '',
       email: user.email.includes('@placeholder.local') ? '' : user.email,
       phone: user.phoneE164 || '',
       role: user.role === 'platform_admin' ? 'Administrator' : 

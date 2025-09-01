@@ -2662,6 +2662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastName: req.body.lastName,
         phone: req.body.phone || undefined, // Convert empty string to undefined
         title: req.body.title || undefined, // Convert empty string to undefined
+        dateOfBirth: req.body.dateOfBirth || undefined, // Convert empty string to undefined
         photoUrl: req.body.photoUrl || undefined, // Convert empty string to undefined
       };
 

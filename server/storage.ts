@@ -1608,7 +1608,7 @@ export class DatabaseStorage implements IStorage {
       userUpdateData.notes = updateData.notes;
     }
     if (updateData.dateOfBirth !== undefined) {
-      userUpdateData.dateOfBirth = updateData.dateOfBirth;
+      userUpdateData.dateOfBirth = updateData.dateOfBirth === '' ? null : updateData.dateOfBirth;
     }
     
     const [updatedUser] = await db

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { quickPickCountries, globalCountries, countryTimezones, getUserTimezone, usesDST, getDefaultTimezoneForCountry } from "@/data/globalCountries";
@@ -430,13 +431,14 @@ export default function SignUp() {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="contactEmail">Email Address *</Label>
-                    <Input
+                    <Label htmlFor="contactEmail">Your Email Address *</Label>
+                    <EnhancedEmailInput
                       id="contactEmail"
-                      type="email"
-                      data-testid="input-contact-email"
-                      {...form.register("contactEmail")}
+                      value={form.watch("contactEmail")}
+                      onChange={(value) => form.setValue("contactEmail", value)}
                       placeholder="your.email@school.edu"
+                      className="w-full"
+                      showEmailStatus={false}
                     />
                     {form.formState.errors.contactEmail && (
                       <p className="text-sm text-red-600">{form.formState.errors.contactEmail.message}</p>

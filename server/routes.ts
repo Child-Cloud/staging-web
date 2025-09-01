@@ -2711,6 +2711,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         schoolId: currentUser.schoolId || req.body.schoolId
       };
 
+      // Trim name fields to prevent spacing issues
+      if (staffData.firstName) {
+        staffData.firstName = staffData.firstName.trim();
+      }
+      if (staffData.lastName) {
+        staffData.lastName = staffData.lastName.trim();
+      }
+      if (staffData.title) {
+        staffData.title = staffData.title.trim();
+      }
+
       // Handle empty phone field before validation to avoid constraint issues
       if (!staffData.phone || staffData.phone.trim() === '') {
         delete staffData.phone; // Remove empty phone to avoid unique constraint

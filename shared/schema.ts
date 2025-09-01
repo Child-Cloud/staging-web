@@ -1849,14 +1849,14 @@ export type InsertHomeworkAssignment = z.infer<typeof insertHomeworkAssignmentSc
 
 // Helper function to get full name with title for staff
 export function getStaffFullName(staff: { title?: string | null; firstName: string; lastName: string }): string {
-  const fullName = [staff.firstName, staff.lastName].filter(Boolean).join(' ');
-  return staff.title ? `${staff.title} ${fullName}` : fullName;
+  const fullName = [staff.firstName?.trim(), staff.lastName?.trim()].filter(name => name && name.trim()).join(' ');
+  return staff.title?.trim() ? `${staff.title.trim()} ${fullName}` : fullName;
 }
 
 // Helper function to get full name with title for parents
 export function getParentFullName(parent: { title?: string | null; firstName: string; lastName: string }): string {
-  const fullName = [parent.firstName, parent.lastName].filter(Boolean).join(' ');
-  return parent.title ? `${parent.title} ${fullName}` : fullName;
+  const fullName = [parent.firstName?.trim(), parent.lastName?.trim()].filter(name => name && name.trim()).join(' ');
+  return parent.title?.trim() ? `${parent.title.trim()} ${fullName}` : fullName;
 }
 export type InsertHomeworkSubmission = z.infer<typeof insertHomeworkSubmissionSchema>;
 export type InsertHomeworkRecipient = z.infer<typeof insertHomeworkRecipientSchema>;

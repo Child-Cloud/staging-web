@@ -58,6 +58,11 @@ export default function StaffPage() {
     const matchesRole = !roleFilter || roleFilter === "all" || member.role === roleFilter;
     
     return matchesSearch && matchesRole;
+  }).sort((a, b) => {
+    // Sort alphabetically by last name
+    const lastNameA = a.lastName.toLowerCase();
+    const lastNameB = b.lastName.toLowerCase();
+    return lastNameA.localeCompare(lastNameB);
   });
 
   const handleDelete = (member: Staff) => {

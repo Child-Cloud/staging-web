@@ -1358,7 +1358,24 @@ export class DatabaseStorage implements IStorage {
   // Staff
   async getStaff(): Promise<Staff[]> {
     // Get staff from both tables: legacy staff table + users table with staff roles
-    const legacyStaff = await db.select().from(staff);
+    const legacyStaff = await db.select({
+      id: staff.id,
+      schoolId: staff.schoolId,
+      firstName: staff.firstName,
+      lastName: staff.lastName,
+      title: staff.title,
+      jobTitle: sql<string>`NULL`, // Legacy staff table doesn't have job_title column
+      email: staff.email,
+      phone: staff.phone,
+      role: staff.role,
+      password: staff.password,
+      photoUrl: staff.photoUrl,
+      isActive: staff.isActive,
+      dateOfBirth: staff.dateOfBirth,
+      notes: staff.notes,
+      isSchoolFounder: staff.isSchoolFounder,
+      createdAt: staff.createdAt,
+    }).from(staff);
     const userStaff = await db.select().from(users).where(
       or(
         eq(users.role, 'Master Administrator'),

@@ -45,10 +45,7 @@ export function DigitalSignature() {
   // Save signature mutation
   const saveSignatureMutation = useMutation({
     mutationFn: async ({ signatureData, format }: { signatureData: string; format: 'svg' | 'png' }) => {
-      return apiRequest('/api/digital-signature', {
-        method: 'POST',
-        body: { signatureData, format },
-      });
+      return apiRequest('/api/digital-signature', 'POST', { signatureData, format });
     },
     onSuccess: () => {
       toast({
@@ -69,9 +66,7 @@ export function DigitalSignature() {
   // Delete signature mutation
   const deleteSignatureMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest('/api/digital-signature', {
-        method: 'DELETE',
-      });
+      return apiRequest('/api/digital-signature', 'DELETE');
     },
     onSuccess: () => {
       toast({

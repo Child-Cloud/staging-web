@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,13 @@ export default function StaffPage() {
   const { data: staff = [], isLoading: staffLoading } = useQuery<Staff[]>({
     queryKey: ["/api/staff"],
   });
+
+  // Temporary debug logging
+  React.useEffect(() => {
+    if (staff.length > 0) {
+      console.log('Frontend staff data:', staff.map(s => ({ name: `${s.firstName} ${s.lastName}`, role: s.role })));
+    }
+  }, [staff]);
 
 
   const deleteStaffMutation = useMutation({

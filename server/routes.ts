@@ -1688,7 +1688,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied - insufficient permissions" });
       }
 
-      console.log('DEBUG - API returning staff data:', staff.map(s => ({ name: s.firstName + ' ' + s.lastName, role: s.role })));
       res.json(staff);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch staff" });

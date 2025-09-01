@@ -22,6 +22,7 @@ interface User {
   email: string;
   role: string;
   schoolId?: string;
+  photoUrl?: string;
 }
 
 interface SchoolStaffNavbarProps {

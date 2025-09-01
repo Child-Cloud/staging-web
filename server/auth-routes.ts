@@ -102,7 +102,7 @@ router.post('/auth/logout', requireAuth, auditLog('logout'), async (req: Request
 });
 
 // Get current user
-router.get('/auth/me', (req: Request, res: Response) => {
+router.get('/auth/me', async (req: Request, res: Response) => {
   // Debug logging for session check
   console.log('Auth check:', {
     sessionID: req.sessionID,
@@ -117,14 +117,30 @@ router.get('/auth/me', (req: Request, res: Response) => {
   }
   
   const user = req.session.user;
-  res.json({
+  let responseData = {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
     schoolId: user.schoolId,
     twoFAEnabled: user.twoFAEnabled,
-  });
+    photoUrl: null as string | null,
+  };
+
+  // If user is staff, get their profile photo from the staff table
+  if (user.role && ['Master Administrator', 'school_admin', 'teacher', 'platform_admin'].includes(user.role)) {
+    try {
+      const staffMember = await db.select().from(staff).where(eq(staff.id, user.id)).limit(1);
+      if (staffMember.length > 0 && staffMember[0].photoUrl) {
+        responseData.photoUrl = staffMember[0].photoUrl;
+      }
+    } catch (error) {
+      console.error('Error fetching staff photo:', error);
+      // Continue without photo - not critical for authentication
+    }
+  }
+
+  res.json(responseData);
 });
 
 // Get available roles for current user

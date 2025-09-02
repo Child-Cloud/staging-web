@@ -85,7 +85,20 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
   // Fetch journal entries
   const { data: journalEntries = [], isLoading } = useQuery<any[]>({
-    queryKey: [`/api/students/${studentId}/journal`, { search: searchTerm, category: selectedCategory, tags: selectedTags }],
+    queryKey: [`/api/students/${studentId}/journal`, searchTerm, selectedCategory, selectedTags],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (selectedCategory && selectedCategory !== 'all') params.append('category', selectedCategory);
+      if (selectedTags.length > 0) {
+        selectedTags.forEach(tag => params.append('tags', tag));
+      }
+      
+      const url = `/api/students/${studentId}/journal${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Failed to fetch journal entries');
+      return response.json();
+    },
     enabled: !!studentId
   });
 

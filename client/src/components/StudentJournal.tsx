@@ -636,34 +636,6 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const renderAnalyticsView = () => (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PieChart className="w-5 h-5" />
-              Mood Trends
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {analytics?.moodStats && analytics.moodStats.length > 0 ? (
-              <div className="space-y-2">
-                {analytics.moodStats.map((mood: any, index: number) => {
-                  const moodData = moodIcons[mood.mood as keyof typeof moodIcons];
-                  return moodData ? (
-                    <div key={index} className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <moodData.icon className={`w-4 h-4 ${moodData.color}`} />
-                        <span className="capitalize">{mood.mood}</span>
-                      </div>
-                      <span className="font-medium">{mood.count}</span>
-                    </div>
-                  ) : null;
-                })}
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">No mood data available</p>
-            )}
-          </CardContent>
-        </Card>
 
         <Card>
           <CardHeader>

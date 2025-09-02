@@ -199,55 +199,68 @@ export default function StudentProfile() {
         </Link>
         
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-          <div className="flex-1">
-            <h1 className="text-xl sm:text-3xl font-bold text-gray-900 leading-tight">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h1>
-            <p className="text-sm sm:text-base text-gray-600 mt-1">
-              ID: {(student.studentId || student.id).slice(-8)}
-            </p>
-            
-            {/* Photo Consent Badges */}
-            {photoConsent && (
-              <div className="flex gap-2 mt-2 flex-wrap">
-                <Badge 
-                  variant={photoConsent.parentApp === 'yes' ? 'default' : 'destructive'}
-                  className="text-xs"
-                >
-                  {photoConsent.parentApp === 'yes' ? (
-                    <>
-                      <Eye className="w-3 h-3 mr-1" />
-                      Parent App: Visible
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="w-3 h-3 mr-1" />
-                      Parent App: Hidden
-                    </>
-                  )}
-                </Badge>
-                
-                {photoConsent.blurRequired && (
-                  <Badge variant="outline" className="text-xs">
-                    Blur Required
-                  </Badge>
-                )}
-                
-                {Object.entries(photoConsent.external || {}).some(([_, allowed]) => allowed) && (
-                  <Badge variant="secondary" className="text-xs">
-                    External Use Allowed
-                  </Badge>
-                )}
+          <div className="flex items-center gap-4 flex-1">
+            <img 
+              src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
+              alt={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+              className="rounded-full w-16 h-16 sm:w-20 sm:h-20 object-cover flex-shrink-0"
+            />
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-3xl font-bold text-gray-900 leading-tight">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h1>
+              <p className="text-sm sm:text-base text-gray-600 mt-1">
+                ID: {(student.studentId || student.id).slice(-8)}
+              </p>
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                {getStatusBadge(student.enrollmentStatus || 'active')}
+                <Badge variant="outline">{student.gender}</Badge>
+                <Badge variant="outline">{calculateAge(student.dateOfBirth)} years old</Badge>
               </div>
-            )}
+            </div>
           </div>
-          <div className="flex-shrink-0">
+          
+          <div className="flex justify-end">
             <Link href={`/students/${id}/edit`}>
-              <Button className="w-full sm:w-auto">
+              <Button>
                 <Edit className="w-4 h-4 mr-2" />
                 Edit Profile
               </Button>
             </Link>
           </div>
         </div>
+        
+        {/* Photo Consent Badges */}
+        {photoConsent && (
+          <div className="flex gap-2 mt-2 flex-wrap">
+            <Badge 
+              variant={photoConsent.parentApp === 'yes' ? 'default' : 'destructive'}
+              className="text-xs"
+            >
+              {photoConsent.parentApp === 'yes' ? (
+                <>
+                  <Eye className="w-3 h-3 mr-1" />
+                  Parent App: Visible
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3 h-3 mr-1" />
+                  Parent App: Hidden
+                </>
+              )}
+            </Badge>
+            
+            {photoConsent.blurRequired && (
+              <Badge variant="outline" className="text-xs">
+                Blur Required
+              </Badge>
+            )}
+            
+            {Object.entries(photoConsent.external || {}).some(([_, allowed]) => allowed) && (
+              <Badge variant="secondary" className="text-xs">
+                External Use Allowed
+              </Badge>
+            )}
+          </div>
+        )}
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -328,21 +341,6 @@ export default function StudentProfile() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex items-center space-x-4">
-                  <img 
-                    src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
-                    alt={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
-                    className="rounded-full w-20 h-20 object-cover"
-                  />
-                  <div className="flex-1">
-                    <h2 className="text-2xl font-bold text-gray-900">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</h2>
-                    <div className="flex items-center gap-4 mt-2">
-                      {getStatusBadge(student.enrollmentStatus || 'active')}
-                      <Badge variant="outline">{student.gender}</Badge>
-                      <Badge variant="outline">{calculateAge(student.dateOfBirth)} years old</Badge>
-                    </div>
-                  </div>
-                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>

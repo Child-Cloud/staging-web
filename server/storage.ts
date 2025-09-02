@@ -4034,7 +4034,7 @@ export class DatabaseStorage implements IStorage {
       createdBy: studentJournalEntries.createdBy,
       createdByRole: studentJournalEntries.createdByRole,
       category: studentJournalEntries.category,
-      note: studentJournalEntries.note,
+      observation: studentJournalEntries.observation,
       mood: studentJournalEntries.mood,
       attachments: studentJournalEntries.attachments,
       createdByName: users.name,

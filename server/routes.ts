@@ -8950,9 +8950,9 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         if (!parentStudent) {
           return res.status(403).json({ message: "Access denied" });
         }
-      } else if (user.role === 'teacher' || user.role === 'school_admin') {
-        // Staff can only see students from their school
-        if (student.schoolId !== user.schoolId) {
+      } else if (user.role === 'teacher' || user.role === 'school_admin' || user.role === 'Master Administrator' || user.role === 'platform_admin') {
+        // Staff/Admins can see students from their school (platform_admin can see all)
+        if (user.role !== 'platform_admin' && student.schoolId !== user.schoolId) {
           return res.status(403).json({ message: "Access denied" });
         }
       } else {
@@ -8998,8 +8998,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(401).json({ message: "User not found" });
       }
 
-      // Only teachers and school admins can create journal entries
-      if (user.role !== 'teacher' && user.role !== 'school_admin') {
+      // Only teachers, school admins, and platform admins can create journal entries
+      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -9009,8 +9009,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(404).json({ message: "Student not found" });
       }
 
-      // Verify user has access to this student's school
-      if (student.schoolId !== user.schoolId) {
+      // Verify user has access to this student's school (platform_admin can access all)
+      if (user.role !== 'platform_admin' && student.schoolId !== user.schoolId) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -9019,7 +9019,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         ...req.body,
         studentId,
         createdBy: req.session.userId,
-        createdByRole: user.role === 'school_admin' ? 'school_admin' : 'teacher'
+        createdByRole: user.role === 'school_admin' || user.role === 'Master Administrator' || user.role === 'platform_admin' ? 'school_admin' : 'teacher'
       });
 
       // Create journal entry

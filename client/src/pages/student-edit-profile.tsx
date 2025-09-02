@@ -1144,7 +1144,7 @@ export default function StudentEditProfile() {
                               <BookOpen className="w-4 h-4" />
                               Educational Framework
                             </FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
                                 <SelectTrigger data-testid="select-student-framework">
                                   <SelectValue placeholder="Select learning framework" />

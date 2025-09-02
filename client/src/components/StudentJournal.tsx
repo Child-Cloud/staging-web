@@ -238,7 +238,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                     </div>
                   </div>
 
-                  <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.note}</p>
+                  <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.observation}</p>
 
                   {entry.tags && entry.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mb-4">
@@ -297,7 +297,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                 <div className="space-y-3">
                   {categoryEntries.slice(0, 3).map((entry: any) => (
                     <div key={entry.id} className="text-sm border-l-2 border-gray-200 pl-3">
-                      <p className="text-gray-700 line-clamp-2">{entry.note}</p>
+                      <p className="text-gray-700 line-clamp-2">{entry.observation}</p>
                       <p className="text-xs text-gray-500 mt-1">
                         {format(new Date(entry.createdAt), "MMM d")} by {entry.createdByName}
                       </p>

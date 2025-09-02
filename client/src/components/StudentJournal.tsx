@@ -146,7 +146,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       // Invalidate all journal-related queries for this student
       queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`, "month"] });
       setNewEntryOpen(false);
       form.reset();
       setUploadedFiles([]);
@@ -186,7 +186,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       // Then invalidate queries
       queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`, "month"] });
       
       toast({
         title: "Success",

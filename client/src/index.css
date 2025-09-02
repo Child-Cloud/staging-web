@@ -323,6 +323,33 @@
     color: #f9fafb; /* light gray/white text */
   }
 
+  /* Sidebar icons in dark mode */
+  .dark .sidebar .nav-link svg,
+  .dark .sidebar .nav-link .icon,
+  .dark .sidebar svg,
+  .dark .sidebar [data-lucide] {
+    color: #f9fafb !important; /* white icons */
+    fill: currentColor !important;
+  }
+
+  /* Banner styling for dark mode */
+  .dark .banner,
+  .dark [class*="banner"],
+  .dark .bg-yellow-50,
+  .dark .bg-amber-50,
+  .dark .bg-orange-50 {
+    background-color: #fef3c7 !important; /* light yellow warning bg */
+    color: #111827 !important; /* dark gray text for contrast */
+  }
+
+  .dark .banner *,
+  .dark [class*="banner"] *,
+  .dark .bg-yellow-50 *,
+  .dark .bg-amber-50 *,
+  .dark .bg-orange-50 * {
+    color: #111827 !important; /* ensure all child text is dark */
+  }
+
   .dark h1, 
   .dark h2, 
   .dark h3, 

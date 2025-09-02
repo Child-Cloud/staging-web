@@ -202,6 +202,25 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   }
 
+  /* Chart theming for light and dark modes */
+  .recharts-cartesian-grid-horizontal line,
+  .recharts-cartesian-grid-vertical line {
+    stroke: #d1d5db; /* Tailwind gray-300 for light mode */
+  }
+
+  .recharts-cartesian-axis-tick text {
+    fill: #374151; /* Tailwind gray-700 for light mode */
+  }
+
+  .dark .recharts-cartesian-grid-horizontal line,
+  .dark .recharts-cartesian-grid-vertical line {
+    stroke: rgba(255, 255, 255, 0.2); /* Faint white for dark mode */
+  }
+
+  .dark .recharts-cartesian-axis-tick text {
+    fill: #d1d5db; /* Light gray text for dark mode */
+  }
+
   /* Mobile styles */
   @media (max-width: 1024px) {
     .sidebar {

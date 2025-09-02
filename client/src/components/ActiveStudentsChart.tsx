@@ -99,12 +99,12 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
               data={enrollmentData} 
               margin={{ top: 20, right: 10, left: 10, bottom: 30 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+              <CartesianGrid strokeDasharray="3 3" />
               <XAxis 
                 dataKey="month" 
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: '#666' }}
+                tick={{ fontSize: 10 }}
                 interval={0}
                 angle={-45}
                 textAnchor="end"
@@ -113,7 +113,7 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
               <YAxis 
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: '#666' }}
+                tick={{ fontSize: 10 }}
                 domain={[0, 'dataMax + 50']}
                 width={40}
               />

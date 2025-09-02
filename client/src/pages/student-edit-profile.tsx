@@ -189,7 +189,10 @@ export default function StudentEditProfile() {
   // Form setup
   const form = useForm<StudentEditFormData>({
     resolver: zodResolver(studentEditSchema),
-    defaultValues: {},
+    defaultValues: {
+      frameworkId: "",
+      // other defaults will be set when student data loads
+    },
   });
 
   // Watch for form changes to enable autosave

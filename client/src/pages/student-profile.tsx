@@ -73,6 +73,16 @@ export default function StudentProfile() {
     enabled: !!id,
   });
 
+  // Fetch student's assigned framework
+  const { data: studentFramework } = useQuery<{id: string, name: string, frameworkType: string}>({
+    queryKey: ["/api/frameworks", data?.student?.frameworkId],
+    enabled: !!(data?.student?.frameworkId),
+    queryFn: async () => {
+      const frameworks = await fetch('/api/frameworks').then(res => res.json());
+      return frameworks.find((f: any) => f.id === data?.student?.frameworkId);
+    }
+  });
+
   const { data: currentUser } = useQuery<{ role: string }>({
     queryKey: ['/api/auth/me']
   });
@@ -214,6 +224,12 @@ export default function StudentProfile() {
                 {getStatusBadge(student.enrollmentStatus || 'active')}
                 <Badge variant="outline">{student.gender}</Badge>
                 <Badge variant="outline">{calculateAge(student.dateOfBirth)} years old</Badge>
+                {studentFramework && (
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                    <BookOpen className="w-3 h-3 mr-1" />
+                    {studentFramework.name}
+                  </Badge>
+                )}
               </div>
             </div>
           </div>

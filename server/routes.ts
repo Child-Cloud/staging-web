@@ -9286,11 +9286,16 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       // Get analytics data
       console.log(`🔍 ANALYTICS REQUEST - Student: ${studentId}, Range: ${range}`);
-      const analytics = await storage.getStudentJournalAnalytics(studentId, range as string);
       
-      console.log(`🔍 ANALYTICS RESPONSE - Student ${studentId}:`, JSON.stringify(analytics, null, 2));
-
-      res.json(analytics);
+      try {
+        const analytics = await storage.getStudentJournalAnalytics(studentId, range as string);
+        console.log(`🔍 ANALYTICS RESPONSE - Student ${studentId}:`, JSON.stringify(analytics, null, 2));
+        console.log(`🔍 ANALYTICS - Mood stats length:`, analytics?.moodStats?.length || 0);
+        res.json(analytics);
+      } catch (analyticsError) {
+        console.error(`🔍 ANALYTICS ERROR:`, analyticsError);
+        res.status(500).json({ message: "Failed to get analytics", moodStats: [], tagStats: [] });
+      }
     } catch (error) {
       console.error('Get journal analytics error:', error);
       res.status(500).json({ message: "Failed to get journal analytics" });

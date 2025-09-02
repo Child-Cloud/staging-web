@@ -4155,7 +4155,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudentJournalAnalytics(studentId: string, range: string): Promise<any> {
-    console.log(`Getting analytics for student ${studentId}, range: ${range}`);
+    console.log(`🔍 ANALYTICS STORAGE - Getting analytics for student ${studentId}, range: ${range}`);
     
     // Get date range based on parameter
     const endDate = new Date();
@@ -4169,22 +4169,26 @@ export class DatabaseStorage implements IStorage {
       startDate.setMonth(endDate.getMonth() - 1); // default to month
     }
 
-    console.log(`Date range: ${startDate.toISOString()} to ${endDate.toISOString()}`);
+    console.log(`🔍 ANALYTICS STORAGE - Date range: ${startDate.toISOString()} to ${endDate.toISOString()}`);
 
     // First check all entries for this student to debug
-    const allEntries = await db.select({
-      id: studentJournalEntries.id,
-      mood: studentJournalEntries.mood,
-      createdAt: studentJournalEntries.createdAt
-    })
-    .from(studentJournalEntries)
-    .where(eq(studentJournalEntries.studentId, studentId));
-    
-    console.log(`All entries for student ${studentId}:`, allEntries.map(e => ({ 
-      id: e.id.substring(0, 8), 
-      mood: e.mood, 
-      createdAt: e.createdAt 
-    })));
+    try {
+      const allEntries = await db.select({
+        id: studentJournalEntries.id,
+        mood: studentJournalEntries.mood,
+        createdAt: studentJournalEntries.createdAt
+      })
+      .from(studentJournalEntries)
+      .where(eq(studentJournalEntries.studentId, studentId));
+      
+      console.log(`🔍 ANALYTICS STORAGE - All entries for student ${studentId}:`, allEntries.map(e => ({ 
+        id: e.id.substring(0, 8), 
+        mood: e.mood, 
+        createdAt: e.createdAt 
+      })));
+    } catch (allEntriesError) {
+      console.error(`🔍 ANALYTICS STORAGE - Error getting all entries:`, allEntriesError);
+    }
 
     // Get mood statistics (exclude NULL moods)
     const moodStats = await db.select({

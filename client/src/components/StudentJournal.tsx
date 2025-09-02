@@ -160,7 +160,9 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const handleCreateEntry = (data: JournalEntryFormData) => {
     const entryData = {
       ...data,
-      photoUrls: uploadedFiles.map(file => file.url)
+      photoUrls: uploadedFiles.map(file => file.url),
+      attachmentTypes: uploadedFiles.map(file => file.type),
+      attachmentNames: uploadedFiles.map(file => file.filename)
     };
     createEntryMutation.mutate(entryData);
   };
@@ -194,12 +196,15 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
           throw new Error(`Failed to upload ${file.name}`);
         }
         
-        // Store file info
+        // Store file info with normalized URL
+        const fileUrl = uploadResponse.uploadURL.split('?')[0]; // Remove query params
         newFiles.push({
-          url: uploadResponse.uploadURL.split('?')[0], // Remove query params
+          url: fileUrl,
           filename: file.name,
           type: file.type,
-          size: file.size
+          size: file.size,
+          isImage: file.type.startsWith('image/'),
+          isVideo: file.type.startsWith('video/')
         });
       }
       
@@ -333,8 +338,15 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                       </div>
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                         {entry.photoUrls.map((url: string, index: number) => {
-                          const isImage = url.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-                          const isVideo = url.match(/\.(mp4|webm|mov)$/i);
+                          // For object storage URLs, assume they are images unless proven otherwise
+                          // Object storage URLs often don't have file extensions, so we'll default to image display
+                          const isObjectStorageUrl = url.includes('/objects/uploads/');
+                          const hasImageExtension = url.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+                          const hasVideoExtension = url.match(/\.(mp4|webm|mov)$/i);
+                          
+                          // Default to image for object storage URLs, otherwise use extension detection
+                          const isImage = isObjectStorageUrl || hasImageExtension;
+                          const isVideo = !isObjectStorageUrl && hasVideoExtension;
                           
                           if (isImage) {
                             return (

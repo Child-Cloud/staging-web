@@ -121,7 +121,10 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       });
     },
     onSuccess: () => {
+      // Invalidate all journal-related queries for this student
       queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
       setNewEntryOpen(false);
       form.reset();
       toast({

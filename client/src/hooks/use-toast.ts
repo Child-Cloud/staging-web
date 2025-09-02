@@ -142,6 +142,24 @@ type Toast = Omit<ToasterToast, "id">
 function toast({ ...props }: Toast) {
   const id = genId()
 
+  // Automatically apply pastel green styling to success toasts
+  const isSuccessToast = props.title === "Success" || 
+                        (typeof props.title === "string" && props.title.toLowerCase().includes("success")) ||
+                        (typeof props.description === "string" && 
+                         (props.description.toLowerCase().includes("successfully") || 
+                          props.description.toLowerCase().includes("saved") ||
+                          props.description.toLowerCase().includes("created") ||
+                          props.description.toLowerCase().includes("updated") ||
+                          props.description.toLowerCase().includes("uploaded") ||
+                          props.description.toLowerCase().includes("sent")))
+
+  const finalProps = {
+    ...props,
+    className: isSuccessToast && !props.className 
+      ? "bg-green-50 border-green-200 text-green-800"
+      : props.className || "",
+  }
+
   const update = (props: ToasterToast) =>
     dispatch({
       type: "UPDATE_TOAST",
@@ -152,7 +170,7 @@ function toast({ ...props }: Toast) {
   dispatch({
     type: "ADD_TOAST",
     toast: {
-      ...props,
+      ...finalProps,
       id,
       open: true,
       onOpenChange: (open) => {

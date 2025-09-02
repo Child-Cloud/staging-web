@@ -4167,7 +4167,7 @@ export class DatabaseStorage implements IStorage {
       startDate.setMonth(endDate.getMonth() - 1); // default to month
     }
 
-    // Get mood statistics
+    // Get mood statistics (exclude NULL moods)
     const moodStats = await db.select({
       mood: studentJournalEntries.mood,
       count: sql<number>`count(*)`
@@ -4176,7 +4176,8 @@ export class DatabaseStorage implements IStorage {
     .where(and(
       eq(studentJournalEntries.studentId, studentId),
       sql`${studentJournalEntries.createdAt} >= ${startDate}`,
-      sql`${studentJournalEntries.createdAt} <= ${endDate}`
+      sql`${studentJournalEntries.createdAt} <= ${endDate}`,
+      sql`${studentJournalEntries.mood} IS NOT NULL`
     ))
     .groupBy(studentJournalEntries.mood);
 

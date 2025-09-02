@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar } from "lucide-react";
+import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar, Moon, Sun } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -15,6 +15,7 @@ import {
 import ThemeSettings from "@/components/ThemeSettings";
 import ContentCreateModal from "./ContentCreateModal";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
+import { useTheme } from "@/contexts/ThemeContext";
 
 interface User {
   id: string;
@@ -35,6 +36,7 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { settings, toggleDarkMode } = useTheme();
   const [showThemeSettings, setShowThemeSettings] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createModalType, setCreateModalType] = useState<'news' | 'reminder' | 'gallery' | 'event'>('news');
@@ -165,6 +167,19 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
               <p className="text-sm font-medium">{user.name}</p>
               <p className="text-xs text-gray-500">{user.role}</p>
             </div>
+            <DropdownMenuItem onClick={toggleDarkMode}>
+              {settings.darkMode ? (
+                <>
+                  <Sun className="w-4 h-4 mr-2" />
+                  Light Mode
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4 mr-2" />
+                  Dark Mode
+                </>
+              )}
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setLocation('/profile')}>
               <User className="w-4 h-4 mr-2" />
               Your Profile

@@ -1817,25 +1817,12 @@ export default function StudentEditProfile() {
 
             {/* Journal Tab */}
             <TabsContent value="journal" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BookOpen className="w-5 h-5" />
-                    Student Journal & Observations
-                  </CardTitle>
-                  <CardDescription>
-                    Daily observations, milestones, and developmental progress tracking
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <StudentJournal 
-                    studentId={student.id}
-                    studentName={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
-                    schoolId={student.schoolId}
-                    userRole={currentUser?.role || 'staff'}
-                  />
-                </CardContent>
-              </Card>
+              <StudentJournal 
+                studentId={student.id}
+                studentName={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+                schoolId={student.schoolId}
+                userRole={currentUser?.role || 'staff'}
+              />
             </TabsContent>
 
             <TabsContent value="admin" className="space-y-6">

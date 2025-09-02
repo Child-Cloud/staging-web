@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
@@ -37,7 +39,10 @@ import {
   Upload,
   FileText,
   Image,
-  Video
+  Video,
+  MoreVertical,
+  Edit,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -84,6 +89,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const [newEntryOpen, setNewEntryOpen] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<any>(null);
+  const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
   const { toast } = useToast();
 
   // Form for new journal entry
@@ -157,6 +164,66 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
     }
   });
 
+  // Update journal entry mutation
+  const updateEntryMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: JournalEntryFormData }) => {
+      return apiRequest(`/api/journals/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          ...data,
+          studentId,
+          schoolId
+        })
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
+      setEditingEntry(null);
+      setNewEntryOpen(false);
+      form.reset();
+      setUploadedFiles([]);
+      toast({
+        title: "Success",
+        description: "Journal entry updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update journal entry",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Delete journal entry mutation
+  const deleteEntryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest(`/api/journals/${id}`, {
+        method: "DELETE"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
+      setDeleteEntryId(null);
+      toast({
+        title: "Success",
+        description: "Journal entry deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete journal entry",
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleCreateEntry = (data: JournalEntryFormData) => {
     const entryData = {
       ...data,
@@ -165,6 +232,41 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       attachmentNames: uploadedFiles.map(file => file.filename)
     };
     createEntryMutation.mutate(entryData);
+  };
+
+  const handleUpdateEntry = (data: JournalEntryFormData) => {
+    if (!editingEntry) return;
+    
+    const entryData = {
+      ...data,
+      photoUrls: [...(editingEntry.photoUrls || []), ...uploadedFiles.map(file => file.url)],
+      attachmentTypes: uploadedFiles.map(file => file.type),
+      attachmentNames: uploadedFiles.map(file => file.filename)
+    };
+    updateEntryMutation.mutate({ id: editingEntry.id, data: entryData });
+  };
+
+  const handleEdit = (entry: any) => {
+    setEditingEntry(entry);
+    form.reset({
+      category: entry.category,
+      observation: entry.observation,
+      mood: entry.mood || "",
+      tags: entry.tags?.map((t: any) => t.name) || [],
+      attachments: []
+    });
+    setUploadedFiles([]);
+    setNewEntryOpen(true);
+  };
+
+  const handleDelete = (entryId: string) => {
+    setDeleteEntryId(entryId);
+  };
+
+  const confirmDelete = () => {
+    if (deleteEntryId) {
+      deleteEntryMutation.mutate(deleteEntryId);
+    }
   };
 
   // File upload functionality using Firebase media service
@@ -336,6 +438,26 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                         </div>
                       </div>
                     </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEdit(entry)}>
+                          <Edit className="w-4 h-4 mr-2" />
+                          Edit Entry
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => handleDelete(entry.id)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete Entry
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
 
                   <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.observation}</p>
@@ -617,13 +739,13 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Create Journal Entry</DialogTitle>
+                <DialogTitle>{editingEntry ? 'Edit Journal Entry' : 'Create Journal Entry'}</DialogTitle>
                 <DialogDescription>
-                  Record an observation about the student's development, behavior, or achievements.
+                  {editingEntry ? 'Update the observation about the student\'s development, behavior, or achievements.' : 'Record an observation about the student\'s development, behavior, or achievements.'}
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleCreateEntry)} className="space-y-4">
+                <form onSubmit={form.handleSubmit(editingEntry ? handleUpdateEntry : handleCreateEntry)} className="space-y-4">
                   <FormField
                     control={form.control}
                     name="category"
@@ -757,11 +879,19 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                   </div>
 
                   <div className="flex justify-end gap-3">
-                    <Button type="button" variant="outline" onClick={() => setNewEntryOpen(false)}>
+                    <Button type="button" variant="outline" onClick={() => {
+                      setNewEntryOpen(false);
+                      setEditingEntry(null);
+                      form.reset();
+                      setUploadedFiles([]);
+                    }}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={createEntryMutation.isPending || uploading}>
-                      {createEntryMutation.isPending ? "Creating..." : uploading ? "Uploading..." : "Create Entry"}
+                    <Button type="submit" disabled={createEntryMutation.isPending || updateEntryMutation.isPending || uploading}>
+                      {editingEntry 
+                        ? (updateEntryMutation.isPending ? "Updating..." : uploading ? "Uploading..." : "Update Entry")
+                        : (createEntryMutation.isPending ? "Creating..." : uploading ? "Uploading..." : "Create Entry")
+                      }
                     </Button>
                   </div>
                 </form>
@@ -770,6 +900,28 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
           </Dialog>
         )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteEntryId} onOpenChange={() => setDeleteEntryId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Journal Entry</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this journal entry? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              disabled={deleteEntryMutation.isPending}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {deleteEntryMutation.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Navigation */}
       <Tabs value={activeView} onValueChange={setActiveView}>

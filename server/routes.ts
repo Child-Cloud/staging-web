@@ -9133,6 +9133,111 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // PUT /api/journals/:entryId - Update a journal entry
+  app.put("/api/journals/:entryId", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { entryId } = req.params;
+      const { observation, category, mood, tags, photoUrls } = req.body;
+      
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Only teachers, school admins, and platform admins can edit journal entries
+      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get existing entry to verify access
+      const existingEntry = await storage.getStudentJournalEntry(entryId);
+      if (!existingEntry) {
+        return res.status(404).json({ message: "Journal entry not found" });
+      }
+
+      // Get student to verify school access
+      const student = await storage.getStudent(existingEntry.studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Verify user has access to this student's school
+      if (user.role !== 'platform_admin' && user.role !== 'Master Administrator') {
+        if (student.schoolId !== user.schoolId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      }
+
+      // Update the entry
+      const updatedEntry = await storage.updateStudentJournalEntry(entryId, {
+        observation,
+        category,
+        mood: mood || null,
+        tags: tags || [],
+        photoUrls: photoUrls || []
+      });
+
+      res.json(updatedEntry);
+    } catch (error) {
+      console.error('Update journal entry error:', error);
+      res.status(500).json({ message: "Failed to update journal entry" });
+    }
+  });
+
+  // DELETE /api/journals/:entryId - Delete a journal entry
+  app.delete("/api/journals/:entryId", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { entryId } = req.params;
+      
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Only teachers, school admins, and platform admins can delete journal entries
+      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get existing entry to verify access
+      const existingEntry = await storage.getStudentJournalEntry(entryId);
+      if (!existingEntry) {
+        return res.status(404).json({ message: "Journal entry not found" });
+      }
+
+      // Get student to verify school access
+      const student = await storage.getStudent(existingEntry.studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Verify user has access to this student's school
+      if (user.role !== 'platform_admin' && user.role !== 'Master Administrator') {
+        if (student.schoolId !== user.schoolId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      }
+
+      // Delete the entry
+      await storage.deleteStudentJournalEntry(entryId);
+
+      res.json({ message: "Journal entry deleted successfully" });
+    } catch (error) {
+      console.error('Delete journal entry error:', error);
+      res.status(500).json({ message: "Failed to delete journal entry" });
+    }
+  });
+
   // GET /api/journals/:studentId/analytics - Get analytics for a student's journal
   app.get("/api/journals/:studentId/analytics", requireAuth, async (req, res) => {
     try {

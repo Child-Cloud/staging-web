@@ -4200,7 +4200,7 @@ export class DatabaseStorage implements IStorage {
     ))
     .groupBy(studentJournalEntries.mood);
     
-    console.log(`Mood stats found:`, moodStats);
+    console.log(`🔍 ANALYTICS - Mood stats found:`, moodStats);
 
     // Get tag statistics
     const tagStats = await db.select({

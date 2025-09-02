@@ -1,0 +1,538 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { 
+  BookOpen, 
+  Plus, 
+  Calendar, 
+  Tag, 
+  User, 
+  MessageSquare,
+  TrendingUp,
+  Filter,
+  Search,
+  Clock,
+  Star,
+  Heart,
+  Smile,
+  Frown,
+  Meh,
+  Zap,
+  Target,
+  Award,
+  PieChart
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
+
+// Mood icons mapping
+const moodIcons = {
+  happy: { icon: Smile, color: "text-green-500", bg: "bg-green-50" },
+  sad: { icon: Frown, color: "text-red-500", bg: "bg-red-50" },
+  neutral: { icon: Meh, color: "text-gray-500", bg: "bg-gray-50" },
+  excited: { icon: Zap, color: "text-yellow-500", bg: "bg-yellow-50" },
+  focused: { icon: Target, color: "text-blue-500", bg: "bg-blue-50" },
+  proud: { icon: Award, color: "text-purple-500", bg: "bg-purple-50" }
+};
+
+// Journal entry form schema
+const journalEntrySchema = z.object({
+  category: z.string().min(1, "Category is required"),
+  note: z.string().min(1, "Note content is required"),
+  mood: z.string().optional(),
+  tags: z.array(z.string()).optional()
+});
+
+type JournalEntryFormData = z.infer<typeof journalEntrySchema>;
+
+interface StudentJournalProps {
+  studentId: string;
+  studentName: string;
+  schoolId: string;
+  userRole: string;
+}
+
+export function StudentJournal({ studentId, studentName, schoolId, userRole }: StudentJournalProps) {
+  const [activeView, setActiveView] = useState("timeline");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [newEntryOpen, setNewEntryOpen] = useState(false);
+  const { toast } = useToast();
+
+  // Form for new journal entry
+  const form = useForm<JournalEntryFormData>({
+    resolver: zodResolver(journalEntrySchema),
+    defaultValues: {
+      category: "",
+      note: "",
+      mood: "",
+      tags: []
+    }
+  });
+
+  // Fetch journal entries
+  const { data: journalEntries = [], isLoading } = useQuery<any[]>({
+    queryKey: [`/api/students/${studentId}/journal`, { search: searchTerm, category: selectedCategory, tags: selectedTags }],
+    enabled: !!studentId
+  });
+
+  // Fetch available tags
+  const { data: availableTags = [] } = useQuery<any[]>({
+    queryKey: [`/api/schools/${schoolId}/journal-tags`],
+    enabled: !!schoolId
+  });
+
+  // Create journal entry mutation
+  const createEntryMutation = useMutation({
+    mutationFn: async (data: JournalEntryFormData) => {
+      return apiRequest(`/api/students/${studentId}/journal`, {
+        method: "POST",
+        body: JSON.stringify({
+          ...data,
+          studentId,
+          schoolId
+        })
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
+      setNewEntryOpen(false);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "Journal entry created successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create journal entry",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleCreateEntry = (data: JournalEntryFormData) => {
+    createEntryMutation.mutate(data);
+  };
+
+  // Get analytics data
+  const { data: analytics } = useQuery<{ moodStats: any[]; tagStats: any[] }>({
+    queryKey: [`/api/students/${studentId}/journal/analytics`, "month"],
+    enabled: !!studentId
+  });
+
+  const categories = [
+    { id: "learning", label: "Learning & Development", icon: BookOpen, color: "bg-blue-100 text-blue-800" },
+    { id: "social", label: "Social Interaction", icon: User, color: "bg-green-100 text-green-800" },
+    { id: "behavior", label: "Behavior & Attitude", icon: Star, color: "bg-purple-100 text-purple-800" },
+    { id: "milestone", label: "Milestone & Achievement", icon: Award, color: "bg-yellow-100 text-yellow-800" },
+    { id: "health", label: "Health & Wellbeing", icon: Heart, color: "bg-red-100 text-red-800" },
+    { id: "general", label: "General Observation", icon: MessageSquare, color: "bg-gray-100 text-gray-800" }
+  ];
+
+  const renderTimelineView = () => (
+    <div className="space-y-6">
+      {/* Filters */}
+      <div className="flex flex-wrap gap-4 p-4 bg-gray-50 rounded-lg">
+        <div className="flex-1 min-w-[200px]">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Input
+              placeholder="Search journal entries..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </div>
+        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            {categories.map(cat => (
+              <SelectItem key={cat.id} value={cat.id}>{cat.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" className="flex items-center gap-2">
+          <Filter className="w-4 h-4" />
+          Filters
+        </Button>
+      </div>
+
+      {/* Timeline */}
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="text-center py-8">
+            <div className="animate-spin w-8 h-8 border border-gray-300 border-t-blue-600 rounded-full mx-auto"></div>
+            <p className="text-gray-500 mt-2">Loading journal entries...</p>
+          </div>
+        ) : journalEntries.length === 0 ? (
+          <div className="text-center py-12 text-gray-500">
+            <BookOpen className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+            <h3 className="text-lg font-medium mb-2">No Journal Entries Yet</h3>
+            <p className="text-sm">Start documenting {studentName}'s learning journey by creating the first entry.</p>
+          </div>
+        ) : (
+          journalEntries.map((entry: any) => {
+            const category = categories.find(c => c.id === entry.category);
+            const moodData = entry.mood ? moodIcons[entry.mood as keyof typeof moodIcons] : null;
+            const CategoryIcon = category?.icon || MessageSquare;
+            
+            return (
+              <Card key={entry.id} className="relative">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg ${category?.color || 'bg-gray-100'}`}>
+                        <CategoryIcon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium">{category?.label || 'General'}</h4>
+                          {moodData && (
+                            <div className={`p-1 rounded-full ${moodData.bg}`}>
+                              <moodData.icon className={`w-4 h-4 ${moodData.color}`} />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <Clock className="w-3 h-3" />
+                          {format(new Date(entry.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                          <span>•</span>
+                          <span>by {entry.createdByName}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.note}</p>
+
+                  {entry.tags && entry.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mb-4">
+                      {entry.tags.map((tag: any, index: number) => (
+                        <Badge key={index} variant="secondary" className="text-xs">
+                          <Tag className="w-3 h-3 mr-1" />
+                          {tag.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+
+                  {entry.acknowledgements && entry.acknowledgements.length > 0 && (
+                    <div className="border-t pt-4 mt-4">
+                      <p className="text-sm text-gray-600 mb-2">Parent Acknowledgements:</p>
+                      <div className="space-y-1">
+                        {entry.acknowledgements.map((ack: any, index: number) => (
+                          <div key={index} className="text-sm text-green-600 flex items-center gap-1">
+                            <Star className="w-3 h-3" />
+                            Acknowledged by {ack.parentName} on {format(new Date(ack.acknowledgedAt), "MMM d, yyyy")}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+
+  const renderCategoriesView = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {categories.map(category => {
+        const categoryEntries = journalEntries.filter((entry: any) => entry.category === category.id);
+        const CategoryIcon = category.icon;
+        
+        return (
+          <Card key={category.id} className="hover:shadow-md transition-shadow">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <div className={`p-2 rounded-lg ${category.color}`}>
+                  <CategoryIcon className="w-4 h-4" />
+                </div>
+                {category.label}
+              </CardTitle>
+              <CardDescription>
+                {categoryEntries.length} {categoryEntries.length === 1 ? 'entry' : 'entries'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {categoryEntries.length > 0 ? (
+                <div className="space-y-3">
+                  {categoryEntries.slice(0, 3).map((entry: any) => (
+                    <div key={entry.id} className="text-sm border-l-2 border-gray-200 pl-3">
+                      <p className="text-gray-700 line-clamp-2">{entry.note}</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {format(new Date(entry.createdAt), "MMM d")} by {entry.createdByName}
+                      </p>
+                    </div>
+                  ))}
+                  {categoryEntries.length > 3 && (
+                    <p className="text-xs text-gray-500">+ {categoryEntries.length - 3} more entries</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">No entries in this category yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+
+  const renderAnalyticsView = () => (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PieChart className="w-5 h-5" />
+              Mood Trends
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {analytics?.moodStats && analytics.moodStats.length > 0 ? (
+              <div className="space-y-2">
+                {analytics.moodStats.map((mood: any, index: number) => {
+                  const moodData = moodIcons[mood.mood as keyof typeof moodIcons];
+                  return moodData ? (
+                    <div key={index} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <moodData.icon className={`w-4 h-4 ${moodData.color}`} />
+                        <span className="capitalize">{mood.mood}</span>
+                      </div>
+                      <span className="font-medium">{mood.count}</span>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">No mood data available</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Tag className="w-5 h-5" />
+              Popular Tags
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {analytics?.tagStats && analytics.tagStats.length > 0 ? (
+              <div className="space-y-2">
+                {analytics.tagStats.slice(0, 5).map((tag: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <Badge variant="outline" className="text-xs">{tag.tagName}</Badge>
+                    <span className="font-medium">{tag.count}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">No tag data available</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              Progress Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-sm">Total Entries</span>
+                <span className="font-medium">{journalEntries.length}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm">This Month</span>
+                <span className="font-medium">
+                  {journalEntries.filter((e: any) => {
+                    const entryDate = new Date(e.createdAt);
+                    const now = new Date();
+                    return entryDate.getMonth() === now.getMonth() && entryDate.getFullYear() === now.getFullYear();
+                  }).length}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm">Categories Used</span>
+                <span className="font-medium">
+                  {new Set(journalEntries.map((e: any) => e.category)).size}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Student Journal</h2>
+          <p className="text-gray-600">Observations and developmental progress for {studentName}</p>
+        </div>
+        
+        {userRole !== 'parent' && (
+          <Dialog open={newEntryOpen} onOpenChange={setNewEntryOpen}>
+            <DialogTrigger asChild>
+              <Button className="flex items-center gap-2">
+                <Plus className="w-4 h-4" />
+                New Entry
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Create Journal Entry</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleCreateEntry)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {categories.map(cat => (
+                              <SelectItem key={cat.id} value={cat.id}>
+                                <div className="flex items-center gap-2">
+                                  <cat.icon className="w-4 h-4" />
+                                  {cat.label}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="mood"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Student Mood (Optional)</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select mood" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {Object.entries(moodIcons).map(([mood, data]) => (
+                              <SelectItem key={mood} value={mood}>
+                                <div className="flex items-center gap-2">
+                                  <data.icon className={`w-4 h-4 ${data.color}`} />
+                                  <span className="capitalize">{mood}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="note"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Observation Notes</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            {...field} 
+                            rows={6}
+                            placeholder="Describe your observations about the student's behavior, learning, or development..."
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="flex justify-end gap-3">
+                    <Button type="button" variant="outline" onClick={() => setNewEntryOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={createEntryMutation.isPending}>
+                      {createEntryMutation.isPending ? "Creating..." : "Create Entry"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+
+      {/* Navigation */}
+      <Tabs value={activeView} onValueChange={setActiveView}>
+        <TabsList>
+          <TabsTrigger value="timeline">
+            <Calendar className="w-4 h-4 mr-2" />
+            Timeline
+          </TabsTrigger>
+          <TabsTrigger value="categories">
+            <BookOpen className="w-4 h-4 mr-2" />
+            Categories
+          </TabsTrigger>
+          <TabsTrigger value="analytics">
+            <TrendingUp className="w-4 h-4 mr-2" />
+            Analytics
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="timeline">
+          {renderTimelineView()}
+        </TabsContent>
+
+        <TabsContent value="categories">
+          {renderCategoriesView()}
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          {renderAnalyticsView()}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

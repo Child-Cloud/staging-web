@@ -29,6 +29,12 @@ import {
   type InsertGalleryMediaFile,
   type DigitalSignature,
   type InsertDigitalSignature,
+  type StudentJournalEntry,
+  type InsertStudentJournalEntry,
+  type StudentJournalTag,
+  type InsertStudentJournalTag,
+  type StudentJournalAcknowledgement,
+  type InsertStudentJournalAcknowledgement,
   type InsertSchoolGroup,
   type InsertSchool,
   type InsertSchoolDocument,
@@ -83,6 +89,10 @@ import {
   galleries,
   galleryMediaFiles,
   digitalSignatures,
+  studentJournalEntries,
+  studentJournalTags,
+  studentJournalEntryTags,
+  studentJournalAcknowledgements,
   ageGroups,
   albumTargetGroups,
   studentPhotoConsent,
@@ -411,6 +421,28 @@ export interface IStorage {
   createDigitalSignature(signature: InsertDigitalSignature): Promise<DigitalSignature>;
   updateDigitalSignature(staffId: string, signature: Partial<InsertDigitalSignature>): Promise<DigitalSignature | undefined>;
   deleteDigitalSignature(staffId: string): Promise<boolean>;
+
+  // Student Journal entries
+  getStudentJournalEntries(filters: any, options?: { limit?: number; cursor?: string; search?: string; tags?: string[] }): Promise<any[]>;
+  getStudentJournalEntry(id: string): Promise<StudentJournalEntry | undefined>;
+  createStudentJournalEntry(entry: InsertStudentJournalEntry): Promise<StudentJournalEntry>;
+  updateStudentJournalEntry(id: string, entry: Partial<InsertStudentJournalEntry>): Promise<StudentJournalEntry | undefined>;
+  deleteStudentJournalEntry(id: string): Promise<boolean>;
+
+  // Student Journal tags
+  getStudentJournalTags(schoolId: string): Promise<StudentJournalTag[]>;
+  createStudentJournalTag(tag: InsertStudentJournalTag): Promise<StudentJournalTag>;
+  addTagsToJournalEntry(entryId: string, tagNames: string[], schoolId: string): Promise<void>;
+
+  // Student Journal acknowledgements
+  getJournalAcknowledgement(entryId: string, parentUserId: string): Promise<StudentJournalAcknowledgement | undefined>;
+  createJournalAcknowledgement(acknowledgement: InsertStudentJournalAcknowledgement): Promise<StudentJournalAcknowledgement>;
+
+  // Student Journal analytics
+  getStudentJournalAnalytics(studentId: string, range: string): Promise<any>;
+
+  // Parent-student relationships (for access control)
+  getParentStudentRelation(parentId: string, studentId: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3989,6 +4021,214 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(digitalSignatures)
       .where(eq(digitalSignatures.staffId, staffId));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Student Journal Methods
+  async getStudentJournalEntries(filters: any, options?: { limit?: number; cursor?: string; search?: string; tags?: string[] }): Promise<any[]> {
+    const limit = options?.limit || 20;
+    
+    let query = db.select({
+      id: studentJournalEntries.id,
+      studentId: studentJournalEntries.studentId,
+      createdAt: studentJournalEntries.createdAt,
+      createdBy: studentJournalEntries.createdBy,
+      createdByRole: studentJournalEntries.createdByRole,
+      category: studentJournalEntries.category,
+      note: studentJournalEntries.note,
+      mood: studentJournalEntries.mood,
+      attachments: studentJournalEntries.attachments,
+      createdByName: users.name,
+      createdByEmail: users.email
+    })
+    .from(studentJournalEntries)
+    .leftJoin(users, eq(studentJournalEntries.createdBy, users.id))
+    .where(eq(studentJournalEntries.studentId, filters.studentId))
+    .orderBy(desc(studentJournalEntries.createdAt))
+    .limit(limit);
+
+    const entries = await query;
+    
+    // Get tags for each entry
+    for (let entry of entries) {
+      const entryTags = await db.select({
+        id: studentJournalTags.id,
+        name: studentJournalTags.name,
+        isSystem: studentJournalTags.isSystem
+      })
+      .from(studentJournalEntryTags)
+      .leftJoin(studentJournalTags, eq(studentJournalEntryTags.tagId, studentJournalTags.id))
+      .where(eq(studentJournalEntryTags.entryId, entry.id));
+      
+      (entry as any).tags = entryTags;
+      
+      // Get acknowledgements
+      const acknowledgements = await db.select({
+        id: studentJournalAcknowledgements.id,
+        parentUserId: studentJournalAcknowledgements.parentUserId,
+        acknowledgedAt: studentJournalAcknowledgements.acknowledgedAt,
+        parentName: users.name
+      })
+      .from(studentJournalAcknowledgements)
+      .leftJoin(users, eq(studentJournalAcknowledgements.parentUserId, users.id))
+      .where(eq(studentJournalAcknowledgements.entryId, entry.id));
+      
+      (entry as any).acknowledgements = acknowledgements;
+    }
+
+    return entries;
+  }
+
+  async getStudentJournalEntry(id: string): Promise<StudentJournalEntry | undefined> {
+    const [entry] = await db.select()
+      .from(studentJournalEntries)
+      .where(eq(studentJournalEntries.id, id));
+    return entry;
+  }
+
+  async createStudentJournalEntry(entry: InsertStudentJournalEntry): Promise<StudentJournalEntry> {
+    const [newEntry] = await db.insert(studentJournalEntries)
+      .values(entry)
+      .returning();
+    return newEntry;
+  }
+
+  async updateStudentJournalEntry(id: string, entry: Partial<InsertStudentJournalEntry>): Promise<StudentJournalEntry | undefined> {
+    const [updatedEntry] = await db.update(studentJournalEntries)
+      .set(entry)
+      .where(eq(studentJournalEntries.id, id))
+      .returning();
+    return updatedEntry;
+  }
+
+  async deleteStudentJournalEntry(id: string): Promise<boolean> {
+    const result = await db.delete(studentJournalEntries)
+      .where(eq(studentJournalEntries.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async getStudentJournalTags(schoolId: string): Promise<StudentJournalTag[]> {
+    const tags = await db.select()
+      .from(studentJournalTags)
+      .where(eq(studentJournalTags.schoolId, schoolId))
+      .orderBy(studentJournalTags.name);
+    return tags;
+  }
+
+  async createStudentJournalTag(tag: InsertStudentJournalTag): Promise<StudentJournalTag> {
+    const [newTag] = await db.insert(studentJournalTags)
+      .values(tag)
+      .returning();
+    return newTag;
+  }
+
+  async addTagsToJournalEntry(entryId: string, tagNames: string[], schoolId: string): Promise<void> {
+    for (const tagName of tagNames) {
+      // Find or create tag
+      let [tag] = await db.select()
+        .from(studentJournalTags)
+        .where(and(
+          eq(studentJournalTags.name, tagName),
+          eq(studentJournalTags.schoolId, schoolId)
+        ));
+
+      if (!tag) {
+        [tag] = await db.insert(studentJournalTags)
+          .values({
+            name: tagName,
+            schoolId,
+            isSystem: false
+          })
+          .returning();
+      }
+
+      // Add tag to entry (ignore if already exists)
+      await db.insert(studentJournalEntryTags)
+        .values({
+          entryId,
+          tagId: tag.id
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  async getJournalAcknowledgement(entryId: string, parentUserId: string): Promise<StudentJournalAcknowledgement | undefined> {
+    const [ack] = await db.select()
+      .from(studentJournalAcknowledgements)
+      .where(and(
+        eq(studentJournalAcknowledgements.entryId, entryId),
+        eq(studentJournalAcknowledgements.parentUserId, parentUserId)
+      ));
+    return ack;
+  }
+
+  async createJournalAcknowledgement(acknowledgement: InsertStudentJournalAcknowledgement): Promise<StudentJournalAcknowledgement> {
+    const [newAck] = await db.insert(studentJournalAcknowledgements)
+      .values(acknowledgement)
+      .returning();
+    return newAck;
+  }
+
+  async getStudentJournalAnalytics(studentId: string, range: string): Promise<any> {
+    // Get date range based on parameter
+    const endDate = new Date();
+    const startDate = new Date();
+    
+    if (range === 'week') {
+      startDate.setDate(endDate.getDate() - 7);
+    } else if (range === 'month') {
+      startDate.setMonth(endDate.getMonth() - 1);
+    } else {
+      startDate.setMonth(endDate.getMonth() - 1); // default to month
+    }
+
+    // Get mood statistics
+    const moodStats = await db.select({
+      mood: studentJournalEntries.mood,
+      count: sql<number>`count(*)`
+    })
+    .from(studentJournalEntries)
+    .where(and(
+      eq(studentJournalEntries.studentId, studentId),
+      sql`${studentJournalEntries.createdAt} >= ${startDate}`,
+      sql`${studentJournalEntries.createdAt} <= ${endDate}`
+    ))
+    .groupBy(studentJournalEntries.mood);
+
+    // Get tag statistics
+    const tagStats = await db.select({
+      tagName: studentJournalTags.name,
+      count: sql<number>`count(*)`
+    })
+    .from(studentJournalEntryTags)
+    .leftJoin(studentJournalTags, eq(studentJournalEntryTags.tagId, studentJournalTags.id))
+    .leftJoin(studentJournalEntries, eq(studentJournalEntryTags.entryId, studentJournalEntries.id))
+    .where(and(
+      eq(studentJournalEntries.studentId, studentId),
+      sql`${studentJournalEntries.createdAt} >= ${startDate}`,
+      sql`${studentJournalEntries.createdAt} <= ${endDate}`
+    ))
+    .groupBy(studentJournalTags.name)
+    .orderBy(sql`count(*) desc`)
+    .limit(20);
+
+    return {
+      dateRange: { start: startDate, end: endDate },
+      moodStats,
+      tagStats,
+      progressBadges: [] // TODO: Implement progress badge logic
+    };
+  }
+
+  async getParentStudentRelation(parentId: string, studentId: string): Promise<any> {
+    // Check if parent has access to this student
+    const [relation] = await db.select()
+      .from(parents)
+      .where(and(
+        eq(parents.id, parentId),
+        eq(parents.studentId, studentId),
+        ne(parents.status, 'archived')
+      ));
+    return relation;
   }
 }
 

@@ -4,7 +4,7 @@ import { useParams, useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,9 +31,11 @@ import {
   Upload,
   Shield,
   Eye,
-  EyeOff
+  EyeOff,
+  BookOpen
 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { StudentJournal } from "@/components/StudentJournal";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Student, Parent, School, Group, Classroom } from "@shared/schema";
@@ -169,6 +171,11 @@ export default function StudentEditProfile() {
   // Fetch classrooms for dropdown
   const { data: classrooms } = useQuery<Classroom[]>({
     queryKey: ["/api/classrooms"],
+  });
+
+  // Fetch current user data for role information
+  const { data: currentUser } = useQuery<{ role: string }>({
+    queryKey: ["/api/auth/me"],
   });
 
   // Form setup
@@ -491,7 +498,7 @@ export default function StudentEditProfile() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSave)} className="space-y-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-8">
+            <TabsList className="grid w-full grid-cols-9">
               <TabsTrigger value="student">Student</TabsTrigger>
               <TabsTrigger value="parents">Parents</TabsTrigger>
               <TabsTrigger value="medical">Medical</TabsTrigger>
@@ -499,6 +506,7 @@ export default function StudentEditProfile() {
               <TabsTrigger value="consents">Consents</TabsTrigger>
               <TabsTrigger value="documents">Documents</TabsTrigger>
               <TabsTrigger value="billing">Billing</TabsTrigger>
+              <TabsTrigger value="journal">Journal</TabsTrigger>
               <TabsTrigger value="admin">Admin</TabsTrigger>
             </TabsList>
 
@@ -1803,6 +1811,29 @@ export default function StudentEditProfile() {
                   <p className="text-gray-600">
                     Billing information is managed through the Finance system.
                   </p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Journal Tab */}
+            <TabsContent value="journal" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BookOpen className="w-5 h-5" />
+                    Student Journal & Observations
+                  </CardTitle>
+                  <CardDescription>
+                    Daily observations, milestones, and developmental progress tracking
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <StudentJournal 
+                    studentId={student.id}
+                    studentName={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+                    schoolId={student.schoolId}
+                    userRole={currentUser?.role || 'staff'}
+                  />
                 </CardContent>
               </Card>
             </TabsContent>

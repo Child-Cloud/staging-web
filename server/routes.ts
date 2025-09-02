@@ -59,7 +59,15 @@ import {
   insertFrameworkVersionSchema,
   insertCurriculumItemSchema,
   // Digital Signature schemas
-  insertDigitalSignatureSchema
+  insertDigitalSignatureSchema,
+  // Student Journal schemas
+  studentJournalEntries,
+  studentJournalTags,
+  studentJournalEntryTags,
+  studentJournalAcknowledgements,
+  insertStudentJournalEntrySchema,
+  insertStudentJournalTagSchema,
+  insertStudentJournalAcknowledgementSchema
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
 import authRoutes from "./auth-routes";
@@ -8907,6 +8915,279 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       });
     } catch (error) {
       console.error('Presign upload error:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  // Student Journal API Routes
+  
+  // GET /api/journals/:studentId - Get journal entries for a student with pagination and filters
+  app.get("/api/journals/:studentId", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      const { cursor, limit = 20, category, mood, tags, from, to, search } = req.query;
+
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Get student to verify access
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Verify user has access to this student's data
+      if (user.role === 'parent') {
+        // Parent can only see their own children's journals
+        const parentStudent = await storage.getParentStudentRelation(req.session.userId, studentId);
+        if (!parentStudent) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      } else if (user.role === 'teacher' || user.role === 'school_admin') {
+        // Staff can only see students from their school
+        if (student.schoolId !== user.schoolId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      } else {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Build query filters
+      const filters: any = { studentId };
+      if (category) filters.category = category;
+      if (mood) filters.mood = mood;
+      if (from) filters.createdAt = { gte: new Date(from as string) };
+      if (to) {
+        filters.createdAt = { ...filters.createdAt, lte: new Date(to as string) };
+      }
+
+      // Get journal entries with pagination
+      const entries = await storage.getStudentJournalEntries(filters, {
+        limit: parseInt(limit as string),
+        cursor: cursor as string,
+        search: search as string,
+        tags: tags ? (tags as string).split(',') : undefined
+      });
+
+      res.json(entries);
+    } catch (error) {
+      console.error('Get journal entries error:', error);
+      res.status(500).json({ message: "Failed to get journal entries" });
+    }
+  });
+
+  // POST /api/journals/:studentId - Create a new journal entry
+  app.post("/api/journals/:studentId", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Only teachers and school admins can create journal entries
+      if (user.role !== 'teacher' && user.role !== 'school_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get student to verify access
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Verify user has access to this student's school
+      if (student.schoolId !== user.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate request body
+      const validatedData = insertStudentJournalEntrySchema.parse({
+        ...req.body,
+        studentId,
+        createdBy: req.session.userId,
+        createdByRole: user.role === 'school_admin' ? 'school_admin' : 'teacher'
+      });
+
+      // Create journal entry
+      const entry = await storage.createStudentJournalEntry(validatedData);
+
+      // If tags were provided, create tag associations
+      if (req.body.tags && Array.isArray(req.body.tags)) {
+        await storage.addTagsToJournalEntry(entry.id, req.body.tags, user.schoolId);
+      }
+
+      // Get the complete entry with relations for response
+      const completeEntry = await storage.getStudentJournalEntry(entry.id);
+
+      res.status(201).json(completeEntry);
+    } catch (error) {
+      console.error('Create journal entry error:', error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create journal entry" });
+    }
+  });
+
+  // POST /api/journals/:entryId/acknowledge - Acknowledge a journal entry (parent only)
+  app.post("/api/journals/:entryId/acknowledge", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { entryId } = req.params;
+      
+      // Get user and verify they are a parent
+      const user = await storage.getUserById(req.session.userId);
+      if (!user || user.role !== 'parent') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get journal entry
+      const entry = await storage.getStudentJournalEntry(entryId);
+      if (!entry) {
+        return res.status(404).json({ message: "Journal entry not found" });
+      }
+
+      // Verify parent has access to this student
+      const parentStudent = await storage.getParentStudentRelation(req.session.userId, entry.studentId);
+      if (!parentStudent) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check if already acknowledged
+      const existingAck = await storage.getJournalAcknowledgement(entryId, req.session.userId);
+      if (existingAck) {
+        return res.status(400).json({ message: "Entry already acknowledged" });
+      }
+
+      // Create acknowledgement
+      const acknowledgement = await storage.createJournalAcknowledgement({
+        entryId,
+        parentUserId: req.session.userId
+      });
+
+      res.status(201).json(acknowledgement);
+    } catch (error) {
+      console.error('Acknowledge journal entry error:', error);
+      res.status(500).json({ message: "Failed to acknowledge journal entry" });
+    }
+  });
+
+  // GET /api/journals/:studentId/analytics - Get analytics for a student's journal
+  app.get("/api/journals/:studentId/analytics", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      const { range = 'month' } = req.query;
+
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Get student to verify access
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Verify permissions (same logic as GET entries)
+      if (user.role === 'parent') {
+        const parentStudent = await storage.getParentStudentRelation(req.session.userId, studentId);
+        if (!parentStudent) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      } else if (user.role === 'teacher' || user.role === 'school_admin') {
+        if (student.schoolId !== user.schoolId) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+      } else {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get analytics data
+      const analytics = await storage.getStudentJournalAnalytics(studentId, range as string);
+
+      res.json(analytics);
+    } catch (error) {
+      console.error('Get journal analytics error:', error);
+      res.status(500).json({ message: "Failed to get journal analytics" });
+    }
+  });
+
+  // GET /api/journals/tags/:schoolId - Get available tags for a school
+  app.get("/api/journals/tags/:schoolId", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { schoolId } = req.params;
+      
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Verify user has access to this school
+      if (user.schoolId !== schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get tags for the school
+      const tags = await storage.getStudentJournalTags(schoolId);
+
+      res.json(tags);
+    } catch (error) {
+      console.error('Get journal tags error:', error);
+      res.status(500).json({ message: "Failed to get journal tags" });
+    }
+  });
+
+  // POST /api/journals/upload - Upload media for journal entries
+  app.post("/api/journals/upload", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user || (user.role !== 'teacher' && user.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Use object storage service to get presigned URL for upload
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      
+      res.json({ 
+        uploadURL,
+        method: 'PUT'
+      });
+    } catch (error) {
+      console.error('Journal upload error:', error);
       res.status(500).json({ message: "Failed to get upload URL" });
     }
   });

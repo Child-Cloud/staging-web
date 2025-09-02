@@ -1,0 +1,124 @@
+Here’s the merged, cleaned Replit prompt:
+
+```
+You are building a new Staff+Parent “Journals” feature embedded as a TAB inside the Student Profile in ChildCloud.
+
+GOAL
+- Staff record longitudinal observations per student (timeline, categories, analytics).
+- Parents view read-only timeline and acknowledge entries.
+- Lives as a “Journal” tab alongside Parents | Medical | Emergency | Consents | Documents | Gallery | Billing | Admin.
+
+STACK
+- Frontend: React + TypeScript + Tailwind + shadcn/ui, React Router.
+- State/Data: React Query.
+- Backend: Node/Express + TypeScript.
+- ORM: Drizzle + Postgres. Reuse shared/schema.ts where possible.
+- Storage: Firebase Storage for media uploads.
+- Auth: Existing JWT/session. Roles: school_admin, teacher, parent.
+- Charts: Recharts.
+
+NAV & ROUTES
+- Staff > Student Profile > Journal Tab
+  - /staff/students/:studentId/journal                 (Timeline – default)
+  - /staff/students/:studentId/journal/new             (Add Entry dialog/route)
+  - /staff/students/:studentId/journal/categories      (Category-filtered view)
+  - /staff/students/:studentId/journal/analytics       (Analytics snapshot)
+- Parent > Student Profile > Journal Tab
+  - /parent/students/:studentId/journal                (Read-only timeline)
+  - /parent/students/:studentId/journal/weekly.pdf     (PDF export)
+
+DATA MODEL (Drizzle)
+- journal_entries
+  id uuid pk
+  student_id uuid fk students.id
+  created_at timestamptz default now()
+  created_by uuid fk users.id
+  created_by_role text check in ('teacher','school_admin')
+  category text check in ('behaviour_temperament','academic_understanding','social_emotional','teacher_suggestions')
+  note text not null
+  mood text null check in ('happy','neutral','unhappy')
+  attachments jsonb default '[]'  -- [{type:'image|video|doc', url, storageRef, width?, height?, duration?}]
+- journal_tags
+  id uuid pk
+  name text unique
+  is_system boolean default false
+- journal_entry_tags
+  entry_id uuid fk journal_entries.id on delete cascade
+  tag_id uuid fk journal_tags.id on delete cascade
+  primary key(entry_id, tag_id)
+- journal_acknowledgements
+  id uuid pk
+  entry_id uuid fk journal_entries.id on delete cascade
+  parent_user_id uuid fk users.id
+  acknowledged_at timestamptz default now()
+
+NOTE
+- Reuse shared types (students, users, etc.). Do not duplicate fields already in shared/schema.ts.
+
+API (Express)
+- GET  /api/journals/:studentId?cursor&limit&category&mood&tags&from&to&search
+    -> Paginated timeline, most recent first. Include teacher name+role, tags, mood, attachments.
+- POST /api/journals/:studentId
+    -> Create entry {category, note, tags[], mood?, attachments[]}
+- POST /api/journals/upload
+    -> Sign Firebase upload; return {url, storageRef, type, meta}
+- GET  /api/journals/:studentId/analytics?range=week|month
+    -> {moodSeries:[{date,countHappy,countNeutral,countUnhappy}], tagWordCounts:[{tag,count}], progressBadges:[…]}
+- POST /api/journals/:entryId/acknowledge  (parent-only)
+- GET  /api/journals/:studentId/weekly.pdf
+    -> Generate last-7-days PDF
+
+PERMISSIONS
+- teacher, school_admin: read/write for students in their school.
+- parent: read-only for linked student(s); can acknowledge.
+- Check school tenancy and linkages on every request.
+
+FRONTEND: STUDENT PROFILE INTEGRATION
+- Add “Journal” tab next to existing tabs.
+- JournalLayout header (sticky):
+  - Avatar + Name + Class (from Student header)
+  - Actions (role-gated): **+ New Entry** (staff), Date range picker, Search input
+  - Filter chips: Category, Mood, Tags
+- Sub-tabs inside Journal: Timeline | Categories | Analytics
+
+SCREENS
+1) Timeline
+   - Card per entry: datetime, teacher name+role, category chip, tag chips, mood emoji, note, attachments grid (image/video/doc previews).
+   - Actions: Edit/Delete (staff), “👏 Acknowledge” (parent). Show acknowledged state.
+   - Infinite scroll, skeleton loaders, empty state.
+
+2) Categories
+   - Tabs: Behaviour & Temperament | Academic & Understanding | Social & Emotional | Teacher Suggestions.
+   - Each renders filtered timeline.
+
+3) Analytics
+   - Mood line chart (week/month).
+   - Top 20 tags as chips sized by count.
+   - Progress badges via simple rules (e.g., “Improved Concentration” when ‘concentration’ tag frequency rises ≥50% vs prior period).
+
+4) New Entry (Dialog/Route)
+   - Fields: Category (select), Note (textarea), Tags (async creatable multi-select), Mood (🙂|😐|😟), Upload media (multi).
+   - Upload uses /api/journals/upload then includes returned meta.
+   - Optimistic update to timeline.
+
+STATE & UX
+- React Query keys: ['journal', studentId, {filters}]
+- Optimistic writes, error toasts, dark-mode compliant.
+- Keyboard: N opens New Entry for staff.
+
+PDF
+- Server renders A4 weekly summary: student header, table of entries, small mood chart, top tags. Return application/pdf.
+
+TESTS / ACCEPTANCE
+- Seed script: demo students/users + ~20 entries.
+- Unit: validation, permission guards.
+- Integration: POST create -> GET list contains entry; parent forbidden to POST create.
+- E2E: teacher adds entry with tags+media; parent sees and acknowledges; analytics reflects change.
+
+DELIVERABLES
+- Drizzle migrations.
+- API routes with zod validation.
+- React pages/components (Timeline, Categories, Analytics, NewEntry).
+- Firebase upload helper.
+- README with env vars (DB, Firebase), run, seed, PDF generation steps.
+```

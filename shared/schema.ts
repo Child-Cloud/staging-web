@@ -3578,6 +3578,103 @@ export const digitalSignaturesRelations = relations(digitalSignatures, ({ one })
   }),
 }));
 
+// Student observation journal system for staff observations and parent communication
+export const studentJournalEntries = pgTable("student_journal_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+  createdBy: varchar("created_by").notNull().references(() => users.id),
+  createdByRole: text("created_by_role").notNull().$type<"teacher" | "school_admin">(),
+  category: text("category").notNull().$type<"behaviour_temperament" | "academic_understanding" | "social_emotional" | "teacher_suggestions">(),
+  note: text("note").notNull(),
+  mood: text("mood").$type<"happy" | "neutral" | "unhappy">(),
+  attachments: text("attachments").default("[]"), // JSON array of attachment objects
+});
+
+export const studentJournalTags = pgTable("student_journal_tags", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(),
+  isSystem: boolean("is_system").default(false),
+  schoolId: varchar("school_id").notNull().references(() => schools.id), // Tags are school-specific
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const studentJournalEntryTags = pgTable("student_journal_entry_tags", {
+  entryId: varchar("entry_id").notNull().references(() => studentJournalEntries.id, { onDelete: "cascade" }),
+  tagId: varchar("tag_id").notNull().references(() => studentJournalTags.id, { onDelete: "cascade" }),
+}, (table) => ({
+  pk: sql`PRIMARY KEY (${table.entryId}, ${table.tagId})`,
+}));
+
+export const studentJournalAcknowledgements = pgTable("student_journal_acknowledgements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  entryId: varchar("entry_id").notNull().references(() => studentJournalEntries.id, { onDelete: "cascade" }),
+  parentUserId: varchar("parent_user_id").notNull().references(() => users.id),
+  acknowledgedAt: timestamp("acknowledged_at").defaultNow(),
+});
+
+// Student journal relations
+export const studentJournalEntriesRelations = relations(studentJournalEntries, ({ one, many }) => ({
+  student: one(students, {
+    fields: [studentJournalEntries.studentId],
+    references: [students.id],
+  }),
+  createdByUser: one(users, {
+    fields: [studentJournalEntries.createdBy],
+    references: [users.id],
+  }),
+  tags: many(studentJournalEntryTags),
+  acknowledgements: many(studentJournalAcknowledgements),
+}));
+
+export const studentJournalTagsRelations = relations(studentJournalTags, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [studentJournalTags.schoolId],
+    references: [schools.id],
+  }),
+  entries: many(studentJournalEntryTags),
+}));
+
+export const studentJournalEntryTagsRelations = relations(studentJournalEntryTags, ({ one }) => ({
+  entry: one(studentJournalEntries, {
+    fields: [studentJournalEntryTags.entryId],
+    references: [studentJournalEntries.id],
+  }),
+  tag: one(studentJournalTags, {
+    fields: [studentJournalEntryTags.tagId],
+    references: [studentJournalTags.id],
+  }),
+}));
+
+export const studentJournalAcknowledgementsRelations = relations(studentJournalAcknowledgements, ({ one }) => ({
+  entry: one(studentJournalEntries, {
+    fields: [studentJournalAcknowledgements.entryId],
+    references: [studentJournalEntries.id],
+  }),
+  parent: one(users, {
+    fields: [studentJournalAcknowledgements.parentUserId],
+    references: [users.id],
+  }),
+}));
+
+// Insert schemas for student journals
+export const insertStudentJournalEntrySchema = createInsertSchema(studentJournalEntries).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentJournalTagSchema = createInsertSchema(studentJournalTags).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertStudentJournalEntryTagSchema = createInsertSchema(studentJournalEntryTags);
+
+export const insertStudentJournalAcknowledgementSchema = createInsertSchema(studentJournalAcknowledgements).omit({
+  id: true,
+  acknowledgedAt: true,
+});
+
 // Insert schemas for digital signatures
 export const insertDigitalSignatureSchema = createInsertSchema(digitalSignatures).omit({
   id: true,
@@ -3629,6 +3726,16 @@ export type InsertComprehensiveAuditLog = z.infer<typeof insertComprehensiveAudi
 // Type exports for digital signatures
 export type DigitalSignature = typeof digitalSignatures.$inferSelect;
 export type InsertDigitalSignature = z.infer<typeof insertDigitalSignatureSchema>;
+
+// Type exports for student journals
+export type StudentJournalEntry = typeof studentJournalEntries.$inferSelect;
+export type InsertStudentJournalEntry = z.infer<typeof insertStudentJournalEntrySchema>;
+export type StudentJournalTag = typeof studentJournalTags.$inferSelect;
+export type InsertStudentJournalTag = z.infer<typeof insertStudentJournalTagSchema>;
+export type StudentJournalEntryTag = typeof studentJournalEntryTags.$inferSelect;
+export type InsertStudentJournalEntryTag = z.infer<typeof insertStudentJournalEntryTagSchema>;
+export type StudentJournalAcknowledgement = typeof studentJournalAcknowledgements.$inferSelect;
+export type InsertStudentJournalAcknowledgement = z.infer<typeof insertStudentJournalAcknowledgementSchema>;
 
 // Type exports for media files and galleries
 export type MediaFile = typeof mediaFiles.$inferSelect;

@@ -91,6 +91,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const [uploading, setUploading] = useState(false);
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
+  const [currentTags, setCurrentTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
   const { toast } = useToast();
 
   // Form for new journal entry
@@ -252,11 +254,12 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
   const handleEdit = (entry: any) => {
     setEditingEntry(entry);
+    setCurrentTags(entry.tags || []);
     form.reset({
       category: entry.category,
       observation: entry.observation,
       mood: entry.mood || "",
-      tags: entry.tags?.map((t: any) => t.name) || [],
+      tags: entry.tags || [],
       attachments: []
     });
     setUploadedFiles([]);
@@ -712,6 +715,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
               setEditingEntry(null);
               form.reset();
               setUploadedFiles([]);
+              setCurrentTags([]);
+              setTagInput('');
             }
           }}>
             <DialogTrigger asChild>
@@ -780,6 +785,73 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                             ))}
                           </SelectContent>
                         </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Tags Field */}
+                  <FormField
+                    control={form.control}
+                    name="tags"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tags (Optional)</FormLabel>
+                        <FormControl>
+                          <div className="space-y-2">
+                            <div className="flex gap-2">
+                              <Input
+                                placeholder="Add a tag (e.g., creative, helpful, needs support)"
+                                value={tagInput}
+                                onChange={(e) => setTagInput(e.target.value)}
+                                onKeyPress={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    if (tagInput.trim() && !currentTags.includes(tagInput.trim())) {
+                                      const newTags = [...currentTags, tagInput.trim()];
+                                      setCurrentTags(newTags);
+                                      field.onChange(newTags);
+                                      setTagInput('');
+                                    }
+                                  }
+                                }}
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  if (tagInput.trim() && !currentTags.includes(tagInput.trim())) {
+                                    const newTags = [...currentTags, tagInput.trim()];
+                                    setCurrentTags(newTags);
+                                    field.onChange(newTags);
+                                    setTagInput('');
+                                  }
+                                }}
+                              >
+                                Add
+                              </Button>
+                            </div>
+                            {currentTags.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {currentTags.map((tag, index) => (
+                                  <Badge 
+                                    key={index} 
+                                    variant="secondary" 
+                                    className="cursor-pointer"
+                                    onClick={() => {
+                                      const newTags = currentTags.filter((_, i) => i !== index);
+                                      setCurrentTags(newTags);
+                                      field.onChange(newTags);
+                                    }}
+                                  >
+                                    {tag} ×
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}

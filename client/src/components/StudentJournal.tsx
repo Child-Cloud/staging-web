@@ -50,7 +50,7 @@ const moodIcons = {
 // Journal entry form schema
 const journalEntrySchema = z.object({
   category: z.string().min(1, "Category is required"),
-  note: z.string().min(1, "Note content is required"),
+  observation: z.string().min(1, "Observation content is required"),
   mood: z.string().optional(),
   tags: z.array(z.string()).optional()
 });
@@ -77,7 +77,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
     resolver: zodResolver(journalEntrySchema),
     defaultValues: {
       category: "",
-      note: "",
+      observation: "",
       mood: "",
       tags: []
     }
@@ -489,7 +489,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
                   <FormField
                     control={form.control}
-                    name="note"
+                    name="observation"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Observation Notes</FormLabel>

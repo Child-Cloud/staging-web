@@ -42,26 +42,37 @@
 }
 
 .dark {
-  --background: hsl(240, 10%, 3.9%);
-  --foreground: hsl(0, 0%, 98%);
-  --muted: hsl(240, 3.7%, 15.9%);
-  --muted-foreground: hsl(240, 5%, 64.9%);
-  --popover: hsl(240, 10%, 3.9%);
-  --popover-foreground: hsl(0, 0%, 98%);
-  --card: hsl(240, 10%, 3.9%);
-  --card-foreground: hsl(0, 0%, 98%);
-  --border: hsl(240, 3.7%, 15.9%);
-  --input: hsl(240, 3.7%, 15.9%);
-  --primary: hsl(217, 91%, 60%);
+  --background: hsl(210, 12%, 9%); /* #111827 - Dark gray instead of pure black */
+  --foreground: hsl(210, 40%, 98%); /* #f9fafb - Light gray for primary text */
+  --muted: hsl(210, 15%, 18%); /* #2d2d2d - Lighter gray for cards */
+  --muted-foreground: hsl(210, 15%, 64%); /* #9ca3af - Mid gray for secondary text */
+  --popover: hsl(210, 12%, 12%); /* Slightly lighter than background */
+  --popover-foreground: hsl(210, 40%, 98%);
+  --card: hsl(210, 15%, 18%); /* #2d2d2d - Cards lighter than background */
+  --card-foreground: hsl(210, 40%, 98%);
+  --border: hsl(210, 20%, 22%); /* #374151 - Lighter borders */
+  --input: hsl(210, 20%, 22%); /* #374151 - Dark gray inputs with light borders */
+  --primary: hsl(217, 91%, 60%); /* Keep ChildCloud blue */
   --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(240, 3.7%, 15.9%);
-  --secondary-foreground: hsl(0, 0%, 98%);
-  --accent: hsl(240, 3.7%, 15.9%);
-  --accent-foreground: hsl(0, 0%, 98%);
-  --destructive: hsl(0, 62.8%, 30.6%);
+  --secondary: hsl(210, 20%, 44%); /* #6b7280 - Default gray for buttons */
+  --secondary-foreground: hsl(210, 40%, 98%);
+  --accent: hsl(210, 20%, 22%); /* Accent areas slightly lighter */
+  --accent-foreground: hsl(210, 40%, 98%);
+  --destructive: hsl(0, 72%, 51%); /* #dc2626 - Proper red for errors */
   --destructive-foreground: hsl(0, 0%, 98%);
-  --ring: hsl(240, 4.9%, 83.9%);
+  --ring: hsl(217, 91%, 60%); /* Use brand blue for focus rings */
   --radius: 0.5rem;
+  
+  /* ChildCloud dark mode colors */
+  --childcloud-primary: hsl(217, 91%, 60%); /* Keep brand blue */
+  --childcloud-secondary: hsl(210, 20%, 44%); /* #6b7280 */
+  --childcloud-success: hsl(142, 76%, 36%); /* #16a34a - Success green */
+  --childcloud-warning: hsl(32, 95%, 44%);
+  --childcloud-danger: hsl(0, 72%, 51%); /* #dc2626 - Error red */
+  --childcloud-background: hsl(210, 12%, 9%); /* #111827 - Main dark background */
+  --childcloud-surface: hsl(210, 15%, 18%); /* #2d2d2d - Card surfaces */
+  --childcloud-text: hsl(210, 40%, 98%); /* #f9fafb - Primary text */
+  --childcloud-border: hsl(210, 20%, 22%); /* #374151 - Borders */
 }
 
 @layer base {
@@ -301,5 +312,101 @@
   .hover-lift:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* Improved dark mode component styling */
+@layer components {
+  /* Better tab styling for dark mode */
+  .dark [role="tablist"] {
+    background-color: hsl(210, 15%, 18%);
+    border: 1px solid hsl(210, 20%, 22%);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  
+  .dark [role="tab"] {
+    background-color: transparent;
+    color: hsl(210, 15%, 64%);
+    border-radius: 6px;
+    transition: all 0.2s ease;
+  }
+  
+  .dark [role="tab"]:hover {
+    background-color: hsl(210, 20%, 25%);
+    color: hsl(210, 40%, 98%);
+  }
+  
+  .dark [role="tab"][data-state="active"] {
+    background-color: hsl(210, 12%, 9%);
+    color: hsl(210, 40%, 98%);
+    border: 1px solid hsl(210, 20%, 22%);
+  }
+  
+  /* Better button styling for dark mode */
+  .dark .bg-gray-100 {
+    background-color: hsl(210, 20%, 22%) !important;
+    color: hsl(210, 40%, 98%) !important;
+  }
+  
+  .dark .bg-gray-200 {
+    background-color: hsl(210, 20%, 25%) !important;
+  }
+  
+  .dark .text-gray-600 {
+    color: hsl(210, 15%, 64%) !important;
+  }
+  
+  .dark .text-gray-700 {
+    color: hsl(210, 40%, 98%) !important;
+  }
+  
+  .dark .border-gray-200 {
+    border-color: hsl(210, 20%, 22%) !important;
+  }
+  
+  .dark .border-gray-300 {
+    border-color: hsl(210, 20%, 25%) !important;
+  }
+  
+  /* Input field improvements */
+  .dark input[type="text"],
+  .dark input[type="email"],
+  .dark input[type="password"],
+  .dark input[type="number"],
+  .dark input[type="tel"],
+  .dark input[type="date"],
+  .dark textarea,
+  .dark select {
+    background-color: hsl(210, 20%, 22%);
+    border-color: hsl(210, 20%, 30%);
+    color: hsl(210, 40%, 98%);
+  }
+  
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: hsl(210, 15%, 64%);
+  }
+  
+  /* Card and modal improvements */
+  .dark .bg-white {
+    background-color: hsl(210, 15%, 18%) !important;
+  }
+  
+  /* Success and error colors for dark mode */
+  .dark .text-green-600 {
+    color: hsl(142, 76%, 36%) !important; /* #16a34a */
+  }
+  
+  .dark .text-red-600 {
+    color: hsl(0, 72%, 51%) !important; /* #dc2626 */
+  }
+  
+  .dark .bg-green-100 {
+    background-color: hsl(142, 50%, 12%) !important;
+  }
+  
+  .dark .bg-red-100 {
+    background-color: hsl(0, 50%, 12%) !important;
   }
 }

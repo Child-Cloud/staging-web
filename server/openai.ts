@@ -34,7 +34,7 @@ export async function generateObservationNote(context: ObservationContext): Prom
           content: prompt
         }
       ],
-      max_tokens: 300,
+      max_completion_tokens: 300,
       temperature: 0.7,
     });
 

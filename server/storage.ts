@@ -4219,12 +4219,16 @@ export class DatabaseStorage implements IStorage {
     .orderBy(sql`count(*) desc`)
     .limit(20);
 
-    return {
+    const result = {
       dateRange: { start: startDate, end: endDate },
       moodStats,
       tagStats,
       progressBadges: [] // TODO: Implement progress badge logic
     };
+    
+    console.log(`🔍 ANALYTICS - Final result:`, JSON.stringify(result, null, 2));
+    
+    return result;
   }
 
   async getParentStudentRelation(parentId: string, studentId: string): Promise<any> {

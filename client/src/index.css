@@ -315,9 +315,109 @@
   }
 }
 
-/* Improved dark mode component styling */
+/* Comprehensive dark mode text and component styling */
 @layer components {
-  /* Better tab styling for dark mode */
+  /* Primary text color overrides for dark mode */
+  .dark {
+    background-color: #111827; /* dark gray background */
+    color: #f9fafb; /* light gray/white text */
+  }
+
+  .dark h1, 
+  .dark h2, 
+  .dark h3, 
+  .dark h4,
+  .dark h5,
+  .dark h6,
+  .dark label, 
+  .dark p, 
+  .dark span, 
+  .dark li,
+  .dark div {
+    color: #f9fafb !important;
+  }
+
+  .dark .text-secondary,
+  .dark .text-muted-foreground {
+    color: #9ca3af !important; /* softer gray for secondary text */
+  }
+
+  /* Specific text color overrides */
+  .dark .text-black {
+    color: #f9fafb !important;
+  }
+
+  .dark .text-gray-900,
+  .dark .text-gray-800,
+  .dark .text-gray-700 {
+    color: #f9fafb !important;
+  }
+
+  .dark .text-gray-600,
+  .dark .text-gray-500 {
+    color: #9ca3af !important;
+  }
+
+  .dark .text-gray-400 {
+    color: #6b7280 !important;
+  }
+
+  /* Form elements */
+  .dark input[type="text"],
+  .dark input[type="email"],
+  .dark input[type="password"],
+  .dark input[type="number"],
+  .dark input[type="tel"],
+  .dark input[type="date"],
+  .dark input[type="search"],
+  .dark textarea,
+  .dark select {
+    background-color: hsl(210, 20%, 22%) !important;
+    border-color: hsl(210, 20%, 30%) !important;
+    color: #f9fafb !important;
+  }
+  
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #9ca3af !important;
+  }
+
+  /* Buttons */
+  .dark button {
+    color: #f9fafb !important;
+  }
+
+  .dark .bg-gray-100 {
+    background-color: hsl(210, 20%, 22%) !important;
+    color: #f9fafb !important;
+  }
+  
+  .dark .bg-gray-200 {
+    background-color: hsl(210, 20%, 25%) !important;
+    color: #f9fafb !important;
+  }
+
+  .dark .bg-white {
+    background-color: hsl(210, 15%, 18%) !important;
+    color: #f9fafb !important;
+  }
+
+  /* Links */
+  .dark a {
+    color: hsl(217, 91%, 60%) !important; /* Keep brand blue for links */
+  }
+
+  .dark a:hover {
+    color: hsl(217, 91%, 70%) !important;
+  }
+
+  /* Cards and containers */
+  .dark .bg-card {
+    background-color: hsl(210, 15%, 18%) !important;
+    color: #f9fafb !important;
+  }
+
+  /* Tab styling for dark mode */
   .dark [role="tablist"] {
     background-color: hsl(210, 15%, 18%);
     border: 1px solid hsl(210, 20%, 22%);
@@ -327,40 +427,23 @@
   
   .dark [role="tab"] {
     background-color: transparent;
-    color: hsl(210, 15%, 64%);
+    color: #9ca3af !important;
     border-radius: 6px;
     transition: all 0.2s ease;
   }
   
   .dark [role="tab"]:hover {
     background-color: hsl(210, 20%, 25%);
-    color: hsl(210, 40%, 98%);
+    color: #f9fafb !important;
   }
   
   .dark [role="tab"][data-state="active"] {
     background-color: hsl(210, 12%, 9%);
-    color: hsl(210, 40%, 98%);
+    color: #f9fafb !important;
     border: 1px solid hsl(210, 20%, 22%);
   }
-  
-  /* Better button styling for dark mode */
-  .dark .bg-gray-100 {
-    background-color: hsl(210, 20%, 22%) !important;
-    color: hsl(210, 40%, 98%) !important;
-  }
-  
-  .dark .bg-gray-200 {
-    background-color: hsl(210, 20%, 25%) !important;
-  }
-  
-  .dark .text-gray-600 {
-    color: hsl(210, 15%, 64%) !important;
-  }
-  
-  .dark .text-gray-700 {
-    color: hsl(210, 40%, 98%) !important;
-  }
-  
+
+  /* Border colors */
   .dark .border-gray-200 {
     border-color: hsl(210, 20%, 22%) !important;
   }
@@ -368,45 +451,53 @@
   .dark .border-gray-300 {
     border-color: hsl(210, 20%, 25%) !important;
   }
-  
-  /* Input field improvements */
-  .dark input[type="text"],
-  .dark input[type="email"],
-  .dark input[type="password"],
-  .dark input[type="number"],
-  .dark input[type="tel"],
-  .dark input[type="date"],
-  .dark textarea,
-  .dark select {
-    background-color: hsl(210, 20%, 22%);
-    border-color: hsl(210, 20%, 30%);
-    color: hsl(210, 40%, 98%);
-  }
-  
-  .dark input::placeholder,
-  .dark textarea::placeholder {
-    color: hsl(210, 15%, 64%);
-  }
-  
-  /* Card and modal improvements */
-  .dark .bg-white {
-    background-color: hsl(210, 15%, 18%) !important;
-  }
-  
+
   /* Success and error colors for dark mode */
   .dark .text-green-600 {
-    color: hsl(142, 76%, 36%) !important; /* #16a34a */
+    color: #16a34a !important;
   }
   
   .dark .text-red-600 {
-    color: hsl(0, 72%, 51%) !important; /* #dc2626 */
+    color: #dc2626 !important;
   }
   
   .dark .bg-green-100 {
     background-color: hsl(142, 50%, 12%) !important;
+    color: #16a34a !important;
   }
   
   .dark .bg-red-100 {
     background-color: hsl(0, 50%, 12%) !important;
+    color: #dc2626 !important;
+  }
+
+  /* Ensure table text is visible */
+  .dark table,
+  .dark th,
+  .dark td {
+    color: #f9fafb !important;
+  }
+
+  /* Modal and dialog text */
+  .dark [role="dialog"],
+  .dark .modal {
+    color: #f9fafb !important;
+  }
+
+  /* Badge and tag text */
+  .dark .badge,
+  .dark .tag {
+    color: #f9fafb !important;
+  }
+
+  /* Dropdown and select text */
+  .dark [role="listbox"],
+  .dark [role="option"] {
+    color: #f9fafb !important;
+  }
+
+  /* Tooltip text */
+  .dark [role="tooltip"] {
+    color: #f9fafb !important;
   }
 }

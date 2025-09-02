@@ -220,6 +220,7 @@ export default function StudentEditProfile() {
       toast({
         title: "Success",
         description: "Media consent settings saved successfully",
+        className: "bg-green-50 border-green-200 text-green-800",
       });
       return true;
     } catch (error) {
@@ -360,6 +361,7 @@ export default function StudentEditProfile() {
       toast({
         title: "Success",
         description: "Settings updated successfully",
+        className: "bg-green-50 border-green-200 text-green-800",
       });
     },
     onError: (error: any) => {
@@ -407,6 +409,7 @@ export default function StudentEditProfile() {
         toast({
           title: "Success",
           description: "Student profile and consent settings saved successfully",
+          className: "bg-green-50 border-green-200 text-green-800",
         });
       }
     } catch (error) {
@@ -577,6 +580,7 @@ export default function StudentEditProfile() {
                               toast({
                                 title: "Success",
                                 description: "Photo uploaded successfully",
+                                className: "bg-green-50 border-green-200 text-green-800",
                               });
                             }
                           }

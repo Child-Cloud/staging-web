@@ -349,15 +349,19 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                       </div>
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                         {entry.photoUrls.map((url: string, index: number) => {
-                          // For object storage URLs, assume they are images unless proven otherwise
-                          // Object storage URLs often don't have file extensions, so we'll default to image display
-                          const isObjectStorageUrl = url.includes('/objects/uploads/');
-                          const hasImageExtension = url.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-                          const hasVideoExtension = url.match(/\.(mp4|webm|mov)$/i);
+                          // Enhanced file type detection
+                          const hasImageExtension = url.match(/\.(jpg|jpeg|png|gif|webp|heic|heif)$/i);
+                          const hasVideoExtension = url.match(/\.(mp4|webm|mov|avi)$/i);
+                          const hasDocumentExtension = url.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|rtf)$/i);
                           
-                          // Default to image for object storage URLs, otherwise use extension detection
-                          const isImage = isObjectStorageUrl || hasImageExtension;
-                          const isVideo = !isObjectStorageUrl && hasVideoExtension;
+                          // For Firebase storage URLs, check if they contain image type indicators
+                          const isFirebaseImage = url.includes('/images/') || url.includes('image');
+                          const isFirebaseVideo = url.includes('/videos/') || url.includes('video');
+                          
+                          // Determine file type based on multiple indicators
+                          const isImage = hasImageExtension || (isFirebaseImage && !hasDocumentExtension);
+                          const isVideo = hasVideoExtension || (isFirebaseVideo && !hasDocumentExtension && !isImage);
+                          const isDocument = hasDocumentExtension;
                           
                           if (isImage) {
                             return (
@@ -384,7 +388,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                                 </div>
                               </div>
                             );
-                          } else {
+                          } else if (isDocument) {
                             return (
                               <div 
                                 key={index} 
@@ -393,6 +397,31 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                               >
                                 <FileText className="w-4 h-4 text-gray-600" />
                                 <span className="text-xs truncate">Document</span>
+                              </div>
+                            );
+                          } else {
+                            // Fallback - assume it's an image for Firebase uploads
+                            return (
+                              <div key={index} className="relative group">
+                                <img 
+                                  src={url}
+                                  alt={`Attachment ${index + 1}`}
+                                  className="w-full h-24 object-cover rounded border cursor-pointer hover:opacity-80"
+                                  onClick={() => window.open(url, '_blank')}
+                                  onError={(e) => {
+                                    // If image fails to load, show as generic file
+                                    const target = e.currentTarget;
+                                    const parent = target.parentElement;
+                                    if (parent) {
+                                      parent.innerHTML = `
+                                        <div class="flex items-center gap-2 p-2 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100" onclick="window.open('${url}', '_blank')">
+                                          <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                          <span class="text-xs truncate">File</span>
+                                        </div>
+                                      `;
+                                    }
+                                  }}
+                                />
                               </div>
                             );
                           }

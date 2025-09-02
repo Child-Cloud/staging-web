@@ -9266,16 +9266,20 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         if (!parentStudent) {
           return res.status(403).json({ message: "Access denied" });
         }
-      } else if (user.role === 'teacher' || user.role === 'school_admin') {
-        if (student.schoolId !== user.schoolId) {
+      } else if (user.role === 'teacher' || user.role === 'school_admin' || user.role === 'Master Administrator') {
+        if (user.role !== 'platform_admin' && user.role !== 'Master Administrator' && student.schoolId !== user.schoolId) {
           return res.status(403).json({ message: "Access denied" });
         }
+      } else if (user.role === 'platform_admin') {
+        // Platform admin can access all students
       } else {
         return res.status(403).json({ message: "Access denied" });
       }
 
       // Get analytics data
       const analytics = await storage.getStudentJournalAnalytics(studentId, range as string);
+      
+      console.log(`Analytics for student ${studentId}:`, JSON.stringify(analytics, null, 2));
 
       res.json(analytics);
     } catch (error) {

@@ -37,7 +37,9 @@ export async function generateObservationNote(context: ObservationContext): Prom
       max_completion_tokens: 300,
     });
 
-    return response.choices[0].message.content?.trim() || "Unable to generate observation note. Please write your own observation.";
+    const content = response.choices[0].message.content?.trim();
+    console.log('🎯 OpenAI Response Content:', content);
+    return content || "Unable to generate observation note. Please write your own observation.";
 
   } catch (error) {
     console.error("Error generating observation note:", error);

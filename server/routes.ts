@@ -9058,6 +9058,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Debug what mood data we're saving
+      console.log('🔍 JOURNAL CREATE - Request body:', JSON.stringify(req.body, null, 2));
+      console.log('🔍 JOURNAL CREATE - Mood from request:', req.body.mood);
+
       // Validate request body
       const validatedData = insertStudentJournalEntrySchema.parse({
         ...req.body,
@@ -9066,8 +9070,12 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         createdByRole: user.role === 'school_admin' || user.role === 'Master Administrator' || user.role === 'platform_admin' ? 'school_admin' : 'teacher'
       });
 
+      console.log('🔍 JOURNAL CREATE - Validated data mood:', validatedData.mood);
+
       // Create journal entry
       const entry = await storage.createStudentJournalEntry(validatedData);
+      
+      console.log('🔍 JOURNAL CREATE - Created entry mood:', entry.mood);
 
       // If tags were provided, create tag associations
       if (req.body.tags && Array.isArray(req.body.tags)) {
@@ -9277,9 +9285,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Get analytics data
+      console.log(`🔍 ANALYTICS REQUEST - Student: ${studentId}, Range: ${range}`);
       const analytics = await storage.getStudentJournalAnalytics(studentId, range as string);
       
-      console.log(`Analytics for student ${studentId}:`, JSON.stringify(analytics, null, 2));
+      console.log(`🔍 ANALYTICS RESPONSE - Student ${studentId}:`, JSON.stringify(analytics, null, 2));
 
       res.json(analytics);
     } catch (error) {

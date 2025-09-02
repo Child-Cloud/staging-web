@@ -193,10 +193,23 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
         }
         
         const uploadResult = await response.json();
+        console.log('Upload result:', uploadResult); // Debug log
         
-        // Store file info with Firebase URLs
+        // Handle different response formats - Firebase media service vs object storage
+        let fileUrl = '';
+        if (uploadResult.originalUrl) {
+          // Firebase media service response
+          fileUrl = uploadResult.originalUrl;
+        } else if (uploadResult.uploadURL) {
+          // Object storage response - shouldn't happen but fallback
+          fileUrl = uploadResult.uploadURL.split('?')[0];
+        } else {
+          throw new Error('Invalid upload response');
+        }
+        
+        // Store file info with proper URLs
         newFiles.push({
-          url: uploadResult.originalUrl || uploadResult.compressedUrl,
+          url: fileUrl,
           filename: file.name,
           type: file.type,
           size: file.size,

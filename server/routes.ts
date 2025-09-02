@@ -9000,6 +9000,25 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Check if file was uploaded
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Generate required parameters for media service
+      const firebaseFileId = `journal-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      const file = req.file;
+      const isImage = file.mimetype.startsWith('image/');
+      
+      // Add required parameters to request body
+      req.body = {
+        ...req.body,
+        firebaseFileId: firebaseFileId,
+        type: isImage ? 'image' : 'video',
+        galleryType: 'journal',
+        visibility: 'school'  // Journal attachments visible to school staff
+      };
+
       // Use the existing media service to upload to Firebase
       return mediaService.uploadMediaFile(req, res);
     } catch (error) {

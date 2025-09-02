@@ -31,7 +31,13 @@ import {
   Zap,
   Target,
   Award,
-  PieChart
+  PieChart,
+  Paperclip,
+  X,
+  Upload,
+  FileText,
+  Image,
+  Video
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -52,7 +58,13 @@ const journalEntrySchema = z.object({
   category: z.string().min(1, "Category is required"),
   observation: z.string().min(1, "Observation content is required"),
   mood: z.string().optional(),
-  tags: z.array(z.string()).optional()
+  tags: z.array(z.string()).optional(),
+  attachments: z.array(z.object({
+    url: z.string(),
+    filename: z.string(),
+    type: z.string(),
+    size: z.number().optional()
+  })).optional()
 });
 
 type JournalEntryFormData = z.infer<typeof journalEntrySchema>;
@@ -70,6 +82,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [newEntryOpen, setNewEntryOpen] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
+  const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
   // Form for new journal entry
@@ -79,7 +93,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       category: "",
       observation: "",
       mood: "",
-      tags: []
+      tags: [],
+      attachments: []
     }
   });
 
@@ -127,6 +142,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
       setNewEntryOpen(false);
       form.reset();
+      setUploadedFiles([]);
       toast({
         title: "Success",
         description: "Journal entry created successfully",
@@ -142,7 +158,75 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   });
 
   const handleCreateEntry = (data: JournalEntryFormData) => {
-    createEntryMutation.mutate(data);
+    const entryData = {
+      ...data,
+      photoUrls: uploadedFiles.map(file => file.url)
+    };
+    createEntryMutation.mutate(entryData);
+  };
+
+  // File upload functionality
+  const handleFileUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    
+    setUploading(true);
+    const newFiles = [];
+    
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        
+        // Get upload URL from server
+        const uploadResponse = await apiRequest('/api/journals/upload', {
+          method: 'POST'
+        });
+        
+        // Upload file to object storage
+        const uploadResult = await fetch(uploadResponse.uploadURL, {
+          method: 'PUT',
+          body: file,
+          headers: {
+            'Content-Type': file.type
+          }
+        });
+        
+        if (!uploadResult.ok) {
+          throw new Error(`Failed to upload ${file.name}`);
+        }
+        
+        // Store file info
+        newFiles.push({
+          url: uploadResponse.uploadURL.split('?')[0], // Remove query params
+          filename: file.name,
+          type: file.type,
+          size: file.size
+        });
+      }
+      
+      setUploadedFiles(prev => [...prev, ...newFiles]);
+      toast({
+        title: "Success",
+        description: `${newFiles.length} file(s) uploaded successfully`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to upload files",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const getFileIcon = (type: string) => {
+    if (type.startsWith('image/')) return Image;
+    if (type.startsWith('video/')) return Video;
+    return FileText;
   };
 
   // Get analytics data
@@ -239,6 +323,60 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                   </div>
 
                   <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.observation}</p>
+
+                  {/* Display attachments if any */}
+                  {entry.photoUrls && entry.photoUrls.length > 0 && (
+                    <div className="mb-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Paperclip className="w-4 h-4 text-gray-500" />
+                        <span className="text-sm font-medium text-gray-700">Attachments</span>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        {entry.photoUrls.map((url: string, index: number) => {
+                          const isImage = url.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+                          const isVideo = url.match(/\.(mp4|webm|mov)$/i);
+                          
+                          if (isImage) {
+                            return (
+                              <div key={index} className="relative group">
+                                <img 
+                                  src={url} 
+                                  alt={`Attachment ${index + 1}`}
+                                  className="w-full h-24 object-cover rounded border cursor-pointer hover:opacity-80"
+                                  onClick={() => window.open(url, '_blank')}
+                                />
+                              </div>
+                            );
+                          } else if (isVideo) {
+                            return (
+                              <div key={index} className="relative group">
+                                <video 
+                                  src={url}
+                                  className="w-full h-24 object-cover rounded border cursor-pointer"
+                                  controls={false}
+                                  onClick={() => window.open(url, '_blank')}
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 rounded">
+                                  <Video className="w-6 h-6 text-white" />
+                                </div>
+                              </div>
+                            );
+                          } else {
+                            return (
+                              <div 
+                                key={index} 
+                                className="flex items-center gap-2 p-2 bg-gray-50 rounded border cursor-pointer hover:bg-gray-100"
+                                onClick={() => window.open(url, '_blank')}
+                              >
+                                <FileText className="w-4 h-4 text-gray-600" />
+                                <span className="text-xs truncate">Document</span>
+                              </div>
+                            );
+                          }
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {entry.tags && entry.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mb-4">
@@ -507,6 +645,56 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                       </FormItem>
                     )}
                   />
+
+                  {/* File Upload Section */}
+                  <div className="space-y-3">
+                    <FormLabel>Attachments</FormLabel>
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                      <div className="text-center">
+                        <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+                        <p className="text-sm text-gray-600 mb-2">Upload photos, videos, or documents</p>
+                        <Input
+                          type="file"
+                          multiple
+                          accept="image/*,video/*,.pdf,.doc,.docx,.txt"
+                          onChange={(e) => handleFileUpload(e.target.files)}
+                          className="w-full"
+                          disabled={uploading}
+                        />
+                        {uploading && (
+                          <p className="text-sm text-blue-600 mt-2">Uploading files...</p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Display uploaded files */}
+                    {uploadedFiles.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Uploaded Files:</p>
+                        {uploadedFiles.map((file, index) => {
+                          const Icon = getFileIcon(file.type);
+                          return (
+                            <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 rounded border">
+                              <Icon className="w-4 h-4 text-gray-600" />
+                              <span className="text-sm flex-1 truncate">{file.filename}</span>
+                              <span className="text-xs text-gray-500">
+                                {file.size ? `${Math.round(file.size / 1024)}KB` : ''}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeFile(index)}
+                                className="p-1 h-auto"
+                              >
+                                <X className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
 
                   <div className="flex justify-end gap-3">
                     <Button type="button" variant="outline" onClick={() => setNewEntryOpen(false)}>

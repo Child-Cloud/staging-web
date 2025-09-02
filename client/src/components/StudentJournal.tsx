@@ -662,7 +662,15 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           disabled={uploading}
                         />
                         {uploading && (
-                          <p className="text-sm text-blue-600 mt-2">Uploading files...</p>
+                          <div className="mt-3">
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                              <p className="text-sm text-blue-600 font-medium">Uploading files...</p>
+                            </div>
+                            <div className="w-full bg-blue-100 rounded-full h-2">
+                              <div className="bg-blue-600 h-2 rounded-full transition-all duration-300 animate-pulse" style={{width: '60%'}}></div>
+                            </div>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -700,8 +708,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                     <Button type="button" variant="outline" onClick={() => setNewEntryOpen(false)}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={createEntryMutation.isPending}>
-                      {createEntryMutation.isPending ? "Creating..." : "Create Entry"}
+                    <Button type="submit" disabled={createEntryMutation.isPending || uploading}>
+                      {createEntryMutation.isPending ? "Creating..." : uploading ? "Uploading..." : "Create Entry"}
                     </Button>
                   </div>
                 </form>

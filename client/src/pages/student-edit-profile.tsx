@@ -479,9 +479,24 @@ export default function StudentEditProfile() {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold">Edit Student Profile</h1>
-            <p className="text-gray-600">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</p>
+          <div className="flex items-center gap-4 flex-1">
+            {form.watch("photoUrl") ? (
+              <img 
+                src={form.watch("photoUrl")?.startsWith('/objects/') ? form.watch("photoUrl") : `/objects/${form.watch("photoUrl")}`}
+                alt="Student profile" 
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-gray-200 flex-shrink-0"
+              />
+            ) : (
+              <img 
+                src={`https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
+                alt={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover flex-shrink-0"
+              />
+            )}
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold">Edit Student Profile</h1>
+              <p className="text-sm sm:text-base text-gray-600">{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</p>
+            </div>
           </div>
         </div>
         
@@ -520,68 +535,59 @@ export default function StudentEditProfile() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Profile Photo */}
+                  {/* Photo Upload */}
                   <div className="space-y-4">
                     <FormLabel>Profile Photo</FormLabel>
-                    <div className="flex items-center gap-4">
-                      {form.watch("photoUrl") && (
-                        <img 
-                          src={form.watch("photoUrl")?.startsWith('/objects/') ? form.watch("photoUrl") : `/objects/${form.watch("photoUrl")}`}
-                          alt="Student profile" 
-                          className="w-24 h-24 rounded-full object-cover border-4 border-gray-200"
-                        />
-                      )}
-                      <div className="space-y-2">
-                        <ObjectUploader
-                          maxNumberOfFiles={1}
-                          maxFileSize={5242880} // 5MB with compression
-                          onGetUploadParameters={async () => {
-                            const response = await fetch('/api/objects/upload', {
-                              method: 'POST',
+                    <div className="space-y-2">
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={5242880} // 5MB with compression
+                        onGetUploadParameters={async () => {
+                          const response = await fetch('/api/objects/upload', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                          });
+                          const data = await response.json();
+                          return {
+                            method: 'PUT' as const,
+                            url: data.uploadURL,
+                          };
+                        }}
+                        onComplete={async (result: any) => {
+                          if (result.successful.length > 0) {
+                            const uploadURL = result.successful[0].uploadURL;
+                            
+                            // Set ACL policy for the uploaded photo
+                            const aclResponse = await fetch('/api/student-photos', {
+                              method: 'PUT',
                               headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ photoURL: uploadURL }),
                             });
-                            const data = await response.json();
-                            return {
-                              method: 'PUT' as const,
-                              url: data.uploadURL,
-                            };
-                          }}
-                          onComplete={async (result: any) => {
-                            if (result.successful.length > 0) {
-                              const uploadURL = result.successful[0].uploadURL;
+                            
+                            if (aclResponse.ok) {
+                              const aclData = await aclResponse.json();
+                              form.setValue("photoUrl", aclData.objectPath);
+                              setHasUnsavedChanges(true);
                               
-                              // Set ACL policy for the uploaded photo
-                              const aclResponse = await fetch('/api/student-photos', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ photoURL: uploadURL }),
+                              // Invalidate student cache to refresh the profile view immediately
+                              queryClient.invalidateQueries({ queryKey: [`/api/students/${id}`] });
+                              queryClient.invalidateQueries({ queryKey: [`/api/students/${id}/profile`] });
+                              queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+                              
+                              toast({
+                                title: "Success",
+                                description: "Photo uploaded successfully",
                               });
-                              
-                              if (aclResponse.ok) {
-                                const aclData = await aclResponse.json();
-                                form.setValue("photoUrl", aclData.objectPath);
-                                setHasUnsavedChanges(true);
-                                
-                                // Invalidate student cache to refresh the profile view immediately
-                                queryClient.invalidateQueries({ queryKey: [`/api/students/${id}`] });
-                                queryClient.invalidateQueries({ queryKey: [`/api/students/${id}/profile`] });
-                                queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-                                
-                                toast({
-                                  title: "Success",
-                                  description: "Photo uploaded successfully",
-                                });
-                              }
                             }
-                          }}
-                        >
-                          <Camera className="w-4 h-4 mr-2" />
-                          Upload Photo
-                        </ObjectUploader>
-                        <p className="text-xs text-gray-500">
-                          Maximum 5MB. Images will be automatically compressed.
-                        </p>
-                      </div>
+                          }
+                        }}
+                      >
+                        <Camera className="w-4 h-4 mr-2" />
+                        Upload Photo
+                      </ObjectUploader>
+                      <p className="text-xs text-gray-500">
+                        Maximum 5MB. Photo will appear in the header above after upload.
+                      </p>
                     </div>
                   </div>
 

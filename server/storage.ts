@@ -4220,11 +4220,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getParentStudentRelation(parentId: string, studentId: string): Promise<any> {
-    // Check if parent has access to this student
+    // Check if parent has access to this student (parentId is the user_id, not parent record id)
     const [relation] = await db.select()
       .from(parents)
       .where(and(
-        eq(parents.id, parentId),
+        eq(parents.userId, parentId),
         eq(parents.studentId, studentId),
         ne(parents.status, 'archived')
       ));

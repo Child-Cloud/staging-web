@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
@@ -94,7 +94,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
         selectedTags.forEach(tag => params.append('tags', tag));
       }
       
-      const url = `/api/students/${studentId}/journal${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/api/journals/${studentId}${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await fetch(url);
       if (!response.ok) throw new Error('Failed to fetch journal entries');
       return response.json();
@@ -104,14 +104,14 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
   // Fetch available tags
   const { data: availableTags = [] } = useQuery<any[]>({
-    queryKey: [`/api/schools/${schoolId}/journal-tags`],
+    queryKey: [`/api/journals/tags/${schoolId}`],
     enabled: !!schoolId
   });
 
   // Create journal entry mutation
   const createEntryMutation = useMutation({
     mutationFn: async (data: JournalEntryFormData) => {
-      return apiRequest(`/api/students/${studentId}/journal`, {
+      return apiRequest(`/api/journals/${studentId}`, {
         method: "POST",
         body: JSON.stringify({
           ...data,
@@ -121,7 +121,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
       setNewEntryOpen(false);
       form.reset();
       toast({
@@ -144,7 +144,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
   // Get analytics data
   const { data: analytics } = useQuery<{ moodStats: any[]; tagStats: any[] }>({
-    queryKey: [`/api/students/${studentId}/journal/analytics`, "month"],
+    queryKey: [`/api/journals/${studentId}/analytics`, "month"],
     enabled: !!studentId
   });
 
@@ -425,6 +425,9 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
             <DialogContent className="max-w-2xl">
               <DialogHeader>
                 <DialogTitle>Create Journal Entry</DialogTitle>
+                <DialogDescription>
+                  Record an observation about the student's development, behavior, or achievements.
+                </DialogDescription>
               </DialogHeader>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleCreateEntry)} className="space-y-4">

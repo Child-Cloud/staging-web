@@ -8983,6 +8983,37 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // POST /api/journals/upload - Upload media for journal entries
+  app.post("/api/journals/upload", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Use object storage service to get presigned URL for upload
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      
+      res.json({ 
+        uploadURL,
+        method: 'PUT'
+      });
+    } catch (error) {
+      console.error('Journal upload error:', error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
   // POST /api/journals/:studentId - Create a new journal entry
   app.post("/api/journals/:studentId", requireAuth, async (req, res) => {
     try {
@@ -9165,32 +9196,6 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
-  // POST /api/journals/upload - Upload media for journal entries
-  app.post("/api/journals/upload", requireAuth, async (req, res) => {
-    try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      // Get user and verify permissions
-      const user = await storage.getUserById(req.session.userId);
-      if (!user || (user.role !== 'teacher' && user.role !== 'school_admin')) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      // Use object storage service to get presigned URL for upload
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      
-      res.json({ 
-        uploadURL,
-        method: 'PUT'
-      });
-    } catch (error) {
-      console.error('Journal upload error:', error);
-      res.status(500).json({ message: "Failed to get upload URL" });
-    }
-  });
 
   const httpServer = createServer(app);
 

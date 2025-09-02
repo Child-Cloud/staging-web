@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StudentJournal } from "@/components/StudentJournal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -70,6 +71,10 @@ export default function StudentProfile() {
   const { data, isLoading, error } = useQuery<StudentProfileData>({
     queryKey: ["/api/students", id, "profile"],
     enabled: !!id,
+  });
+
+  const { data: currentUser } = useQuery<{ role: string }>({
+    queryKey: ['/api/auth/me']
   });
 
   // Fetch photo consent data
@@ -248,7 +253,7 @@ export default function StudentProfile() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         {/* Mobile: Horizontal scrollable tabs */}
         <div className="w-full overflow-x-auto md:overflow-x-visible pb-1">
-          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-9 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
+          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-10 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
             <TabsTrigger 
               value="student" 
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
@@ -290,6 +295,12 @@ export default function StudentProfile() {
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
             >
               Gallery
+            </TabsTrigger>
+            <TabsTrigger 
+              value="journal"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Journal
             </TabsTrigger>
             <TabsTrigger 
               value="billing"
@@ -806,6 +817,29 @@ export default function StudentProfile() {
                   </p>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Journal Tab */}
+        <TabsContent value="journal" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5" />
+                Student Journal
+              </CardTitle>
+              <CardDescription>
+                Daily observations, milestones, and developmental progress tracking
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StudentJournal 
+                studentId={student.id}
+                studentName={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+                schoolId={student.schoolId}
+                userRole={currentUser?.role || 'staff'}
+              />
             </CardContent>
           </Card>
         </TabsContent>

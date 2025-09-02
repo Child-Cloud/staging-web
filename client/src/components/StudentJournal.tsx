@@ -469,6 +469,20 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
                   <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.observation}</p>
 
+                  {/* Display tags if any */}
+                  {entry.tags && entry.tags.length > 0 && (
+                    <div className="mb-4">
+                      <div className="flex flex-wrap gap-2">
+                        {entry.tags.map((tag: string, index: number) => (
+                          <Badge key={index} variant="secondary" className="text-xs">
+                            <Tag className="w-3 h-3 mr-1" />
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Display attachments if any */}
                   {entry.photoUrls && entry.photoUrls.length > 0 && (
                     <div className="mb-4">

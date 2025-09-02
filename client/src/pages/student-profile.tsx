@@ -229,36 +229,11 @@ export default function StudentProfile() {
         </div>
         
         {/* Photo Consent Badges */}
-        {photoConsent && (
+        {photoConsent && photoConsent.blurRequired && (
           <div className="flex gap-2 mt-2 flex-wrap">
-            <Badge 
-              variant={photoConsent.parentApp === 'yes' ? 'default' : 'destructive'}
-              className="text-xs"
-            >
-              {photoConsent.parentApp === 'yes' ? (
-                <>
-                  <Eye className="w-3 h-3 mr-1" />
-                  Parent App: Visible
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-3 h-3 mr-1" />
-                  Parent App: Hidden
-                </>
-              )}
+            <Badge variant="outline" className="text-xs">
+              Blur Required
             </Badge>
-            
-            {photoConsent.blurRequired && (
-              <Badge variant="outline" className="text-xs">
-                Blur Required
-              </Badge>
-            )}
-            
-            {Object.entries(photoConsent.external || {}).some(([_, allowed]) => allowed) && (
-              <Badge variant="secondary" className="text-xs">
-                External Use Allowed
-              </Badge>
-            )}
           </div>
         )}
       </div>

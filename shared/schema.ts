@@ -3586,9 +3586,12 @@ export const studentJournalEntries = pgTable("student_journal_entries", {
   createdBy: varchar("created_by").notNull().references(() => users.id),
   createdByRole: text("created_by_role").notNull().$type<"teacher" | "school_admin">(),
   category: text("category").notNull().$type<"behaviour_temperament" | "academic_understanding" | "social_emotional" | "teacher_suggestions">(),
-  note: text("note").notNull(),
+  observation: text("observation").notNull(),
   mood: text("mood").$type<"happy" | "neutral" | "unhappy">(),
-  attachments: text("attachments").default("[]"), // JSON array of attachment objects
+  photoUrls: text("photo_urls").array(),
+  tags: text("tags").array(),
+  isPrivate: boolean("is_private").default(false),
+  needsAcknowledgement: boolean("needs_acknowledgement").default(false),
 });
 
 export const studentJournalTags = pgTable("student_journal_tags", {

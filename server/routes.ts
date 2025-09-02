@@ -9171,74 +9171,6 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
-  // POST /api/journals/:studentId - Create a new journal entry
-  app.post("/api/journals/:studentId", requireAuth, async (req, res) => {
-    try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      const { studentId } = req.params;
-      
-      // Get user and verify permissions
-      const user = await storage.getUserById(req.session.userId);
-      if (!user) {
-        return res.status(401).json({ message: "User not found" });
-      }
-
-      // Only teachers, school admins, and platform admins can create journal entries
-      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      // Get student to verify access
-      const student = await storage.getStudent(studentId);
-      if (!student) {
-        return res.status(404).json({ message: "Student not found" });
-      }
-
-      // Verify user has access to this student's school (platform_admin can access all)
-      if (user.role !== 'platform_admin' && student.schoolId !== user.schoolId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      // Debug what mood data we're saving
-      console.log('🔍 JOURNAL CREATE - Request body:', JSON.stringify(req.body, null, 2));
-      console.log('🔍 JOURNAL CREATE - Mood from request:', req.body.mood);
-
-      // Validate request body
-      const validatedData = insertStudentJournalEntrySchema.parse({
-        ...req.body,
-        studentId,
-        createdBy: req.session.userId,
-        createdByRole: user.role === 'school_admin' || user.role === 'Master Administrator' || user.role === 'platform_admin' ? 'school_admin' : 'teacher'
-      });
-
-      console.log('🔍 JOURNAL CREATE - Validated data mood:', validatedData.mood);
-
-      // Create journal entry
-      const entry = await storage.createStudentJournalEntry(validatedData);
-      
-      console.log('🔍 JOURNAL CREATE - Created entry mood:', entry.mood);
-
-      // If tags were provided, create tag associations
-      if (req.body.tags && Array.isArray(req.body.tags)) {
-        await storage.addTagsToJournalEntry(entry.id, req.body.tags, user.schoolId);
-      }
-
-      // Get the complete entry with relations for response
-      const completeEntry = await storage.getStudentJournalEntry(entry.id);
-
-      res.status(201).json(completeEntry);
-    } catch (error) {
-      console.error('Create journal entry error:', error);
-      if (error.name === 'ZodError') {
-        return res.status(400).json({ message: "Invalid data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to create journal entry" });
-    }
-  });
-
   // POST /api/journals/generate-observation - Generate AI observation note
   app.post("/api/journals/generate-observation", requireAuth, async (req, res) => {
     try {
@@ -9315,6 +9247,74 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Generate observation note error:', error);
       res.status(500).json({ message: "Failed to generate observation note" });
+    }
+  });
+
+  // POST /api/journals/:studentId - Create a new journal entry
+  app.post("/api/journals/:studentId", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Only teachers, school admins, and platform admins can create journal entries
+      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get student to verify access
+      const student = await storage.getStudent(studentId);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
+      // Verify user has access to this student's school (platform_admin can access all)
+      if (user.role !== 'platform_admin' && student.schoolId !== user.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Debug what mood data we're saving
+      console.log('🔍 JOURNAL CREATE - Request body:', JSON.stringify(req.body, null, 2));
+      console.log('🔍 JOURNAL CREATE - Mood from request:', req.body.mood);
+
+      // Validate request body
+      const validatedData = insertStudentJournalEntrySchema.parse({
+        ...req.body,
+        studentId,
+        createdBy: req.session.userId,
+        createdByRole: user.role === 'school_admin' || user.role === 'Master Administrator' || user.role === 'platform_admin' ? 'school_admin' : 'teacher'
+      });
+
+      console.log('🔍 JOURNAL CREATE - Validated data mood:', validatedData.mood);
+
+      // Create journal entry
+      const entry = await storage.createStudentJournalEntry(validatedData);
+      
+      console.log('🔍 JOURNAL CREATE - Created entry mood:', entry.mood);
+
+      // If tags were provided, create tag associations
+      if (req.body.tags && Array.isArray(req.body.tags)) {
+        await storage.addTagsToJournalEntry(entry.id, req.body.tags, user.schoolId);
+      }
+
+      // Get the complete entry with relations for response
+      const completeEntry = await storage.getStudentJournalEntry(entry.id);
+
+      res.status(201).json(completeEntry);
+    } catch (error) {
+      console.error('Create journal entry error:', error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create journal entry" });
     }
   });
 

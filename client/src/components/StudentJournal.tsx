@@ -132,6 +132,15 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
     enabled: !!schoolId
   });
 
+  // Add a tag by clicking on suggestion
+  const addTagFromSuggestion = (tagName: string, field: any) => {
+    if (!currentTags.includes(tagName)) {
+      const newTags = [...currentTags, tagName];
+      setCurrentTags(newTags);
+      field.onChange(newTags);
+    }
+  };
+
   // Create journal entry mutation
   const createEntryMutation = useMutation({
     mutationFn: async (data: JournalEntryFormData) => {
@@ -812,10 +821,34 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                       <FormItem>
                         <FormLabel>Tags (Optional)</FormLabel>
                         <FormControl>
-                          <div className="space-y-2">
+                          <div className="space-y-3">
+                            {/* Available Tags for Quick Selection */}
+                            {availableTags.length > 0 && (
+                              <div>
+                                <p className="text-sm text-gray-600 mb-2">Click to add commonly used tags:</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {availableTags
+                                    .filter((tag: any) => !currentTags.includes(tag.name))
+                                    .slice(0, 10) // Show top 10 most used tags
+                                    .map((tag: any, index: number) => (
+                                    <Badge 
+                                      key={index} 
+                                      variant="outline" 
+                                      className="cursor-pointer hover:bg-blue-50 hover:border-blue-300"
+                                      onClick={() => addTagFromSuggestion(tag.name, field)}
+                                    >
+                                      <Plus className="w-3 h-3 mr-1" />
+                                      {tag.name}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {/* Manual Tag Input */}
                             <div className="flex gap-2">
                               <Input
-                                placeholder="Add a tag (e.g., creative, helpful, needs support)"
+                                placeholder="Add a custom tag (e.g., creative, helpful, needs support)"
                                 value={tagInput}
                                 onChange={(e) => setTagInput(e.target.value)}
                                 onKeyPress={(e) => {
@@ -846,22 +879,27 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                                 Add
                               </Button>
                             </div>
+                            
+                            {/* Selected Tags */}
                             {currentTags.length > 0 && (
-                              <div className="flex flex-wrap gap-2">
-                                {currentTags.map((tag, index) => (
-                                  <Badge 
-                                    key={index} 
-                                    variant="secondary" 
-                                    className="cursor-pointer"
-                                    onClick={() => {
-                                      const newTags = currentTags.filter((_, i) => i !== index);
-                                      setCurrentTags(newTags);
-                                      field.onChange(newTags);
-                                    }}
-                                  >
-                                    {tag} ×
-                                  </Badge>
-                                ))}
+                              <div>
+                                <p className="text-sm text-gray-600 mb-2">Selected tags:</p>
+                                <div className="flex flex-wrap gap-2">
+                                  {currentTags.map((tag, index) => (
+                                    <Badge 
+                                      key={index} 
+                                      variant="secondary" 
+                                      className="cursor-pointer hover:bg-red-50"
+                                      onClick={() => {
+                                        const newTags = currentTags.filter((_, i) => i !== index);
+                                        setCurrentTags(newTags);
+                                        field.onChange(newTags);
+                                      }}
+                                    >
+                                      {tag} ×
+                                    </Badge>
+                                  ))}
+                                </div>
                               </div>
                             )}
                           </div>

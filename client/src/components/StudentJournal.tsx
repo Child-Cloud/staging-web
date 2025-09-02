@@ -465,7 +465,14 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="font-medium">{category?.label || 'General'}</h4>
+                          <h4 className="font-medium">
+                            {category?.label || 'General'}
+                            {entry.frameworkArea && category?.id === 'learning' && (
+                              <span className="text-sm text-blue-600 font-normal ml-2">
+                                • {entry.frameworkArea}
+                              </span>
+                            )}
+                          </h4>
                           {moodData && (
                             <div className={`p-1 rounded-full ${moodData.bg}`}>
                               <moodData.icon className={`w-4 h-4 ${moodData.color}`} />
@@ -478,6 +485,11 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           <span>•</span>
                           <span>by {entry.createdByName}</span>
                         </div>
+                        {entry.frameworkElg && category?.id === 'learning' && (
+                          <div className="text-xs text-gray-600 mt-1">
+                            ELG: {entry.frameworkElg}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <DropdownMenu>

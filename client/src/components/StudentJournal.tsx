@@ -42,7 +42,8 @@ import {
   Video,
   MoreVertical,
   Edit,
-  Trash2
+  Trash2,
+  Sparkles
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -98,6 +99,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
   const [currentTags, setCurrentTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const { toast } = useToast();
 
   // Form for new journal entry
@@ -309,6 +311,49 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const confirmDelete = () => {
     if (deleteEntryId) {
       deleteEntryMutation.mutate(deleteEntryId);
+    }
+  };
+
+  // Generate AI observation function
+  const generateAIObservation = async () => {
+    setIsGeneratingAI(true);
+    try {
+      const formData = form.getValues();
+      
+      // Get the selected development indicators text
+      const selectedIndicators = formData.developmentIndicators || [];
+      
+      const response = await apiRequest('/api/journals/generate-observation', {
+        method: 'POST',
+        body: JSON.stringify({
+          studentName,
+          category: formData.category,
+          frameworkArea: formData.frameworkArea,
+          frameworkElg: formData.frameworkElg,
+          developmentIndicators: selectedIndicators,
+          progressStatus: formData.progressStatus,
+          mood: formData.mood,
+          tags: currentTags
+        }),
+      });
+
+      if (response.observationNote) {
+        // Update the observation field with the AI-generated note
+        form.setValue('observation', response.observationNote);
+        toast({
+          title: "AI Note Generated",
+          description: "Review and edit the observation before saving.",
+        });
+      }
+    } catch (error) {
+      console.error('Error generating AI observation:', error);
+      toast({
+        title: "Generation Failed",
+        description: "Could not generate AI observation. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsGeneratingAI(false);
     }
   };
 
@@ -1112,7 +1157,20 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                     name="observation"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Observation Notes</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Observation Notes</FormLabel>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={generateAIObservation}
+                            disabled={isGeneratingAI || !form.getValues().category}
+                            className="text-purple-600 border-purple-200 hover:bg-purple-50"
+                          >
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            {isGeneratingAI ? "Generating..." : "Generate AI Note"}
+                          </Button>
+                        </div>
                         <FormControl>
                           <Textarea 
                             {...field} 

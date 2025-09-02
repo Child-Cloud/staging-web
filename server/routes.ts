@@ -73,6 +73,7 @@ import { SignatureStorageService } from "./signature-storage";
 import authRoutes from "./auth-routes";
 import { AuthService, requireAuth } from "./auth";
 import { activityService } from "./activity-service";
+import { generateObservationNote } from "./openai";
 import { EmailService } from "./email-service";
 import { smsService } from "./sms-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -9235,6 +9236,60 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to create journal entry" });
+    }
+  });
+
+  // POST /api/journals/generate-observation - Generate AI observation note
+  app.post("/api/journals/generate-observation", requireAuth, async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get user and verify permissions
+      const user = await storage.getUserById(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      // Only teachers, school admins, and platform admins can generate notes
+      if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const { 
+        studentName, 
+        category, 
+        frameworkArea, 
+        frameworkElg, 
+        developmentIndicators = [], 
+        progressStatus,
+        mood,
+        tags = []
+      } = req.body;
+
+      // Validate required fields
+      if (!studentName || !category) {
+        return res.status(400).json({ message: "Student name and category are required" });
+      }
+
+      // Generate observation note using AI
+      const observationNote = await generateObservationNote({
+        studentName,
+        category,
+        frameworkArea,
+        frameworkElg,
+        developmentIndicators,
+        progressStatus,
+        mood,
+        tags
+      });
+
+      res.json({ observationNote });
+
+    } catch (error) {
+      console.error('Generate observation note error:', error);
+      res.status(500).json({ message: "Failed to generate observation note" });
     }
   });
 

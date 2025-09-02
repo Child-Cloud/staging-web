@@ -73,7 +73,8 @@ const journalEntrySchema = z.object({
   // Framework-specific fields for Learning & Development
   frameworkArea: z.string().optional(),
   frameworkElg: z.string().optional(),
-  frameworkIndicators: z.array(z.string()).optional()
+  frameworkIndicators: z.array(z.string()).optional(),
+  progressStatus: z.string().optional()
 });
 
 type JournalEntryFormData = z.infer<typeof journalEntrySchema>;
@@ -488,6 +489,18 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                         {entry.frameworkElg && category?.id === 'learning' && (
                           <div className="text-xs text-gray-600 mt-1">
                             ELG: {entry.frameworkElg}
+                          </div>
+                        )}
+                        {entry.progressStatus && category?.id === 'learning' && (
+                          <div className="flex items-center gap-2 mt-1">
+                            <div className={`w-2 h-2 rounded-full ${
+                              entry.progressStatus === 'emerging' ? 'bg-red-300' :
+                              entry.progressStatus === 'developing' ? 'bg-yellow-300' :
+                              entry.progressStatus === 'secure' ? 'bg-green-300' : 'bg-gray-300'
+                            }`}></div>
+                            <span className="text-xs font-medium text-gray-700 capitalize">
+                              {entry.progressStatus}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -914,6 +927,49 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                                 ))}
                               </div>
                               <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+
+                      {form.watch("frameworkIndicators") && form.watch("frameworkIndicators")?.length > 0 && (
+                        <FormField
+                          control={form.control}
+                          name="progressStatus"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Progress Status</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger data-testid="select-progress-status">
+                                    <SelectValue placeholder="Select progress level" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="emerging">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-3 h-3 rounded-full bg-red-200"></div>
+                                      <span>Emerging</span>
+                                    </div>
+                                  </SelectItem>
+                                  <SelectItem value="developing">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-3 h-3 rounded-full bg-yellow-200"></div>
+                                      <span>Developing</span>
+                                    </div>
+                                  </SelectItem>
+                                  <SelectItem value="secure">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-3 h-3 rounded-full bg-green-200"></div>
+                                      <span>Secure</span>
+                                    </div>
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                              <p className="text-xs text-gray-500">
+                                Track the child's progress level for the selected indicators
+                              </p>
                             </FormItem>
                           )}
                         />

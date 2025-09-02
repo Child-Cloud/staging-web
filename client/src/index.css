@@ -337,7 +337,9 @@
   .dark [class*="banner"],
   .dark .bg-yellow-50,
   .dark .bg-amber-50,
-  .dark .bg-orange-50 {
+  .dark .bg-orange-50,
+  .dark .bg-gradient-to-r.from-orange-50,
+  .dark .bg-gradient-to-r.from-green-50 {
     background-color: #fef3c7 !important; /* light yellow warning bg */
     color: #111827 !important; /* dark gray text for contrast */
   }
@@ -346,8 +348,21 @@
   .dark [class*="banner"] *,
   .dark .bg-yellow-50 *,
   .dark .bg-amber-50 *,
-  .dark .bg-orange-50 * {
+  .dark .bg-orange-50 *,
+  .dark .bg-gradient-to-r.from-orange-50 *,
+  .dark .bg-gradient-to-r.from-green-50 * {
     color: #111827 !important; /* ensure all child text is dark */
+  }
+
+  /* Specific targeting for onboarding reminder banner */
+  .dark .border-l-orange-500,
+  .dark .border-l-green-500 {
+    background: linear-gradient(to right, #fef3c7, #fde68a) !important;
+  }
+
+  .dark .border-l-orange-500 *,
+  .dark .border-l-green-500 * {
+    color: #111827 !important; /* force dark text on light banner */
   }
 
   .dark h1, 

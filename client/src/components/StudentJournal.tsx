@@ -177,13 +177,17 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
+      // Reset all states first
       setEditingEntry(null);
       setNewEntryOpen(false);
       form.reset();
       setUploadedFiles([]);
+      
+      // Then invalidate queries
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${studentId}/journal`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
+      
       toast({
         title: "Success",
         description: "Journal entry updated successfully",
@@ -730,7 +734,14 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
         </div>
         
         {userRole !== 'parent' && (
-          <Dialog open={newEntryOpen} onOpenChange={setNewEntryOpen}>
+          <Dialog open={newEntryOpen} onOpenChange={(open) => {
+            setNewEntryOpen(open);
+            if (!open) {
+              setEditingEntry(null);
+              form.reset();
+              setUploadedFiles([]);
+            }
+          }}>
             <DialogTrigger asChild>
               <Button className="flex items-center gap-2">
                 <Plus className="w-4 h-4" />

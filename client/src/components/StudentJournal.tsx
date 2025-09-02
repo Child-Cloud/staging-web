@@ -69,7 +69,11 @@ const journalEntrySchema = z.object({
     filename: z.string(),
     type: z.string(),
     size: z.number().optional()
-  })).optional()
+  })).optional(),
+  // Framework-specific fields for Learning & Development
+  frameworkArea: z.string().optional(),
+  frameworkElg: z.string().optional(),
+  frameworkIndicators: z.array(z.string()).optional()
 });
 
 type JournalEntryFormData = z.infer<typeof journalEntrySchema>;
@@ -84,7 +88,7 @@ interface StudentJournalProps {
 export function StudentJournal({ studentId, studentName, schoolId, userRole }: StudentJournalProps) {
   const [activeView, setActiveView] = useState("timeline");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [filterCategory, setFilterCategory] = useState("all");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [newEntryOpen, setNewEntryOpen] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
@@ -103,17 +107,20 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       observation: "",
       mood: "",
       tags: [],
-      attachments: []
+      attachments: [],
+      frameworkArea: "",
+      frameworkElg: "",
+      frameworkIndicators: []
     }
   });
 
   // Fetch journal entries
   const { data: journalEntries = [], isLoading } = useQuery<any[]>({
-    queryKey: [`/api/students/${studentId}/journal`, searchTerm, selectedCategory, selectedTags],
+    queryKey: [`/api/students/${studentId}/journal`, searchTerm, filterCategory, selectedTags],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchTerm) params.append('search', searchTerm);
-      if (selectedCategory && selectedCategory !== 'all') params.append('category', selectedCategory);
+      if (filterCategory && filterCategory !== 'all') params.append('category', filterCategory);
       if (selectedTags.length > 0) {
         selectedTags.forEach(tag => params.append('tags', tag));
       }
@@ -131,6 +138,22 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
     queryKey: [`/api/journals/tags/${schoolId}`],
     enabled: !!schoolId
   });
+
+  // Fetch student profile to get framework ID
+  const { data: studentProfile } = useQuery<{student: {frameworkId?: string}}>({
+    queryKey: [`/api/students/${studentId}/profile`],
+    enabled: !!studentId
+  });
+
+  // Fetch framework indicators when student has a framework assigned
+  const { data: frameworkIndicators = {} } = useQuery<Record<string, Record<string, Array<{id: string, text: string, order: number}>>>>({
+    queryKey: [`/api/frameworks/${studentProfile?.student?.frameworkId}/indicators`],
+    enabled: !!(studentProfile?.student?.frameworkId),
+    queryFn: () => apiRequest(`/api/frameworks/${studentProfile?.student?.frameworkId}/indicators`)
+  });
+
+  // Watch the category field to show/hide framework-specific fields
+  const watchedCategory = form.watch("category");
 
   // Add a tag by clicking on suggestion
   const addTagFromSuggestion = (tagName: string, field: any) => {
@@ -396,7 +419,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
             />
           </div>
         </div>
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+        <Select value={filterCategory} onValueChange={setFilterCategory}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
@@ -787,6 +810,104 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                       </FormItem>
                     )}
                   />
+
+                  {/* Framework-specific fields for Learning & Development */}
+                  {watchedCategory === 'learning' && studentProfile?.student?.frameworkId && Object.keys(frameworkIndicators).length > 0 && (
+                    <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <div className="flex items-center gap-2">
+                        <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                        <span className="text-sm font-medium text-blue-800 dark:text-blue-200">EYFS Framework Assessment</span>
+                      </div>
+                      
+                      <FormField
+                        control={form.control}
+                        name="frameworkArea"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>EYFS Area</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger data-testid="select-framework-area">
+                                  <SelectValue placeholder="Select EYFS area" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {Object.keys(frameworkIndicators).map(area => (
+                                  <SelectItem key={area} value={area}>
+                                    {area}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {form.watch("frameworkArea") && (
+                        <FormField
+                          control={form.control}
+                          name="frameworkElg"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Early Learning Goal (ELG)</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger data-testid="select-framework-elg">
+                                    <SelectValue placeholder="Select ELG" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {Object.keys(frameworkIndicators[form.watch("frameworkArea")] || {}).map(elg => (
+                                    <SelectItem key={elg} value={elg}>
+                                      {elg}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+
+                      {form.watch("frameworkArea") && form.watch("frameworkElg") && (
+                        <FormField
+                          control={form.control}
+                          name="frameworkIndicators"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Development Indicators</FormLabel>
+                              <div className="space-y-2 max-h-32 overflow-y-auto">
+                                {frameworkIndicators[form.watch("frameworkArea")]?.[form.watch("frameworkElg")]?.map(indicator => (
+                                  <div key={indicator.id} className="flex items-start gap-2">
+                                    <input
+                                      type="checkbox"
+                                      id={indicator.id}
+                                      checked={(field.value || []).includes(indicator.id)}
+                                      onChange={(e) => {
+                                        const current = field.value || [];
+                                        if (e.target.checked) {
+                                          field.onChange([...current, indicator.id]);
+                                        } else {
+                                          field.onChange(current.filter((id: string) => id !== indicator.id));
+                                        }
+                                      }}
+                                      className="mt-1"
+                                    />
+                                    <label htmlFor={indicator.id} className="text-sm cursor-pointer">
+                                      {indicator.text}
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                    </div>
+                  )}
 
                   <FormField
                     control={form.control}

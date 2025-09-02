@@ -3593,6 +3593,10 @@ export const studentJournalEntries = pgTable("student_journal_entries", {
   tags: text("tags").array(),
   isPrivate: boolean("is_private").default(false),
   needsAcknowledgement: boolean("needs_acknowledgement").default(false),
+  // Framework-specific fields for Learning & Development entries
+  frameworkArea: text("framework_area"),
+  frameworkElg: text("framework_elg"),
+  frameworkIndicators: text("framework_indicators").array(),
 });
 
 export const studentJournalTags = pgTable("student_journal_tags", {

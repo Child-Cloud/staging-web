@@ -167,7 +167,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
     createEntryMutation.mutate(entryData);
   };
 
-  // File upload functionality
+  // File upload functionality using Firebase media service
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     
@@ -178,33 +178,31 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         
-        // Get upload URL from server
-        const uploadResponse = await apiRequest('/api/journals/upload', {
-          method: 'POST'
+        // Create FormData for Firebase upload
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        // Upload file to Firebase via media service
+        const response = await fetch('/api/journals/upload', {
+          method: 'POST',
+          body: formData
         });
         
-        // Upload file to object storage
-        const uploadResult = await fetch(uploadResponse.uploadURL, {
-          method: 'PUT',
-          body: file,
-          headers: {
-            'Content-Type': file.type
-          }
-        });
-        
-        if (!uploadResult.ok) {
+        if (!response.ok) {
           throw new Error(`Failed to upload ${file.name}`);
         }
         
-        // Store file info with normalized URL
-        const fileUrl = uploadResponse.uploadURL.split('?')[0]; // Remove query params
+        const uploadResult = await response.json();
+        
+        // Store file info with Firebase URLs
         newFiles.push({
-          url: fileUrl,
+          url: uploadResult.originalUrl || uploadResult.compressedUrl,
           filename: file.name,
           type: file.type,
           size: file.size,
           isImage: file.type.startsWith('image/'),
-          isVideo: file.type.startsWith('video/')
+          isVideo: file.type.startsWith('video/'),
+          mediaId: uploadResult.id // Store the media ID for reference
         });
       }
       

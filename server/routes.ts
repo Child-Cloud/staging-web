@@ -8983,8 +8983,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
-  // POST /api/journals/upload - Upload media for journal entries
-  app.post("/api/journals/upload", requireAuth, async (req, res) => {
+  // POST /api/journals/upload - Upload media for journal entries using Firebase storage
+  app.post("/api/journals/upload", requireAuth, upload.single('file'), async (req, res) => {
     try {
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
@@ -9000,17 +9000,11 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Use object storage service to get presigned URL for upload
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      
-      res.json({ 
-        uploadURL,
-        method: 'PUT'
-      });
+      // Use the existing media service to upload to Firebase
+      return mediaService.uploadMediaFile(req, res);
     } catch (error) {
       console.error('Journal upload error:', error);
-      res.status(500).json({ message: "Failed to get upload URL" });
+      res.status(500).json({ message: "Failed to upload file" });
     }
   });
 

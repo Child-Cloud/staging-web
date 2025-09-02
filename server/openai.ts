@@ -35,7 +35,6 @@ export async function generateObservationNote(context: ObservationContext): Prom
         }
       ],
       max_completion_tokens: 300,
-      temperature: 0.7,
     });
 
     return response.choices[0].message.content?.trim() || "Unable to generate observation note. Please write your own observation.";

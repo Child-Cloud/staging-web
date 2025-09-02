@@ -828,7 +828,9 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                                 <p className="text-sm text-gray-600 mb-2">Click to add commonly used tags:</p>
                                 <div className="flex flex-wrap gap-2">
                                   {availableTags
-                                    .filter((tag: any) => !currentTags.includes(tag.name))
+                                    .filter((tag: any) => !currentTags.some(currentTag => 
+                                      currentTag.toLowerCase() === tag.name.toLowerCase()
+                                    ))
                                     .slice(0, 10) // Show top 10 most used tags
                                     .map((tag: any, index: number) => (
                                     <Badge 

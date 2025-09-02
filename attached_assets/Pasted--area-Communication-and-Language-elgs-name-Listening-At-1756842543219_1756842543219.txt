@@ -1,0 +1,173 @@
+[
+  {
+    "area": "Communication and Language",
+    "elgs": [
+      {
+        "name": "Listening, Attention and Understanding",
+        "indicators": [
+          "Listens attentively and responds with relevant questions, comments, or actions",
+          "Makes comments and asks questions to clarify understanding",
+          "Holds back-and-forth conversations in groups or class"
+        ]
+      },
+      {
+        "name": "Speaking",
+        "indicators": [
+          "Participates in one-to-one, small-group, and class discussions using new vocabulary",
+          "Offers explanations using vocabulary from stories, non-fiction, rhymes and poems",
+          "Expresses ideas and feelings in full sentences using past, present and future tenses"
+        ]
+      }
+    ]
+  },
+  {
+    "area": "Personal, Social and Emotional Development",
+    "elgs": [
+      {
+        "name": "Self-Regulation",
+        "indicators": [
+          "Understands own and others’ feelings and adjusts behaviour accordingly",
+          "Sets simple goals and waits/controls impulses when appropriate",
+          "Gives focused attention and follows instructions with several steps"
+        ]
+      },
+      {
+        "name": "Managing Self",
+        "indicators": [
+          "Shows confidence, independence and perseverance with new activities",
+          "Explains reasons for rules and tries to behave accordingly",
+          "Manages basic hygiene and personal needs including dressing and toileting"
+        ]
+      },
+      {
+        "name": "Building Relationships",
+        "indicators": [
+          "Works and plays cooperatively and takes turns",
+          "Forms positive attachments to adults and friendships with peers",
+          "Shows sensitivity to own and others’ needs"
+        ]
+      }
+    ]
+  },
+  {
+    "area": "Physical Development",
+    "elgs": [
+      {
+        "name": "Gross Motor Skills",
+        "indicators": [
+          "Negotiates space and obstacles safely",
+          "Shows strength balance and coordination in play",
+          "Moves energetically (running, jumping, dancing, hopping, skipping, climbing)"
+        ]
+      },
+      {
+        "name": "Fine Motor Skills",
+        "indicators": [
+          "Holds a pencil effectively usually using a tripod grip",
+          "Uses a range of small tools (scissors, paint brushes, cutlery)",
+          "Shows increasing accuracy and care when drawing"
+        ]
+      }
+    ]
+  },
+  {
+    "area": "Literacy",
+    "elgs": [
+      {
+        "name": "Comprehension",
+        "indicators": [
+          "Retells stories and narratives using own words and recently introduced vocabulary",
+          "Anticipates key events in stories where appropriate",
+          "Uses new vocabulary in discussion about texts and role-play"
+        ]
+      },
+      {
+        "name": "Word Reading",
+        "indicators": [
+          "Says a sound for each letter of the alphabet and at least 10 digraphs",
+          "Reads words by blending sounds consistent with phonic knowledge",
+          "Reads simple sentences and books including some common exception words"
+        ]
+      },
+      {
+        "name": "Writing",
+        "indicators": [
+          "Writes recognisable letters most correctly formed",
+          "Spells by identifying sounds in words and representing them with letters",
+          "Writes simple phrases or sentences that can be read by others"
+        ]
+      }
+    ]
+  },
+  {
+    "area": "Mathematics",
+    "elgs": [
+      {
+        "name": "Number",
+        "indicators": [
+          "Shows deep understanding of numbers to 10 and their composition",
+          "Subitises up to 5",
+          "Recalls number bonds up to 5 and some to 10 including doubles"
+        ]
+      },
+      {
+        "name": "Numerical Patterns",
+        "indicators": [
+          "Counts verbally beyond 20 recognising the counting pattern",
+          "Compares quantities up to 10 in varied contexts",
+          "Explores and represents patterns within numbers to 10 (evens/odds, doubles, equal distribution)"
+        ]
+      }
+    ]
+  },
+  {
+    "area": "Understanding the World",
+    "elgs": [
+      {
+        "name": "Past and Present",
+        "indicators": [
+          "Talks about lives of people around them and their roles in society",
+          "Identifies similarities and differences between past and now using experiences and texts",
+          "Understands the past through settings characters and events from texts and storytelling"
+        ]
+      },
+      {
+        "name": "People, Culture and Communities",
+        "indicators": [
+          "Describes immediate environment using observation, discussion, stories, non-fiction and maps",
+          "Knows similarities and differences between religious and cultural communities in this country",
+          "Explains similarities and differences between life in this country and other countries"
+        ]
+      },
+      {
+        "name": "The Natural World",
+        "indicators": [
+          "Explores the natural world and records observations of animals and plants",
+          "Knows similarities and differences between local nature and contrasting environments",
+          "Understands key natural processes and changes (seasons, changing states of matter)"
+        ]
+      }
+    ]
+  },
+  {
+    "area": "Expressive Arts and Design",
+    "elgs": [
+      {
+        "name": "Creating with Materials",
+        "indicators": [
+          "Uses and explores a variety of materials, tools and techniques",
+          "Shares creations and explains the process used",
+          "Uses props and materials in role play"
+        ]
+      },
+      {
+        "name": "Being Imaginative and Expressive",
+        "indicators": [
+          "Invents, adapts and recounts narratives and stories with peers and adults",
+          "Sings a range of well-known nursery rhymes and songs",
+          "Performs songs, rhymes, poems and stories; moves in time with music when appropriate"
+        ]
+      }
+    ]
+  }
+]

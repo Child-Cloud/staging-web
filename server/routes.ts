@@ -9242,15 +9242,39 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   // POST /api/journals/generate-observation - Generate AI observation note
   app.post("/api/journals/generate-observation", requireAuth, async (req, res) => {
     try {
+      console.log('🤖 AI Generation Request:', {
+        userId: req.session.userId,
+        body: JSON.stringify(req.body, null, 2)
+      });
+
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
       }
 
       // Get user and verify permissions
-      const user = await storage.getUserById(req.session.userId);
+      let user = await storage.getUserById(req.session.userId);
+      
+      // If user not found in users table, try staff table (fallback for authentication)
       if (!user) {
-        return res.status(401).json({ message: "User not found" });
+        console.log('⚠️ User not found in users table, trying staff table...');
+        const staff = await storage.getStaff(req.session.userId);
+        if (staff) {
+          user = {
+            id: staff.id,
+            name: staff.name,
+            role: staff.role,
+            schoolId: staff.schoolId,
+            email: staff.email
+          };
+        }
       }
+      
+      if (!user) {
+        console.log('❌ No user found in either users or staff table');
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      console.log('✅ User found:', { id: user.id, name: user.name, role: user.role });
 
       // Only teachers, school admins, and platform admins can generate notes
       if (user.role !== 'teacher' && user.role !== 'school_admin' && user.role !== 'Master Administrator' && user.role !== 'platform_admin') {
@@ -9269,6 +9293,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       } = req.body;
 
       // Validate required fields
+      console.log('🔍 Validation check:', { studentName, category });
       if (!studentName || !category) {
         return res.status(400).json({ message: "Student name and category are required" });
       }

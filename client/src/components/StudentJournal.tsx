@@ -486,21 +486,25 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           <span>•</span>
                           <span>by {entry.createdByName}</span>
                         </div>
-                        {entry.frameworkElg && category?.id === 'learning' && (
-                          <div className="text-xs text-gray-600 mt-1">
-                            ELG: {entry.frameworkElg}
-                          </div>
-                        )}
-                        {entry.progressStatus && category?.id === 'learning' && (
-                          <div className="flex items-center gap-2 mt-1">
-                            <div className={`w-2 h-2 rounded-full ${
-                              entry.progressStatus === 'emerging' ? 'bg-red-300' :
-                              entry.progressStatus === 'developing' ? 'bg-yellow-300' :
-                              entry.progressStatus === 'secure' ? 'bg-green-300' : 'bg-gray-300'
-                            }`}></div>
-                            <span className="text-xs font-medium text-gray-700 capitalize">
-                              {entry.progressStatus}
-                            </span>
+                        {(entry.frameworkElg || entry.progressStatus) && category?.id === 'learning' && (
+                          <div className="flex items-center gap-3 mt-2">
+                            {entry.frameworkElg && (
+                              <div className="text-xs text-gray-600">
+                                ELG: {entry.frameworkElg}
+                              </div>
+                            )}
+                            {entry.progressStatus && (
+                              <div className="flex items-center gap-1.5">
+                                <div className={`w-2.5 h-2.5 rounded-full ${
+                                  entry.progressStatus === 'emerging' ? 'bg-red-400' :
+                                  entry.progressStatus === 'developing' ? 'bg-yellow-400' :
+                                  entry.progressStatus === 'secure' ? 'bg-green-400' : 'bg-gray-400'
+                                }`}></div>
+                                <span className="text-xs font-medium text-gray-700 capitalize">
+                                  {entry.progressStatus}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

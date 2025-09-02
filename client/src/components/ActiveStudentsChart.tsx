@@ -99,7 +99,7 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
               data={enrollmentData} 
               margin={{ top: 20, right: 10, left: 10, bottom: 30 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis 
                 dataKey="month" 
                 axisLine={false}

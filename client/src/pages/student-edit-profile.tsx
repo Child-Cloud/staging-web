@@ -122,6 +122,9 @@ const studentEditSchema = z.object({
   emergencyContact2Relationship: z.string().optional(),
   pickupPin: z.string().optional(),
   
+  // Educational Framework
+  frameworkId: z.string().optional(),
+  
   // System fields
   statusFlags: z.array(z.string()).optional(),
   learningNotes: z.string().optional(),
@@ -176,6 +179,11 @@ export default function StudentEditProfile() {
   // Fetch current user data for role information
   const { data: currentUser } = useQuery<{ role: string }>({
     queryKey: ["/api/auth/me"],
+  });
+
+  // Fetch frameworks for dropdown
+  const { data: frameworks } = useQuery<Array<{id: string, name: string, frameworkType: string}>>({
+    queryKey: ["/api/frameworks"],
   });
 
   // Form setup
@@ -274,6 +282,7 @@ export default function StudentEditProfile() {
         previousSchool: student.previousSchool || "",
         transferDate: student.transferDate || "",
         enrollmentStatus: student.enrollmentStatus || "active",
+        frameworkId: student.frameworkId || "",
         nationalId: student.nationalId || "",
         immigrationVisaType: student.immigrationVisaType || "",
         visaExpiry: student.visaExpiry || "",
@@ -1122,6 +1131,37 @@ export default function StudentEditProfile() {
                               </SelectContent>
                             </Select>
                             <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="frameworkId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2">
+                              <BookOpen className="w-4 h-4" />
+                              Educational Framework
+                            </FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger data-testid="select-student-framework">
+                                  <SelectValue placeholder="Select learning framework" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {frameworks?.map((framework) => (
+                                  <SelectItem key={framework.id} value={framework.id}>
+                                    {framework.name} ({framework.frameworkType.toUpperCase()})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            <p className="text-xs text-gray-500 mt-1">
+                              Links student to a learning framework for personalized Learning & Development tracking in journals
+                            </p>
                           </FormItem>
                         )}
                       />

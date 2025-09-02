@@ -12,6 +12,7 @@ export const schoolGroups = pgTable("school_groups", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+
 export const schools = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
@@ -236,8 +237,8 @@ export const students = pgTable("students", {
   pronunciation: text("pronunciation"),
   studentEmail: text("student_email"),
   placeOfBirth: text("place_of_birth"),
-  dateOfBirth: date("date_of_birth"),
-  gender: text("gender").notNull(),
+  // Educational Framework
+  frameworkId: varchar("framework_id").references(() => learningFrameworks.id),
 
   // Enrollment information
   enrollmentYear: text("enrollment_year"),
@@ -3048,13 +3049,13 @@ export const frameworkLessons = pgTable("framework_lessons", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   frameworkId: varchar("framework_id").references(() => learningFrameworks.id).notNull(),
   lessonKey: text("lesson_key").notNull(), // e.g., "PL.1.1", "S.2.3" from CSV
-  subject: text("subject").notNull(), // Practical Life, Sensorial, Language, Mathematics
-  category: text("category"), // Transition or Preliminary Movements, etc.
+  subject: text("subject").notNull(), // For EYFS: Area (e.g., "Communication and Language"), for Montessori: Practical Life, etc.
+  category: text("category"), // For EYFS: ELG Name (e.g., "Listening, Attention and Understanding"), for Montessori: Transition or Preliminary Movements, etc.
   subcategory: text("subcategory"), // Further subdivision if needed
   title: text("title"), // Short lesson name
-  description: text("description").notNull(), // What children should achieve
+  description: text("description").notNull(), // For EYFS: Full indicator text, for others: What children should achieve
   grade: text("grade"), // Primary, Elementary, etc.
-  sequence: integer("sequence").default(0), // Order within category for sorting
+  sequence: integer("sequence").default(0), // For EYFS: indicator_order, for others: Order within category for sorting
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

@@ -3,13 +3,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Monitor, Bell, Palette } from 'lucide-react';
+import { Monitor, Bell, Palette, BookOpen } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import ThemeSettings from '@/components/ThemeSettings';
+import { FrameworksTab } from '@/components/FrameworksTab';
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const [useMobileDashboard, setUseMobileDashboard] = useState(true);
+  const [showThemeSettings, setShowThemeSettings] = useState(false);
 
   // Load mobile dashboard preference on mount
   useEffect(() => {
@@ -45,6 +47,10 @@ export default function SettingsPage() {
           <TabsTrigger value="display" className="flex items-center gap-2">
             <Monitor className="h-4 w-4" />
             Display
+          </TabsTrigger>
+          <TabsTrigger value="frameworks" className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4" />
+            Frameworks
           </TabsTrigger>
           <TabsTrigger value="notifications" className="flex items-center gap-2">
             <Bell className="h-4 w-4" />
@@ -104,6 +110,10 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="frameworks" className="space-y-4">
+          <FrameworksTab />
+        </TabsContent>
+
         <TabsContent value="appearance" className="space-y-4">
           <Card>
             <CardHeader>
@@ -113,11 +123,22 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ThemeSettings />
+              <button 
+                onClick={() => setShowThemeSettings(true)}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                data-testid="button-open-theme-settings"
+              >
+                Open Theme Settings
+              </button>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+      
+      <ThemeSettings 
+        isOpen={showThemeSettings} 
+        onClose={() => setShowThemeSettings(false)} 
+      />
     </div>
   );
 }

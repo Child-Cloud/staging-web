@@ -8558,7 +8558,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   // Get all frameworks for a school
   app.get('/api/frameworks', isAuthenticated, async (req: any, res) => {
     try {
-      const currentUser = req.user;
+      const currentUser = req.session.user;
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });
       }
@@ -8583,7 +8583,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   app.post('/api/classrooms/:classroomId/frameworks/:frameworkId', isAuthenticated, async (req: any, res) => {
     try {
       const { classroomId, frameworkId } = req.params;
-      const currentUser = req.user;
+      const currentUser = req.session.user;
       
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });
@@ -8612,6 +8612,149 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Error assigning framework to classroom:', error);
       res.status(500).json({ error: 'Failed to assign framework' });
+    }
+  });
+
+  // Framework Upload and Management Routes
+  
+  // Create new learning framework
+  app.post('/api/frameworks', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const framework = await db.insert(learningFrameworks)
+        .values({
+          schoolId: currentUser.schoolId,
+          name: req.body.name,
+          description: req.body.description,
+          frameworkType: req.body.frameworkType,
+          ageGroup: req.body.ageGroup,
+          createdBy: currentUser.id
+        })
+        .returning();
+
+      res.json(framework[0]);
+    } catch (error) {
+      console.error('Error creating framework:', error);
+      res.status(500).json({ error: 'Failed to create framework' });
+    }
+  });
+
+  // Upload CSV data for framework (EYFS, Montessori, etc.)
+  app.post('/api/frameworks/:frameworkId/upload-csv', isAuthenticated, async (req: any, res) => {
+    try {
+      const { frameworkId } = req.params;
+      const { csvData } = req.body;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Verify framework belongs to school
+      const framework = await db.query.learningFrameworks.findFirst({
+        where: (learningFrameworks, { and, eq }) => and(
+          eq(learningFrameworks.id, frameworkId),
+          eq(learningFrameworks.schoolId, currentUser.schoolId)
+        )
+      });
+
+      if (!framework) {
+        return res.status(404).json({ error: 'Framework not found or access denied' });
+      }
+
+      const lessons = [];
+      
+      // Parse CSV data based on framework type
+      if (framework.frameworkType === 'eyfs') {
+        // EYFS CSV format: area;elg_name;indicator_order;indicator_text
+        for (const row of csvData) {
+          if (row.area && row.elg_name && row.indicator_order && row.indicator_text) {
+            const lessonKey = `${row.area.substring(0, 3)}.${row.elg_name.substring(0, 3)}.${row.indicator_order}`;
+            
+            const lesson = {
+              frameworkId,
+              lessonKey,
+              subject: row.area, // EYFS Area (Communication and Language, etc.)
+              category: row.elg_name, // ELG Name (Listening, Attention and Understanding, etc.)
+              title: `${row.elg_name} - Indicator ${row.indicator_order}`,
+              description: row.indicator_text,
+              sequence: parseInt(row.indicator_order) || 0,
+            };
+            
+            lessons.push(lesson);
+          }
+        }
+      } else {
+        // Other framework types can be handled here
+        return res.status(400).json({ error: 'Framework type not supported for CSV upload' });
+      }
+
+      if (lessons.length === 0) {
+        return res.status(400).json({ error: 'No valid lessons found in CSV data' });
+      }
+
+      // Insert lessons
+      const insertedLessons = await db.insert(frameworkLessons)
+        .values(lessons)
+        .returning();
+
+      res.json({ 
+        message: `Successfully uploaded ${insertedLessons.length} indicators`,
+        lessonsCount: insertedLessons.length
+      });
+      
+    } catch (error) {
+      console.error('Error uploading CSV:', error);
+      res.status(500).json({ error: 'Failed to upload CSV data' });
+    }
+  });
+
+  // Get framework indicators for journal entries
+  app.get('/api/frameworks/:frameworkId/indicators', isAuthenticated, async (req: any, res) => {
+    try {
+      const { frameworkId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const indicators = await db.query.frameworkLessons.findMany({
+        where: eq(frameworkLessons.frameworkId, frameworkId),
+        orderBy: [asc(frameworkLessons.subject), asc(frameworkLessons.category), asc(frameworkLessons.sequence)]
+      });
+
+      // Group by area and ELG for easier UI consumption
+      const grouped = indicators.reduce((acc, indicator) => {
+        const area = indicator.subject || 'Uncategorized';
+        const elg = indicator.category || 'General';
+        
+        if (!acc[area]) {
+          acc[area] = {};
+        }
+        
+        if (!acc[area][elg]) {
+          acc[area][elg] = [];
+        }
+        
+        acc[area][elg].push({
+          id: indicator.id,
+          text: indicator.description,
+          order: indicator.sequence
+        });
+        
+        return acc;
+      }, {} as Record<string, Record<string, Array<{id: string, text: string, order: number}>>>);
+
+      res.json(grouped);
+    } catch (error) {
+      console.error('Error fetching framework indicators:', error);
+      res.status(500).json({ error: 'Failed to fetch indicators' });
     }
   });
 

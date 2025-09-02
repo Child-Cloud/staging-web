@@ -16,12 +16,12 @@ export const schools = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(), // URL-friendly identifier for public application links
-  
+
   // School Details
   registrationNumber: text("registration_number"),
   schoolType: text("school_type"), // Pre-school, Primary, Secondary, etc.
   yearFounded: integer("year_founded"),
-  
+
   // Address & Location
   address: text("address").notNull(),
   suburb: text("suburb"),
@@ -30,36 +30,36 @@ export const schools = pgTable("schools", {
   postalCode: text("postal_code"),
   timezone: text("timezone").notNull(),
   googleMapsEmbed: text("google_maps_embed"),
-  
+
   // Contact
   phone: text("phone"),
   email: text("email"),
-  
+
   // Finance & Billing
   bankName: text("bank_name"),
   accountHolder: text("account_holder"),
   accountNumber: text("account_number"),
   branchCode: text("branch_code"),
   billingEmail: text("billing_email"),
-  
+
   // Academic Framework
   academicFramework: text("academic_framework"),
   academicFrameworkOther: text("academic_framework_other"), // Custom framework name when "other" is selected
-  
+
   // Branding
   logoUrl: text("logo_url"), // URL to school logo image
   primaryColor: text("primary_color"),
   secondaryColor: text("secondary_color"),
-  
+
   // Social Media
   websiteUrl: text("website_url"),
   facebookUrl: text("facebook_url"),
   instagramUrl: text("instagram_url"),
-  
+
   // Student Information
   studentCount: text("student_count"), // Approximate student count from signup
   preferredLanguage: text("preferred_language"), // School's preferred language
-  
+
   // System fields
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
   isMainCampus: boolean("is_main_campus").default(false), // Identify the main campus
@@ -153,42 +153,42 @@ export const userAuditLog = pgTable("user_audit_log", {
 export const auditLog = pgTable("audit_log", {
   id: text("id").primaryKey(), // ULID for time-sorted IDs
   tsUtc: timestamp("ts_utc").notNull().defaultNow(),
-  
+
   // School context
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  
+
   // Actor information
   actorUserId: varchar("actor_user_id").references(() => users.id).notNull(),
   actorRole: text("actor_role").notNull(), // platform_admin, school_admin, teacher, parent
   impersonatedByUserId: varchar("impersonated_by_user_id").references(() => users.id),
-  
+
   // Action details
   action: text("action").notNull(), // create, update, delete, read, export, send, login, etc.
   objectType: text("object_type").notNull(), // student, staff, parent, attendance, grade, etc.
   objectId: text("object_id").notNull(), // ID of the affected object
   summary: text("summary").notNull(), // Human-readable one-liner
-  
+
   // Change tracking
   beforeJson: text("before_json"), // JSON snapshot before change (PII redacted)
   afterJson: text("after_json"), // JSON snapshot after change (PII redacted)
-  
+
   // Result
   success: boolean("success").notNull(),
   errorCode: text("error_code"),
-  
+
   // Request context
   ip: text("ip"),
   userAgent: text("user_agent"),
   sessionId: text("session_id"),
   origin: text("origin").notNull(), // web, api, system
-  
+
   // Risk assessment
   severity: text("severity").notNull(), // low, medium, high
-  
+
   // Tamper evidence (hash chain)
   hashPrev: text("hash_prev"), // Hash of previous record
   hashThis: text("hash_this").notNull(), // Hash of this record
-  
+
   // Metadata
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
@@ -227,7 +227,7 @@ export const students = pgTable("students", {
   className: text("class_name").notNull(),
   gender: text("gender").notNull(),
   photoUrl: text("photo_url"),
-  
+
   // Core student information
   studentId: text("student_id"), // Admission/Student ID number
   nationalId: text("national_id"), // National ID/Passport number
@@ -235,7 +235,10 @@ export const students = pgTable("students", {
   preferredName: text("preferred_name"),
   pronunciation: text("pronunciation"),
   studentEmail: text("student_email"),
-  
+  placeOfBirth: text("place_of_birth"),
+  dateOfBirth: date("date_of_birth"),
+  gender: text("gender").notNull(),
+
   // Enrollment information
   enrollmentYear: text("enrollment_year"),
   expectedGraduationYear: text("expected_graduation_year"),
@@ -243,7 +246,7 @@ export const students = pgTable("students", {
   transferDate: date("transfer_date"),
   houseTeam: text("house_team"),
   languageOfCommunication: text("language_of_communication"),
-  
+
   // Immigration & Transport
   immigrationVisaType: text("immigration_visa_type"),
   visaExpiry: date("visa_expiry"),
@@ -251,7 +254,7 @@ export const students = pgTable("students", {
   transportMode: text("transport_mode"),
   transportRoute: text("transport_route"),
   aftercareProvider: text("aftercare_provider"),
-  
+
   // Contact information
   address: text("address"),
   emergencyContactName: text("emergency_contact_name"),
@@ -262,14 +265,14 @@ export const students = pgTable("students", {
   emergencyContact2Relationship: text("emergency_contact_2_relationship"),
   pickupPin: text("pickup_pin"),
   authorizedPickupPersons: text("authorized_pickup_persons").array(),
-  
+
   // Academic information  
   currentGrade: text("current_grade"),
   classTeacher: text("class_teacher"),
   enrolledSubjects: text("enrolled_subjects").array(),
   learningNotes: text("learning_notes"), // Learning progress notes
   learningSupports: text("learning_supports"),
-  
+
   // Health & Medical
   doctorName: text("doctor_name"),
   doctorClinic: text("doctor_clinic"),
@@ -287,10 +290,10 @@ export const students = pgTable("students", {
   dietaryRequirements: text("dietary_requirements"),
   immunizationStatus: text("immunization_status"),
   otherConcerns: text("other_concerns"),
-  
+
   // System flags
   statusFlags: text("status_flags").array(), // "Needs Support", "Scholarship", "Transport Required", etc.
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -570,7 +573,7 @@ export const insertStudentSchema = createInsertSchema(students).omit({
 export const updateStudentSchema = insertStudentSchema.partial().transform((data) => {
   // Convert empty strings to undefined for all date fields to match PostgreSQL expectations
   const cleanedData = { ...data };
-  
+
   if (cleanedData.transferDate === "") {
     cleanedData.transferDate = undefined;
   }
@@ -580,7 +583,7 @@ export const updateStudentSchema = insertStudentSchema.partial().transform((data
   if (cleanedData.dateOfBirth === "") {
     cleanedData.dateOfBirth = undefined;
   }
-  
+
   return cleanedData;
 });
 
@@ -704,7 +707,7 @@ export const signupSchema = z.object({
   schoolName: z.string().min(2, "School name must be at least 2 characters"),
   country: z.string().min(1, "Please select a country"),
   timezone: z.string().min(1, "Please select a timezone"),
-  
+
   // Contact Person Information  
   contactFirstName: z.string().min(1, "First name is required"),
   contactLastName: z.string().min(1, "Last name is required"),
@@ -716,10 +719,10 @@ export const signupSchema = z.object({
     .regex(/[a-z]/, "Password must contain at least one lowercase letter")
     .regex(/[0-9]/, "Password must contain at least one number"),
   confirmPassword: z.string().min(8, "Please confirm your password"),
-  
+
   // Additional Details
   studentCount: z.string().min(1, "Please select approximate student count"),
-  
+
   // Terms and Privacy
   agreeTerms: z.boolean().refine(val => val === true, "You must agree to the terms and conditions"),
   agreePrivacy: z.boolean().refine(val => val === true, "You must agree to the privacy policy"),
@@ -908,30 +911,30 @@ export const activityFeed = pgTable("activity_feed", {
   title: text("title").notNull(),
   content: text("content"),
   summary: text("summary"), // Brief summary for feed cards
-  
+
   // Audience targeting - simplified
   audience: text("audience").notNull(), // 'all', 'individual'
   studentIds: text("student_ids").array().default([]), // For individual targeting
-  
+
   // Content payload (type-specific data)
   payload: text("payload"), // JSON string with type-specific data
-  
+
   // Media and attachments
   imageUrl: text("image_url"),
   thumbnailUrl: text("thumbnail_url"),
   attachments: text("attachments").array().default([]),
-  
+
   // Publishing and priority
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   publishedAt: timestamp("published_at").defaultNow(),
   priority: text("priority").default('normal'), // 'low', 'normal', 'high', 'urgent'
   status: text("status").notNull().default("published"), // 'draft', 'published', 'archived'
   isActive: boolean("is_active").default(true),
-  
+
   // Deep linking
   deepLinkUrl: text("deep_link_url"), // URL to open specific item
   externalId: varchar("external_id"), // Reference to original item (event_id, etc.)
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -949,7 +952,7 @@ export const parentNotificationPreferences = pgTable("parent_notification_prefer
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  
+
   // Notification type preferences
   newsEmail: boolean("news_email").default(true),
   newsWhatsapp: boolean("news_whatsapp").default(false),
@@ -959,7 +962,7 @@ export const parentNotificationPreferences = pgTable("parent_notification_prefer
   eventsWhatsapp: boolean("events_whatsapp").default(false),
   galleryEmail: boolean("gallery_email").default(false),
   galleryWhatsapp: boolean("gallery_whatsapp").default(false),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -1084,26 +1087,26 @@ export const applicationPublicLinks = pgTable("application_public_links", {
 export const applications = pgTable("applications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  
+
   // Applicant core information
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   gender: text("gender").notNull(), // Male/Female/Other/Prefer not to say
   birthdate: date("birthdate").notNull(), // Store birthdate, compute age in UI
   photoUrl: text("photo_url"),
-  
+
   // Parent contact information
   parentEmail: text("parent_email").notNull(),
   parentPhone: text("parent_phone"),
-  
+
   // Application details
   proposedStartDate: date("proposed_start_date").notNull(),
   dateOfApplication: timestamp("date_of_application").defaultNow(),
-  
+
   // Status and internal notes
   status: text("status").notNull().default("New"), // New, Waitlisted, Successful, Unsuccessful
   comments: text("comments"), // Internal notes for staff
-  
+
   // Timestamps
   submittedAt: timestamp("submitted_at"),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -1113,24 +1116,24 @@ export const applications = pgTable("applications", {
 export const schoolTerms = pgTable("school_terms", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
-  
+
   // Academic year and term identification
   academicYear: text("academic_year").notNull(), // e.g. "2024-2025"
   termNumber: integer("term_number").notNull(), // 1, 2, 3, or 4
   termName: text("term_name").notNull(), // e.g. "Spring Term", "Semester 1", "Quarter 3"
-  
+
   // Term dates
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
-  
+
   // Optional mid-term break
   holidayStartDate: date("holiday_start_date"), // Optional mid-term break start
   holidayEndDate: date("holiday_end_date"), // Optional mid-term break end
-  
+
   // Additional information
   notes: text("notes"), // Additional information about the term
   isActive: boolean("is_active").default(true),
-  
+
   // Timestamps
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -2103,7 +2106,7 @@ export const recurringInvoices = pgTable("recurring_invoices", {
   endOn: date("end_on"),
   autoApprove: boolean("auto_approve").default(false),
   autoEmail: boolean("auto_email").default(false),
-  isActive: boolean("is_active").default(true),
+  isActive: boolean("is_active").default(false),
   lastRunAt: timestamp("last_run_at"),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -2304,27 +2307,27 @@ export const financeSettings = pgTable("finance_settings", {
   email: text("email"),
   website: text("website"),
   logoUrl: text("logo_url"),
-  
+
   // Financial settings
   fiscalYearStartMonth: integer("fiscal_year_start_month").default(1), // January
   defaultCurrency: text("default_currency").default("ZAR"),
   defaultTermsDays: integer("default_terms_days").default(30),
   defaultTaxCode: text("default_tax_code").default("STANDARD"),
-  
+
   // Invoice settings
   invoiceEmailSubject: text("invoice_email_subject").default("Invoice {INVOICE_NUMBER} from {COMPANY_NAME}"),
   invoiceEmailBody: text("invoice_email_body").default("Please find attached your invoice."),
-  
+
   // Ageing buckets
   ageingBucket1: integer("ageing_bucket_1").default(30), // 0-30 days
   ageingBucket2: integer("ageing_bucket_2").default(60), // 31-60 days
   ageingBucket3: integer("ageing_bucket_3").default(90), // 61-90 days
   // 90+ days is calculated
-  
+
   // Banking
   bankFeedEnabled: boolean("bank_feed_enabled").default(false),
   autoReconcileEnabled: boolean("auto_reconcile_enabled").default(true),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -2351,25 +2354,25 @@ export const conversations = pgTable("conversations", {
   name: text("name"), // conversation name (for groups, classes, etc.)
   description: text("description"),
   avatar: text("avatar"), // conversation avatar/image URL
-  
+
   // For class-based conversations
   classroomId: varchar("classroom_id").references(() => classrooms.id),
-  
+
   // For group-based conversations
   groupId: varchar("group_id").references(() => groups.id),
-  
+
   // Conversation settings
   isPinned: boolean("is_pinned").default(false),
   isArchived: boolean("is_archived").default(false),
   isMuted: boolean("is_muted").default(false),
   allowParentMessages: boolean("allow_parent_messages").default(true),
   allowStudentMessages: boolean("allow_student_messages").default(false),
-  
+
   // Metadata
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   lastMessageAt: timestamp("last_message_at"),
   participantCount: integer("participant_count").default(0),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -2379,16 +2382,16 @@ export const conversationParticipants = pgTable("conversation_participants", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   conversationId: varchar("conversation_id").references(() => conversations.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  
+
   // Participant settings
   role: text("role").default("member"), // admin, moderator, member
   canSendMessages: boolean("can_send_messages").default(true),
   canAddParticipants: boolean("can_add_participants").default(false),
-  
+
   // Notification settings
   isMuted: boolean("is_muted").default(false),
   lastReadAt: timestamp("last_read_at"),
-  
+
   joinedAt: timestamp("joined_at").defaultNow(),
   leftAt: timestamp("left_at"),
 });
@@ -2398,29 +2401,29 @@ export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   conversationId: varchar("conversation_id").references(() => conversations.id).notNull(),
   senderId: varchar("sender_id").references(() => users.id).notNull(),
-  
+
   // Message content
   content: text("content").notNull(),
   messageType: text("message_type").default("text"), // text, image, file, system
   attachments: text("attachments").array(), // URLs to attached files/images
-  
+
   // Message metadata
   isEdited: boolean("is_edited").default(false),
   editedAt: timestamp("edited_at"),
   isDeleted: boolean("is_deleted").default(false),
   deletedAt: timestamp("deleted_at"),
-  
+
   // Reply functionality
   replyToMessageId: varchar("reply_to_message_id"),
-  
+
   // System message info (for automated messages)
   isSystemMessage: boolean("is_system_message").default(false),
   systemMessageType: text("system_message_type"), // user_joined, user_left, conversation_created, etc.
-  
+
   // Push notification tracking
   fcmMessageId: text("fcm_message_id"), // Firebase message ID for tracking
   deliveryStatus: text("delivery_status").default("pending"), // pending, sent, delivered, failed
-  
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -2429,11 +2432,11 @@ export const messageReceipts = pgTable("message_receipts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   messageId: varchar("message_id").references(() => messages.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  
+
   // Receipt status
   deliveredAt: timestamp("delivered_at"),
   readAt: timestamp("read_at"),
-  
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -3318,43 +3321,43 @@ export const mediaFiles = pgTable("media_files", {
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   uploaderUserId: varchar("uploader_user_id").references(() => users.id).notNull(),
   uploaderRole: text("uploader_role").notNull(), // teacher, parent, admin
-  
+
   // File metadata
   type: text("type").notNull(), // image, video
   mimeType: text("mime_type").notNull(), // image/jpeg, video/mp4, etc.
   originalName: text("original_name").notNull(),
   fileSize: integer("file_size").notNull(), // bytes
-  
+
   // Media dimensions/duration
   width: integer("width"), // for images and videos
   height: integer("height"), // for images and videos  
   duration: integer("duration"), // for videos (seconds)
-  
+
   // Firebase Storage paths
   originalPath: text("original_path").notNull(), // path in Firebase Storage
   compressedPath: text("compressed_path"), // compressed image path
   thumbPath: text("thumb_path"), // thumbnail path
   posterPath: text("poster_path"), // video poster frame path
-  
+
   // URLs (generated from paths)
   originalUrl: text("original_url").notNull(),
   compressedUrl: text("compressed_url"),
   thumbUrl: text("thumb_url"),
   posterUrl: text("poster_url"),
-  
+
   // Metadata & organization
   title: text("title"),
   description: text("description"),
   tags: text("tags").array(), // searchable tags
   galleryType: text("gallery_type").notNull().default('general'), // general, classroom, event, etc.
-  
+
   // Permissions & visibility
   visibility: text("visibility").notNull().default('school'), // school, classroom, public
   classroomId: varchar("classroom_id").references(() => classrooms.id), // if classroom-specific
-  
+
   // Processing status
   processingStatus: text("processing_status").notNull().default('pending'), // pending, processing, completed, failed
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -3418,18 +3421,18 @@ export const galleries = pgTable("galleries", {
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   classroomId: varchar("classroom_id").references(() => classrooms.id), // optional, for class-specific galleries
   createdByUserId: varchar("created_by_user_id").references(() => users.id).notNull(),
-  
+
   // Visibility and access control
   visibility: text("visibility").notNull().default('school'), // school, classroom, public
-  
+
   // Gallery type for categorization - updated for new album types
   galleryType: text("gallery_type").notNull().default('custom'), // custom, class, event, student, whole_school
   albumType: text("album_type").notNull().default('whole_school'), // whole_school, class, group, student
-  
+
   // Metadata
   coverImageId: varchar("cover_image_id").references(() => mediaFiles.id), // optional cover image
   isDefault: boolean("is_default").default(false), // for default galleries like "All Photos"
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -164,6 +164,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       toast({
         title: "Success",
         description: "Journal entry created successfully",
+        className: "bg-green-50 border-green-200 text-green-800",
       });
     },
     onError: (error: any) => {
@@ -202,6 +203,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       toast({
         title: "Success",
         description: "Journal entry updated successfully",
+        className: "bg-green-50 border-green-200 text-green-800",
       });
     },
     onError: (error: any) => {
@@ -226,8 +228,9 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       queryClient.invalidateQueries({ queryKey: [`/api/journals/${studentId}/analytics`] });
       setDeleteEntryId(null);
       toast({
-        title: "Success",
+        title: "Success", 
         description: "Journal entry deleted successfully",
+        className: "bg-green-50 border-green-200 text-green-800",
       });
     },
     onError: (error: any) => {

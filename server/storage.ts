@@ -4155,6 +4155,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudentJournalAnalytics(studentId: string, range: string): Promise<any> {
+    console.log(`Getting analytics for student ${studentId}, range: ${range}`);
+    
     // Get date range based on parameter
     const endDate = new Date();
     const startDate = new Date();
@@ -4166,6 +4168,23 @@ export class DatabaseStorage implements IStorage {
     } else {
       startDate.setMonth(endDate.getMonth() - 1); // default to month
     }
+
+    console.log(`Date range: ${startDate.toISOString()} to ${endDate.toISOString()}`);
+
+    // First check all entries for this student to debug
+    const allEntries = await db.select({
+      id: studentJournalEntries.id,
+      mood: studentJournalEntries.mood,
+      createdAt: studentJournalEntries.createdAt
+    })
+    .from(studentJournalEntries)
+    .where(eq(studentJournalEntries.studentId, studentId));
+    
+    console.log(`All entries for student ${studentId}:`, allEntries.map(e => ({ 
+      id: e.id.substring(0, 8), 
+      mood: e.mood, 
+      createdAt: e.createdAt 
+    })));
 
     // Get mood statistics (exclude NULL moods)
     const moodStats = await db.select({
@@ -4180,6 +4199,8 @@ export class DatabaseStorage implements IStorage {
       sql`${studentJournalEntries.mood} IS NOT NULL`
     ))
     .groupBy(studentJournalEntries.mood);
+    
+    console.log(`Mood stats found:`, moodStats);
 
     // Get tag statistics
     const tagStats = await db.select({

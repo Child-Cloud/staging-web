@@ -4045,8 +4045,22 @@ export class DatabaseStorage implements IStorage {
           (entry as any).createdByName = creator?.name || 'Unknown';
           (entry as any).createdByEmail = creator?.email || '';
           
-          // Initialize empty arrays for tags and acknowledgements for now
-          (entry as any).tags = [];
+          // Get tags for this entry
+          try {
+            const entryTags = await db.select({ 
+              name: studentJournalTags.name 
+            })
+            .from(studentJournalEntryTags)
+            .innerJoin(studentJournalTags, eq(studentJournalEntryTags.tagId, studentJournalTags.id))
+            .where(eq(studentJournalEntryTags.entryId, entry.id));
+            
+            (entry as any).tags = entryTags.map(tag => tag.name);
+          } catch (tagError) {
+            console.error('Error fetching entry tags:', tagError);
+            (entry as any).tags = [];
+          }
+          
+          // Initialize empty acknowledgements for now
           (entry as any).acknowledgements = [];
         } catch (error) {
           console.error('Error fetching creator info:', error);

@@ -2544,9 +2544,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "School ID required" });
       }
       
-      // Get all the data we need
-      const [classrooms, students, parents, allStaff, frameworks] = await Promise.all([
-        storage.getClassrooms(schoolId),
+      // Get classrooms with framework data using database query
+      const classroomsWithFrameworks = await db.query.classrooms.findMany({
+        where: eq(classrooms.schoolId, schoolId),
+        with: {
+          classroomFrameworks: {
+            with: {
+              framework: true
+            }
+          }
+        }
+      });
+
+      // Get other data we need
+      const [students, parents, allStaff, frameworks] = await Promise.all([
         storage.getStudentsBySchool(schoolId),
         storage.getParents(),
         storage.getStaffBySchool(schoolId),
@@ -2560,7 +2571,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Enhance classroom data with detailed stats
-      const enhancedClassrooms = classrooms.map(classroom => {
+      const enhancedClassrooms = classroomsWithFrameworks.map(classroom => {
         // Get students in this classroom
         const classroomStudents = students.filter(student => 
           student.className === classroom.name
@@ -2597,16 +2608,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .filter(Boolean)
           .map(staff => `${staff.firstName} ${staff.lastName}`);
 
-        // Find framework (if any students in the classroom have one)
+        // Get framework name from classroom framework assignments
         let frameworkName = 'None';
-        const studentFrameworks = classroomStudents
-          .map(s => s.frameworkId)
-          .filter(Boolean);
-        if (studentFrameworks.length > 0) {
-          const frameworkId = studentFrameworks[0]; // Take the first one found
-          const framework = frameworks.find(f => f.id === frameworkId);
-          if (framework) {
-            frameworkName = framework.name;
+        if (classroom.classroomFrameworks && classroom.classroomFrameworks.length > 0) {
+          const activeFramework = classroom.classroomFrameworks.find(cf => cf.isActive);
+          if (activeFramework && activeFramework.framework) {
+            frameworkName = activeFramework.framework.name;
           }
         }
 
@@ -6415,6 +6422,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (currentUser.role !== 'platform_admin' && currentUser.schoolId !== existingClassroom.schoolId) {
         return res.status(403).json({ message: "Access denied" });
+      }
+
+      // First, delete any framework relationships to avoid foreign key constraint
+      try {
+        await db.delete(classroomFrameworks)
+          .where(eq(classroomFrameworks.classroomId, req.params.id));
+      } catch (fkError) {
+        console.error('Error deleting classroom framework relationships:', fkError);
+        // Continue with deletion even if this fails
       }
 
       const deleted = await storage.deleteClassroom(req.params.id);

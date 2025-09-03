@@ -149,6 +149,13 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   });
 
   // Fetch framework indicators when student has a framework assigned
+  // Fetch framework details to get framework type
+  const { data: frameworkDetails } = useQuery<{id: string, name: string, frameworkType: string}>({
+    queryKey: [`/api/frameworks/${studentProfile?.student?.frameworkId}`],
+    enabled: !!(studentProfile?.student?.frameworkId),
+    queryFn: () => apiRequest(`/api/frameworks/${studentProfile?.student?.frameworkId}`)
+  });
+
   const { data: frameworkIndicators = {} } = useQuery<Record<string, Record<string, Array<{id: string, text: string, order: number}>>>>({
     queryKey: [`/api/frameworks/${studentProfile?.student?.frameworkId}/indicators`],
     enabled: !!(studentProfile?.student?.frameworkId),
@@ -891,7 +898,9 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                     <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
                       <div className="flex items-center gap-2">
                         <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm font-medium text-blue-800 dark:text-blue-200">EYFS Framework Assessment</span>
+                        <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                          {frameworkDetails?.name || 'Framework'} Assessment
+                        </span>
                       </div>
                       
                       <FormField
@@ -899,11 +908,17 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                         name="frameworkArea"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>EYFS Area</FormLabel>
+                            <FormLabel>
+                              {frameworkDetails?.frameworkType === 'eyfs' ? 'EYFS Area' : 
+                               frameworkDetails?.frameworkType === 'montessori' ? 'Subject' : 'Area'}
+                            </FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
                                 <SelectTrigger data-testid="select-framework-area">
-                                  <SelectValue placeholder="Select EYFS area" />
+                                  <SelectValue placeholder={
+                                    frameworkDetails?.frameworkType === 'eyfs' ? 'Select EYFS area' :
+                                    frameworkDetails?.frameworkType === 'montessori' ? 'Select subject' : 'Select area'
+                                  } />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -925,11 +940,17 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           name="frameworkElg"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Early Learning Goal (ELG)</FormLabel>
+                              <FormLabel>
+                                {frameworkDetails?.frameworkType === 'eyfs' ? 'Early Learning Goal (ELG)' :
+                                 frameworkDetails?.frameworkType === 'montessori' ? 'Category' : 'Category'}
+                              </FormLabel>
                               <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl>
                                   <SelectTrigger data-testid="select-framework-elg">
-                                    <SelectValue placeholder="Select ELG" />
+                                    <SelectValue placeholder={
+                                      frameworkDetails?.frameworkType === 'eyfs' ? 'Select ELG' :
+                                      frameworkDetails?.frameworkType === 'montessori' ? 'Select category' : 'Select category'
+                                    } />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
@@ -952,7 +973,10 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           name="frameworkIndicators"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Development Indicators</FormLabel>
+                              <FormLabel>
+                                {frameworkDetails?.frameworkType === 'eyfs' ? 'Development Indicators' :
+                                 frameworkDetails?.frameworkType === 'montessori' ? 'Standards' : 'Indicators'}
+                              </FormLabel>
                               <div className="space-y-2 max-h-32 overflow-y-auto">
                                 {frameworkIndicators[form.watch("frameworkArea")]?.[form.watch("frameworkElg")]?.map(indicator => (
                                   <div key={indicator.id} className="flex items-start gap-2">

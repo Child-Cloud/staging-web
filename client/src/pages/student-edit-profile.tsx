@@ -953,7 +953,7 @@ export default function StudentEditProfile() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Class *</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select a class" />
@@ -1020,7 +1020,7 @@ export default function StudentEditProfile() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Language of Communication</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select language" />

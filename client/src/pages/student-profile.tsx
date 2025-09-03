@@ -376,6 +376,14 @@ export default function StudentProfile() {
 
                   <div>
                     <div className="flex items-center gap-2 mb-2">
+                      <MessageCircle className="w-4 h-4 text-gray-500" />
+                      <span className="font-medium">Language of Communication</span>
+                    </div>
+                    <p className="text-gray-700 ml-6">{student.languageOfCommunication || 'Not specified'}</p>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
                       <Users className="w-4 h-4 text-gray-500" />
                       <span className="font-medium">Groups</span>
                     </div>

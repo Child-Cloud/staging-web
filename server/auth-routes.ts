@@ -431,6 +431,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     const [newSchool] = await db.insert(schools).values({
       name: signupData.schoolName,
       slug: slug,
+      address: 'Address to be updated', // Default address for initial signup
       country: signupData.country,
       timezone: signupData.timezone,
       studentCount: signupData.studentCount,

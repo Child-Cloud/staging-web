@@ -543,9 +543,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                         {(entry.frameworkElg || entry.progressStatus) && category?.id === 'learning' && (
                           <div className="flex items-center gap-3 mt-2">
                             {entry.frameworkElg && (
-                              <div className="text-xs text-gray-600">
-                                {frameworkDetails?.frameworkType === 'eyfs' ? 'ELG' :
-                                 frameworkDetails?.frameworkType === 'montessori' ? 'Category' : 'ELG'}: {entry.frameworkElg}
+                              <div className="text-sm font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded-md">
+                                {entry.frameworkElg}
                               </div>
                             )}
                             {entry.progressStatus && (

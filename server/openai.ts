@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 
-// The newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const DEFAULT_MODEL = "gpt-5";
+// Using gpt-4o for better reliability with observation note generation
+const DEFAULT_MODEL = "gpt-4o";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -34,7 +34,8 @@ export async function generateObservationNote(context: ObservationContext): Prom
           content: prompt
         }
       ],
-      max_completion_tokens: 300,
+      max_tokens: 300,
+      temperature: 0.7,
     });
 
     const content = response.choices[0].message.content?.trim();

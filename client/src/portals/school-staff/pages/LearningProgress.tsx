@@ -426,8 +426,8 @@ export default function LearningProgress() {
                                   .map(lesson => (
                                   <div key={lesson.id} className="flex border-b hover:bg-gray-25">
                                     <div className="w-80 py-3 px-3 border-r bg-white">
-                                      <div className="text-sm text-gray-900 pl-12 whitespace-nowrap overflow-hidden text-ellipsis">
-                                        {lesson.lessonKey} - {lesson.description}
+                                      <div className="text-sm text-gray-900 pl-6 whitespace-nowrap overflow-hidden text-ellipsis">
+                                        {lesson.description}
                                       </div>
                                     </div>
                                     {students.map(student => {

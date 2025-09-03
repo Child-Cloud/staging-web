@@ -8822,6 +8822,13 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const { csvData } = req.body;
       const currentUser = req.session.user;
       
+      console.log('CSV Upload Debug:', {
+        frameworkId,
+        csvDataLength: csvData?.length,
+        csvDataSample: csvData?.slice(0, 2),
+        userSchoolId: currentUser?.schoolId
+      });
+      
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });
       }
@@ -8837,6 +8844,13 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       if (!framework) {
         return res.status(404).json({ error: 'Framework not found or access denied' });
       }
+
+      console.log('Framework found:', {
+        id: framework.id,
+        name: framework.name,
+        frameworkType: framework.frameworkType,
+        schoolId: framework.schoolId
+      });
 
       const lessons = [];
       

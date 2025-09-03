@@ -6294,11 +6294,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentUser = req.session.user;
+      console.log("CREATE CLASSROOM - Current user:", { 
+        userId: currentUser?.id, 
+        role: currentUser?.role, 
+        schoolId: currentUser?.schoolId 
+      });
       
       // Only staff can create classrooms
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
           currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' &&
           currentUser.role !== 'Master Administrator')) {
+        console.log("CREATE CLASSROOM - Permission denied. User role:", currentUser?.role);
         return res.status(403).json({ message: "Access denied - only staff can create classrooms" });
       }
 

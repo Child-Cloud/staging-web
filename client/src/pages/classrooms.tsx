@@ -124,7 +124,7 @@ export default function ClassroomsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<ClassroomFormData> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<ClassroomFormData> }) => {
       const { frameworkId, ...classroomData } = data;
       const response = await fetch(`/api/classrooms/${id}`, {
         method: 'PUT',
@@ -151,7 +151,7 @@ export default function ClassroomsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       const response = await fetch(`/api/classrooms/${id}`, {
         method: 'DELETE',
       });
@@ -229,12 +229,12 @@ export default function ClassroomsPage() {
 
   const handleUpdate = (data: ClassroomFormData) => {
     if (!editingClassroom) return;
-    updateMutation.mutate({ id: parseInt(editingClassroom.id), data });
+    updateMutation.mutate({ id: editingClassroom.id, data });
   };
 
   const handleDelete = (id: string) => {
     if (confirm("Are you sure you want to delete this classroom?")) {
-      deleteMutation.mutate(parseInt(id));
+      deleteMutation.mutate(id);
     }
   };
 

@@ -64,6 +64,7 @@ export default function ClassroomsPage() {
       ageGroup: null,
       staffIds: [],
       frameworkId: "",
+      schoolId: "aaabce17-0584-45ac-8b31-3f54bb5cc59e", // Current school ID
     },
   });
 
@@ -77,6 +78,7 @@ export default function ClassroomsPage() {
       ageGroup: null,
       staffIds: [],
       frameworkId: "",
+      schoolId: "aaabce17-0584-45ac-8b31-3f54bb5cc59e", // Current school ID
     },
   });
 
@@ -91,10 +93,7 @@ export default function ClassroomsPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...classroomData,
-          schoolId: 'aaabce17-0584-45ac-8b31-3f54bb5cc59e', // This should be dynamically set based on current user's school
-        })
+        body: JSON.stringify(classroomData)
       });
       if (!response.ok) {
         throw new Error('Failed to create classroom');
@@ -198,7 +197,7 @@ export default function ClassroomsPage() {
   };
 
   const handleCreate = (data: ClassroomFormData) => {
-    console.log("Form submitted with data:", data);
+    console.log("handleCreate called with data:", data);
     console.log("Form errors:", createForm.formState.errors);
     createMutation.mutate(data);
   };
@@ -213,6 +212,7 @@ export default function ClassroomsPage() {
       ageGroup: classroom.ageGroup || null,
       staffIds: classroom.staffIds || [],
       frameworkId: "", // Will be handled through classroom-framework association
+      schoolId: classroom.schoolId,
     });
   };
 

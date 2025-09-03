@@ -8852,6 +8852,16 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         schoolId: framework.schoolId
       });
 
+      console.log('Dependencies check result:', {
+        framework: {
+          id: framework.id,
+          name: framework.name,
+          frameworkType: framework.frameworkType
+        },
+        dependencies,
+        canDelete: dependencies.length === 0
+      });
+
       const lessons = [];
       
       // Parse CSV data based on framework type
@@ -9001,6 +9011,14 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
           }))
         });
       }
+
+      console.log('Dependencies check result:', {
+        frameworkId: framework.id,
+        frameworkName: framework.name,
+        dependencies,
+        dependenciesCount: dependencies.length,
+        canDelete: dependencies.length === 0
+      });
 
       res.json({
         framework: {

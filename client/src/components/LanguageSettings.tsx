@@ -204,27 +204,34 @@ export default function LanguageSettings() {
           </div>
         </div>
 
-        {/* Debug Information */}
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-          <div className="text-sm text-gray-700">
-            <div className="font-medium mb-2">Debug Information</div>
-            <div className="space-y-1 text-xs">
-              <div>Current i18n language: {i18n.language}</div>
-              <div>School default: {user.schoolDefaultLocale || 'en-ZA'}</div>
-              <div>User preference: {user.preferredLocale || 'None'}</div>
+        {/* Quick Language Switch */}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+          <div className="text-sm text-green-800">
+            <div className="font-medium mb-2">Quick Test</div>
+            <div className="flex gap-2">
+              <Button
+                onClick={async () => {
+                  localStorage.clear();
+                  await i18n.changeLanguage('af-ZA');
+                  window.location.reload();
+                }}
+                variant="outline"
+                size="sm"
+              >
+                Switch to Afrikaans
+              </Button>
+              <Button
+                onClick={async () => {
+                  localStorage.clear();
+                  await i18n.changeLanguage('en-ZA');
+                  window.location.reload();
+                }}
+                variant="outline"
+                size="sm"
+              >
+                Switch to English
+              </Button>
             </div>
-            <Button
-              onClick={() => {
-                localStorage.clear();
-                i18n.changeLanguage('af-ZA');
-                setTimeout(() => window.location.reload(), 500);
-              }}
-              variant="outline"
-              size="sm"
-              className="mt-2"
-            >
-              Force Afrikaans Now
-            </Button>
           </div>
         </div>
 

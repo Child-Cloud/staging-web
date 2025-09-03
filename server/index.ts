@@ -85,6 +85,17 @@ app.use((req, res, next) => {
     throw err;
   });
 
+  // Serve locale files from public/locales in both development and production
+  const localesPath = path.resolve(import.meta.dirname, "public", "locales");
+  console.log('Serving locales from:', localesPath);
+  app.use("/locales", express.static(localesPath, {
+    setHeaders: (res, path) => {
+      if (path.endsWith('.json')) {
+        res.set('Content-Type', 'application/json');
+      }
+    }
+  }));
+
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes

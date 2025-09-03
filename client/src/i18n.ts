@@ -37,7 +37,7 @@ i18n
 
     // Backend configuration for lazy loading
     backend: {
-      loadPath: '/locales/{{lng}}/{{ns}}.json',
+      loadPath: '/api/locales/{{lng}}/{{ns}}',
       crossDomain: true
     },
 

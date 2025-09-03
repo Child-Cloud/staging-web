@@ -10143,6 +10143,25 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   });
 
 
+  // API endpoint to serve locale files
+  app.get("/api/locales/:language/:namespace", async (req, res) => {
+    try {
+      const { language, namespace } = req.params;
+      const filePath = path.resolve(import.meta.dirname, "public", "locales", language, `${namespace}.json`);
+      
+      if (fs.existsSync(filePath)) {
+        const content = fs.readFileSync(filePath, 'utf8');
+        res.setHeader('Content-Type', 'application/json');
+        res.send(content);
+      } else {
+        res.status(404).json({ error: 'Translation file not found' });
+      }
+    } catch (error) {
+      console.error('Locale file error:', error);
+      res.status(500).json({ error: 'Failed to load translation file' });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

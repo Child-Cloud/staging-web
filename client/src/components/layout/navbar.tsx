@@ -16,7 +16,7 @@ import { Link, useLocation } from "wouter";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 import { useState, useRef, useEffect } from "react";
 import type { User as UserType, School, Staff, Student, Parent } from "@shared/schema";
-import { getStaffFullName, getStudentFullName, getParentFullName } from "@shared/schema";
+import { getStaffFullName, getParentFullName } from "@shared/schema";
 import { cn } from "@/lib/utils";
 
 interface NavbarProps {
@@ -159,12 +159,13 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
 
     // Search parents
     parents.forEach(parent => {
-      if (parent.name.toLowerCase().includes(searchTerm) ||
+      const parentName = getParentFullName(parent);
+      if (parentName.toLowerCase().includes(searchTerm) ||
           parent.email.toLowerCase().includes(searchTerm)) {
         results.push({
           type: 'parent',
           id: parent.id,
-          name: parent.name,
+          name: parentName,
           email: parent.email,
           item: parent
         });

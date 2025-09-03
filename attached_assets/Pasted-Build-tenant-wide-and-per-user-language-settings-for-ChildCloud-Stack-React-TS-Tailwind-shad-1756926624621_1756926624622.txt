@@ -1,0 +1,121 @@
+Build tenant-wide and per-user language settings for ChildCloud.
+
+Stack
+React + TS + Tailwind + shadcn/ui. Node/Express + TS. Postgres with Drizzle.
+
+Packages
+
+i18next, react-i18next
+
+i18next-browser-languagedetector
+
+i18next-http-backend (lazy load)
+
+Optional dev: i18next-icu for plurals.
+
+DB
+
+schools.default_locale TEXT NOT NULL DEFAULT 'en-ZA'
+
+users.preferred_locale TEXT NULL
+Migrations + Drizzle models.
+
+Precedence
+user.preferred_locale → school.default_locale → browser → 'en'.
+
+Init (client)
+Create src/i18n.ts:
+
+Load namespaces: common, nav, toasts.
+
+Backend path: /locales/{{lng}}/{{ns}}.json
+
+fallbackLng: 'en', supportedLngs: ['en','af','zu','xh','ar','he','fr','es','pt-BR','de','nl','zh-Hans','ja']
+
+On language change, set document.dir = ['ar','he'].includes(lng) ? 'rtl' : 'ltr'.
+
+Wrap app with <I18nextProvider> and use t('key') everywhere. No hard-coded strings.
+
+Settings UI
+Route: /settings/system → tab Language & Region.
+Fields:
+
+Default language (tenant): select from supported list.
+
+Region/locale: optional select (affects date/number formatting).
+
+Preview button (applies i18n.changeLanguage without saving).
+
+Save: PATCH /api/schools/:id/settings → { default_locale }.
+
+User override
+User menu → Profile → Language.
+
+Select + Save to PATCH /api/users/me → { preferred_locale }.
+
+Apply immediately via i18n.changeLanguage.
+
+Server
+
+GET /api/locales → return supported list.
+
+PATCH /api/schools/:id/settings guard: school_admin.
+
+PATCH /api/users/me guard: authenticated.
+On session bootstrap (/me), return both locales so client resolves precedence before render.
+
+Files
+Create locale JSON:
+
+/public/locales/en/{common,nav,toasts}.json
+/public/locales/af/{common,nav,toasts}.json
+
+
+Example keys:
+
+// nav.json
+{ "dashboard":"Dashboard","attendance":"Attendance","settings":"Settings" }
+// toasts.json
+{ "classroom_created":"Classroom created","error_generic":"Something went wrong" }
+// common.json
+{ "save":"Save","cancel":"Cancel","language":"Language","preview":"Preview" }
+
+
+Afrikaans sample:
+
+{ "dashboard":"Paneel","attendance":"Aanwesigheid","settings":"Instellings",
+  "classroom_created":"Klaslokaal geskep","error_generic":"Iets het verkeerd geloop",
+  "save":"Stoor","cancel":"Kanselleer","language":"Taal","preview":"Voorskou" }
+
+
+Boot logic
+
+On app start, fetch /me → { preferred_locale, school.default_locale }.
+
+Decide lng per precedence and call i18n.changeLanguage(lng).
+
+Persist choice in localStorage as fallback.
+
+Acceptance
+
+Changing tenant default affects new users and users without overrides.
+
+Changing user language updates UI instantly and survives reload.
+
+Side/top nav, toasts, buttons, empty states all use t().
+
+RTL languages flip layout (dir="rtl"), icons remain logical.
+
+No missing keys in production (fallback renders English, and log warnings in dev).
+
+Languages
+Phase 1: en-ZA, af-ZA, zu-ZA, xh-ZA.
+Phase 2 (global core): en, af, fr, es, pt-BR, de, nl, zh-Hans, ja, ar, he (ensure RTL).
+
+Notes
+
+UI uses static translation files. Do not auto-translate UI at runtime.
+
+For translating user-generated content for parents, add later via Google Translate API with caching.
+
+Deliver code, migrations, and sample JSON.

@@ -1207,6 +1207,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.use("/api", authRoutes);
   
+  // Language settings API endpoints
+  app.get("/api/locales", async (req, res) => {
+    try {
+      const supportedLanguages = [
+        { code: 'en-ZA', name: 'English (South Africa)', nativeName: 'English (South Africa)' },
+        { code: 'af-ZA', name: 'Afrikaans (South Africa)', nativeName: 'Afrikaans (Suid-Afrika)' },
+        { code: 'zu-ZA', name: 'Zulu (South Africa)', nativeName: 'isiZulu (iNingizimu Afrika)' },
+        { code: 'xh-ZA', name: 'Xhosa (South Africa)', nativeName: 'isiXhosa (uMzantsi Afrika)' },
+        { code: 'en', name: 'English', nativeName: 'English' },
+        { code: 'af', name: 'Afrikaans', nativeName: 'Afrikaans' },
+        { code: 'fr', name: 'French', nativeName: 'Français' },
+        { code: 'es', name: 'Spanish', nativeName: 'Español' },
+        { code: 'pt-BR', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)' },
+        { code: 'de', name: 'German', nativeName: 'Deutsch' },
+        { code: 'nl', name: 'Dutch', nativeName: 'Nederlands' },
+        { code: 'zh-Hans', name: 'Chinese (Simplified)', nativeName: '简体中文' },
+        { code: 'ja', name: 'Japanese', nativeName: '日本語' },
+        { code: 'ar', name: 'Arabic', nativeName: 'العربية' },
+        { code: 'he', name: 'Hebrew', nativeName: 'עברית' }
+      ];
+      res.json(supportedLanguages);
+    } catch (error) {
+      console.error('Error fetching supported languages:', error);
+      res.status(500).json({ error: 'Failed to fetch supported languages' });
+    }
+  });
+
+  app.patch("/api/schools/:id/settings", isAuthenticated, async (req, res) => {
+    try {
+      const schoolId = req.params.id;
+      const { default_locale } = req.body;
+      const currentUser = req.session.user;
+
+      // Check if user is school admin for this school or platform admin
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
+        return res.status(403).json({ error: 'Access denied - school admin required' });
+      }
+
+      if (!default_locale) {
+        return res.status(400).json({ error: 'default_locale is required' });
+      }
+
+      // Update school's default locale
+      await db.update(schools).set({ 
+        defaultLocale: default_locale 
+      }).where(eq(schools.id, schoolId));
+
+      res.json({ message: 'School language settings updated successfully' });
+    } catch (error) {
+      console.error('Error updating school language settings:', error);
+      res.status(500).json({ error: 'Failed to update school language settings' });
+    }
+  });
+
+  app.patch("/api/users/me", isAuthenticated, async (req, res) => {
+    try {
+      const { preferred_locale } = req.body;
+      const userId = req.session.userId;
+
+      if (!preferred_locale) {
+        return res.status(400).json({ error: 'preferred_locale is required' });
+      }
+
+      // Update user's preferred locale
+      await db.update(users).set({ 
+        preferredLocale: preferred_locale 
+      }).where(eq(users.id, userId));
+
+      res.json({ message: 'User language preference updated successfully' });
+    } catch (error) {
+      console.error('Error updating user language preference:', error);
+      res.status(500).json({ error: 'Failed to update user language preference' });
+    }
+  });
+  
   // Mount audit routes
   const auditRoutes = (await import("./audit-routes")).default;
   app.use("/api", auditRoutes);

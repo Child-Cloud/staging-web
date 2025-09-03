@@ -125,6 +125,8 @@ router.get('/auth/me', async (req: Request, res: Response) => {
     schoolId: user.schoolId,
     twoFAEnabled: user.twoFAEnabled,
     photoUrl: null as string | null,
+    preferredLocale: null as string | null,
+    schoolDefaultLocale: null as string | null,
   };
 
   // If user is staff, get their profile photo from the staff table
@@ -169,6 +171,32 @@ router.get('/auth/me', async (req: Request, res: Response) => {
       console.error('Error fetching staff photo:', error);
       // Continue without photo - not critical for authentication
     }
+  }
+
+  // Fetch language preferences
+  try {
+    // Get user's preferred locale
+    const userWithLocale = await db.select({
+      preferredLocale: users.preferredLocale
+    }).from(users).where(eq(users.id, user.id)).limit(1);
+    
+    if (userWithLocale.length > 0) {
+      responseData.preferredLocale = userWithLocale[0].preferredLocale;
+    }
+
+    // Get school's default locale if user has a schoolId
+    if (user.schoolId) {
+      const schoolWithLocale = await db.select({
+        defaultLocale: schools.defaultLocale
+      }).from(schools).where(eq(schools.id, user.schoolId)).limit(1);
+      
+      if (schoolWithLocale.length > 0) {
+        responseData.schoolDefaultLocale = schoolWithLocale[0].defaultLocale;
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching language preferences:', error);
+    // Continue without language preferences - not critical for authentication
   }
 
   res.json(responseData);
@@ -341,6 +369,9 @@ router.post('/auth/2fa/disable', requireAuth, auditLog('disable_2fa'), async (re
     }
 
     // Verify current password
+    if (!user.passwordHash) {
+      return res.status(401).json({ error: 'Password authentication not available for this user' });
+    }
     const isValidPassword = await AuthService.verifyPassword(currentPassword, user.passwordHash);
     if (!isValidPassword) {
       return res.status(401).json({ error: 'Invalid current password' });
@@ -377,6 +408,9 @@ router.post('/auth/change-password', requireAuth, auditLog('change_password'), a
     }
 
     // Verify current password
+    if (!user.passwordHash) {
+      return res.status(401).json({ error: 'Password authentication not available for this user' });
+    }
     const isValidPassword = await AuthService.verifyPassword(currentPassword, user.passwordHash);
     if (!isValidPassword) {
       return res.status(401).json({ error: 'Invalid current password' });

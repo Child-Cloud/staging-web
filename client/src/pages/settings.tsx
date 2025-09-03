@@ -3,10 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Monitor, Bell, Palette, BookOpen } from 'lucide-react';
+import { Monitor, Bell, Palette, BookOpen, Globe } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import ThemeSettings from '@/components/ThemeSettings';
 import { FrameworksTab } from '@/components/FrameworksTab';
+import LanguageSettings from '@/components/LanguageSettings';
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -48,6 +49,10 @@ export default function SettingsPage() {
             <Monitor className="h-4 w-4" />
             Display
           </TabsTrigger>
+          <TabsTrigger value="language" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            Language
+          </TabsTrigger>
           <TabsTrigger value="frameworks" className="flex items-center gap-2">
             <BookOpen className="h-4 w-4" />
             Frameworks
@@ -86,6 +91,10 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="language" className="space-y-4">
+          <LanguageSettings />
         </TabsContent>
 
         <TabsContent value="notifications" className="space-y-4">

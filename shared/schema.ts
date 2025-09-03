@@ -59,7 +59,7 @@ export const schools = pgTable("schools", {
 
   // Student Information
   studentCount: text("student_count"), // Approximate student count from signup
-  preferredLanguage: text("preferred_language"), // School's preferred language
+  defaultLocale: text("default_locale").notNull().default('en-ZA'), // School's default language
 
   // System fields
   groupId: varchar("group_id").references(() => schoolGroups.id), // Link to school group for multi-campus
@@ -122,6 +122,7 @@ export const users = pgTable("users", {
   phoneConsentAt: timestamp("phone_consent_at"), // POPIA compliance timestamp
   twoFAEnabled: boolean("two_fa_enabled").default(false),
   twoFASecret: text("two_fa_secret"),
+  preferredLocale: text("preferred_locale"), // User's personal language preference, overrides school default
   isActive: boolean("is_active").default(true),
   lastLoginAt: timestamp("last_login_at"),
   notes: text("notes"), // Internal notes for staff member - employment terms, certifications, emergency info, etc.

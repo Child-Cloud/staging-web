@@ -195,7 +195,7 @@ export default function StudentEditProfile() {
   const form = useForm<StudentEditFormData>({
     resolver: zodResolver(studentEditSchema),
     defaultValues: {
-      frameworkId: "",
+      frameworkId: undefined,
       // other defaults will be set when student data loads
     },
   });
@@ -290,7 +290,7 @@ export default function StudentEditProfile() {
         previousSchool: student.previousSchool || "",
         transferDate: student.transferDate || "",
         enrollmentStatus: student.enrollmentStatus || "active",
-        frameworkId: student.frameworkId || "",
+        frameworkId: student.frameworkId || undefined,
         nationalId: student.nationalId || "",
         immigrationVisaType: student.immigrationVisaType || "",
         visaExpiry: student.visaExpiry || "",

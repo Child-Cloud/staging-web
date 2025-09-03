@@ -6305,6 +6305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/classrooms", async (req, res) => {
+    console.log("🚀 CLASSROOM CREATION START - Request body:", JSON.stringify(req.body, null, 2));
     try {
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });

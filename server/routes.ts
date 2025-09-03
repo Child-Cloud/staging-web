@@ -6334,18 +6334,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newClassroom = await storage.createClassroom(validatedData);
 
       // If a framework was selected, create the classroom-framework relationship
+      console.log(`Creating classroom framework assignment: classroomId=${newClassroom.id}, frameworkId=${frameworkId}`);
       if (frameworkId) {
         try {
-          await db.insert(classroomFrameworks)
+          const assignment = await db.insert(classroomFrameworks)
             .values({
               classroomId: newClassroom.id,
               frameworkId: frameworkId
-            });
-          console.log(`Framework ${frameworkId} assigned to classroom ${newClassroom.id}`);
+            })
+            .returning();
+          console.log(`✅ Framework ${frameworkId} successfully assigned to classroom ${newClassroom.id}`, assignment);
         } catch (frameworkError) {
-          console.error('Error assigning framework to classroom:', frameworkError);
+          console.error('❌ Error assigning framework to classroom:', frameworkError);
           // Don't fail the whole request, just log the error
         }
+      } else {
+        console.log('No framework selected for classroom');
       }
 
       res.status(201).json(newClassroom);

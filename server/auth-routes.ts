@@ -434,6 +434,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       address: 'Address to be updated', // Default address for initial signup
       country: signupData.country,
       timezone: signupData.timezone,
+      email: signupData.contactEmail.toLowerCase().trim(), // Set school email to contact email
       studentCount: signupData.studentCount,
       isMainCampus: true, // First school is always main campus
       campusCode: 'MAIN',

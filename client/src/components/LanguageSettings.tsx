@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw } from 'lucide-react';
+import { Search, RefreshCw, Globe, Languages } from 'lucide-react';
 import { resolveLanguage } from '@/i18n';
 
 interface Language {
@@ -87,13 +87,13 @@ export default function LanguageSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
       toast({
-        title: t('toasts:success.settings_updated'),
-        description: t('settings:school_default_description')
+        title: "Settings updated",
+        description: "School default language updated successfully"
       });
     },
     onError: (error: any) => {
       toast({
-        title: t('toasts:error.generic'),
+        title: "Error",
         description: error.message || 'Failed to update school language settings',
         variant: 'destructive'
       });
@@ -111,13 +111,13 @@ export default function LanguageSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
       toast({
-        title: t('toasts:success.language_changed'),
-        description: t('settings:personal_preference_description')
+        title: "Language changed",
+        description: "Personal language preference updated successfully"
       });
     },
     onError: (error: any) => {
       toast({
-        title: t('toasts:error.generic'),
+        title: "Error",
         description: error.message || 'Failed to update user language preference',
         variant: 'destructive'
       });
@@ -149,7 +149,7 @@ export default function LanguageSettings() {
       
       // Apply the resolved language
       const newLanguage = resolveLanguage(
-        userLanguage || null, 
+        userLanguage === '__use_school_default__' ? null : userLanguage, 
         schoolLanguage || 'en-ZA'
       );
       await i18n.changeLanguage(newLanguage);
@@ -164,7 +164,7 @@ export default function LanguageSettings() {
   // Handle preview
   const handlePreview = async (language: string) => {
     const resolvedLanguage = language || resolveLanguage(
-      userLanguage || null, 
+      userLanguage === '__use_school_default__' ? null : userLanguage, 
       schoolLanguage || 'en-ZA'
     );
     
@@ -175,7 +175,7 @@ export default function LanguageSettings() {
     // Show toast
     const languageName = languages.find(l => l.code === resolvedLanguage)?.name || resolvedLanguage;
     toast({
-      title: t('settings:previewing_language', { language: languageName }),
+      title: `Previewing ${languageName}`,
       description: 'Preview only - changes not saved',
       duration: 3000
     });
@@ -234,7 +234,7 @@ export default function LanguageSettings() {
   // Get language name for display
   const getLanguageName = (code: string) => {
     const lang = languages.find(l => l.code === code);
-    return lang ? `${lang.name} (${lang.nativeName})` : code;
+    return lang ? `${lang.name}` : code;
   };
 
   if (!user) {
@@ -242,7 +242,7 @@ export default function LanguageSettings() {
       <Card>
         <CardContent className="p-6">
           <div className="text-center text-muted-foreground">
-            {t('common:loading')}...
+            Loading...
           </div>
         </CardContent>
       </Card>
@@ -251,43 +251,59 @@ export default function LanguageSettings() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('settings:language_region_settings')}</CardTitle>
-        <CardDescription>
-          {t('settings:language_region_description')}
-        </CardDescription>
-        <div className="text-xs text-muted-foreground mt-2">
-          {t('settings:language_precedence')}
+      <CardHeader className="pb-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-blue-100 rounded-lg">
+            <Globe className="w-5 h-5 text-blue-600" />
+          </div>
+          <div>
+            <CardTitle className="text-xl">Language & Region Settings</CardTitle>
+            <CardDescription>
+              Configure language preferences for your school and personal use
+            </CardDescription>
+          </div>
         </div>
       </CardHeader>
       
       <CardContent className="space-y-6">
         {/* Current Language Display */}
-        <div className="p-3 bg-muted/50 rounded-md">
-          <Label className="text-sm font-medium">{t('settings:current_language')}</Label>
-          <div className="text-sm text-muted-foreground mt-1">
+        <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
+          <div className="flex items-center gap-2 mb-2">
+            <Languages className="w-4 h-4 text-blue-600" />
+            <Label className="text-sm font-medium text-blue-900">Current Language</Label>
+          </div>
+          <div className="text-sm text-blue-700">
             {getLanguageName(i18n.language)}
             {previewLanguage && (
-              <span className="ml-2 text-amber-600 font-medium">
-                ({t('common:preview')})
+              <span className="ml-2 px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded-md font-medium">
+                Preview Mode
               </span>
             )}
           </div>
         </div>
 
+        {/* Language Precedence Info */}
+        <div className="text-xs text-muted-foreground p-3 bg-muted/30 rounded-md">
+          <strong>Language Priority:</strong> Your personal preference → School default → Browser settings → English (South Africa)
+        </div>
+
         {/* School Default Language */}
-        <div className="space-y-2">
-          <Label htmlFor="school-language">{t('settings:school_default_language')}</Label>
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="school-language" className="text-sm font-medium">School Default Language</Label>
+          </div>
+          
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder={t('settings:search_languages')}
+                placeholder="Search languages..."
                 value={languageSearch}
                 onChange={(e) => setLanguageSearch(e.target.value)}
                 className="pl-10"
               />
             </div>
+            
             <Select
               value={schoolLanguage}
               onValueChange={(value) => {
@@ -301,33 +317,35 @@ export default function LanguageSettings() {
               <SelectContent className="max-h-60">
                 {filteredLanguages.map((language) => (
                   <SelectItem key={language.code} value={language.code}>
-                    {language.name} ({language.nativeName})
+                    <div className="flex flex-col">
+                      <span>{language.name}</span>
+                      <span className="text-xs text-muted-foreground">{language.nativeName}</span>
+                    </div>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            
             <div className="text-xs text-muted-foreground">
-              {t('settings:current_school_default', { 
-                language: getLanguageName(user.schoolDefaultLocale || 'en-ZA') 
-              })}
+              Current: {getLanguageName(user.schoolDefaultLocale || 'en-ZA')}
             </div>
             
             {/* School Language Samples */}
             {schoolLanguage && (
               <div className="p-3 bg-muted/30 rounded-md text-sm">
-                <div className="font-medium mb-2">{t('settings:sample_formatting')}</div>
+                <div className="font-medium mb-2">Sample formatting:</div>
                 <div className="grid grid-cols-3 gap-4 text-xs">
                   <div>
-                    <div className="font-medium">{t('settings:date_format')}</div>
-                    <div className="text-muted-foreground">{formatSamples(schoolLanguage).date}</div>
+                    <div className="font-medium text-muted-foreground">Date</div>
+                    <div>{formatSamples(schoolLanguage).date}</div>
                   </div>
                   <div>
-                    <div className="font-medium">{t('settings:number_format')}</div>
-                    <div className="text-muted-foreground">{formatSamples(schoolLanguage).number}</div>
+                    <div className="font-medium text-muted-foreground">Number</div>
+                    <div>{formatSamples(schoolLanguage).number}</div>
                   </div>
                   <div>
-                    <div className="font-medium">{t('settings:currency_format')}</div>
-                    <div className="text-muted-foreground">{formatSamples(schoolLanguage).currency}</div>
+                    <div className="font-medium text-muted-foreground">Currency</div>
+                    <div>{formatSamples(schoolLanguage).currency}</div>
                   </div>
                 </div>
               </div>
@@ -336,8 +354,9 @@ export default function LanguageSettings() {
         </div>
 
         {/* Personal Language Preference */}
-        <div className="space-y-2">
-          <Label htmlFor="user-language">{t('settings:personal_language_preference')}</Label>
+        <div className="space-y-3">
+          <Label htmlFor="user-language" className="text-sm font-medium">Personal Language Preference</Label>
+          
           <Select
             value={userLanguage}
             onValueChange={(value) => {
@@ -350,43 +369,50 @@ export default function LanguageSettings() {
             }}
           >
             <SelectTrigger id="user-language">
-              <SelectValue placeholder={t('settings:use_school_default')} />
+              <SelectValue placeholder="Use school default" />
             </SelectTrigger>
             <SelectContent className="max-h-60">
-              <SelectItem value="__use_school_default__">{t('settings:use_school_default')}</SelectItem>
+              <SelectItem value="__use_school_default__">
+                <div className="flex items-center gap-2">
+                  <span>Use school default</span>
+                  <span className="text-xs text-muted-foreground">({getLanguageName(schoolLanguage || 'en-ZA')})</span>
+                </div>
+              </SelectItem>
               {filteredLanguages.map((language) => (
                 <SelectItem key={language.code} value={language.code}>
-                  {language.name} ({language.nativeName})
+                  <div className="flex flex-col">
+                    <span>{language.name}</span>
+                    <span className="text-xs text-muted-foreground">{language.nativeName}</span>
+                  </div>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          
           <div className="text-xs text-muted-foreground">
             {user.preferredLocale ? (
-              t('settings:current_personal_preference', { 
-                language: getLanguageName(user.preferredLocale) 
-              })
+              <>Current personal preference: {getLanguageName(user.preferredLocale)}</>
             ) : (
-              t('settings:use_school_default')
+              <>Using school default</>
             )}
           </div>
           
           {/* Personal Language Samples */}
           {userLanguage && userLanguage !== '__use_school_default__' && (
             <div className="p-3 bg-muted/30 rounded-md text-sm">
-              <div className="font-medium mb-2">{t('settings:sample_formatting')}</div>
+              <div className="font-medium mb-2">Sample formatting:</div>
               <div className="grid grid-cols-3 gap-4 text-xs">
                 <div>
-                  <div className="font-medium">{t('settings:date_format')}</div>
-                  <div className="text-muted-foreground">{formatSamples(userLanguage).date}</div>
+                  <div className="font-medium text-muted-foreground">Date</div>
+                  <div>{formatSamples(userLanguage).date}</div>
                 </div>
                 <div>
-                  <div className="font-medium">{t('settings:number_format')}</div>
-                  <div className="text-muted-foreground">{formatSamples(userLanguage).number}</div>
+                  <div className="font-medium text-muted-foreground">Number</div>
+                  <div>{formatSamples(userLanguage).number}</div>
                 </div>
                 <div>
-                  <div className="font-medium">{t('settings:currency_format')}</div>
-                  <div className="text-muted-foreground">{formatSamples(userLanguage).currency}</div>
+                  <div className="font-medium text-muted-foreground">Currency</div>
+                  <div>{formatSamples(userLanguage).currency}</div>
                 </div>
               </div>
             </div>
@@ -394,25 +420,33 @@ export default function LanguageSettings() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-3 pt-4 border-t">
-          <Button
-            onClick={handleSaveChanges}
-            disabled={!hasChanges || isLoading}
-            className="flex items-center gap-2"
-          >
-            {isLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
-            {t('settings:save_changes')}
-          </Button>
-          
-          {previewLanguage && (
+        <div className="flex items-center justify-between pt-4 border-t">
+          <div className="flex items-center gap-3">
             <Button
-              variant="ghost"
-              onClick={handleResetPreview}
+              onClick={handleSaveChanges}
+              disabled={!hasChanges || isLoading}
               className="flex items-center gap-2"
             >
-              <RefreshCw className="h-4 w-4" />
-              {t('settings:reset_language')}
+              {isLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
+              Save Changes
             </Button>
+            
+            {previewLanguage && (
+              <Button
+                variant="ghost"
+                onClick={handleResetPreview}
+                className="flex items-center gap-2"
+              >
+                <RefreshCw className="h-4 w-4" />
+                Reset Preview
+              </Button>
+            )}
+          </div>
+          
+          {hasChanges && (
+            <div className="text-xs text-muted-foreground">
+              You have unsaved changes
+            </div>
           )}
         </div>
       </CardContent>

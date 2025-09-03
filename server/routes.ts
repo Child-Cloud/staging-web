@@ -8860,6 +8860,27 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
             lessons.push(lesson);
           }
         }
+      } else if (framework.frameworkType === 'montessori') {
+        // Montessori CSV format: Subject;Category;Standard
+        let sequenceCounter = 1;
+        for (const row of csvData) {
+          if (row.Subject && row.Category && row.Standard) {
+            const lessonKey = `${row.Subject.substring(0, 3)}.${row.Category.substring(0, 3)}.${sequenceCounter}`;
+            
+            const lesson = {
+              frameworkId,
+              lessonKey,
+              subject: row.Subject, // Montessori Subject (Practical Life, Sensorial, etc.)
+              category: row.Category, // Montessori Category (Care of person, Movement, etc.)
+              title: `${row.Category} - Standard ${sequenceCounter}`,
+              description: row.Standard,
+              sequence: sequenceCounter,
+            };
+            
+            lessons.push(lesson);
+            sequenceCounter++;
+          }
+        }
       } else {
         // Other framework types can be handled here
         return res.status(400).json({ error: 'Framework type not supported for CSV upload' });

@@ -6425,12 +6425,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // First, delete any framework relationships to avoid foreign key constraint
-      console.log(`Deleting framework relationships for classroom ${req.params.id}`);
       try {
-        const deletedFrameworks = await db.delete(classroomFrameworks)
-          .where(eq(classroomFrameworks.classroomId, req.params.id))
-          .returning();
-        console.log(`Deleted ${deletedFrameworks.length} framework relationships`);
+        await db.delete(classroomFrameworks)
+          .where(eq(classroomFrameworks.classroomId, req.params.id));
       } catch (fkError) {
         console.error('Error deleting classroom framework relationships:', fkError);
         // Continue with deletion even if this fails

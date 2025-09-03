@@ -1,251 +1,205 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Users, MapPin, Edit, Trash2, Plus, ExternalLink } from "lucide-react";
+import { insertClassroomSchema, type InsertClassroom, type Classroom, type Staff, type Framework } from "@shared/schema";
+import { Plus, Edit, Trash2, Users, MapPin, Grid, List, Filter, ArrowUpDown, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
 
-// Schema for classroom creation/editing
-const classroomSchema = z.object({
-  name: z.string().min(1, "Classroom name is required"),
-  capacity: z.number().min(1, "Capacity must be at least 1"),
-  location: z.string().optional(),
-  description: z.string().optional(),
-  ageGroup: z.string().optional(),
-  staffIds: z.array(z.string()).optional(),
-});
+type ViewMode = 'card' | 'table';
 
-type ClassroomFormData = z.infer<typeof classroomSchema>;
-
-interface AgeGroup {
-  id: string;
-  schoolId: string;
-  name: string;
-  shortCode: string;
-  minAgeMonths: number;
-  maxAgeMonths: number;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+interface EnhancedClassroom extends Classroom {
+  studentsCount?: number;
+  parentsCount?: number;
+  teachersCount?: number;
+  genderRatio?: string;
+  frameworkName?: string;
 }
 
-interface Staff {
-  id: string;
-  schoolId: string;
-  firstName: string;
-  lastName: string;
-  title?: string;
-  email: string;
-  phone?: string;
-  role: string;
-  photoUrl?: string;
-  isActive: number;
-  createdAt: string;
-}
+export default function ClassroomsPage() {
+  const [viewMode, setViewMode] = useState<ViewMode>('card');
+  const [searchFilter, setSearchFilter] = useState('');
+  const [sortField, setSortField] = useState<keyof EnhancedClassroom>('name');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(null);
+  
+  const { toast } = useToast();
 
-interface ClassroomWithStats {
-  id: string;
-  name: string;
-  capacity: number;
-  location?: string;
-  description?: string;
-  ageGroup?: string;
-  staffIds?: string[];
-  schoolId: string;
-  currentStudents: number;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+  // Queries
+  const { data: classrooms = [], isLoading } = useQuery<Classroom[]>({ queryKey: ['/api/classrooms'] });
+  const { data: enhancedClassrooms = [], isLoading: isLoadingEnhanced } = useQuery<EnhancedClassroom[]>({ 
+    queryKey: ['/api/classrooms/detailed'],
+    enabled: viewMode === 'table'
+  });
+  const { data: staff = [] } = useQuery<Staff[]>({ queryKey: ['/api/staff'] });
+  const { data: frameworks = [] } = useQuery<Framework[]>({ queryKey: ['/api/frameworks'] });
 
-// Format age range helper function
-function formatAgeRange(minMonths: number, maxMonths: number): string {
-  const formatAge = (months: number) => {
-    if (months < 12) {
-      return `${months}m`;
-    } else if (months % 12 === 0) {
-      return `${Math.floor(months / 12)}y`;
+  // Forms
+  const createForm = useForm<InsertClassroom>({
+    resolver: zodResolver(insertClassroomSchema),
+    defaultValues: {
+      name: "",
+      capacity: 0,
+      location: "",
+      description: "",
+      ageGroup: [],
+      staffIds: [],
+      frameworkId: null,
+    },
+  });
+
+  const editForm = useForm<InsertClassroom>({
+    resolver: zodResolver(insertClassroomSchema),
+    defaultValues: {
+      name: "",
+      capacity: 0,
+      location: "",
+      description: "",
+      ageGroup: [],
+      staffIds: [],
+      frameworkId: null,
+    },
+  });
+
+  const queryClient = useQueryClient();
+
+  // Mutations
+  const createMutation = useMutation({
+    mutationFn: (data: InsertClassroom) => apiRequest({
+      url: '/api/classrooms',
+      method: 'POST',
+      body: data,
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/classrooms/detailed'] });
+      setIsCreateDialogOpen(false);
+      createForm.reset();
+      toast({ title: "Classroom created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create classroom", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<InsertClassroom> }) => apiRequest({
+      url: `/api/classrooms/${id}`,
+      method: 'PUT',
+      body: data,
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/classrooms/detailed'] });
+      setEditingClassroom(null);
+      editForm.reset();
+      toast({ title: "Classroom updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update classroom", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest({
+      url: `/api/classrooms/${id}`,
+      method: 'DELETE',
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/classrooms/detailed'] });
+      toast({ title: "Classroom deleted successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete classroom", variant: "destructive" });
+    },
+  });
+
+  // Data for table view with filtering and sorting
+  const filteredAndSortedClassrooms = useMemo(() => {
+    if (viewMode !== 'table' || !enhancedClassrooms) return [];
+    
+    let filtered = enhancedClassrooms.filter(classroom =>
+      classroom.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      (classroom.location && classroom.location.toLowerCase().includes(searchFilter.toLowerCase())) ||
+      (classroom.frameworkName && classroom.frameworkName.toLowerCase().includes(searchFilter.toLowerCase()))
+    );
+
+    return filtered.sort((a, b) => {
+      const aValue = a[sortField];
+      const bValue = b[sortField];
+      
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        const comparison = aValue.localeCompare(bValue);
+        return sortDirection === 'asc' ? comparison : -comparison;
+      }
+      
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        const comparison = aValue - bValue;
+        return sortDirection === 'asc' ? comparison : -comparison;
+      }
+      
+      return 0;
+    });
+  }, [enhancedClassrooms, searchFilter, sortField, sortDirection, viewMode]);
+
+  const handleSort = (field: keyof EnhancedClassroom) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
-      const years = Math.floor(months / 12);
-      const remainingMonths = months % 12;
-      return `${years}y ${remainingMonths}m`;
+      setSortField(field);
+      setSortDirection('asc');
     }
   };
 
-  return `${formatAge(minMonths)} - ${formatAge(maxMonths)}`;
-}
-
-export default function Classrooms() {
-  const { toast } = useToast();
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingClassroom, setEditingClassroom] = useState<ClassroomWithStats | null>(null);
-
-  // Fetch classrooms
-  const { data: classrooms = [], isLoading } = useQuery<ClassroomWithStats[]>({
-    queryKey: ["/api/classrooms"],
-  });
-
-  // Fetch active age groups for the dropdown
-  const { data: ageGroups = [] } = useQuery<AgeGroup[]>({
-    queryKey: ["/api/age-groups"],
-    select: (data) => data.filter(ag => ag.isActive), // Only show active age groups
-  });
-
-  // Fetch staff members for the dropdown
-  const { data: staff = [] } = useQuery<Staff[]>({
-    queryKey: ["/api/staff"],
-    select: (data) => data.filter(s => s.isActive === 1), // Only show active staff
-  });
-
-  // Navigation helper
-  const navigateToAgeGroups = () => {
-    window.location.href = "/age-groups";
+  const handleCreate = (data: InsertClassroom) => {
+    const processedData = {
+      ...data,
+      frameworkId: data.frameworkId === "" ? null : data.frameworkId,
+    };
+    createMutation.mutate(processedData);
   };
 
-  // Create classroom form
-  const createForm = useForm<ClassroomFormData>({
-    resolver: zodResolver(classroomSchema),
-    defaultValues: {
-      name: "",
-      capacity: 20,
-      location: "",
-      description: "",
-      ageGroup: "",
-      staffIds: [],
-    },
-  });
-
-  // Edit classroom form
-  const editForm = useForm<ClassroomFormData>({
-    resolver: zodResolver(classroomSchema),
-  });
-
-  // Create classroom mutation
-  const createMutation = useMutation({
-    mutationFn: async (data: ClassroomFormData) => {
-      const response = await fetch("/api/classrooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) throw new Error("Failed to create classroom");
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
-      setIsCreateDialogOpen(false);
-      createForm.reset();
-      toast({
-        title: "Success",
-        description: "Classroom created successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to create classroom",
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Update classroom mutation
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: ClassroomFormData }) => {
-      const response = await fetch(`/api/classrooms/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) throw new Error("Failed to update classroom");
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
-      setEditingClassroom(null);
-      editForm.reset();
-      toast({
-        title: "Success",
-        description: "Classroom updated successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to update classroom",
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Delete classroom mutation
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await fetch(`/api/classrooms/${id}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(errorData || "Failed to delete classroom");
-      }
-      // 204 No Content responses don't have a body
-      return null;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
-      toast({
-        title: "Success",
-        description: "Classroom deleted successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to delete classroom",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleCreate = (data: ClassroomFormData) => {
-    createMutation.mutate(data);
-  };
-
-  const handleEdit = (classroom: ClassroomWithStats) => {
+  const handleEdit = (classroom: Classroom) => {
     setEditingClassroom(classroom);
     editForm.reset({
       name: classroom.name,
       capacity: classroom.capacity,
       location: classroom.location || "",
       description: classroom.description || "",
-      ageGroup: classroom.ageGroup || "",
+      ageGroup: classroom.ageGroup || [],
       staffIds: classroom.staffIds || [],
+      frameworkId: classroom.frameworkId,
     });
   };
 
-  const handleUpdate = (data: ClassroomFormData) => {
-    if (editingClassroom) {
-      updateMutation.mutate({ id: editingClassroom.id, data });
-    }
+  const handleUpdate = (data: InsertClassroom) => {
+    if (!editingClassroom) return;
+    const processedData = {
+      ...data,
+      frameworkId: data.frameworkId === "" ? null : data.frameworkId,
+    };
+    updateMutation.mutate({ id: editingClassroom.id, data: processedData });
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (id: number) => {
     if (confirm("Are you sure you want to delete this classroom?")) {
       deleteMutation.mutate(id);
     }
   };
 
-  if (isLoading) {
+  if (isLoading || (viewMode === 'table' && isLoadingEnhanced)) {
     return (
       <div className="p-6">
         <div className="animate-pulse">
@@ -260,209 +214,9 @@ export default function Classrooms() {
     );
   }
 
-  return (
-    <div className="p-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Classrooms</h1>
-          <p className="text-gray-600 mt-2">Manage your classrooms</p>
-        </div>
-        
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-create-classroom">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Classroom
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New Classroom</DialogTitle>
-            </DialogHeader>
-            <Form {...createForm}>
-              <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4">
-                <FormField
-                  control={createForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Classroom Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-classroom-name" placeholder="e.g., Room 101, Art Studio" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={createForm.control}
-                  name="capacity"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Capacity</FormLabel>
-                      <FormControl>
-                        <Input 
-                          {...field} 
-                          type="number" 
-                          data-testid="input-classroom-capacity"
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={createForm.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Location</FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-classroom-location" placeholder="e.g., Building A, Floor 2" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={createForm.control}
-                  name="ageGroup"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Age Group</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-age-group">
-                            <SelectValue placeholder="Select age group" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {ageGroups.map((ageGroup) => (
-                            <SelectItem key={ageGroup.id} value={ageGroup.name}>
-                              {ageGroup.name} ({formatAgeRange(ageGroup.minAgeMonths, ageGroup.maxAgeMonths)})
-                            </SelectItem>
-                          ))}
-                          {ageGroups.length > 0 && <div className="border-t my-1" />}
-                          <SelectItem 
-                            value="__add_age_group__"
-                            onSelect={(e) => {
-                              e.preventDefault();
-                              setIsCreateDialogOpen(false);
-                              setTimeout(() => navigateToAgeGroups(), 0);
-                            }}
-                          >
-                            <div className="flex items-center gap-2 w-full">
-                              <Plus className="w-4 h-4" />
-                              <span>Add age group...</span>
-                              <ExternalLink className="w-3 h-3 ml-auto" />
-                            </div>
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={createForm.control}
-                  name="staffIds"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Assigned Staff</FormLabel>
-                      <FormControl>
-                        <Select 
-                          onValueChange={(value) => {
-                            const currentValues = field.value || [];
-                            if (value && !currentValues.includes(value)) {
-                              field.onChange([...currentValues, value]);
-                            }
-                          }}
-                        >
-                          <SelectTrigger data-testid="select-staff">
-                            <SelectValue placeholder="Select staff members" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {staff.map((staffMember) => (
-                              <SelectItem key={staffMember.id} value={staffMember.id}>
-                                {staffMember.firstName} {staffMember.lastName} ({staffMember.role})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      {field.value && field.value.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          {field.value.map((staffId) => {
-                            const staffMember = staff.find(s => s.id === staffId);
-                            return staffMember ? (
-                              <div
-                                key={staffId}
-                                className="bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm flex items-center gap-1"
-                              >
-                                {staffMember.firstName} {staffMember.lastName}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const newValues = field.value?.filter(id => id !== staffId) || [];
-                                    field.onChange(newValues);
-                                  }}
-                                  className="ml-1 text-blue-600 hover:text-blue-800"
-                                >
-                                  ×
-                                </button>
-                              </div>
-                            ) : null;
-                          })}
-                        </div>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={createForm.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} data-testid="input-classroom-description" placeholder="Optional description of the classroom" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="flex justify-end gap-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setIsCreateDialogOpen(false)}
-                    data-testid="button-cancel-create"
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={createMutation.isPending}
-                    data-testid="button-submit-create"
-                  >
-                    {createMutation.isPending ? "Creating..." : "Create Classroom"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      {classrooms.length === 0 ? (
+  const renderContent = () => {
+    if (classrooms.length === 0) {
+      return (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="w-12 h-12 text-gray-400 mb-4" />
@@ -474,7 +228,11 @@ export default function Classrooms() {
             </Button>
           </CardContent>
         </Card>
-      ) : (
+      );
+    }
+
+    if (viewMode === 'card') {
+      return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {classrooms.map((classroom) => (
             <Card key={classroom.id} className="hover:shadow-lg transition-shadow">
@@ -498,7 +256,7 @@ export default function Classrooms() {
                       onClick={() => handleEdit(classroom)}
                       data-testid={`button-edit-${classroom.id}`}
                     >
-                      <Edit className="w-4 h-4" />
+                      <Edit className="w-3 h-3" />
                     </Button>
                     <Button 
                       variant="ghost" 
@@ -506,30 +264,27 @@ export default function Classrooms() {
                       onClick={() => handleDelete(classroom.id)}
                       data-testid={`button-delete-${classroom.id}`}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3 h-3" />
                     </Button>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Capacity:</span>
-                    <span data-testid={`text-capacity-${classroom.id}`}>
-                      {classroom.currentStudents || 0} / {classroom.capacity}
+                    <span className="font-medium" data-testid={`text-capacity-${classroom.id}`}>
+                      {classroom.capacity}
                     </span>
                   </div>
                   {classroom.ageGroup && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Age Group:</span>
-                      <span data-testid={`text-age-group-${classroom.id}`}>
-                        {(() => {
-                          const ageGroup = ageGroups.find(ag => ag.name === classroom.ageGroup);
-                          return ageGroup 
-                            ? `${classroom.ageGroup} (${formatAgeRange(ageGroup.minAgeMonths, ageGroup.maxAgeMonths)})`
-                            : classroom.ageGroup;
-                        })()}
-                      </span>
+                      <Badge variant="outline" data-testid={`text-age-group-${classroom.id}`}>
+                        {Array.isArray(classroom.ageGroup) 
+                          ? classroom.ageGroup.join(', ') 
+                          : classroom.ageGroup}
+                      </Badge>
                     </div>
                   )}
                   {classroom.staffIds && classroom.staffIds.length > 0 && (
@@ -557,7 +312,296 @@ export default function Classrooms() {
             </Card>
           ))}
         </div>
-      )}
+      );
+    }
+
+    // Table view
+    return (
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('name')}>
+                  <div className="flex items-center gap-1">
+                    Class
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('ageGroup')}>
+                  <div className="flex items-center gap-1">
+                    Age Group
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('frameworkName')}>
+                  <div className="flex items-center gap-1">
+                    Framework
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('studentsCount')}>
+                  <div className="flex items-center gap-1">
+                    Students
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('parentsCount')}>
+                  <div className="flex items-center gap-1">
+                    Parents
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('teachersCount')}>
+                  <div className="flex items-center gap-1">
+                    Teachers
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer" onClick={() => handleSort('genderRatio')}>
+                  <div className="flex items-center gap-1">
+                    Gender Ratio
+                    <ArrowUpDown className="w-3 h-3" />
+                  </div>
+                </TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredAndSortedClassrooms.map((classroom) => (
+                <TableRow key={classroom.id}>
+                  <TableCell className="font-medium">{classroom.name}</TableCell>
+                  <TableCell>
+                    {Array.isArray(classroom.ageGroup) 
+                      ? classroom.ageGroup.join(', ') 
+                      : classroom.ageGroup || 'Not set'}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={classroom.frameworkName === 'None' ? 'secondary' : 'default'}>
+                      {classroom.frameworkName || 'None'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {classroom.studentsCount || 0}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {classroom.parentsCount || 0}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {classroom.teachersCount || 0}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {classroom.genderRatio}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleEdit(classroom)}>
+                        <Eye className="w-3 h-3" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleEdit(classroom)}>
+                        <Edit className="w-3 h-3" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleDelete(classroom.id)}>
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  return (
+    <div className="p-6">
+      {/* Header with title and controls */}
+      <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4 mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Classrooms</h1>
+          <p className="text-gray-600 mt-2">Manage your classrooms</p>
+        </div>
+        
+        {/* View controls */}
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+          {/* Search and filter (for table view) */}
+          {viewMode === 'table' && (
+            <div className="flex gap-2 items-center">
+              <Filter className="w-4 h-4 text-gray-500" />
+              <Input
+                placeholder="Search classrooms..."
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                className="w-64"
+                data-testid="input-search-classrooms"
+              />
+            </div>
+          )}
+          
+          {/* View toggle */}
+          <div className="flex items-center border rounded-lg p-1 bg-gray-50">
+            <Button
+              variant={viewMode === 'card' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('card')}
+              className="flex items-center gap-1"
+              data-testid="button-card-view"
+            >
+              <Grid className="w-4 h-4" />
+              Cards
+            </Button>
+            <Button
+              variant={viewMode === 'table' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('table')}
+              className="flex items-center gap-1"
+              data-testid="button-table-view"
+            >
+              <List className="w-4 h-4" />
+              Table
+            </Button>
+          </div>
+
+          <Button 
+            onClick={() => setIsCreateDialogOpen(true)} 
+            className="flex items-center gap-2"
+            data-testid="button-create-classroom"
+          >
+            <Plus className="w-4 h-4" />
+            Add Classroom
+          </Button>
+        </div>
+      </div>
+
+      {/* Content Area */}
+      {renderContent()}
+
+      {/* Create Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Classroom</DialogTitle>
+          </DialogHeader>
+          <Form {...createForm}>
+            <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4">
+              <FormField
+                control={createForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Classroom Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-create-classroom-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={createForm.control}
+                name="capacity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Capacity</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field} 
+                        type="number" 
+                        data-testid="input-create-classroom-capacity"
+                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={createForm.control}
+                name="location"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Location</FormLabel>
+                    <FormControl>
+                      <Input {...field} data-testid="input-create-classroom-location" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={createForm.control}
+                name="frameworkId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Framework</FormLabel>
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-create-classroom-framework">
+                          <SelectValue placeholder="Select a framework" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="">None</SelectItem>
+                        {frameworks.map((framework) => (
+                          <SelectItem key={framework.id} value={framework.id.toString()}>
+                            {framework.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={createForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} data-testid="input-create-classroom-description" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end gap-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsCreateDialogOpen(false)}
+                  data-testid="button-cancel-create"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={createMutation.isPending}
+                  data-testid="button-submit-create"
+                >
+                  {createMutation.isPending ? "Creating..." : "Create Classroom"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={!!editingClassroom} onOpenChange={() => setEditingClassroom(null)}>
@@ -616,96 +660,25 @@ export default function Classrooms() {
 
               <FormField
                 control={editForm.control}
-                name="ageGroup"
+                name="frameworkId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Age Group</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <FormLabel>Framework</FormLabel>
+                    <Select value={field.value || ""} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger data-testid="select-edit-age-group">
-                          <SelectValue />
+                        <SelectTrigger data-testid="select-edit-classroom-framework">
+                          <SelectValue placeholder="Select a framework" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {ageGroups.map((ageGroup) => (
-                          <SelectItem key={ageGroup.id} value={ageGroup.name}>
-                            {ageGroup.name} ({formatAgeRange(ageGroup.minAgeMonths, ageGroup.maxAgeMonths)})
+                        <SelectItem value="">None</SelectItem>
+                        {frameworks.map((framework) => (
+                          <SelectItem key={framework.id} value={framework.id.toString()}>
+                            {framework.name}
                           </SelectItem>
                         ))}
-                        {ageGroups.length > 0 && <div className="border-t my-1" />}
-                        <SelectItem 
-                          value="__add_age_group__"
-                          onSelect={(e) => {
-                            e.preventDefault();
-                            setEditingClassroom(null);
-                            setTimeout(() => navigateToAgeGroups(), 0);
-                          }}
-                        >
-                          <div className="flex items-center gap-2 w-full">
-                            <Plus className="w-4 h-4" />
-                            <span>Add age group...</span>
-                            <ExternalLink className="w-3 h-3 ml-auto" />
-                          </div>
-                        </SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={editForm.control}
-                name="staffIds"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Assigned Staff</FormLabel>
-                    <FormControl>
-                      <Select 
-                        onValueChange={(value) => {
-                          const currentValues = field.value || [];
-                          if (value && !currentValues.includes(value)) {
-                            field.onChange([...currentValues, value]);
-                          }
-                        }}
-                      >
-                        <SelectTrigger data-testid="select-edit-staff">
-                          <SelectValue placeholder="Select staff members" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {staff.map((staffMember) => (
-                            <SelectItem key={staffMember.id} value={staffMember.id}>
-                              {staffMember.firstName} {staffMember.lastName} ({staffMember.role})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormControl>
-                    {field.value && field.value.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {field.value.map((staffId) => {
-                          const staffMember = staff.find(s => s.id === staffId);
-                          return staffMember ? (
-                            <div
-                              key={staffId}
-                              className="bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm flex items-center gap-1"
-                            >
-                              {staffMember.firstName} {staffMember.lastName}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const newValues = field.value?.filter(id => id !== staffId) || [];
-                                  field.onChange(newValues);
-                                }}
-                                className="ml-1 text-blue-600 hover:text-blue-800"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ) : null;
-                        })}
-                      </div>
-                    )}
                     <FormMessage />
                   </FormItem>
                 )}

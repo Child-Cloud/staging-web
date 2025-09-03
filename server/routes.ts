@@ -2521,6 +2521,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get enhanced classrooms data with detailed stats for table view
+  app.get("/api/classrooms/detailed", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      // School staff only see classrooms from their own school
+      const schoolId = currentUser.role === 'platform_admin' 
+        ? req.query.schoolId as string || currentUser.schoolId
+        : currentUser.schoolId;
+        
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      // Get all the data we need
+      const [classrooms, students, parents, allStaff, frameworks] = await Promise.all([
+        storage.getClassrooms(schoolId),
+        storage.getStudentsBySchool(schoolId),
+        storage.getParents(),
+        storage.getStaffBySchool(schoolId),
+        storage.getFrameworks()
+      ]);
+
+      // Filter parents to only those linked to students from this school
+      const schoolParents = parents.filter(parent => {
+        const student = students.find(s => s.id === parent.studentId);
+        return student && student.schoolId === schoolId;
+      });
+
+      // Enhance classroom data with detailed stats
+      const enhancedClassrooms = classrooms.map(classroom => {
+        // Get students in this classroom
+        const classroomStudents = students.filter(student => 
+          student.className === classroom.name
+        );
+
+        // Get parents of students in this classroom
+        const classroomParentIds = new Set();
+        classroomStudents.forEach(student => {
+          const studentParents = schoolParents.filter(parent => parent.studentId === student.id);
+          studentParents.forEach(parent => classroomParentIds.add(parent.id));
+        });
+
+        // Calculate gender ratio
+        const maleCount = classroomStudents.filter(s => s.gender === 'Male').length;
+        const femaleCount = classroomStudents.filter(s => s.gender === 'Female').length;
+        const otherCount = classroomStudents.filter(s => s.gender && s.gender !== 'Male' && s.gender !== 'Female').length;
+        
+        let genderRatio = 'N/A';
+        if (classroomStudents.length > 0) {
+          if (maleCount === 0 && femaleCount === 0) {
+            genderRatio = `${otherCount} Other`;
+          } else if (maleCount === 0) {
+            genderRatio = `${femaleCount}F${otherCount > 0 ? `, ${otherCount}O` : ''}`;
+          } else if (femaleCount === 0) {
+            genderRatio = `${maleCount}M${otherCount > 0 ? `, ${otherCount}O` : ''}`;
+          } else {
+            genderRatio = `${maleCount}M:${femaleCount}F${otherCount > 0 ? `, ${otherCount}O` : ''}`;
+          }
+        }
+
+        // Get assigned teachers
+        const assignedTeachers = (classroom.staffIds || [])
+          .map(staffId => allStaff.find(staff => staff.id === staffId))
+          .filter(Boolean)
+          .map(staff => `${staff.firstName} ${staff.lastName}`);
+
+        // Find framework (if any students in the classroom have one)
+        let frameworkName = 'None';
+        const studentFrameworks = classroomStudents
+          .map(s => s.frameworkId)
+          .filter(Boolean);
+        if (studentFrameworks.length > 0) {
+          const frameworkId = studentFrameworks[0]; // Take the first one found
+          const framework = frameworks.find(f => f.id === frameworkId);
+          if (framework) {
+            frameworkName = framework.name;
+          }
+        }
+
+        return {
+          ...classroom,
+          studentsCount: classroomStudents.length,
+          parentsCount: classroomParentIds.size,
+          genderRatio,
+          assignedTeachers,
+          frameworkName,
+          // Additional fields for sorting/filtering
+          teacherNames: assignedTeachers.join(', ') || 'None',
+          capacityUsage: classroom.capacity > 0 ? Math.round((classroomStudents.length / classroom.capacity) * 100) : 0
+        };
+      });
+
+      res.json(enhancedClassrooms);
+    } catch (error) {
+      console.error('Get detailed classrooms error:', error);
+      res.status(500).json({ message: "Failed to get detailed classrooms" });
+    }
+  });
+
   // Get teachers assigned to classrooms for class teacher dropdown
   app.get("/api/classroom-teachers", async (req, res) => {
     try {

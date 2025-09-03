@@ -334,6 +334,46 @@ export default function StudentProfile() {
               <CardContent className="space-y-6">
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {student.preferredName && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <User className="w-4 h-4 text-gray-500" />
+                        <span className="font-medium">Nickname</span>
+                      </div>
+                      <p className="text-gray-700 ml-6">{student.preferredName}</p>
+                    </div>
+                  )}
+
+                  {student.pronunciation && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <MessageCircle className="w-4 h-4 text-gray-500" />
+                        <span className="font-medium">Name Pronunciation</span>
+                      </div>
+                      <p className="text-gray-700 ml-6">{student.pronunciation}</p>
+                    </div>
+                  )}
+
+                  {student.studentEmail && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <Mail className="w-4 h-4 text-gray-500" />
+                        <span className="font-medium">Student Email</span>
+                      </div>
+                      <p className="text-gray-700 ml-6">{student.studentEmail}</p>
+                    </div>
+                  )}
+
+                  {student.nationalId && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <FileText className="w-4 h-4 text-gray-500" />
+                        <span className="font-medium">ID / Passport</span>
+                      </div>
+                      <p className="text-gray-700 ml-6">{student.nationalId}</p>
+                    </div>
+                  )}
+
                   <div>
                     <div className="flex items-center gap-2 mb-2">
                       <Calendar className="w-4 h-4 text-gray-500" />

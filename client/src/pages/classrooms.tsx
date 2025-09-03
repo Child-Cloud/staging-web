@@ -166,7 +166,7 @@ export default function ClassroomsPage() {
   const handleCreate = (data: InsertClassroom) => {
     const processedData = {
       ...data,
-      frameworkId: data.frameworkId === "" ? null : data.frameworkId,
+      frameworkId: data.frameworkId === "" || data.frameworkId === "none" ? null : data.frameworkId,
     };
     createMutation.mutate(processedData);
   };
@@ -188,7 +188,7 @@ export default function ClassroomsPage() {
     if (!editingClassroom) return;
     const processedData = {
       ...data,
-      frameworkId: data.frameworkId === "" ? null : data.frameworkId,
+      frameworkId: data.frameworkId === "" || data.frameworkId === "none" ? null : data.frameworkId,
     };
     updateMutation.mutate({ id: editingClassroom.id, data: processedData });
   };
@@ -554,7 +554,7 @@ export default function ClassroomsPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {frameworks.map((framework) => (
                           <SelectItem key={framework.id} value={framework.id.toString()}>
                             {framework.name}
@@ -671,7 +671,7 @@ export default function ClassroomsPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {frameworks.map((framework) => (
                           <SelectItem key={framework.id} value={framework.id.toString()}>
                             {framework.name}

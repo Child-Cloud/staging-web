@@ -15,6 +15,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClassroomSchema, type InsertClassroom, type Classroom, type Staff, type Framework } from "@shared/schema";
 import { Plus, Edit, Trash2, Users, MapPin, Grid, List, Filter, ArrowUpDown, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+
+// Custom form schema that includes frameworkId for frontend form handling
+const classroomFormSchema = insertClassroomSchema.extend({
+  frameworkId: z.string().optional(),
+});
+
+type ClassroomFormData = z.infer<typeof classroomFormSchema>;
 
 type ViewMode = 'card' | 'table';
 
@@ -46,29 +54,29 @@ export default function ClassroomsPage() {
   const { data: frameworks = [] } = useQuery<Framework[]>({ queryKey: ['/api/frameworks'] });
 
   // Forms
-  const createForm = useForm<InsertClassroom>({
-    resolver: zodResolver(insertClassroomSchema),
+  const createForm = useForm<ClassroomFormData>({
+    resolver: zodResolver(classroomFormSchema),
     defaultValues: {
       name: "",
       capacity: 0,
       location: "",
       description: "",
-      ageGroup: [],
+      ageGroup: null,
       staffIds: [],
-      frameworkId: null,
+      frameworkId: "",
     },
   });
 
-  const editForm = useForm<InsertClassroom>({
-    resolver: zodResolver(insertClassroomSchema),
+  const editForm = useForm<ClassroomFormData>({
+    resolver: zodResolver(classroomFormSchema),
     defaultValues: {
       name: "",
       capacity: 0,
       location: "",
       description: "",
-      ageGroup: [],
+      ageGroup: null,
       staffIds: [],
-      frameworkId: null,
+      frameworkId: "",
     },
   });
 
@@ -76,11 +84,16 @@ export default function ClassroomsPage() {
 
   // Mutations
   const createMutation = useMutation({
-    mutationFn: (data: InsertClassroom) => apiRequest({
-      url: '/api/classrooms',
-      method: 'POST',
-      body: data,
-    }),
+    mutationFn: (data: ClassroomFormData) => {
+      const { frameworkId, ...classroomData } = data;
+      return apiRequest('/api/classrooms', {
+        method: 'POST',
+        body: {
+          ...classroomData,
+          schoolId: '1', // This should be dynamically set based on current user's school
+        }
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms/detailed'] });
@@ -94,11 +107,13 @@ export default function ClassroomsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<InsertClassroom> }) => apiRequest({
-      url: `/api/classrooms/${id}`,
-      method: 'PUT',
-      body: data,
-    }),
+    mutationFn: ({ id, data }: { id: number; data: Partial<ClassroomFormData> }) => {
+      const { frameworkId, ...classroomData } = data;
+      return apiRequest(`/api/classrooms/${id}`, {
+        method: 'PUT',
+        body: classroomData,
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms/detailed'] });
@@ -112,8 +127,7 @@ export default function ClassroomsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest({
-      url: `/api/classrooms/${id}`,
+    mutationFn: (id: number) => apiRequest(`/api/classrooms/${id}`, {
       method: 'DELETE',
     }),
     onSuccess: () => {
@@ -163,12 +177,8 @@ export default function ClassroomsPage() {
     }
   };
 
-  const handleCreate = (data: InsertClassroom) => {
-    const processedData = {
-      ...data,
-      frameworkId: data.frameworkId === "" || data.frameworkId === "none" ? null : data.frameworkId,
-    };
-    createMutation.mutate(processedData);
+  const handleCreate = (data: ClassroomFormData) => {
+    createMutation.mutate(data);
   };
 
   const handleEdit = (classroom: Classroom) => {
@@ -178,24 +188,20 @@ export default function ClassroomsPage() {
       capacity: classroom.capacity,
       location: classroom.location || "",
       description: classroom.description || "",
-      ageGroup: classroom.ageGroup || [],
+      ageGroup: classroom.ageGroup || null,
       staffIds: classroom.staffIds || [],
-      frameworkId: classroom.frameworkId,
+      frameworkId: "", // Will be handled through classroom-framework association
     });
   };
 
-  const handleUpdate = (data: InsertClassroom) => {
+  const handleUpdate = (data: ClassroomFormData) => {
     if (!editingClassroom) return;
-    const processedData = {
-      ...data,
-      frameworkId: data.frameworkId === "" || data.frameworkId === "none" ? null : data.frameworkId,
-    };
-    updateMutation.mutate({ id: editingClassroom.id, data: processedData });
+    updateMutation.mutate({ id: parseInt(editingClassroom.id), data });
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id: string) => {
     if (confirm("Are you sure you want to delete this classroom?")) {
-      deleteMutation.mutate(id);
+      deleteMutation.mutate(parseInt(id));
     }
   };
 

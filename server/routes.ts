@@ -8990,8 +8990,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Check if framework is used in journal entries
-      const journalEntries = await db.query.journals.findMany({
-        where: eq(journals.frameworkId, frameworkId),
+      const journalEntries = await db.query.studentJournalEntries.findMany({
+        where: eq(studentJournalEntries.frameworkId, frameworkId),
         limit: 5,
         with: {
           student: {
@@ -9067,8 +9067,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         where: eq(frameworkLessons.frameworkId, frameworkId)
       });
 
-      const journalEntries = await db.query.journals.findMany({
-        where: eq(journals.frameworkId, frameworkId)
+      const journalEntries = await db.query.studentJournalEntries.findMany({
+        where: eq(studentJournalEntries.frameworkId, frameworkId)
       });
 
       if (linkedStudents.length > 0 || frameworkLessonsCount.length > 0 || journalEntries.length > 0) {

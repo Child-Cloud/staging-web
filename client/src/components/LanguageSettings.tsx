@@ -91,11 +91,15 @@ export default function LanguageSettings() {
         await updateSchoolLanguageMutation.mutateAsync(schoolLanguage);
         setHasChanges(false);
         
-        // Apply the new language if user doesn't have a personal preference
-        if (!user.preferredLocale) {
-          await i18n.changeLanguage(schoolLanguage);
-          applyRTL(schoolLanguage);
-        }
+        // Clear any stored language preference and apply the new school language
+        localStorage.removeItem('childcloud-language');
+        await i18n.changeLanguage(schoolLanguage);
+        applyRTL(schoolLanguage);
+        
+        // Force a page reload to ensure all components use the new language
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       }
     } catch (error) {
       console.error('Save changes error:', error);

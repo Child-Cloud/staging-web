@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar, Moon, Sun } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar, Moon, Sun, Search, Users, GraduationCap, UserCheck } from "lucide-react";
 import { useLocation } from "wouter";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -16,6 +19,9 @@ import ThemeSettings from "@/components/ThemeSettings";
 import ContentCreateModal from "./ContentCreateModal";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 import { useTheme } from "@/contexts/ThemeContext";
+import type { Staff, Student, Parent } from "@shared/schema";
+import { getStaffFullName, getParentFullName } from "@shared/schema";
+import { cn } from "@/lib/utils";
 
 interface User {
   id: string;
@@ -24,6 +30,14 @@ interface User {
   role: string;
   schoolId?: string;
   photoUrl?: string;
+}
+
+interface SearchResult {
+  type: 'staff' | 'student' | 'parent';
+  id: string;
+  name: string;
+  email: string;
+  item: Staff | Student | Parent;
 }
 
 interface SchoolStaffNavbarProps {
@@ -40,6 +54,29 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
   const [showThemeSettings, setShowThemeSettings] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createModalType, setCreateModalType] = useState<'news' | 'reminder' | 'gallery' | 'event'>('news');
+  
+  // Search functionality
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch data for search
+  const { data: staff = [] } = useQuery<Staff[]>({
+    queryKey: ['/api/staff'],
+    enabled: true,
+  });
+
+  const { data: students = [] } = useQuery<Student[]>({
+    queryKey: ['/api/students'],
+    enabled: true,
+  });
+
+  const { data: parents = [] } = useQuery<Parent[]>({
+    queryKey: ['/api/parents'],
+    enabled: true,
+  });
 
   const logoutMutation = useMutation({
     mutationFn: () => apiRequest('/api/auth/logout', 'POST'),
@@ -52,6 +89,134 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
       });
     },
   });
+
+  // Search logic
+  const performSearch = (searchTerm: string) => {
+    if (searchTerm.length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+
+    const results: SearchResult[] = [];
+    const searchTermLower = searchTerm.toLowerCase();
+
+    // Search staff
+    staff.forEach(staffMember => {
+      const staffName = getStaffFullName(staffMember);
+      if (staffName.toLowerCase().includes(searchTermLower) ||
+          staffMember.email.toLowerCase().includes(searchTermLower)) {
+        results.push({
+          type: 'staff',
+          id: staffMember.id,
+          name: staffName,
+          email: staffMember.email,
+          item: staffMember
+        });
+      }
+    });
+
+    // Search students
+    students.forEach(student => {
+      const studentName = `${student.firstName} ${student.lastName}`.trim();
+      if (studentName.toLowerCase().includes(searchTermLower) ||
+          student.email?.toLowerCase().includes(searchTermLower)) {
+        results.push({
+          type: 'student',
+          id: student.id,
+          name: studentName,
+          email: student.email || '',
+          item: student
+        });
+      }
+    });
+
+    // Search parents
+    parents.forEach(parent => {
+      const parentName = getParentFullName(parent);
+      if (parentName.toLowerCase().includes(searchTermLower) ||
+          parent.email.toLowerCase().includes(searchTermLower)) {
+        results.push({
+          type: 'parent',
+          id: parent.id,
+          name: parentName,
+          email: parent.email,
+          item: parent
+        });
+      }
+    });
+
+    // Limit results to top 8
+    setSearchResults(results.slice(0, 8));
+    setShowSearchResults(results.length > 0);
+  };
+
+  // Handle search input change
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchTerm(value);
+    performSearch(value);
+  };
+
+  // Handle clicking outside search dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowSearchResults(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Handle search result click
+  const handleSearchResultClick = (result: SearchResult) => {
+    setShowSearchResults(false);
+    setSearchTerm('');
+    inputRef.current?.blur();
+
+    // Navigate based on result type
+    switch (result.type) {
+      case 'staff':
+        setLocation(`/staff/${result.id}`);
+        break;
+      case 'student':
+        setLocation(`/students/${result.id}`);
+        break;
+      case 'parent':
+        setLocation(`/parents/${result.id}`);
+        break;
+    }
+  };
+
+  const getSearchResultIcon = (type: string) => {
+    switch (type) {
+      case 'staff':
+        return <UserCheck className="w-4 h-4" />;
+      case 'student':
+        return <GraduationCap className="w-4 h-4" />;
+      case 'parent':
+        return <Users className="w-4 h-4" />;
+      default:
+        return <User className="w-4 h-4" />;
+    }
+  };
+
+  const getSearchResultBadgeColor = (type: string) => {
+    switch (type) {
+      case 'staff':
+        return 'bg-blue-100 text-blue-800';
+      case 'student':
+        return 'bg-green-100 text-green-800';
+      case 'parent':
+        return 'bg-purple-100 text-purple-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6 relative z-50">
@@ -69,15 +234,55 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
 
       {/* Search Bar - centered with proper spacing */}
       <div className="hidden md:flex flex-1 justify-center max-w-sm mx-8">
-        <div className="relative w-full">
-          <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input 
-            type="text" 
-            placeholder="Search students, staff, parents..." 
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-          />
+        <div ref={searchRef} className="relative w-full">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Input
+              ref={inputRef}
+              type="text"
+              placeholder="Search students, staff, parents..."
+              value={searchTerm}
+              onChange={handleSearchChange}
+              onFocus={() => searchTerm.length >= 2 && setShowSearchResults(true)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              data-testid="input-search"
+            />
+          </div>
+
+          {/* Search Results Dropdown */}
+          {showSearchResults && searchResults.length > 0 && (
+            <div className="absolute top-full mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-[60] max-h-96 overflow-hidden">
+              <ScrollArea className="max-h-96">
+                <div className="p-2 space-y-1">
+                  {searchResults.map((result) => (
+                    <div
+                      key={`${result.type}-${result.id}`}
+                      onClick={() => handleSearchResultClick(result)}
+                      className="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors group"
+                      data-testid={`search-result-${result.type}-${result.id}`}
+                    >
+                      <div className={cn("p-2 rounded-full", getSearchResultBadgeColor(result.type))}>
+                        {getSearchResultIcon(result.type)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium text-gray-900 truncate group-hover:text-blue-600">
+                            {result.name}
+                          </p>
+                          <Badge variant="secondary" className={cn("text-xs", getSearchResultBadgeColor(result.type))}>
+                            {result.type}
+                          </Badge>
+                        </div>
+                        {result.email && (
+                          <p className="text-xs text-gray-500 truncate">{result.email}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          )}
         </div>
       </div>
 

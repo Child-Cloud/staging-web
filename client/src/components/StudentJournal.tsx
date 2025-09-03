@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -144,9 +144,18 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
 
   // Fetch student profile to get framework ID
   const { data: studentProfile } = useQuery<{student: {frameworkId?: string}}>({
-    queryKey: [`/api/students/${studentId}/profile`],
-    enabled: !!studentId
+    queryKey: ['/api/students', studentId, 'profile'],
+    enabled: !!studentId,
+    staleTime: 0, // Force fresh data
+    cacheTime: 0 // Don't cache this query
   });
+
+  // Debug logging to see what framework ID we're getting
+  useEffect(() => {
+    if (studentProfile?.student?.frameworkId) {
+      console.log('StudentJournal - Current framework ID:', studentProfile.student.frameworkId);
+    }
+  }, [studentProfile?.student?.frameworkId]);
 
   // Fetch framework indicators when student has a framework assigned
   // Fetch framework details to get framework type

@@ -3597,7 +3597,7 @@ export const studentJournalEntries = pgTable("student_journal_entries", {
   frameworkArea: text("framework_area"),
   frameworkElg: text("framework_elg"),
   frameworkIndicators: text("framework_indicators").array(),
-  progressStatus: text("progress_status").$type<"emerging" | "developing" | "secure">(),
+  progressStatus: text("progress_status").$type<"emerging" | "developing" | "secure" | "introduced" | "practiced" | "mastered" | "needs_more">(),
 });
 
 export const studentJournalTags = pgTable("student_journal_tags", {

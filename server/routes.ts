@@ -6305,7 +6305,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/classrooms", async (req, res) => {
-    console.log("🚀 CLASSROOM CREATION START - Request body:", JSON.stringify(req.body, null, 2));
     try {
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
@@ -6335,22 +6334,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newClassroom = await storage.createClassroom(validatedData);
 
       // If a framework was selected, create the classroom-framework relationship
-      console.log(`Creating classroom framework assignment: classroomId=${newClassroom.id}, frameworkId=${frameworkId}`);
       if (frameworkId) {
         try {
-          const assignment = await db.insert(classroomFrameworks)
+          await db.insert(classroomFrameworks)
             .values({
               classroomId: newClassroom.id,
               frameworkId: frameworkId
-            })
-            .returning();
-          console.log(`✅ Framework ${frameworkId} successfully assigned to classroom ${newClassroom.id}`, assignment);
+            });
         } catch (frameworkError) {
-          console.error('❌ Error assigning framework to classroom:', frameworkError);
+          console.error('Error assigning framework to classroom:', frameworkError);
           // Don't fail the whole request, just log the error
         }
-      } else {
-        console.log('No framework selected for classroom');
       }
 
       res.status(201).json(newClassroom);

@@ -204,6 +204,30 @@ export default function LanguageSettings() {
           </div>
         </div>
 
+        {/* Debug Information */}
+        <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+          <div className="text-sm text-gray-700">
+            <div className="font-medium mb-2">Debug Information</div>
+            <div className="space-y-1 text-xs">
+              <div>Current i18n language: {i18n.language}</div>
+              <div>School default: {user.schoolDefaultLocale || 'en-ZA'}</div>
+              <div>User preference: {user.preferredLocale || 'None'}</div>
+            </div>
+            <Button
+              onClick={() => {
+                localStorage.clear();
+                i18n.changeLanguage('af-ZA');
+                setTimeout(() => window.location.reload(), 500);
+              }}
+              variant="outline"
+              size="sm"
+              className="mt-2"
+            >
+              Force Afrikaans Now
+            </Button>
+          </div>
+        </div>
+
         {/* Information Box */}
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
           <div className="text-sm text-amber-800">

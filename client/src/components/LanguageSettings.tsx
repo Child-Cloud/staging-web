@@ -1,14 +1,13 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw, Globe, Languages } from 'lucide-react';
+import { RefreshCw, Globe } from 'lucide-react';
 import { resolveLanguage } from '@/i18n';
 
 interface Language {
@@ -26,14 +25,11 @@ interface User {
 
 export default function LanguageSettings() {
   const { toast } = useToast();
-  const { t, i18n } = useTranslation(['settings', 'common', 'toasts']);
+  const { i18n } = useTranslation(['settings', 'common', 'toasts']);
   const queryClient = useQueryClient();
   
   // State management
   const [schoolLanguage, setSchoolLanguage] = useState<string>('');
-  const [userLanguage, setUserLanguage] = useState<string>('__use_school_default__');
-  const [previewLanguage, setPreviewLanguage] = useState<string>('');
-  const [languageSearch, setLanguageSearch] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   
@@ -48,22 +44,10 @@ export default function LanguageSettings() {
     queryKey: ['/api/locales']
   });
 
-  // Filter languages based on search
-  const filteredLanguages = useMemo(() => {
-    if (!languageSearch.trim()) return languages;
-    const searchTerm = languageSearch.toLowerCase();
-    return languages.filter(lang => 
-      lang.name.toLowerCase().includes(searchTerm) ||
-      lang.nativeName.toLowerCase().includes(searchTerm) ||
-      lang.code.toLowerCase().includes(searchTerm)
-    );
-  }, [languages, languageSearch]);
-
   // Initialize state when user data loads
   useEffect(() => {
     if (user) {
       setSchoolLanguage(user.schoolDefaultLocale || 'en-ZA');
-      setUserLanguage(user.preferredLocale || '__use_school_default__');
     }
   }, [user]);
 
@@ -71,10 +55,9 @@ export default function LanguageSettings() {
   useEffect(() => {
     if (user) {
       const schoolChanged = schoolLanguage !== (user.schoolDefaultLocale || 'en-ZA');
-      const userChanged = userLanguage !== (user.preferredLocale || '__use_school_default__');
-      setHasChanges(schoolChanged || userChanged);
+      setHasChanges(schoolChanged);
     }
-  }, [schoolLanguage, userLanguage, user]);
+  }, [schoolLanguage, user]);
 
   // School language update mutation
   const updateSchoolLanguageMutation = useMutation({
@@ -87,8 +70,8 @@ export default function LanguageSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
       toast({
-        title: "Settings updated",
-        description: "School default language updated successfully"
+        title: "School language updated",
+        description: "Default language has been changed successfully"
       });
     },
     onError: (error: any) => {
@@ -100,61 +83,20 @@ export default function LanguageSettings() {
     }
   });
 
-  // User language preference mutation
-  const updateUserLanguageMutation = useMutation({
-    mutationFn: (preferredLocale: string | null) => 
-      apiRequest('/api/users/me', {
-        method: 'PATCH',
-        body: JSON.stringify({ preferred_locale: preferredLocale }),
-        headers: { 'Content-Type': 'application/json' }
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
-      toast({
-        title: "Language changed",
-        description: "Personal language preference updated successfully"
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || 'Failed to update user language preference',
-        variant: 'destructive'
-      });
-    }
-  });
-
   // Handle save changes
   const handleSaveChanges = async () => {
     setIsLoading(true);
     try {
-      const promises = [];
-      
-      if (user) {
-        // Update school language if changed
-        if (schoolLanguage !== (user.schoolDefaultLocale || 'en-ZA')) {
-          promises.push(updateSchoolLanguageMutation.mutateAsync(schoolLanguage));
-        }
+      if (user && schoolLanguage !== (user.schoolDefaultLocale || 'en-ZA')) {
+        await updateSchoolLanguageMutation.mutateAsync(schoolLanguage);
+        setHasChanges(false);
         
-        // Update user language if changed
-        if (userLanguage !== (user.preferredLocale || '__use_school_default__')) {
-          const valueToSend = userLanguage === '__use_school_default__' ? null : userLanguage;
-          promises.push(updateUserLanguageMutation.mutateAsync(valueToSend));
+        // Apply the new language if user doesn't have a personal preference
+        if (!user.preferredLocale) {
+          await i18n.changeLanguage(schoolLanguage);
+          applyRTL(schoolLanguage);
         }
       }
-      
-      await Promise.all(promises);
-      setHasChanges(false);
-      setPreviewLanguage(''); // Clear preview after saving
-      
-      // Apply the resolved language
-      const newLanguage = resolveLanguage(
-        userLanguage === '__use_school_default__' ? null : userLanguage, 
-        schoolLanguage || 'en-ZA'
-      );
-      await i18n.changeLanguage(newLanguage);
-      applyRTL(newLanguage);
-      
     } catch (error) {
       console.error('Save changes error:', error);
     }
@@ -163,36 +105,15 @@ export default function LanguageSettings() {
 
   // Handle preview
   const handlePreview = async (language: string) => {
-    const resolvedLanguage = language || resolveLanguage(
-      userLanguage === '__use_school_default__' ? null : userLanguage, 
-      schoolLanguage || 'en-ZA'
-    );
-    
-    setPreviewLanguage(resolvedLanguage);
-    await i18n.changeLanguage(resolvedLanguage);
-    applyRTL(resolvedLanguage);
+    await i18n.changeLanguage(language);
+    applyRTL(language);
     
     // Show toast
-    const languageName = languages.find(l => l.code === resolvedLanguage)?.name || resolvedLanguage;
+    const languageName = languages.find(l => l.code === language)?.name || language;
     toast({
       title: `Previewing ${languageName}`,
-      description: 'Preview only - changes not saved',
+      description: 'This is how the school interface will appear',
       duration: 3000
-    });
-  };
-
-  // Handle reset preview
-  const handleResetPreview = async () => {
-    if (!user) return;
-    
-    const currentLanguage = resolveLanguage(user.preferredLocale, user.schoolDefaultLocale);
-    await i18n.changeLanguage(currentLanguage);
-    applyRTL(currentLanguage);
-    setPreviewLanguage('');
-    
-    toast({
-      title: 'Preview reset',
-      description: 'Returned to your current language settings'
     });
   };
 
@@ -200,35 +121,6 @@ export default function LanguageSettings() {
   const applyRTL = (language: string) => {
     const isRTL = ['ar', 'he'].includes(language.split('-')[0]);
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
-  };
-
-  // Format sample data for the selected language
-  const formatSamples = (langCode: string) => {
-    const locale = langCode || 'en-ZA';
-    const now = new Date();
-    const number = 1234.56;
-    const currency = 1234.56;
-    
-    try {
-      return {
-        date: now.toLocaleDateString(locale),
-        number: number.toLocaleString(locale),
-        currency: new Intl.NumberFormat(locale, {
-          style: 'currency',
-          currency: locale.includes('ZA') ? 'ZAR' : 'USD'
-        }).format(currency)
-      };
-    } catch (error) {
-      // Fallback to English formatting if locale is not supported
-      return {
-        date: now.toLocaleDateString('en-US'),
-        number: number.toLocaleString('en-US'),
-        currency: new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency: 'USD'
-        }).format(currency)
-      };
-    }
   };
 
   // Get language name for display
@@ -257,9 +149,9 @@ export default function LanguageSettings() {
             <Globe className="w-5 h-5 text-blue-600" />
           </div>
           <div>
-            <CardTitle className="text-xl">Language & Region Settings</CardTitle>
+            <CardTitle className="text-xl">School Language Settings</CardTitle>
             <CardDescription>
-              Configure language preferences for your school and personal use
+              Set the default language for your school. Users can override this in their personal profile if needed.
             </CardDescription>
           </div>
         </div>
@@ -269,22 +161,12 @@ export default function LanguageSettings() {
         {/* Current Language Display */}
         <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
           <div className="flex items-center gap-2 mb-2">
-            <Languages className="w-4 h-4 text-blue-600" />
-            <Label className="text-sm font-medium text-blue-900">Current Language</Label>
+            <Globe className="w-4 h-4 text-blue-600" />
+            <Label className="text-sm font-medium text-blue-900">Current School Language</Label>
           </div>
           <div className="text-sm text-blue-700">
-            {getLanguageName(i18n.language)}
-            {previewLanguage && (
-              <span className="ml-2 px-2 py-1 bg-amber-100 text-amber-800 text-xs rounded-md font-medium">
-                Preview Mode
-              </span>
-            )}
+            {getLanguageName(user.schoolDefaultLocale || 'en-ZA')}
           </div>
-        </div>
-
-        {/* Language Precedence Info */}
-        <div className="text-xs text-muted-foreground p-3 bg-muted/30 rounded-md">
-          <strong>Language Priority:</strong> Your personal preference → School default → Browser settings → English (South Africa)
         </div>
 
         {/* School Default Language */}
@@ -294,16 +176,6 @@ export default function LanguageSettings() {
           </div>
           
           <div className="space-y-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search languages..."
-                value={languageSearch}
-                onChange={(e) => setLanguageSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            
             <Select
               value={schoolLanguage}
               onValueChange={(value) => {
@@ -312,10 +184,10 @@ export default function LanguageSettings() {
               }}
             >
               <SelectTrigger id="school-language">
-                <SelectValue placeholder="Select school default language" />
+                <SelectValue placeholder="Select default language" />
               </SelectTrigger>
               <SelectContent className="max-h-60">
-                {filteredLanguages.map((language) => (
+                {languages.map((language) => (
                   <SelectItem key={language.code} value={language.code}>
                     <div className="flex flex-col">
                       <span>{language.name}</span>
@@ -325,55 +197,17 @@ export default function LanguageSettings() {
                 ))}
               </SelectContent>
             </Select>
-            
-            <div className="text-xs text-muted-foreground">
-              Current: {getLanguageName(user.schoolDefaultLocale || 'en-ZA')}
-            </div>
           </div>
         </div>
 
-        {/* Personal Language Preference */}
-        <div className="space-y-3">
-          <Label htmlFor="user-language" className="text-sm font-medium">Personal Language Preference</Label>
-          
-          <Select
-            value={userLanguage}
-            onValueChange={(value) => {
-              setUserLanguage(value);
-              const resolvedLanguage = resolveLanguage(
-                value === '__use_school_default__' ? null : value,
-                schoolLanguage || 'en-ZA'
-              );
-              handlePreview(resolvedLanguage);
-            }}
-          >
-            <SelectTrigger id="user-language">
-              <SelectValue placeholder="Use school default" />
-            </SelectTrigger>
-            <SelectContent className="max-h-60">
-              <SelectItem value="__use_school_default__">
-                <div className="flex items-center gap-2">
-                  <span>Use school default</span>
-                  <span className="text-xs text-muted-foreground">({getLanguageName(schoolLanguage || 'en-ZA')})</span>
-                </div>
-              </SelectItem>
-              {filteredLanguages.map((language) => (
-                <SelectItem key={language.code} value={language.code}>
-                  <div className="flex flex-col">
-                    <span>{language.name}</span>
-                    <span className="text-xs text-muted-foreground">{language.nativeName}</span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          
-          <div className="text-xs text-muted-foreground">
-            {user.preferredLocale ? (
-              <>Current personal preference: {getLanguageName(user.preferredLocale)}</>
-            ) : (
-              <>Using school default</>
-            )}
+        {/* Information Box */}
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+          <div className="text-sm text-amber-800">
+            <div className="font-medium mb-1">Note about personal preferences</div>
+            <div>
+              Individual users can set their own language preference in their profile settings. 
+              Personal preferences will override this school default.
+            </div>
           </div>
         </div>
 
@@ -388,17 +222,6 @@ export default function LanguageSettings() {
               {isLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
               Save Changes
             </Button>
-            
-            {previewLanguage && (
-              <Button
-                variant="ghost"
-                onClick={handleResetPreview}
-                className="flex items-center gap-2"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Reset Preview
-              </Button>
-            )}
           </div>
           
           {hasChanges && (

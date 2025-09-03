@@ -6237,7 +6237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else if (currentUser?.schoolId) {
         // School staff can only see their school's classrooms with frameworks
         classrooms = await db.query.classrooms.findMany({
-          where: eq(classrooms.schoolId, currentUser.schoolId),
+          where: (classrooms, { eq }) => eq(classrooms.schoolId, currentUser.schoolId),
           with: {
             classroomFrameworks: {
               with: {

@@ -186,6 +186,11 @@ export default function StudentEditProfile() {
     queryKey: ["/api/frameworks"],
   });
 
+  // Fetch classroom teachers for class teacher dropdown
+  const { data: classroomTeachers } = useQuery<Array<{id: string, name: string, title?: string, role: string}>>({
+    queryKey: ["/api/classroom-teachers"],
+  });
+
   // Form setup
   const form = useForm<StudentEditFormData>({
     resolver: zodResolver(studentEditSchema),
@@ -346,10 +351,10 @@ export default function StudentEditProfile() {
   const cleanFormData = (formData: StudentEditFormData) => {
     const cleaned = { ...formData };
     
-    // Convert empty strings to undefined for date fields
-    if (cleaned.transferDate === "") cleaned.transferDate = undefined;
-    if (cleaned.visaExpiry === "") cleaned.visaExpiry = undefined;
-    if (cleaned.dateOfBirth === "") cleaned.dateOfBirth = undefined;
+    // Convert empty strings to null for date fields to prevent foreign key violations
+    if (cleaned.transferDate === "") cleaned.transferDate = null as any;
+    if (cleaned.visaExpiry === "") cleaned.visaExpiry = null as any;
+    if (cleaned.dateOfBirth === "") cleaned.dateOfBirth = null as any;
     
     return cleaned;
   };
@@ -992,9 +997,20 @@ export default function StudentEditProfile() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Class Teacher</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select class teacher" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {classroomTeachers?.map((teacher) => (
+                                <SelectItem key={teacher.id} value={teacher.name}>
+                                  {teacher.title ? `${teacher.title} ${teacher.name}` : teacher.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}

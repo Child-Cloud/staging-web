@@ -2521,6 +2521,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get teachers assigned to classrooms for class teacher dropdown
+  app.get("/api/classroom-teachers", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
+        return res.status(403).json({ message: "Access denied - staff only" });
+      }
+      
+      // School staff only see teachers from their own school
+      const schoolId = currentUser.role === 'platform_admin' 
+        ? req.query.schoolId as string || currentUser.schoolId
+        : currentUser.schoolId;
+        
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+      
+      // Get classrooms with their assigned staff
+      const classrooms = await storage.getClassrooms(schoolId);
+      
+      // Get all staff for the school
+      const allStaff = await storage.getStaffBySchool(schoolId);
+      
+      // Create a set of unique teacher IDs who are assigned to classrooms
+      const assignedTeacherIds = new Set<string>();
+      classrooms.forEach(classroom => {
+        if (classroom.staffIds && Array.isArray(classroom.staffIds)) {
+          classroom.staffIds.forEach(staffId => assignedTeacherIds.add(staffId));
+        }
+      });
+      
+      // Filter staff to only include those assigned to classrooms
+      const classroomTeachers = allStaff
+        .filter(staff => assignedTeacherIds.has(staff.id))
+        .map(staff => ({
+          id: staff.id,
+          name: `${staff.firstName} ${staff.lastName}`,
+          title: staff.title,
+          role: staff.role,
+          email: staff.email
+        }));
+      
+      res.json(classroomTeachers);
+    } catch (error) {
+      console.error('Get classroom teachers error:', error);
+      res.status(500).json({ message: "Failed to get classroom teachers" });
+    }
+  });
+
   // Get AI recommendation for an application
   app.get("/api/applications/:id/recommendation", async (req, res) => {
     try {

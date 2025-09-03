@@ -159,7 +159,8 @@ export default function ClassroomsPage() {
       if (!response.ok) {
         throw new Error('Failed to delete classroom');
       }
-      return response.json();
+      // DELETE returns 204 with no content, so don't try to parse JSON
+      return true;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });

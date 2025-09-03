@@ -151,13 +151,13 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   // Fetch framework indicators when student has a framework assigned
   // Fetch framework details to get framework type
   const { data: frameworkDetails } = useQuery<{id: string, name: string, frameworkType: string}>({
-    queryKey: [`/api/frameworks/${studentProfile?.student?.frameworkId}`],
+    queryKey: ['/api/frameworks', studentProfile?.student?.frameworkId],
     enabled: !!(studentProfile?.student?.frameworkId),
     queryFn: () => apiRequest(`/api/frameworks/${studentProfile?.student?.frameworkId}`)
   });
 
   const { data: frameworkIndicators = {} } = useQuery<Record<string, Record<string, Array<{id: string, text: string, order: number}>>>>({
-    queryKey: [`/api/frameworks/${studentProfile?.student?.frameworkId}/indicators`],
+    queryKey: ['/api/frameworks', studentProfile?.student?.frameworkId, 'indicators'],
     enabled: !!(studentProfile?.student?.frameworkId),
     queryFn: () => apiRequest(`/api/frameworks/${studentProfile?.student?.frameworkId}/indicators`)
   });

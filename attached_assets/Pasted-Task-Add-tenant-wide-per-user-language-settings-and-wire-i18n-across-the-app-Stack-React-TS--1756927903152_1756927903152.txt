@@ -1,0 +1,44 @@
+Task: Add tenant-wide + per-user language settings and wire i18n across the app.
+
+Stack: React + TS + Tailwind + shadcn/ui. Node/Express + TS. Postgres (Drizzle).
+
+Packages: i18next, react-i18next, i18next-http-backend, i18next-browser-languagedetector.
+
+DB:
+- schools.default_locale TEXT NOT NULL DEFAULT 'en-ZA'
+- users.preferred_locale TEXT NULL
+
+Precedence:
+user.preferred_locale → schools.default_locale → browser → 'en'.
+
+Init (client):
+- Create src/i18n.ts. fallbackLng 'en'. supportedLngs ['en','af-ZA'].
+- Backend path: /locales/{{lng}}/{{ns}}.json
+- Namespaces: ['common','nav','toasts','settings'].
+- On changeLanguage, set document.dir = (lng in ['ar','he'] ? 'rtl' : 'ltr').
+
+Boot:
+- GET /api/me returns { preferred_locale, school_default_locale }.
+- Decide lng using precedence. Call i18n.changeLanguage(lng) before initial render.
+
+Settings UI (/settings/system → “Language & Region”):
+- Select A: “School default language”. Save → PATCH /api/schools/:id/settings { default_locale }.
+- Select B: “Personal language preference” with option “Use school default”. Save → PATCH /api/users/me { preferred_locale }.
+- Button “Preview” applies i18n.changeLanguage(lng) for current session only.
+- Single “Save changes” for the card. Toast on success/error.
+
+User menu:
+- Profile → Language (same select as B). Save to /api/users/me.
+
+Files to create:
+- /public/locales/en/{common,nav,toasts,settings}.json
+- /public/locales/af-ZA/{common,nav,toasts,settings}.json
+
+Example keys:
+en/settings.json:
+{ "title":"Language & Region","school_default":"School default language","personal_pref":"Personal language preference","use_school_default":"Use school default","preview":"Preview","save":"Save changes" }
+
+af-ZA/settings.json:
+{ "title":"Taal en Streek","school_default":"Skool se verstektaal","personal_pref":"Persoonlike taalvoorkeur","use_school_default":"Gebruik skool se verstek","preview":"Voorskou","save":"Stoor veranderinge" }
+
+Rule: No hard-coded strings. Replace all UI labels, nav, and toasts with t('…').

@@ -8855,7 +8855,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const lessons = [];
       
       // Parse CSV data based on framework type
-      if (framework.frameworkType === 'eyfs') {
+      const frameworkType = framework.frameworkType?.toLowerCase();
+      console.log('Processing framework type:', frameworkType);
+      
+      if (frameworkType === 'eyfs') {
         // EYFS CSV format: area;elg_name;indicator_order;indicator_text
         for (const row of csvData) {
           if (row.area && row.elg_name && row.indicator_order && row.indicator_text) {
@@ -8874,7 +8877,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
             lessons.push(lesson);
           }
         }
-      } else if (framework.frameworkType === 'montessori') {
+      } else if (frameworkType === 'montessori') {
         // Montessori CSV format: Subject;Category;Standard
         let sequenceCounter = 1;
         for (const row of csvData) {

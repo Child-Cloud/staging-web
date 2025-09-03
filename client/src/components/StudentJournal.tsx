@@ -544,7 +544,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           <div className="flex items-center gap-3 mt-2">
                             {entry.frameworkElg && (
                               <div className="text-xs text-gray-600">
-                                ELG: {entry.frameworkElg}
+                                {frameworkDetails?.frameworkType === 'eyfs' ? 'ELG' :
+                                 frameworkDetails?.frameworkType === 'montessori' ? 'Category' : 'ELG'}: {entry.frameworkElg}
                               </div>
                             )}
                             {entry.progressStatus && (
@@ -552,10 +553,14 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                                 <div className={`w-2.5 h-2.5 rounded-full ${
                                   entry.progressStatus === 'emerging' ? 'bg-red-400' :
                                   entry.progressStatus === 'developing' ? 'bg-yellow-400' :
-                                  entry.progressStatus === 'secure' ? 'bg-green-400' : 'bg-gray-400'
+                                  entry.progressStatus === 'secure' ? 'bg-green-400' :
+                                  entry.progressStatus === 'introduced' ? 'bg-blue-400' :
+                                  entry.progressStatus === 'practiced' ? 'bg-orange-400' :
+                                  entry.progressStatus === 'mastered' ? 'bg-green-500' :
+                                  entry.progressStatus === 'needs_more' ? 'bg-red-500' : 'bg-gray-400'
                                 }`}></div>
                                 <span className="text-xs font-medium text-gray-700 capitalize">
-                                  {entry.progressStatus}
+                                  {entry.progressStatus === 'needs_more' ? 'Needs More' : entry.progressStatus}
                                 </span>
                               </div>
                             )}

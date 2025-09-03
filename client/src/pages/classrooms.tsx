@@ -521,7 +521,10 @@ export default function ClassroomsPage() {
             <DialogTitle>Create New Classroom</DialogTitle>
           </DialogHeader>
           <Form {...createForm}>
-            <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4">
+            <form onSubmit={(e) => {
+              console.log("Form submit event fired!");
+              createForm.handleSubmit(handleCreate)(e);
+            }} className="space-y-4">
               <FormField
                 control={createForm.control}
                 name="name"
@@ -622,6 +625,12 @@ export default function ClassroomsPage() {
                   type="submit" 
                   disabled={createMutation.isPending}
                   data-testid="button-submit-create"
+                  onClick={(e) => {
+                    console.log("Submit button clicked!");
+                    console.log("Form values:", createForm.getValues());
+                    console.log("Form valid:", createForm.formState.isValid);
+                    console.log("Form errors:", createForm.formState.errors);
+                  }}
                 >
                   {createMutation.isPending ? "Creating..." : "Create Classroom"}
                 </Button>

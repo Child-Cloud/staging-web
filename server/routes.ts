@@ -6297,14 +6297,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Only staff can create classrooms
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' &&
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only staff can create classrooms" });
       }
 
       // Set school from session
       const classroomData = {
         ...req.body,
-        schoolId: currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId,
+        schoolId: (currentUser.role === 'platform_admin' || currentUser.role === 'Master Administrator') ? req.body.schoolId : currentUser.schoolId,
       };
 
       if (!classroomData.schoolId) {
@@ -6331,7 +6332,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Only staff can update classrooms
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' &&
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only staff can update classrooms" });
       }
 
@@ -6368,7 +6370,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentUser = req.session.user;
       
       // Only admins can delete classrooms
-      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin' &&
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only admins can delete classrooms" });
       }
 

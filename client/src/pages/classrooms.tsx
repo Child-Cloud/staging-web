@@ -34,6 +34,17 @@ interface EnhancedClassroom extends Classroom {
   frameworkName?: string;
 }
 
+// Helper function to get framework name from classroom
+const getFrameworkName = (classroom: Classroom): string => {
+  if (classroom.classroomFrameworks && classroom.classroomFrameworks.length > 0) {
+    return classroom.classroomFrameworks
+      .filter(cf => cf.isActive)
+      .map(cf => cf.framework.name)
+      .join(', ') || 'None';
+  }
+  return 'None';
+};
+
 export default function ClassroomsPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('card');
   const [searchFilter, setSearchFilter] = useState('');
@@ -166,7 +177,7 @@ export default function ClassroomsPage() {
     let filtered = enhancedClassrooms.filter(classroom =>
       classroom.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
       (classroom.location && classroom.location.toLowerCase().includes(searchFilter.toLowerCase())) ||
-      (classroom.frameworkName && classroom.frameworkName.toLowerCase().includes(searchFilter.toLowerCase()))
+      (getFrameworkName(classroom).toLowerCase().includes(searchFilter.toLowerCase()))
     );
 
     return filtered.sort((a, b) => {
@@ -330,6 +341,12 @@ export default function ClassroomsPage() {
                       </div>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Framework:</span>
+                    <Badge variant={getFrameworkName(classroom) === 'None' ? 'secondary' : 'default'} data-testid={`text-framework-${classroom.id}`}>
+                      {getFrameworkName(classroom)}
+                    </Badge>
+                  </div>
                   {classroom.description && (
                     <p className="text-sm text-gray-600 mt-2" data-testid={`text-description-${classroom.id}`}>
                       {classroom.description}
@@ -405,8 +422,8 @@ export default function ClassroomsPage() {
                       : classroom.ageGroup || 'Not set'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={classroom.frameworkName === 'None' ? 'secondary' : 'default'}>
-                      {classroom.frameworkName || 'None'}
+                    <Badge variant={getFrameworkName(classroom) === 'None' ? 'secondary' : 'default'}>
+                      {getFrameworkName(classroom)}
                     </Badge>
                   </TableCell>
                   <TableCell>

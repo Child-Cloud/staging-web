@@ -6247,11 +6247,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let classrooms;
       
       if (currentUser?.role === 'platform_admin') {
-        // Platform admin can see all classrooms
-        classrooms = await storage.getClassrooms();
+        // Platform admin can see all classrooms with frameworks
+        classrooms = await db.query.classrooms.findMany({
+          with: {
+            classroomFrameworks: {
+              with: {
+                framework: true
+              }
+            }
+          }
+        });
       } else if (currentUser?.schoolId) {
-        // School staff can only see their school's classrooms
-        classrooms = await storage.getClassrooms(currentUser.schoolId);
+        // School staff can only see their school's classrooms with frameworks
+        classrooms = await db.query.classrooms.findMany({
+          where: eq(classrooms.schoolId, currentUser.schoolId),
+          with: {
+            classroomFrameworks: {
+              with: {
+                framework: true
+              }
+            }
+          }
+        });
       } else {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -6294,17 +6311,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentUser = req.session.user;
-      console.log("CREATE CLASSROOM - Current user:", { 
-        userId: currentUser?.id, 
-        role: currentUser?.role, 
-        schoolId: currentUser?.schoolId 
-      });
       
       // Only staff can create classrooms
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
           currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' &&
           currentUser.role !== 'Master Administrator')) {
-        console.log("CREATE CLASSROOM - Permission denied. User role:", currentUser?.role);
         return res.status(403).json({ message: "Access denied - only staff can create classrooms" });
       }
 
@@ -6318,8 +6329,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "School ID is required" });
       }
 
-      const validatedData = insertClassroomSchema.parse(classroomData);
+      const { frameworkId, ...classroomOnlyData } = classroomData;
+      const validatedData = insertClassroomSchema.parse(classroomOnlyData);
       const newClassroom = await storage.createClassroom(validatedData);
+
+      // If a framework was selected, create the classroom-framework relationship
+      if (frameworkId) {
+        try {
+          await db.insert(classroomFrameworks)
+            .values({
+              classroomId: newClassroom.id,
+              frameworkId: frameworkId
+            });
+          console.log(`Framework ${frameworkId} assigned to classroom ${newClassroom.id}`);
+        } catch (frameworkError) {
+          console.error('Error assigning framework to classroom:', frameworkError);
+          // Don't fail the whole request, just log the error
+        }
+      }
 
       res.status(201).json(newClassroom);
     } catch (error) {

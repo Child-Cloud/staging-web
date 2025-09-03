@@ -3028,6 +3028,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("PUT /api/students/:id - Validated data:", JSON.stringify(validatedData, null, 2));
       console.log("PUT /api/students/:id - Enrollment status specifically:", validatedData.enrollmentStatus);
       
+      // Convert empty frameworkId to null to avoid foreign key constraint violation
+      if (validatedData.frameworkId === "") {
+        validatedData.frameworkId = null;
+        console.log("PUT /api/students/:id - Converted empty frameworkId to null");
+      }
+      
       const student = await storage.updateStudent(req.params.id, validatedData);
       if (!student) {
         return res.status(404).json({ message: "Student not found" });

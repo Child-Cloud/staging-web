@@ -9235,16 +9235,22 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       let studentFirstName, studentGender;
       if (studentId) {
         try {
+          console.log('🔍 Attempting to fetch student with ID:', studentId);
           const student = await storage.getStudent(studentId);
+          console.log('🔍 Raw student data:', student);
           if (student) {
             studentFirstName = student.firstName;
             studentGender = student.gender;
             console.log('📝 Student details:', { firstName: studentFirstName, gender: studentGender });
+          } else {
+            console.log('❌ No student found with ID:', studentId);
           }
         } catch (error) {
           console.log('⚠️ Could not fetch student details:', error);
           // Continue without student details - will use fallback in AI generation
         }
+      } else {
+        console.log('❌ No studentId provided');
       }
 
       // Generate observation note using AI

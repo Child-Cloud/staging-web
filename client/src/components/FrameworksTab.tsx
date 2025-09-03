@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, FileText, BookOpen, Users, Download } from 'lucide-react';
+import { Upload, FileText, BookOpen, Users, Download, Trash2, AlertTriangle } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface Framework {
@@ -29,7 +29,10 @@ export function FrameworksTab() {
   // State management
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedFramework, setSelectedFramework] = useState<Framework | null>(null);
+  const [frameworkToDelete, setFrameworkToDelete] = useState<Framework | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [newFramework, setNewFramework] = useState({
     name: '',
@@ -97,6 +100,38 @@ export function FrameworksTab() {
     }
   });
 
+  // Check framework dependencies
+  const { data: dependencies, isLoading: checkingDependencies } = useQuery({
+    queryKey: ['/api/frameworks', frameworkToDelete?.id, 'dependencies'],
+    queryFn: () => apiRequest(`/api/frameworks/${frameworkToDelete?.id}/dependencies`),
+    enabled: !!frameworkToDelete,
+  });
+
+  // Delete framework mutation
+  const deleteFrameworkMutation = useMutation({
+    mutationFn: (frameworkId: string) => {
+      return apiRequest(`/api/frameworks/${frameworkId}`, {
+        method: 'DELETE'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/frameworks'] });
+      toast({
+        title: 'Framework Deleted',
+        description: 'Framework has been successfully deleted',
+        className: 'bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-400'
+      });
+      handleCloseDeleteModal();
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Delete Failed',
+        description: error.message || 'Failed to delete framework',
+        variant: 'destructive'
+      });
+    }
+  });
+
   const handleCreateFramework = () => {
     if (!newFramework.name || !newFramework.frameworkType) {
       toast({
@@ -142,6 +177,35 @@ export function FrameworksTab() {
     };
     
     reader.readAsText(csvFile);
+  };
+
+  const handleDeleteFramework = (framework: Framework) => {
+    setFrameworkToDelete(framework);
+    setDeleteConfirmation('');
+    setShowDeleteModal(true);
+  };
+
+  const handleCloseDeleteModal = () => {
+    setShowDeleteModal(false);
+    setFrameworkToDelete(null);
+    setDeleteConfirmation('');
+  };
+
+  const handleConfirmDelete = () => {
+    if (!frameworkToDelete) return;
+    
+    if (dependencies?.dependencies?.length > 0) {
+      if (deleteConfirmation !== 'DELETE') {
+        toast({
+          title: 'Confirmation Required',
+          description: 'Please type DELETE to confirm framework deletion',
+          variant: 'destructive'
+        });
+        return;
+      }
+    }
+    
+    deleteFrameworkMutation.mutate(frameworkToDelete.id);
   };
 
   if (isLoading) {
@@ -368,6 +432,15 @@ export function FrameworksTab() {
                         <Upload className="w-4 h-4 mr-1" />
                         Upload Data
                       </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleDeleteFramework(framework)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                        data-testid={`button-delete-framework-${framework.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -417,6 +490,103 @@ export function FrameworksTab() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog open={showDeleteModal} onOpenChange={handleCloseDeleteModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-600">
+              <AlertTriangle className="w-5 h-5" />
+              Delete Framework
+            </DialogTitle>
+            <DialogDescription>
+              {checkingDependencies ? (
+                "Checking framework dependencies..."
+              ) : dependencies?.canDelete ? (
+                `Are you sure you want to delete "${frameworkToDelete?.name}"? This action cannot be undone.`
+              ) : (
+                `This framework cannot be deleted because it has dependencies. Please review the modules below:`
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {!checkingDependencies && dependencies && (
+            <div className="space-y-4">
+              {dependencies.dependencies?.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="font-medium text-sm">Framework Dependencies:</h4>
+                  {dependencies.dependencies.map((dep: any, index: number) => (
+                    <div key={index} className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertTriangle className="w-4 h-4 text-red-500" />
+                        <span className="font-medium text-red-700 dark:text-red-400">
+                          {dep.module} ({dep.count} items)
+                        </span>
+                      </div>
+                      {dep.items?.length > 0 && (
+                        <div className="space-y-1">
+                          {dep.items.slice(0, 3).map((item: any, i: number) => (
+                            <div key={i} className="text-sm text-red-600 dark:text-red-300">
+                              • {item.name} {item.class && `(${item.class})`}
+                            </div>
+                          ))}
+                          {dep.items.length > 3 && (
+                            <div className="text-sm text-red-600 dark:text-red-300">
+                              • ... and {dep.items.length - 3} more
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
+                    <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                      To delete this framework, you must first remove it from all linked students and delete any associated journal entries.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="delete-confirmation" className="text-sm font-medium">
+                      Type <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-red-600 dark:text-red-400">DELETE</code> to confirm deletion:
+                    </Label>
+                    <Input
+                      id="delete-confirmation"
+                      value={deleteConfirmation}
+                      onChange={(e) => setDeleteConfirmation(e.target.value)}
+                      placeholder="Type DELETE to confirm"
+                      className="border-red-300 dark:border-red-700"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" onClick={handleCloseDeleteModal}>
+                  Cancel
+                </Button>
+                {dependencies.canDelete ? (
+                  <Button
+                    variant="destructive"
+                    onClick={handleConfirmDelete}
+                    disabled={deleteFrameworkMutation.isPending}
+                  >
+                    {deleteFrameworkMutation.isPending ? 'Deleting...' : 'Delete Framework'}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="destructive"
+                    onClick={handleConfirmDelete}
+                    disabled={deleteConfirmation !== 'DELETE' || deleteFrameworkMutation.isPending}
+                  >
+                    {deleteFrameworkMutation.isPending ? 'Deleting...' : 'Force Delete'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

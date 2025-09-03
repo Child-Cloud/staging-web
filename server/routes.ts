@@ -8878,19 +8878,19 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
           }
         }
       } else if (frameworkType === 'montessori') {
-        // Montessori CSV format: Subject;Category;Standard
+        // Montessori CSV format: subject;category;standard (lowercase)
         let sequenceCounter = 1;
         for (const row of csvData) {
-          if (row.Subject && row.Category && row.Standard) {
-            const lessonKey = `${row.Subject.substring(0, 3)}.${row.Category.substring(0, 3)}.${sequenceCounter}`;
+          if (row.subject && row.category && row.standard) {
+            const lessonKey = `${row.subject.substring(0, 3)}.${row.category.substring(0, 3)}.${sequenceCounter}`;
             
             const lesson = {
               frameworkId,
               lessonKey,
-              subject: row.Subject, // Montessori Subject (Practical Life, Sensorial, etc.)
-              category: row.Category, // Montessori Category (Care of person, Movement, etc.)
-              title: `${row.Category} - Standard ${sequenceCounter}`,
-              description: row.Standard,
+              subject: row.subject, // Montessori Subject (Practical Life, Sensorial, etc.)
+              category: row.category, // Montessori Category (Care of person, Movement, etc.)
+              title: `${row.category} - Standard ${sequenceCounter}`,
+              description: row.standard,
               sequence: sequenceCounter,
             };
             
@@ -8920,6 +8920,161 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Error uploading CSV:', error);
       res.status(500).json({ error: 'Failed to upload CSV data' });
+    }
+  });
+
+  // Check framework dependencies before deletion
+  app.get('/api/frameworks/:frameworkId/dependencies', isAuthenticated, async (req: any, res) => {
+    try {
+      const { frameworkId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Verify framework belongs to school
+      const framework = await db.query.learningFrameworks.findFirst({
+        where: (learningFrameworks, { and, eq }) => and(
+          eq(learningFrameworks.id, frameworkId),
+          eq(learningFrameworks.schoolId, currentUser.schoolId)
+        )
+      });
+
+      if (!framework) {
+        return res.status(404).json({ error: 'Framework not found or access denied' });
+      }
+
+      const dependencies = [];
+
+      // Check if framework is linked to students (learning progress)
+      const linkedStudents = await db.query.students.findMany({
+        where: eq(students.frameworkId, frameworkId),
+        columns: { id: true, firstName: true, lastName: true, className: true }
+      });
+
+      if (linkedStudents.length > 0) {
+        dependencies.push({
+          module: 'Learning Progress',
+          type: 'students',
+          count: linkedStudents.length,
+          items: linkedStudents.map(s => ({
+            name: `${s.firstName} ${s.lastName}`,
+            class: s.className
+          }))
+        });
+      }
+
+      // Check if framework has lesson plans
+      const frameworkLessonsCount = await db.query.frameworkLessons.findMany({
+        where: eq(frameworkLessons.frameworkId, frameworkId)
+      });
+
+      if (frameworkLessonsCount.length > 0) {
+        dependencies.push({
+          module: 'Framework Lessons',
+          type: 'lessons',
+          count: frameworkLessonsCount.length,
+          items: []
+        });
+      }
+
+      // Check if framework is used in journal entries
+      const journalEntries = await db.query.journals.findMany({
+        where: eq(journals.frameworkId, frameworkId),
+        limit: 5,
+        with: {
+          student: {
+            columns: { firstName: true, lastName: true, className: true }
+          }
+        }
+      });
+
+      if (journalEntries.length > 0) {
+        dependencies.push({
+          module: 'Journal Entries',
+          type: 'journals',
+          count: journalEntries.length,
+          items: journalEntries.map(j => ({
+            name: `${j.student?.firstName} ${j.student?.lastName}`,
+            class: j.student?.className
+          }))
+        });
+      }
+
+      res.json({
+        framework: {
+          id: framework.id,
+          name: framework.name,
+          frameworkType: framework.frameworkType
+        },
+        dependencies,
+        canDelete: dependencies.length === 0
+      });
+
+    } catch (error) {
+      console.error('Error checking framework dependencies:', error);
+      res.status(500).json({ error: 'Failed to check dependencies' });
+    }
+  });
+
+  // Delete framework
+  app.delete('/api/frameworks/:frameworkId', isAuthenticated, async (req: any, res) => {
+    try {
+      const { frameworkId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Verify framework belongs to school
+      const framework = await db.query.learningFrameworks.findFirst({
+        where: (learningFrameworks, { and, eq }) => and(
+          eq(learningFrameworks.id, frameworkId),
+          eq(learningFrameworks.schoolId, currentUser.schoolId)
+        )
+      });
+
+      if (!framework) {
+        return res.status(404).json({ error: 'Framework not found or access denied' });
+      }
+
+      // Check for dependencies before deletion
+      const linkedStudents = await db.query.students.findMany({
+        where: eq(students.frameworkId, frameworkId)
+      });
+
+      const frameworkLessonsCount = await db.query.frameworkLessons.findMany({
+        where: eq(frameworkLessons.frameworkId, frameworkId)
+      });
+
+      const journalEntries = await db.query.journals.findMany({
+        where: eq(journals.frameworkId, frameworkId)
+      });
+
+      if (linkedStudents.length > 0 || frameworkLessonsCount.length > 0 || journalEntries.length > 0) {
+        return res.status(400).json({ 
+          error: 'Cannot delete framework with existing dependencies',
+          dependencies: {
+            students: linkedStudents.length,
+            lessons: frameworkLessonsCount.length,
+            journals: journalEntries.length
+          }
+        });
+      }
+
+      // Delete framework lessons first
+      await db.delete(frameworkLessons).where(eq(frameworkLessons.frameworkId, frameworkId));
+
+      // Delete the framework
+      await db.delete(learningFrameworks).where(eq(learningFrameworks.id, frameworkId));
+
+      res.json({ message: 'Framework deleted successfully' });
+
+    } catch (error) {
+      console.error('Error deleting framework:', error);
+      res.status(500).json({ error: 'Failed to delete framework' });
     }
   });
 

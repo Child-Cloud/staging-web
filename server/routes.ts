@@ -1266,13 +1266,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { preferred_locale } = req.body;
       const userId = req.session.userId;
 
-      if (!preferred_locale) {
-        return res.status(400).json({ error: 'preferred_locale is required' });
-      }
+      // Allow null/undefined values to clear the preference
+      const localeValue = preferred_locale === null || preferred_locale === undefined ? null : preferred_locale;
 
       // Update user's preferred locale
       await db.update(users).set({ 
-        preferredLocale: preferred_locale 
+        preferredLocale: localeValue 
       }).where(eq(users.id, userId));
 
       res.json({ message: 'User language preference updated successfully' });

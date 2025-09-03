@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useTranslation } from 'react-i18next';
+import { Search, RefreshCw } from 'lucide-react';
 import { resolveLanguage } from '@/i18n';
 
 interface Language {
@@ -24,11 +26,18 @@ interface User {
 
 export default function LanguageSettings() {
   const { toast } = useToast();
-  const { t, i18n } = useTranslation(['common', 'toasts']);
+  const { t, i18n } = useTranslation(['settings', 'common', 'toasts']);
   const queryClient = useQueryClient();
-  const [previewLanguage, setPreviewLanguage] = useState<string>('');
   
-  // Fetch user info to get current settings
+  // State management
+  const [schoolLanguage, setSchoolLanguage] = useState<string>('');
+  const [userLanguage, setUserLanguage] = useState<string>('__use_school_default__');
+  const [previewLanguage, setPreviewLanguage] = useState<string>('');
+  const [languageSearch, setLanguageSearch] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  
+  // Fetch user info
   const { data: user } = useQuery<User>({
     queryKey: ['/api/auth/me'],
     retry: false
@@ -39,21 +48,47 @@ export default function LanguageSettings() {
     queryKey: ['/api/locales']
   });
 
+  // Filter languages based on search
+  const filteredLanguages = useMemo(() => {
+    if (!languageSearch.trim()) return languages;
+    const searchTerm = languageSearch.toLowerCase();
+    return languages.filter(lang => 
+      lang.name.toLowerCase().includes(searchTerm) ||
+      lang.nativeName.toLowerCase().includes(searchTerm) ||
+      lang.code.toLowerCase().includes(searchTerm)
+    );
+  }, [languages, languageSearch]);
+
+  // Initialize state when user data loads
+  useEffect(() => {
+    if (user) {
+      setSchoolLanguage(user.schoolDefaultLocale || 'en-ZA');
+      setUserLanguage(user.preferredLocale || '__use_school_default__');
+    }
+  }, [user]);
+
+  // Check for changes
+  useEffect(() => {
+    if (user) {
+      const schoolChanged = schoolLanguage !== (user.schoolDefaultLocale || 'en-ZA');
+      const userChanged = userLanguage !== (user.preferredLocale || '__use_school_default__');
+      setHasChanges(schoolChanged || userChanged);
+    }
+  }, [schoolLanguage, userLanguage, user]);
+
   // School language update mutation
   const updateSchoolLanguageMutation = useMutation({
     mutationFn: (defaultLocale: string) => 
       apiRequest(`/api/schools/${user?.schoolId}/settings`, {
         method: 'PATCH',
         body: JSON.stringify({ default_locale: defaultLocale }),
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers: { 'Content-Type': 'application/json' }
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
       toast({
         title: t('toasts:success.settings_updated'),
-        description: 'School default language updated successfully'
+        description: t('settings:school_default_description')
       });
     },
     onError: (error: any) => {
@@ -67,191 +102,320 @@ export default function LanguageSettings() {
 
   // User language preference mutation
   const updateUserLanguageMutation = useMutation({
-    mutationFn: (preferredLocale: string) => 
+    mutationFn: (preferredLocale: string | null) => 
       apiRequest('/api/users/me', {
         method: 'PATCH',
         body: JSON.stringify({ preferred_locale: preferredLocale }),
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers: { 'Content-Type': 'application/json' }
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
       toast({
         title: t('toasts:success.language_changed'),
-        description: 'Personal language preference updated successfully'
+        description: t('settings:personal_preference_description')
       });
     },
     onError: (error: any) => {
       toast({
         title: t('toasts:error.generic'),
-        description: error.message || 'Failed to update personal language preference',
+        description: error.message || 'Failed to update user language preference',
         variant: 'destructive'
       });
     }
   });
 
-  // Get current resolved language
-  const currentLanguage = resolveLanguage(user?.preferredLocale, user?.schoolDefaultLocale);
-
-  // Initialize preview language with current language
-  useEffect(() => {
-    if (currentLanguage && !previewLanguage) {
-      setPreviewLanguage(currentLanguage);
+  // Handle save changes
+  const handleSaveChanges = async () => {
+    setIsLoading(true);
+    try {
+      const promises = [];
+      
+      if (user) {
+        // Update school language if changed
+        if (schoolLanguage !== (user.schoolDefaultLocale || 'en-ZA')) {
+          promises.push(updateSchoolLanguageMutation.mutateAsync(schoolLanguage));
+        }
+        
+        // Update user language if changed
+        if (userLanguage !== (user.preferredLocale || '__use_school_default__')) {
+          const valueToSend = userLanguage === '__use_school_default__' ? null : userLanguage;
+          promises.push(updateUserLanguageMutation.mutateAsync(valueToSend));
+        }
+      }
+      
+      await Promise.all(promises);
+      setHasChanges(false);
+      setPreviewLanguage(''); // Clear preview after saving
+      
+      // Apply the resolved language
+      const newLanguage = resolveLanguage(
+        userLanguage || null, 
+        schoolLanguage || 'en-ZA'
+      );
+      await i18n.changeLanguage(newLanguage);
+      applyRTL(newLanguage);
+      
+    } catch (error) {
+      console.error('Save changes error:', error);
     }
-  }, [currentLanguage, previewLanguage]);
-
-  const handlePreview = (languageCode: string) => {
-    setPreviewLanguage(languageCode);
-    i18n.changeLanguage(languageCode);
+    setIsLoading(false);
   };
 
-  const handleSaveSchoolDefault = (languageCode: string) => {
-    updateSchoolLanguageMutation.mutate(languageCode);
-  };
-
-  const handleSaveUserPreference = (languageCode: string) => {
-    updateUserLanguageMutation.mutate(languageCode);
-  };
-
-  const handleResetLanguage = () => {
-    const resolvedLanguage = resolveLanguage(user?.preferredLocale, user?.schoolDefaultLocale);
+  // Handle preview
+  const handlePreview = async (language: string) => {
+    const resolvedLanguage = language || resolveLanguage(
+      userLanguage || null, 
+      schoolLanguage || 'en-ZA'
+    );
+    
     setPreviewLanguage(resolvedLanguage);
-    i18n.changeLanguage(resolvedLanguage);
+    await i18n.changeLanguage(resolvedLanguage);
+    applyRTL(resolvedLanguage);
+    
+    // Show toast
+    const languageName = languages.find(l => l.code === resolvedLanguage)?.name || resolvedLanguage;
+    toast({
+      title: t('settings:previewing_language', { language: languageName }),
+      description: 'Preview only - changes not saved',
+      duration: 3000
+    });
   };
 
-  const getLanguageDisplayName = (code: string) => {
-    const language = languages.find(lang => lang.code === code);
-    return language ? `${language.name} (${language.nativeName})` : code;
+  // Handle reset preview
+  const handleResetPreview = async () => {
+    if (!user) return;
+    
+    const currentLanguage = resolveLanguage(user.preferredLocale, user.schoolDefaultLocale);
+    await i18n.changeLanguage(currentLanguage);
+    applyRTL(currentLanguage);
+    setPreviewLanguage('');
+    
+    toast({
+      title: 'Preview reset',
+      description: 'Returned to your current language settings'
+    });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* School Default Language - Only for school admins */}
+  // Apply RTL based on language
+  const applyRTL = (language: string) => {
+    const isRTL = ['ar', 'he'].includes(language.split('-')[0]);
+    document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+  };
+
+  // Format sample data for the selected language
+  const formatSamples = (langCode: string) => {
+    const locale = langCode || 'en-ZA';
+    const now = new Date();
+    const number = 1234.56;
+    const currency = 1234.56;
+    
+    try {
+      return {
+        date: now.toLocaleDateString(locale),
+        number: number.toLocaleString(locale),
+        currency: new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: locale.includes('ZA') ? 'ZAR' : 'USD'
+        }).format(currency)
+      };
+    } catch (error) {
+      // Fallback to English formatting if locale is not supported
+      return {
+        date: now.toLocaleDateString('en-US'),
+        number: number.toLocaleString('en-US'),
+        currency: new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD'
+        }).format(currency)
+      };
+    }
+  };
+
+  // Get language name for display
+  const getLanguageName = (code: string) => {
+    const lang = languages.find(l => l.code === code);
+    return lang ? `${lang.name} (${lang.nativeName})` : code;
+  };
+
+  if (!user) {
+    return (
       <Card>
-        <CardHeader>
-          <CardTitle>{t('common.language')} & Region Settings</CardTitle>
-          <CardDescription>
-            Set the default language for your school and personal language preferences
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* School Default Language */}
-          <div className="space-y-2">
-            <Label htmlFor="school-language">{t('nav.school')} Default Language</Label>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              This will be the default language for all users in your school
-            </p>
-            <div className="flex items-center gap-4">
-              <Select
-                value={user?.schoolDefaultLocale || 'en-ZA'}
-                onValueChange={(value) => setPreviewLanguage(value)}
-              >
-                <SelectTrigger className="w-full max-w-xs">
-                  <SelectValue placeholder="Select school language" />
-                </SelectTrigger>
-                <SelectContent>
-                  {languages.map((language) => (
-                    <SelectItem key={language.code} value={language.code}>
-                      {language.name} ({language.nativeName})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => handlePreview(previewLanguage)}
-                  disabled={!previewLanguage}
-                >
-                  {t('common.preview')}
-                </Button>
-                <Button
-                  onClick={() => handleSaveSchoolDefault(previewLanguage)}
-                  disabled={!previewLanguage || updateSchoolLanguageMutation.isPending}
-                >
-                  {updateSchoolLanguageMutation.isPending ? t('common.loading') : t('common.save')}
-                </Button>
-              </div>
-            </div>
-            {user?.schoolDefaultLocale && (
-              <p className="text-xs text-gray-500">
-                Current: {getLanguageDisplayName(user.schoolDefaultLocale)}
-              </p>
-            )}
-          </div>
-
-          {/* Personal Language Preference */}
-          <div className="space-y-2">
-            <Label htmlFor="personal-language">Personal Language Preference</Label>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Override the school default with your personal language preference
-            </p>
-            <div className="flex items-center gap-4">
-              <Select
-                value={user?.preferredLocale || ''}
-                onValueChange={(value) => setPreviewLanguage(value)}
-              >
-                <SelectTrigger className="w-full max-w-xs">
-                  <SelectValue placeholder="Use school default" />
-                </SelectTrigger>
-                <SelectContent>
-                  {languages.map((language) => (
-                    <SelectItem key={language.code} value={language.code}>
-                      {language.name} ({language.nativeName})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => handlePreview(previewLanguage)}
-                  disabled={!previewLanguage}
-                >
-                  {t('common.preview')}
-                </Button>
-                <Button
-                  onClick={() => handleSaveUserPreference(previewLanguage)}
-                  disabled={updateUserLanguageMutation.isPending}
-                >
-                  {updateUserLanguageMutation.isPending ? t('common.loading') : t('common.save')}
-                </Button>
-              </div>
-            </div>
-            {user?.preferredLocale && (
-              <p className="text-xs text-gray-500">
-                Current personal preference: {getLanguageDisplayName(user.preferredLocale)}
-              </p>
-            )}
-          </div>
-
-          {/* Reset Language */}
-          <div className="pt-4 border-t">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>Reset Language</Label>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Reset preview to your current language settings
-                </p>
-              </div>
-              <Button variant="outline" onClick={handleResetLanguage}>
-                {t('common.reset')}
-              </Button>
-            </div>
-          </div>
-
-          {/* Current Language Info */}
-          <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
-            <h4 className="font-medium text-sm text-blue-900 dark:text-blue-100">
-              Current Language: {getLanguageDisplayName(currentLanguage)}
-            </h4>
-            <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
-              Language precedence: Personal preference → School default → Browser settings → English (South Africa)
-            </p>
+        <CardContent className="p-6">
+          <div className="text-center text-muted-foreground">
+            {t('common:loading')}...
           </div>
         </CardContent>
       </Card>
-    </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('settings:language_region_settings')}</CardTitle>
+        <CardDescription>
+          {t('settings:language_region_description')}
+        </CardDescription>
+        <div className="text-xs text-muted-foreground mt-2">
+          {t('settings:language_precedence')}
+        </div>
+      </CardHeader>
+      
+      <CardContent className="space-y-6">
+        {/* Current Language Display */}
+        <div className="p-3 bg-muted/50 rounded-md">
+          <Label className="text-sm font-medium">{t('settings:current_language')}</Label>
+          <div className="text-sm text-muted-foreground mt-1">
+            {getLanguageName(i18n.language)}
+            {previewLanguage && (
+              <span className="ml-2 text-amber-600 font-medium">
+                ({t('common:preview')})
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* School Default Language */}
+        <div className="space-y-2">
+          <Label htmlFor="school-language">{t('settings:school_default_language')}</Label>
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t('settings:search_languages')}
+                value={languageSearch}
+                onChange={(e) => setLanguageSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select
+              value={schoolLanguage}
+              onValueChange={(value) => {
+                setSchoolLanguage(value);
+                handlePreview(value);
+              }}
+            >
+              <SelectTrigger id="school-language">
+                <SelectValue placeholder="Select school default language" />
+              </SelectTrigger>
+              <SelectContent className="max-h-60">
+                {filteredLanguages.map((language) => (
+                  <SelectItem key={language.code} value={language.code}>
+                    {language.name} ({language.nativeName})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="text-xs text-muted-foreground">
+              {t('settings:current_school_default', { 
+                language: getLanguageName(user.schoolDefaultLocale || 'en-ZA') 
+              })}
+            </div>
+            
+            {/* School Language Samples */}
+            {schoolLanguage && (
+              <div className="p-3 bg-muted/30 rounded-md text-sm">
+                <div className="font-medium mb-2">{t('settings:sample_formatting')}</div>
+                <div className="grid grid-cols-3 gap-4 text-xs">
+                  <div>
+                    <div className="font-medium">{t('settings:date_format')}</div>
+                    <div className="text-muted-foreground">{formatSamples(schoolLanguage).date}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium">{t('settings:number_format')}</div>
+                    <div className="text-muted-foreground">{formatSamples(schoolLanguage).number}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium">{t('settings:currency_format')}</div>
+                    <div className="text-muted-foreground">{formatSamples(schoolLanguage).currency}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Personal Language Preference */}
+        <div className="space-y-2">
+          <Label htmlFor="user-language">{t('settings:personal_language_preference')}</Label>
+          <Select
+            value={userLanguage}
+            onValueChange={(value) => {
+              setUserLanguage(value);
+              const resolvedLanguage = resolveLanguage(
+                value === '__use_school_default__' ? null : value,
+                schoolLanguage || 'en-ZA'
+              );
+              handlePreview(resolvedLanguage);
+            }}
+          >
+            <SelectTrigger id="user-language">
+              <SelectValue placeholder={t('settings:use_school_default')} />
+            </SelectTrigger>
+            <SelectContent className="max-h-60">
+              <SelectItem value="__use_school_default__">{t('settings:use_school_default')}</SelectItem>
+              {filteredLanguages.map((language) => (
+                <SelectItem key={language.code} value={language.code}>
+                  {language.name} ({language.nativeName})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="text-xs text-muted-foreground">
+            {user.preferredLocale ? (
+              t('settings:current_personal_preference', { 
+                language: getLanguageName(user.preferredLocale) 
+              })
+            ) : (
+              t('settings:use_school_default')
+            )}
+          </div>
+          
+          {/* Personal Language Samples */}
+          {userLanguage && userLanguage !== '__use_school_default__' && (
+            <div className="p-3 bg-muted/30 rounded-md text-sm">
+              <div className="font-medium mb-2">{t('settings:sample_formatting')}</div>
+              <div className="grid grid-cols-3 gap-4 text-xs">
+                <div>
+                  <div className="font-medium">{t('settings:date_format')}</div>
+                  <div className="text-muted-foreground">{formatSamples(userLanguage).date}</div>
+                </div>
+                <div>
+                  <div className="font-medium">{t('settings:number_format')}</div>
+                  <div className="text-muted-foreground">{formatSamples(userLanguage).number}</div>
+                </div>
+                <div>
+                  <div className="font-medium">{t('settings:currency_format')}</div>
+                  <div className="text-muted-foreground">{formatSamples(userLanguage).currency}</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-3 pt-4 border-t">
+          <Button
+            onClick={handleSaveChanges}
+            disabled={!hasChanges || isLoading}
+            className="flex items-center gap-2"
+          >
+            {isLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
+            {t('settings:save_changes')}
+          </Button>
+          
+          {previewLanguage && (
+            <Button
+              variant="ghost"
+              onClick={handleResetPreview}
+              className="flex items-center gap-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              {t('settings:reset_language')}
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

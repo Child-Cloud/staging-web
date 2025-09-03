@@ -1,4 +1,4 @@
-import { Bell, Search, Menu, ChevronDown, User, Settings, LogOut } from "lucide-react";
+import { Bell, Search, Menu, ChevronDown, User, Settings, LogOut, Users, GraduationCap, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -9,21 +9,39 @@ import {
   DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
-import { useState } from "react";
-import type { User as UserType } from "@shared/schema";
+import { useState, useRef, useEffect } from "react";
+import type { User as UserType, School, Staff, Student, Parent } from "@shared/schema";
+import { getStaffFullName, getStudentFullName, getParentFullName } from "@shared/schema";
+import { cn } from "@/lib/utils";
 
 interface NavbarProps {
   onMobileMenuToggle?: () => void;
+}
+
+interface SearchResult {
+  type: 'school' | 'staff' | 'student' | 'parent';
+  id: string;
+  name: string;
+  email?: string;
+  school?: string;
+  role?: string;
+  item: any;
 }
 
 export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   
   // Fetch current user
   const { data: user } = useQuery<UserType>({
@@ -41,6 +59,27 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
   const { data: userSchool } = useQuery<{ id: string; name: string; address?: string; country?: string }>({
     queryKey: ['/api/schools', user?.schoolId],
     enabled: !!user?.schoolId,
+    retry: false,
+  });
+
+  // Fetch data for search
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ['/api/schools'],
+    retry: false,
+  });
+
+  const { data: staff = [] } = useQuery<Staff[]>({
+    queryKey: ['/api/staff'],
+    retry: false,
+  });
+
+  const { data: students = [] } = useQuery<Student[]>({
+    queryKey: ['/api/students'],
+    retry: false,
+  });
+
+  const { data: parents = [] } = useQuery<Parent[]>({
+    queryKey: ['/api/parents'],
     retry: false,
   });
 
@@ -76,6 +115,152 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
   const handleLogout = () => {
     logoutMutation.mutate();
   };
+
+  // Perform live search
+  const performLiveSearch = (query: string) => {
+    if (!query.trim() || query.length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+
+    const searchTerm = query.toLowerCase();
+    const results: SearchResult[] = [];
+
+    // Search staff
+    staff.forEach(staffMember => {
+      if (getStaffFullName(staffMember).toLowerCase().includes(searchTerm) ||
+          staffMember.email.toLowerCase().includes(searchTerm)) {
+        results.push({
+          type: 'staff',
+          id: staffMember.id,
+          name: getStaffFullName(staffMember),
+          email: staffMember.email,
+          role: staffMember.role,
+          item: staffMember
+        });
+      }
+    });
+
+    // Search students
+    students.forEach(student => {
+      const fullName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ');
+      if (fullName.toLowerCase().includes(searchTerm) ||
+          student.className?.toLowerCase().includes(searchTerm)) {
+        results.push({
+          type: 'student',
+          id: student.id,
+          name: fullName,
+          school: student.className,
+          item: student
+        });
+      }
+    });
+
+    // Search parents
+    parents.forEach(parent => {
+      if (parent.name.toLowerCase().includes(searchTerm) ||
+          parent.email.toLowerCase().includes(searchTerm)) {
+        results.push({
+          type: 'parent',
+          id: parent.id,
+          name: parent.name,
+          email: parent.email,
+          item: parent
+        });
+      }
+    });
+
+    // Limit results to top 8
+    setSearchResults(results.slice(0, 8));
+    setShowSearchResults(results.length > 0);
+    setSelectedIndex(-1);
+  };
+
+  // Handle search input change
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    performLiveSearch(value);
+  };
+
+  // Handle keyboard navigation
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!showSearchResults || searchResults.length === 0) {
+      if (e.key === 'Enter') {
+        handleSearch(e);
+      }
+      return;
+    }
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setSelectedIndex(prev => (prev < searchResults.length - 1 ? prev + 1 : 0));
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setSelectedIndex(prev => (prev > 0 ? prev - 1 : searchResults.length - 1));
+        break;
+      case 'Enter':
+        e.preventDefault();
+        if (selectedIndex >= 0 && selectedIndex < searchResults.length) {
+          selectResult(searchResults[selectedIndex]);
+        } else {
+          handleSearch(e);
+        }
+        break;
+      case 'Escape':
+        e.preventDefault();
+        setShowSearchResults(false);
+        setSelectedIndex(-1);
+        inputRef.current?.blur();
+        break;
+    }
+  };
+
+  // Select a search result
+  const selectResult = (result: SearchResult) => {
+    setShowSearchResults(false);
+    setSearchQuery(result.name);
+    setSelectedIndex(-1);
+    
+    // Navigate to appropriate page
+    switch (result.type) {
+      case 'staff':
+        setLocation(`/staff-profile/${result.id}`);
+        break;
+      case 'student':
+        setLocation(`/student-profile/${result.id}`);
+        break;
+      case 'parent':
+        setLocation(`/parent-profile/${result.id}`);
+        break;
+    }
+  };
+
+  // Get icon for search result type
+  const getSearchResultIcon = (type: string) => {
+    switch (type) {
+      case 'staff': return <UserCheck className="w-4 h-4" />;
+      case 'student': return <GraduationCap className="w-4 h-4" />;
+      case 'parent': return <Users className="w-4 h-4" />;
+      default: return <Search className="w-4 h-4" />;
+    }
+  };
+
+  // Close search results when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowSearchResults(false);
+        setSelectedIndex(-1);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,19 +316,86 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
         
         <div className="flex items-center ml-auto space-x-4">
           {/* Search Bar */}
-          <div className="search-bar hidden sm:flex">
+          <div ref={searchRef} className="search-bar hidden sm:flex relative">
             <form onSubmit={handleSearch} className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10" />
               <Input 
+                ref={inputRef}
                 type="text" 
                 placeholder="Search students, staff, parents..." 
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={handleSearchKeyPress}
+                onChange={handleSearchChange}
+                onKeyDown={handleKeyDown}
                 className="pl-10 border bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500 w-64"
                 data-testid="navbar-search-input"
               />
             </form>
+            
+            {/* Search Results Dropdown */}
+            {showSearchResults && searchResults.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-96 overflow-hidden">
+                <ScrollArea className="max-h-96">
+                  <div className="py-2">
+                    {searchResults.map((result, index) => (
+                      <div
+                        key={`${result.type}-${result.id}`}
+                        className={cn(
+                          "px-4 py-3 cursor-pointer transition-colors",
+                          selectedIndex === index 
+                            ? "bg-blue-50 text-blue-900" 
+                            : "hover:bg-gray-50"
+                        )}
+                        onClick={() => selectResult(result)}
+                        onMouseEnter={() => setSelectedIndex(index)}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0">
+                            {getSearchResultIcon(result.type)}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium text-gray-900 truncate">
+                                {result.name}
+                              </p>
+                              <Badge 
+                                variant="secondary" 
+                                className="text-xs"
+                              >
+                                {result.type.charAt(0).toUpperCase() + result.type.slice(1)}
+                              </Badge>
+                            </div>
+                            {result.email && (
+                              <p className="text-xs text-gray-500 truncate">{result.email}</p>
+                            )}
+                            {result.school && (
+                              <p className="text-xs text-gray-500 truncate">{result.school}</p>
+                            )}
+                            {result.role && (
+                              <p className="text-xs text-gray-500 truncate">Role: {result.role}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {searchQuery.length >= 2 && (
+                      <div className="border-t px-4 py-2">
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setShowSearchResults(false);
+                            handleSearch(e);
+                          }}
+                          className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                        >
+                          <Search className="w-3 h-3" />
+                          View all results for "{searchQuery}"
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
+            )}
           </div>
           
           {/* Notifications */}

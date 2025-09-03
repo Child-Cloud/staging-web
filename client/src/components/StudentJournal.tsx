@@ -523,7 +523,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                           <h4 className="font-medium">
                             {category?.label || 'General'}
                             {entry.frameworkArea && category?.id === 'learning' && (
-                              <span className="text-sm text-blue-600 font-normal ml-2">
+                              <span className="text-sm text-blue-600 font-bold ml-2">
                                 • {entry.frameworkArea}
                               </span>
                             )}
@@ -543,7 +543,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                         {(entry.frameworkElg || entry.progressStatus) && category?.id === 'learning' && (
                           <div className="flex items-center gap-3 mt-2">
                             {entry.frameworkElg && (
-                              <div className="text-sm font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded-md">
+                              <div className="text-sm font-normal text-blue-700 bg-blue-50 px-2 py-1 rounded-md">
                                 {entry.frameworkElg}
                               </div>
                             )}
@@ -695,16 +695,6 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                     </div>
                   )}
 
-                  {entry.tags && entry.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mb-4">
-                      {entry.tags.map((tag: any, index: number) => (
-                        <Badge key={index} variant="secondary" className="text-xs">
-                          <Tag className="w-3 h-3 mr-1" />
-                          {tag.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
 
                   {entry.acknowledgements && entry.acknowledgements.length > 0 && (
                     <div className="border-t pt-4 mt-4">

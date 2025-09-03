@@ -146,16 +146,8 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
   const { data: studentProfile } = useQuery<{student: {frameworkId?: string}}>({
     queryKey: ['/api/students', studentId, 'profile'],
     enabled: !!studentId,
-    staleTime: 0, // Force fresh data
-    cacheTime: 0 // Don't cache this query
+    staleTime: 0 // Force fresh data to prevent framework caching issues
   });
-
-  // Debug logging to see what framework ID we're getting
-  useEffect(() => {
-    if (studentProfile?.student?.frameworkId) {
-      console.log('StudentJournal - Current framework ID:', studentProfile.student.frameworkId);
-    }
-  }, [studentProfile?.student?.frameworkId]);
 
   // Fetch framework indicators when student has a framework assigned
   // Fetch framework details to get framework type
@@ -1029,24 +1021,57 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  <SelectItem value="emerging">
-                                    <div className="flex items-center gap-2">
-                                      <div className="w-3 h-3 rounded-full bg-red-200"></div>
-                                      <span>Emerging</span>
-                                    </div>
-                                  </SelectItem>
-                                  <SelectItem value="developing">
-                                    <div className="flex items-center gap-2">
-                                      <div className="w-3 h-3 rounded-full bg-yellow-200"></div>
-                                      <span>Developing</span>
-                                    </div>
-                                  </SelectItem>
-                                  <SelectItem value="secure">
-                                    <div className="flex items-center gap-2">
-                                      <div className="w-3 h-3 rounded-full bg-green-200"></div>
-                                      <span>Secure</span>
-                                    </div>
-                                  </SelectItem>
+                                  {frameworkDetails?.frameworkType === 'montessori' ? (
+                                    // Montessori progress status options
+                                    <>
+                                      <SelectItem value="introduced">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-blue-200"></div>
+                                          <span>Introduced</span>
+                                        </div>
+                                      </SelectItem>
+                                      <SelectItem value="practiced">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-yellow-200"></div>
+                                          <span>Practiced</span>
+                                        </div>
+                                      </SelectItem>
+                                      <SelectItem value="mastered">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-green-200"></div>
+                                          <span>Mastered</span>
+                                        </div>
+                                      </SelectItem>
+                                      <SelectItem value="needs_more">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-red-200"></div>
+                                          <span>Needs More</span>
+                                        </div>
+                                      </SelectItem>
+                                    </>
+                                  ) : (
+                                    // EYFS progress status options (default)
+                                    <>
+                                      <SelectItem value="emerging">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-red-200"></div>
+                                          <span>Emerging</span>
+                                        </div>
+                                      </SelectItem>
+                                      <SelectItem value="developing">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-yellow-200"></div>
+                                          <span>Developing</span>
+                                        </div>
+                                      </SelectItem>
+                                      <SelectItem value="secure">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-3 h-3 rounded-full bg-green-200"></div>
+                                          <span>Secure</span>
+                                        </div>
+                                      </SelectItem>
+                                    </>
+                                  )}
                                 </SelectContent>
                               </Select>
                               <FormMessage />

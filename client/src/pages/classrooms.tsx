@@ -217,6 +217,16 @@ export default function ClassroomsPage() {
 
   const handleEdit = (classroom: Classroom) => {
     setEditingClassroom(classroom);
+    
+    // Get the current active framework ID
+    let currentFrameworkId = "";
+    if (classroom.classroomFrameworks && classroom.classroomFrameworks.length > 0) {
+      const activeFramework = classroom.classroomFrameworks.find(cf => cf.isActive);
+      if (activeFramework) {
+        currentFrameworkId = activeFramework.frameworkId;
+      }
+    }
+    
     editForm.reset({
       name: classroom.name,
       capacity: classroom.capacity,
@@ -224,7 +234,7 @@ export default function ClassroomsPage() {
       description: classroom.description || "",
       ageGroup: classroom.ageGroup || null,
       staffIds: classroom.staffIds || [],
-      frameworkId: "", // Will be handled through classroom-framework association
+      frameworkId: currentFrameworkId,
       schoolId: classroom.schoolId,
     });
   };

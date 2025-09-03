@@ -2490,36 +2490,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get classrooms for dropdown selection  
-  app.get("/api/classrooms", async (req, res) => {
-    try {
-      if (!req.session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
-      const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
-          currentUser.role !== 'Master Administrator')) {
-        return res.status(403).json({ message: "Access denied - staff only" });
-      }
-      
-      // School staff only see classrooms from their own school
-      const schoolId = currentUser.role === 'platform_admin' 
-        ? req.query.schoolId as string || currentUser.schoolId
-        : currentUser.schoolId;
-        
-      if (!schoolId) {
-        return res.status(400).json({ message: "School ID required" });
-      }
-      
-      const classrooms = await storage.getClassrooms(schoolId);
-      res.json(classrooms);
-    } catch (error) {
-      console.error('Get classrooms error:', error);
-      res.status(500).json({ message: "Failed to get classrooms" });
-    }
-  });
 
   // Get enhanced classrooms data with detailed stats for table view
   app.get("/api/classrooms/detailed", async (req, res) => {

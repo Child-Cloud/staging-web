@@ -84,15 +84,22 @@ export default function ClassroomsPage() {
 
   // Mutations
   const createMutation = useMutation({
-    mutationFn: (data: ClassroomFormData) => {
+    mutationFn: async (data: ClassroomFormData) => {
       const { frameworkId, ...classroomData } = data;
-      return apiRequest('/api/classrooms', {
+      const response = await fetch('/api/classrooms', {
         method: 'POST',
-        body: {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           ...classroomData,
-          schoolId: '1', // This should be dynamically set based on current user's school
-        }
+          schoolId: 'aaabce17-0584-45ac-8b31-3f54bb5cc59e', // This should be dynamically set based on current user's school
+        })
       });
+      if (!response.ok) {
+        throw new Error('Failed to create classroom');
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
@@ -107,12 +114,19 @@ export default function ClassroomsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<ClassroomFormData> }) => {
+    mutationFn: async ({ id, data }: { id: number; data: Partial<ClassroomFormData> }) => {
       const { frameworkId, ...classroomData } = data;
-      return apiRequest(`/api/classrooms/${id}`, {
+      const response = await fetch(`/api/classrooms/${id}`, {
         method: 'PUT',
-        body: classroomData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(classroomData)
       });
+      if (!response.ok) {
+        throw new Error('Failed to update classroom');
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
@@ -127,9 +141,15 @@ export default function ClassroomsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/classrooms/${id}`, {
-      method: 'DELETE',
-    }),
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/classrooms/${id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete classroom');
+      }
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms/detailed'] });
@@ -178,6 +198,8 @@ export default function ClassroomsPage() {
   };
 
   const handleCreate = (data: ClassroomFormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", createForm.formState.errors);
     createMutation.mutate(data);
   };
 
@@ -540,7 +562,7 @@ export default function ClassroomsPage() {
                   <FormItem>
                     <FormLabel>Location</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-create-classroom-location" />
+                      <Input {...field} value={field.value || ""} data-testid="input-create-classroom-location" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -580,7 +602,7 @@ export default function ClassroomsPage() {
                   <FormItem>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Textarea {...field} data-testid="input-create-classroom-description" />
+                      <Textarea {...field} value={field.value || ""} data-testid="input-create-classroom-description" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -657,7 +679,7 @@ export default function ClassroomsPage() {
                   <FormItem>
                     <FormLabel>Location</FormLabel>
                     <FormControl>
-                      <Input {...field} data-testid="input-edit-classroom-location" />
+                      <Input {...field} value={field.value || ""} data-testid="input-edit-classroom-location" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -697,7 +719,7 @@ export default function ClassroomsPage() {
                   <FormItem>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Textarea {...field} data-testid="input-edit-classroom-description" />
+                      <Textarea {...field} value={field.value || ""} data-testid="input-edit-classroom-description" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

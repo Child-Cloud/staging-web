@@ -6236,7 +6236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       } else if (currentUser?.schoolId) {
         // School staff can only see their school's classrooms with frameworks
-        classrooms = await db.query.classrooms.findMany({
+        const result = await db.query.classrooms.findMany({
           where: (classrooms, { eq }) => eq(classrooms.schoolId, currentUser.schoolId),
           with: {
             classroomFrameworks: {
@@ -6246,6 +6246,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         });
+        classrooms = result;
       } else {
         return res.status(403).json({ message: "Access denied" });
       }

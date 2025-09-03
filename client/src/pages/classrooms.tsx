@@ -98,13 +98,12 @@ export default function ClassroomsPage() {
   // Mutations
   const createMutation = useMutation({
     mutationFn: async (data: ClassroomFormData) => {
-      const { frameworkId, ...classroomData } = data;
       const response = await fetch('/api/classrooms', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(classroomData)
+        body: JSON.stringify(data)
       });
       if (!response.ok) {
         throw new Error('Failed to create classroom');

@@ -93,6 +93,7 @@ import { db } from './db';
 import { eq, and, inArray, asc, sql } from "drizzle-orm";
 import { NotificationService } from './notification-service';
 import { sendGridWebhookService } from './services/sendgridWebhookService';
+import { learningProgressJournalIntegration } from './learning-progress-journal-integration';
 
 const homeworkService = new HomeworkService();
 
@@ -8627,7 +8628,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       let result;
       if (existingProgress) {
-        // Update existing record using storage method (we'll add this to storage)
+        // Update existing record
         result = await db.update(studentProgress)
           .set({
             status,
@@ -8641,7 +8642,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
           ))
           .returning();
       } else {
-        // Create new record using storage method (we'll add this to storage)
+        // Create new record
         result = await db.insert(studentProgress)
           .values({
             studentId,
@@ -8653,10 +8654,122 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
           .returning();
       }
 
+      // *** LEARNING PROGRESS → STUDENT JOURNAL INTEGRATION ***
+      // Automatically create a journal entry for this progress update
+      if (result[0]) {
+        try {
+          const journalEntryId = await learningProgressJournalIntegration.createJournalEntryFromProgress({
+            studentId,
+            lessonId,
+            status,
+            recordedBy: currentUser.id,
+            notes,
+            progressId: result[0].id
+          });
+
+          if (journalEntryId) {
+            console.log(`✅ Auto-created journal entry ${journalEntryId} for progress update ${result[0].id}`);
+          }
+        } catch (integrationError) {
+          // Don't fail the main request if journal creation fails
+          console.error('Failed to create journal entry from progress update:', integrationError);
+        }
+      }
+
       res.json(result[0]);
     } catch (error) {
       console.error('Error updating student progress:', error);
       res.status(500).json({ error: 'Failed to update progress' });
+    }
+  });
+
+  // ========================================
+  // LEARNING PROGRESS ↔ JOURNAL INTEGRATION ROUTES
+  // ========================================
+
+  // POST /api/journal-entries/:entryId/suggest-progress - Get learning progress suggestions from journal entry
+  app.post('/api/journal-entries/:entryId/suggest-progress', async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { entryId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.id) {
+        return res.status(403).json({ message: "User session required" });
+      }
+
+      // Get suggestions from the integration service
+      const suggestions = await learningProgressJournalIntegration.suggestProgressFromJournalEntry(entryId);
+
+      res.json(suggestions);
+    } catch (error) {
+      console.error('Error getting progress suggestions from journal:', error);
+      res.status(500).json({ error: 'Failed to get progress suggestions' });
+    }
+  });
+
+  // POST /api/journal-entries/:entryId/create-progress - Create progress update from journal suggestion
+  app.post('/api/journal-entries/:entryId/create-progress', async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { entryId } = req.params;
+      const { studentId, lessonId, suggestedStatus, notes } = req.body;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.id) {
+        return res.status(403).json({ message: "User session required" });
+      }
+
+      // Create progress from journal suggestion
+      const progressId = await learningProgressJournalIntegration.createProgressFromJournalSuggestion({
+        studentId,
+        lessonId,
+        suggestedStatus,
+        recordedBy: currentUser.id,
+        journalEntryId: entryId,
+        notes
+      });
+
+      if (progressId) {
+        console.log(`✅ Created progress update ${progressId} from journal entry ${entryId}`);
+        res.json({ progressId, message: 'Progress update created successfully' });
+      } else {
+        res.status(500).json({ error: 'Failed to create progress update' });
+      }
+    } catch (error) {
+      console.error('Error creating progress from journal:', error);
+      res.status(500).json({ error: 'Failed to create progress update' });
+    }
+  });
+
+  // GET /api/students/:studentId/integrated-timeline - Get integrated learning timeline
+  app.get('/api/students/:studentId/integrated-timeline', async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Get integrated timeline
+      const timeline = await learningProgressJournalIntegration.getIntegratedLearningTimeline(studentId, limit);
+
+      res.json(timeline);
+    } catch (error) {
+      console.error('Error getting integrated timeline:', error);
+      res.status(500).json({ error: 'Failed to get integrated timeline' });
     }
   });
 

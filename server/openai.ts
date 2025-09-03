@@ -9,6 +9,8 @@ const openai = new OpenAI({
 
 interface ObservationContext {
   studentName: string;
+  studentFirstName?: string;
+  studentGender?: string;
   frameworkArea?: string;
   frameworkElg?: string;
   developmentIndicators: string[];
@@ -48,10 +50,30 @@ export async function generateObservationNote(context: ObservationContext): Prom
   }
 }
 
+// Helper function to get appropriate pronouns based on gender
+function getPronouns(gender?: string) {
+  const lowerGender = gender?.toLowerCase();
+  
+  if (lowerGender === 'male' || lowerGender === 'boy') {
+    return { subjective: 'he', objective: 'him', possessive: 'his', reflexive: 'himself' };
+  } else if (lowerGender === 'female' || lowerGender === 'girl') {
+    return { subjective: 'she', objective: 'her', possessive: 'her', reflexive: 'herself' };
+  } else {
+    // Default to they/them pronouns for inclusive language
+    return { subjective: 'they', objective: 'them', possessive: 'their', reflexive: 'themselves' };
+  }
+}
+
 function createObservationPrompt(context: ObservationContext): string {
+  // Get the student's first name for personalization
+  const firstName = context.studentFirstName || context.studentName.split(' ')[0];
+  const pronouns = getPronouns(context.studentGender);
+
   let prompt = `Write a professional observation note for ${context.studentName} based on the following information:
 
-Category: ${context.category}`;
+Category: ${context.category}
+Student First Name: ${firstName}
+Student Gender: ${context.studentGender || 'not specified'}`;
 
   if (context.frameworkArea) {
     prompt += `\nEYFS Area: ${context.frameworkArea}`;
@@ -86,7 +108,13 @@ Category: ${context.category}`;
 3. Uses positive, strengths-based language
 4. Is specific and meaningful for parents and other educators
 
-Write in present tense as if you just observed this. Do not use the child's name in the observation text.`;
+IMPORTANT PERSONALIZATION REQUIREMENTS:
+- Always use the student's first name "${firstName}" instead of "the child" or "a child"
+- Use the correct pronouns: ${pronouns.subjective}/${pronouns.objective}/${pronouns.possessive}/${pronouns.reflexive}
+- Write in past tense as if you just observed this activity
+- Make the observation feel personal and specific to ${firstName}
+
+Example format: "Today, during [activity], ${firstName} [action]. This [type of play/learning] is a wonderful opportunity for ${firstName} to [development]. By engaging in this activity, ${firstName} is [learning outcome]."`;
 
   return prompt;
 }

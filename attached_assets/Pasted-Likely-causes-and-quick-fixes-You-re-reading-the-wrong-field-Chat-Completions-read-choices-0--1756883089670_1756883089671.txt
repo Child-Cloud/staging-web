@@ -1,0 +1,57 @@
+Likely causes and quick fixes:
+
+You’re reading the wrong field.
+
+Chat Completions → read choices[0].message.content.
+
+Responses API → read response.output_text or iterate response.output items of type output_text. 
+OpenAI Platform
+
+The model returned only tool calls.
+
+In Chat Completions, message.content can be empty when tool_calls are present. Execute the tool, send the tool result, then read the next assistant message for text. (See API behavior on tool/function outputs.) 
+OpenAI Platform
+
+You’re using Structured Outputs.
+
+If you set a JSON schema, parse the structured output, not plain text. With the Responses API, read the structured content from the output array rather than expecting content. 
+OpenAI Platform
++1
+
+You hit a stop condition.
+
+Check finish_reason. If length, raise max_output_tokens. If content was filtered, you’ll see a filter stop. Handle and retry with safer prompts. 
+OpenAI Platform
+
+You’re streaming and concatenating wrong.
+
+For Chat Completions, aggregate delta.content. For Responses API, aggregate streamed output_text.delta, then read final response.output_text. 
+OpenAI Platform
+
+Context or token limits.
+
+If the request hits context limits without room for output, you’ll get an empty or truncated message. Reduce input size or increase max_output_tokens. 
+OpenAI Community
+
+SDK parsing bug or version mismatch.
+
+Recent reports show empty output_text due to SDK parsing in some versions. Update the SDK to the latest. 
+OpenAI Community
+
+Bad request shape.
+
+Ensure every message has non-null content, correct roles, and valid types. Empty or malformed inputs return empty results or errors. 
+OpenAI Community
+
+Minimal verifications:
+
+Log raw JSON. Confirm which API you’re on.
+
+If Responses API: print response.output_text. If empty, print response.output and inspect each item’s type. 
+OpenAI Platform
+
+If Chat Completions: log choices[0].message and check for tool_calls.
+
+Always log finish_reason and usage.
+
+If you paste your response JSON (with keys only, redact text), I’ll point to the exact field.

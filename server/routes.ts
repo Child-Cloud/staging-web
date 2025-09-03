@@ -9215,6 +9215,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const { 
         studentName, 
+        studentId,
         category, 
         frameworkArea, 
         frameworkElg, 
@@ -9225,14 +9226,32 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       } = req.body;
 
       // Validate required fields
-      console.log('🔍 Validation check:', { studentName, category });
+      console.log('🔍 Validation check:', { studentName, studentId, category });
       if (!studentName || !category) {
         return res.status(400).json({ message: "Student name and category are required" });
+      }
+
+      // Fetch student data to get gender and first name for personalization
+      let studentFirstName, studentGender;
+      if (studentId) {
+        try {
+          const student = await storage.getStudent(studentId);
+          if (student) {
+            studentFirstName = student.firstName;
+            studentGender = student.gender;
+            console.log('📝 Student details:', { firstName: studentFirstName, gender: studentGender });
+          }
+        } catch (error) {
+          console.log('⚠️ Could not fetch student details:', error);
+          // Continue without student details - will use fallback in AI generation
+        }
       }
 
       // Generate observation note using AI
       const observationNote = await generateObservationNote({
         studentName,
+        studentFirstName,
+        studentGender,
         category,
         frameworkArea,
         frameworkElg,

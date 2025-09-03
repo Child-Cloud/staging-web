@@ -327,6 +327,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
         method: 'POST',
         body: JSON.stringify({
           studentName,
+          studentId,
           category: formData.category,
           frameworkArea: formData.frameworkArea,
           frameworkElg: formData.frameworkElg,

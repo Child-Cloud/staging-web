@@ -329,27 +329,6 @@ export default function LanguageSettings() {
             <div className="text-xs text-muted-foreground">
               Current: {getLanguageName(user.schoolDefaultLocale || 'en-ZA')}
             </div>
-            
-            {/* School Language Samples */}
-            {schoolLanguage && (
-              <div className="p-3 bg-muted/30 rounded-md text-sm">
-                <div className="font-medium mb-2">Sample formatting:</div>
-                <div className="grid grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <div className="font-medium text-muted-foreground">Date</div>
-                    <div>{formatSamples(schoolLanguage).date}</div>
-                  </div>
-                  <div>
-                    <div className="font-medium text-muted-foreground">Number</div>
-                    <div>{formatSamples(schoolLanguage).number}</div>
-                  </div>
-                  <div>
-                    <div className="font-medium text-muted-foreground">Currency</div>
-                    <div>{formatSamples(schoolLanguage).currency}</div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -396,27 +375,6 @@ export default function LanguageSettings() {
               <>Using school default</>
             )}
           </div>
-          
-          {/* Personal Language Samples */}
-          {userLanguage && userLanguage !== '__use_school_default__' && (
-            <div className="p-3 bg-muted/30 rounded-md text-sm">
-              <div className="font-medium mb-2">Sample formatting:</div>
-              <div className="grid grid-cols-3 gap-4 text-xs">
-                <div>
-                  <div className="font-medium text-muted-foreground">Date</div>
-                  <div>{formatSamples(userLanguage).date}</div>
-                </div>
-                <div>
-                  <div className="font-medium text-muted-foreground">Number</div>
-                  <div>{formatSamples(userLanguage).number}</div>
-                </div>
-                <div>
-                  <div className="font-medium text-muted-foreground">Currency</div>
-                  <div>{formatSamples(userLanguage).currency}</div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Action Buttons */}

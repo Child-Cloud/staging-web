@@ -8989,28 +8989,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         });
       }
 
-      // Check if framework is used in journal entries
-      const journalEntries = await db.query.studentJournalEntries.findMany({
-        where: eq(studentJournalEntries.frameworkId, frameworkId),
-        limit: 5,
-        with: {
-          student: {
-            columns: { firstName: true, lastName: true, className: true }
-          }
-        }
-      });
-
-      if (journalEntries.length > 0) {
-        dependencies.push({
-          module: 'Journal Entries',
-          type: 'journals',
-          count: journalEntries.length,
-          items: journalEntries.map(j => ({
-            name: `${j.student?.firstName} ${j.student?.lastName}`,
-            class: j.student?.className
-          }))
-        });
-      }
+      // Note: Journal entries don't have direct frameworkId reference, 
+      // they use frameworkArea, frameworkElg fields instead
 
       console.log('Dependencies check result:', {
         frameworkId: framework.id,
@@ -9067,17 +9047,12 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         where: eq(frameworkLessons.frameworkId, frameworkId)
       });
 
-      const journalEntries = await db.query.studentJournalEntries.findMany({
-        where: eq(studentJournalEntries.frameworkId, frameworkId)
-      });
-
-      if (linkedStudents.length > 0 || frameworkLessonsCount.length > 0 || journalEntries.length > 0) {
+      if (linkedStudents.length > 0 || frameworkLessonsCount.length > 0) {
         return res.status(400).json({ 
           error: 'Cannot delete framework with existing dependencies',
           dependencies: {
             students: linkedStudents.length,
-            lessons: frameworkLessonsCount.length,
-            journals: journalEntries.length
+            lessons: frameworkLessonsCount.length
           }
         });
       }

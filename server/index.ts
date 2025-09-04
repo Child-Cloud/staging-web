@@ -70,37 +70,40 @@ app.use((req, res, next) => {
 
   next();
 });
-// Public DB health check (no auth)
-app.get("/api/health/db", async (_req, res) => {
+// --- PUBLIC API (no auth) ---
+const publicApi = express.Router();
+
+publicApi.get("/health/db", async (_req, res) => {
   try {
-    await pool.query("select 1"); // uses ./db Pool
-    res.json({ ok: true });
+    await pool.query("select 1");
+    return res.json({ ok: true });
   } catch (e) {
-    res.status(500).json({ ok: false, error: String(e) });
+    return res.status(500).json({ ok: false, error: String(e) });
   }
 });
 
-// Public health info endpoint (no auth)
-app.get("/api/health/info", async (_req, res) => {
+publicApi.get("/health/info", async (_req, res) => {
   try {
-    const dbNameResult = await pool.query("select current_database() as name");
-    const dbUserResult = await pool.query("select current_user as user");
-    
-    res.json({
+    const [{ rows: [dbn] }, { rows: [dbu] }] = await Promise.all([
+      pool.query('select current_database() as name'),
+      pool.query('select current_user as user'),
+    ]);
+    return res.json({
       ok: true,
       env: process.env.APP_ENV || "staging",
-      db: {
-        name: dbNameResult.rows[0].name,
-        user: dbUserResult.rows[0].user
-      },
-      time: new Date().toISOString()
+      db: { name: dbn?.name, user: dbu?.user },
+      time: new Date().toISOString(),
     });
   } catch (e) {
-    res.status(500).json({ ok: false, error: String(e) });
+    return res.status(500).json({ ok: false, error: String(e) });
   }
 });
 
+// Mount BEFORE any auth-protected routes
+app.use("/api", publicApi);
+
 (async () => {
+  // Now register the rest (may include auth guards)
   const server = await registerRoutes(app);
 
   // Start presence cleanup service for Firebase

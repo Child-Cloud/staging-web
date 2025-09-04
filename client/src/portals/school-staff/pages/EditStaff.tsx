@@ -557,12 +557,32 @@ export default function EditStaff() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600">Role</span>
-                  <Badge variant="outline">
-                    {staff.role === 'Master Administrator' ? 'Master Administrator' :
-                     staff.role === 'Administrator' || staff.role === 'school_admin' ? 'Administrator' : 
-                     staff.role === 'Teacher' || staff.role === 'teacher' ? 'Teacher' : 
-                     staff.role === 'General' ? 'General (No Login Access)' : 'General'}
-                  </Badge>
+                  {(() => {
+                    const getRoleBadge = (role: string) => {
+                      const colors: Record<string, string> = {
+                        'Master Administrator': 'bg-red-100 text-red-800',
+                        'Administrator': 'bg-blue-100 text-blue-800',
+                        'school_admin': 'bg-blue-100 text-blue-800',
+                        'Teacher': 'bg-green-100 text-green-800',
+                        'teacher': 'bg-green-100 text-green-800',
+                        'General': 'bg-gray-100 text-gray-800',
+                      };
+                      const displayNames: Record<string, string> = {
+                        'Master Administrator': 'Master Administrator',
+                        'Administrator': 'Administrator',
+                        'school_admin': 'Administrator',
+                        'Teacher': 'Teacher',
+                        'teacher': 'Teacher',
+                        'General': 'General',
+                      };
+                      return (
+                        <Badge className={colors[role] || 'bg-gray-100 text-gray-800'}>
+                          {displayNames[role] || role}
+                        </Badge>
+                      );
+                    };
+                    return getRoleBadge(staff.role);
+                  })()}
                 </div>
                 {staff.createdAt && (
                   <div className="flex items-center justify-between">

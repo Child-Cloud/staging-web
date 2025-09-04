@@ -1,0 +1,111 @@
+04T18:44:49.522Z]  @firebase/firestore: Firestore (12.1.0): AsyncQueue Visibility state changed to visible
+signup:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)Understand this error
+signup.tsx:203 Signup error: Error: Registration failed. Please try again.
+    at Object.mutationFn (signup.tsx:189:15)
+onError @ signup.tsx:203Understand this error
+signup.tsx:181  POST https://8c78d0cd-10e1-4954-92f0-9a6479e7b59b-00-2pyzax62cq6bf.riker.replit.dev/api/auth/signup 500 (Internal Server Error)
+mutationFn @ signup.tsx:181
+fn @ @tanstack_react-query.js?v=29a6b737:1189
+run @ @tanstack_react-query.js?v=29a6b737:494
+start @ @tanstack_react-query.js?v=29a6b737:536
+execute @ @tanstack_react-query.js?v=29a6b737:1225
+await in execute
+mutate @ @tanstack_react-query.js?v=29a6b737:2630
+(anonymous) @ @tanstack_react-query.js?v=29a6b737:3295
+onSubmit @ signup.tsx:214
+(anonymous) @ chunk-4BFJKWC4.js?v=29a6b737:1465
+await in (anonymous)
+callCallback2 @ chunk-RPCDYKBN.js?v=29a6b737:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=29a6b737:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=29a6b737:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=29a6b737:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=29a6b737:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=29a6b737:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=29a6b737:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=29a6b737:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=29a6b737:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=29a6b737:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=29a6b737:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=29a6b737:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=29a6b737:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=29a6b737:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=29a6b737:5449Understand this error
+signup.tsx:203 Signup error: Error: Registration failed. Please try again.
+    at Object.mutationFn (signup.tsx:189:15)
+onError @ signup.tsx:203
+execute @ @tanstack_react-query.js?v=29a6b737:1254
+await in execute
+mutate @ @tanstack_react-query.js?v=29a6b737:2630
+(anonymous) @ @tanstack_react-query.js?v=29a6b737:3295
+onSubmit @ signup.tsx:214
+(anonymous) @ chunk-4BFJKWC4.js?v=29a6b737:1465
+await in (anonymous)
+callCallback2 @ chunk-RPCDYKBN.js?v=29a6b737:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=29a6b737:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=29a6b737:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=29a6b737:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=29a6b737:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=29a6b737:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=29a6b737:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=29a6b737:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=29a6b737:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=29a6b737:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=29a6b737:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=29a6b737:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=29a6b737:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=29a6b737:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=29a6b737:5449Understand this error
+signup.tsx:181  POST https://8c78d0cd-10e1-4954-92f0-9a6479e7b59b-00-2pyzax62cq6bf.riker.replit.dev/api/auth/signup 500 (Internal Server Error)
+mutationFn @ signup.tsx:181
+fn @ @tanstack_react-query.js?v=29a6b737:1189
+run @ @tanstack_react-query.js?v=29a6b737:494
+start @ @tanstack_react-query.js?v=29a6b737:536
+execute @ @tanstack_react-query.js?v=29a6b737:1225
+await in execute
+mutate @ @tanstack_react-query.js?v=29a6b737:2630
+(anonymous) @ @tanstack_react-query.js?v=29a6b737:3295
+onSubmit @ signup.tsx:214
+(anonymous) @ chunk-4BFJKWC4.js?v=29a6b737:1465
+await in (anonymous)
+callCallback2 @ chunk-RPCDYKBN.js?v=29a6b737:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=29a6b737:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=29a6b737:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=29a6b737:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=29a6b737:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=29a6b737:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=29a6b737:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=29a6b737:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=29a6b737:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=29a6b737:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=29a6b737:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=29a6b737:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=29a6b737:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=29a6b737:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=29a6b737:5449Understand this error
+signup.tsx:203 Signup error: Error: Registration failed. Please try again.
+    at Object.mutationFn (signup.tsx:189:15)
+onError @ signup.tsx:203
+execute @ @tanstack_react-query.js?v=29a6b737:1254
+await in execute
+mutate @ @tanstack_react-query.js?v=29a6b737:2630
+(anonymous) @ @tanstack_react-query.js?v=29a6b737:3295
+onSubmit @ signup.tsx:214
+(anonymous) @ chunk-4BFJKWC4.js?v=29a6b737:1465
+await in (anonymous)
+callCallback2 @ chunk-RPCDYKBN.js?v=29a6b737:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=29a6b737:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=29a6b737:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=29a6b737:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=29a6b737:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=29a6b737:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=29a6b737:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=29a6b737:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=29a6b737:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=29a6b737:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=29a6b737:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=29a6b737:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=29a6b737:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=29a6b737:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=29a6b737:5449Understand this error
+chunk-YRNKRBEZ.js?v=29a6b737:1217 [2025-09-04T18:46:55.138Z]  @firebase/firestore: Firestore (12.1.0): AsyncQueue Visibility state changed to hidden
+chunk-YRNKRBEZ.js?v=29a6b737:1217 [2025-09-04T18:47:02.551Z]  @firebase/firestore: Firestore (12.1.0): AsyncQueue Visibility state changed to visible

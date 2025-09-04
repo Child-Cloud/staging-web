@@ -529,12 +529,12 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
           name: newSchool.name,
         },
         staff: {
-          id: newStaff.id,
-          firstName: newStaff.firstName,
-          lastName: newStaff.lastName,
-          email: newStaff.email,
-          phone: newStaff.phone,
-          role: newStaff.role,
+          id: newUser.id,
+          firstName: signupData.contactFirstName,
+          lastName: signupData.contactLastName,
+          email: newUser.email,
+          phone: signupData.contactPhone,
+          role: newUser.role,
         }
       });
     });

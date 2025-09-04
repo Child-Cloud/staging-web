@@ -211,7 +211,9 @@ export default function StudentProfile() {
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
           <div className="flex items-center gap-4 flex-1">
             <img 
-              src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
+              src={student.photoUrl 
+                ? (student.photoUrl.startsWith('/objects/') ? student.photoUrl : `/objects/${student.photoUrl}`)
+                : `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
               alt={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
               className="rounded-full w-16 h-16 sm:w-20 sm:h-20 object-cover flex-shrink-0"
             />

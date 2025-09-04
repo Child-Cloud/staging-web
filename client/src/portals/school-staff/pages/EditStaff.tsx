@@ -581,7 +581,6 @@ export default function EditStaff() {
                         </Badge>
                       );
                     };
-                    console.log('DEBUG: staff.role =', staff.role, 'for staff:', staff.email);
                     return getRoleBadge(staff.role);
                   })()}
                 </div>

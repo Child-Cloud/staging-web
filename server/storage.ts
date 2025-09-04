@@ -1530,7 +1530,7 @@ export class DatabaseStorage implements IStorage {
         jobTitle: userStaffMember.jobTitle || '',
         email: userStaffMember.email.includes('@placeholder.local') ? '' : userStaffMember.email,
         phone: userStaffMember.phoneE164 || '',
-        role: userStaffMember.role === 'school_admin' ? 'Administrator' :
+        role: userStaffMember.role === 'school_admin' ? 'Master Administrator' :
               userStaffMember.role === 'Master Administrator' ? 'Master Administrator' :
               userStaffMember.role === 'Administrator' ? 'Administrator' :
               userStaffMember.role === 'Teacher' ? 'Teacher' :

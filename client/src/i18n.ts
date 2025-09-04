@@ -1,68 +1,25 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
-import Backend from 'i18next-http-backend';
+import HttpBackend from 'i18next-http-backend';
 
-const supportedLanguages = [
-  'en-ZA', // South African English
-  'af-ZA', // Afrikaans (South Africa)
-  'zu-ZA', // Zulu (South Africa)
-  'xh-ZA', // Xhosa (South Africa)
-  'en',    // English (International)
-  'af',    // Afrikaans
-  'fr',    // French
-  'es',    // Spanish
-  'pt-BR', // Portuguese (Brazil)
-  'de',    // German
-  'nl',    // Dutch
-  'zh-Hans', // Simplified Chinese
-  'ja',    // Japanese
-  'ar',    // Arabic
-  'he'     // Hebrew
-];
+const supportedLanguages = ["en", "af-ZA"];
 
 const rtlLanguages = ['ar', 'he'];
 
 i18n
-  .use(Backend)
+  .use(HttpBackend)
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    fallbackLng: 'en-ZA',
-    supportedLngs: supportedLanguages,
-    
-    // Namespace configuration
-    ns: ['common', 'nav', 'toasts'],
-    defaultNS: 'common',
-
-    // Backend configuration for lazy loading
-    backend: {
-      loadPath: '/api/locales/{{lng}}/{{ns}}',
-      crossDomain: true
-    },
-
-    // Language detection configuration
-    detection: {
-      order: ['localStorage', 'navigator', 'htmlTag'],
-      caches: ['localStorage'],
-      lookupLocalStorage: 'childcloud-language'
-    },
-
-    // React configuration
-    react: {
-      useSuspense: false // Set to false to avoid loading issues
-    },
-
-    // Interpolation configuration
-    interpolation: {
-      escapeValue: false // React already escapes by default
-    },
-
-    // Development configuration
-    debug: process.env.NODE_ENV === 'development',
-
-    // Preload namespaces
-    preload: supportedLanguages
+    fallbackLng: "en",
+    supportedLngs: ["en", "af-ZA"],
+    load: "currentOnly",
+    nonExplicitSupportedLngs: false,
+    detection: { order: ["localStorage","cookie","querystring","navigator"] },
+    backend: { loadPath: "/locales/{{lng}}/{{ns}}.json" },
+    ns: ["common","nav","toasts","settings"],
+    defaultNS: "common",
   });
 
 // Handle RTL languages

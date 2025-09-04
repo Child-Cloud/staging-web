@@ -496,14 +496,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
 
     // Auto-login: Create session for the new user
     req.session.userId = newUser.id;
-    req.session.user = {
-      id: newUser.id,
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role,
-      schoolId: newUser.schoolId,
-      preferredLocale: 'en-ZA'
-    };
+    req.session.user = newUser;
 
     // Regenerate session ID for security
     req.session.regenerate((err) => {

@@ -502,8 +502,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       email: newUser.email,
       role: newUser.role,
       schoolId: newUser.schoolId,
-      preferredLocale: 'en-ZA',
-      schoolDefaultLocale: 'en-ZA'
+      preferredLocale: 'en-ZA'
     };
 
     // Regenerate session ID for security
@@ -521,8 +520,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
           email: newUser.email,
           role: newUser.role,
           schoolId: newUser.schoolId,
-          preferredLocale: 'en-ZA',
-          schoolDefaultLocale: 'en-ZA'
+          preferredLocale: 'en-ZA'
         },
         school: {
           id: newSchool.id,

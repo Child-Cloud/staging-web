@@ -477,21 +477,8 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     // Hash the user-provided password
     const hashedPassword = await bcrypt.hash(signupData.password, 10);
 
-    // Create the staff member (master administrator) with contact details
+    // Create the user record (staff member/master administrator) with contact details
     const fullName = `${signupData.contactFirstName} ${signupData.contactLastName}`;
-    const [newStaff] = await db.insert(staff).values({
-      schoolId: newSchool.id,
-      firstName: signupData.contactFirstName,
-      lastName: signupData.contactLastName,
-      email: signupData.contactEmail.toLowerCase().trim(),
-      phone: signupData.contactPhone,
-      role: 'Master Administrator',
-      password: hashedPassword,
-      isActive: 1,
-      isSchoolFounder: true,
-    }).returning();
-
-    // Also create a user record for backward compatibility
     const [newUser] = await db.insert(users).values({
       name: fullName,
       email: signupData.contactEmail.toLowerCase().trim(),
@@ -499,6 +486,7 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
       role: 'school_admin',
       schoolId: newSchool.id,
       isActive: true,
+      isSchoolFounder: true,
     }).returning();
 
     // Log successful registration

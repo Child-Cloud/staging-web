@@ -80,6 +80,26 @@ app.get("/api/health/db", async (_req, res) => {
   }
 });
 
+// Public health info endpoint (no auth)
+app.get("/api/health/info", async (_req, res) => {
+  try {
+    const dbNameResult = await pool.query("select current_database() as name");
+    const dbUserResult = await pool.query("select current_user as user");
+    
+    res.json({
+      ok: true,
+      env: process.env.APP_ENV || "staging",
+      db: {
+        name: dbNameResult.rows[0].name,
+        user: dbUserResult.rows[0].user
+      },
+      time: new Date().toISOString()
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e) });
+  }
+});
+
 (async () => {
   const server = await registerRoutes(app);
 

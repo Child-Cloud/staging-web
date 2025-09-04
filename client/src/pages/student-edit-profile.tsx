@@ -559,34 +559,33 @@ export default function StudentEditProfile() {
                   <div className="space-y-4">
                     <FormLabel>Profile Photo</FormLabel>
                     <div className="space-y-2">
-                      <ObjectUploader
-                        maxNumberOfFiles={1}
-                        maxFileSize={5242880} // 5MB with compression
-                        onGetUploadParameters={async () => {
-                          const response = await fetch('/api/objects/upload', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                          });
-                          const data = await response.json();
-                          return {
-                            method: 'PUT' as const,
-                            url: data.uploadURL,
-                          };
-                        }}
-                        onComplete={async (result: any) => {
-                          if (result.successful.length > 0) {
-                            const uploadURL = result.successful[0].uploadURL;
-                            
-                            // Set ACL policy for the uploaded photo
-                            const aclResponse = await fetch('/api/student-photos', {
-                              method: 'PUT',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ photoURL: uploadURL }),
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+
+                          try {
+                            // Create FormData for file upload
+                            const formData = new FormData();
+                            formData.append('file', file);
+                            formData.append('firebaseFileId', crypto.randomUUID());
+                            formData.append('type', 'image');
+                            formData.append('galleryType', 'profile');
+                            formData.append('visibility', 'school');
+
+                            // Upload to Firebase via media service
+                            const response = await fetch('/api/media/upload', {
+                              method: 'POST',
+                              body: formData,
                             });
-                            
-                            if (aclResponse.ok) {
-                              const aclData = await aclResponse.json();
-                              form.setValue("photoUrl", aclData.objectPath);
+
+                            if (response.ok) {
+                              const data = await response.json();
+                              const photoUrl = data.originalUrl;
+                              
+                              form.setValue("photoUrl", photoUrl);
                               setHasUnsavedChanges(true);
                               
                               // Invalidate student cache to refresh the profile view immediately
@@ -599,13 +598,28 @@ export default function StudentEditProfile() {
                                 description: "Photo uploaded successfully",
                                 className: "bg-green-50 border-green-200 text-green-800",
                               });
+                            } else {
+                              throw new Error('Upload failed');
                             }
+                          } catch (error) {
+                            console.error('Photo upload error:', error);
+                            toast({
+                              title: "Error",
+                              description: "Failed to upload photo",
+                              variant: "destructive",
+                            });
                           }
                         }}
+                        className="hidden"
+                        id="photo-upload"
+                      />
+                      <label
+                        htmlFor="photo-upload"
+                        className="flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
                       >
                         <Camera className="w-4 h-4 mr-2" />
                         Upload Photo
-                      </ObjectUploader>
+                      </label>
                       <p className="text-xs text-gray-500">
                         Maximum 5MB. Photo will appear in the header above after upload.
                       </p>

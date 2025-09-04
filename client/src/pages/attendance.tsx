@@ -364,9 +364,7 @@ export function AttendancePage() {
                 <div key={student.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 border rounded-lg">
                   <div className="flex items-center gap-4 flex-1 min-w-0">
                     <img 
-                      src={student.photoUrl 
-                        ? (student.photoUrl.startsWith('/objects/') ? student.photoUrl : `/objects/${student.photoUrl}`)
-                        : `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=random&size=48`}
+                      src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))}&background=random&size=48`}
                       alt={`${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')} - Student`}
                       className="rounded-full w-12 h-12 object-cover flex-shrink-0"
                     />

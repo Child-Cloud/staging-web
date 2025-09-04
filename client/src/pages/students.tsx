@@ -267,9 +267,7 @@ export default function Students() {
                         <TableCell>
                           <div className="flex items-center space-x-3">
                             <img 
-                              src={student.photoUrl 
-                                ? (student.photoUrl.startsWith('/objects/') ? student.photoUrl : `/objects/${student.photoUrl}`)
-                                : `https://ui-avatars.com/api/?name=${encodeURIComponent(getFullName(student))}&background=random&size=40`}
+                              src={student.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(getFullName(student))}&background=random&size=40`}
                               alt={`${getFullName(student)} - Student`}
                               className="rounded-full w-10 h-10 object-cover"
                             />

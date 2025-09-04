@@ -506,26 +506,49 @@ router.post('/auth/signup', async (req: Request, res: Response) => {
     console.log('School created:', newSchool.name);
     console.log('Staff member created:', fullName);
 
-    res.status(201).json({
-      message: 'Registration successful! You can now log in with your credentials.',
-      school: {
-        id: newSchool.id,
-        name: newSchool.name,
-      },
-      user: {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role,
-      },
-      staff: {
-        id: newStaff.id,
-        firstName: newStaff.firstName,
-        lastName: newStaff.lastName,
-        email: newStaff.email,
-        phone: newStaff.phone,
-        role: newStaff.role,
+    // Auto-login: Create session for the new user
+    req.session.userId = newUser.id;
+    req.session.user = {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      role: newUser.role,
+      schoolId: newUser.schoolId,
+      preferredLocale: 'en-ZA',
+      schoolDefaultLocale: 'en-ZA'
+    };
+
+    // Regenerate session ID for security
+    req.session.regenerate((err) => {
+      if (err) {
+        console.error('Session regeneration error:', err);
+        // Continue anyway, as the user is created successfully
       }
+      
+      res.status(201).json({
+        message: 'Registration successful! Welcome to ChildCloud!',
+        user: {
+          id: newUser.id,
+          name: newUser.name,
+          email: newUser.email,
+          role: newUser.role,
+          schoolId: newUser.schoolId,
+          preferredLocale: 'en-ZA',
+          schoolDefaultLocale: 'en-ZA'
+        },
+        school: {
+          id: newSchool.id,
+          name: newSchool.name,
+        },
+        staff: {
+          id: newStaff.id,
+          firstName: newStaff.firstName,
+          lastName: newStaff.lastName,
+          email: newStaff.email,
+          phone: newStaff.phone,
+          role: newStaff.role,
+        }
+      });
     });
 
   } catch (error) {

@@ -194,9 +194,10 @@ export default function SignUp() {
     onSuccess: (data) => {
       toast({
         title: "Registration Successful!",
-        description: "Welcome to ChildCloud! You can now log in with your credentials.",
+        description: "Welcome to ChildCloud! Redirecting to your dashboard...",
       });
-      setLocation('/login');
+      // Redirect to dashboard instead of login since user is now logged in
+      window.location.href = '/';
     },
     onError: (error: any) => {
       console.error('Signup error:', error);

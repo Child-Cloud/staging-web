@@ -223,7 +223,7 @@ export default function StaffPage() {
                 <Link href={`/staff/${member.id}`} className="hover:text-blue-600 transition-colors">
                   <h5 className="font-semibold text-lg mb-1 cursor-pointer">{getStaffFullName(member)}</h5>
                 </Link>
-                <p className="text-gray-600 mb-2">{member.role}</p>
+                {getRoleBadge(member.role)}
                 {member.jobTitle && (
                   <p className="text-gray-500 text-sm mb-2">{member.jobTitle}</p>
                 )}

@@ -502,7 +502,7 @@ export default function StudentEditProfile() {
           <div className="flex items-center gap-4 flex-1">
             {form.watch("photoUrl") ? (
               <img 
-                src={form.watch("photoUrl")?.startsWith('/objects/') ? form.watch("photoUrl") : `/objects/${form.watch("photoUrl")}`}
+                src={form.watch("photoUrl")}
                 alt="Student profile" 
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-gray-200 flex-shrink-0"
               />

@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import type { Application } from "@shared/schema";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 
 export interface ApplicationRecommendation {
   recommendedStatus: "New" | "Waitlisted" | "Successful" | "Unsuccessful";
@@ -23,6 +23,17 @@ export class RecommendationService {
       specialPrograms?: string[];
     }
   ): Promise<ApplicationRecommendation> {
+    if (!openai) {
+      return {
+        recommendedStatus: "New",
+        confidence: 0.5,
+        reasoning: "AI analysis not available. Manual review required.",
+        riskFactors: [],
+        positiveFactors: [],
+        additionalQuestions: ["Please review application manually as AI assistance is not configured."]
+      };
+    }
+
     try {
       const prompt = this.buildAnalysisPrompt(application, schoolContext);
       

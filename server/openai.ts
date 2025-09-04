@@ -3,9 +3,9 @@ import OpenAI from "openai";
 // Using gpt-4o for better reliability with observation note generation
 const DEFAULT_MODEL = "gpt-4o";
 
-const openai = new OpenAI({
+const openai = process.env.OPENAI_API_KEY ? new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
-});
+}) : null;
 
 interface ObservationContext {
   studentName: string;
@@ -21,6 +21,10 @@ interface ObservationContext {
 }
 
 export async function generateObservationNote(context: ObservationContext): Promise<string> {
+  if (!openai) {
+    return "Unable to generate observation note. Please write your own observation.";
+  }
+
   try {
     const prompt = createObservationPrompt(context);
 

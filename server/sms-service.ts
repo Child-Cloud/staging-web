@@ -7,9 +7,10 @@ import type { InsertSmsMessage, InsertSmsRecipient, InsertSmsDeliveryLog } from 
 const BULKSMS_EAPI_URL = "https://api-legacy1.bulksms.com/eapi";
 const BULKSMS_USERNAME = process.env.BULKSMS_USERNAME;
 const BULKSMS_PASSWORD = process.env.BULKSMS_PASSWORD;
+const SMS_ENABLED = !!(BULKSMS_USERNAME && BULKSMS_PASSWORD);
 
-if (!BULKSMS_USERNAME || !BULKSMS_PASSWORD) {
-  throw new Error("BULKSMS_USERNAME and BULKSMS_PASSWORD environment variables are required");
+if (!SMS_ENABLED) {
+  console.warn("SMS service disabled: BULKSMS_USERNAME and BULKSMS_PASSWORD environment variables not configured");
 }
 
 // Legacy EAPI interfaces
@@ -27,6 +28,10 @@ export class SMSService {
   }
 
   private async makeEAPIRequest(action: string, params: Record<string, string>): Promise<EAPIResponse> {
+    if (!SMS_ENABLED) {
+      throw new Error("SMS service is not configured. Please set BULKSMS_USERNAME and BULKSMS_PASSWORD environment variables.");
+    }
+
     const url = `${BULKSMS_EAPI_URL}/${action}`;
     
     const formData = new URLSearchParams({

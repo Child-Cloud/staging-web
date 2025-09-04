@@ -70,6 +70,15 @@ app.use((req, res, next) => {
 
   next();
 });
+// Public DB health check (no auth)
+app.get("/api/health/db", async (_req, res) => {
+  try {
+    await pool.query("select 1"); // uses ./db Pool
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e) });
+  }
+});
 
 (async () => {
   const server = await registerRoutes(app);

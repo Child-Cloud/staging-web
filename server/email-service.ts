@@ -285,6 +285,12 @@ IMPORTANT:
 
   // Send email
   static async sendEmail(emailId: string): Promise<void> {
+    // Check if SMTP is disabled in staging environment
+    if (process.env.SMTP_DISABLED === "true") {
+      console.info(`SMTP disabled in this environment; skipping email send: ${emailId}`);
+      return Promise.resolve();
+    }
+
     if (!process.env.SENDGRID_API_KEY) {
       throw new Error('SendGrid API key not configured. Please set SENDGRID_API_KEY environment variable.');
     }
@@ -677,6 +683,12 @@ export async function sendPasswordResetEmail(
   userName: string, 
   resetToken: string
 ) {
+  // Check if SMTP is disabled in staging environment
+  if (process.env.SMTP_DISABLED === "true") {
+    console.info(`SMTP disabled in this environment; skipping email send: password reset for ${email}`);
+    return Promise.resolve();
+  }
+
   if (!process.env.SENDGRID_API_KEY) {
     throw new Error('Email service not configured. SENDGRID_API_KEY is required.');
   }

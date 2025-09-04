@@ -10,6 +10,11 @@ import path from 'path';
 import './firebase-admin';
 import { startPresenceCleanupService } from './presence-cleanup';
 
+// Log email service status at startup
+if (process.env.SMTP_DISABLED === "true") {
+  console.log("Email sending is disabled (staging)");
+}
+
 const app = express();
 
 // Session configuration

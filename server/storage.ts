@@ -1590,7 +1590,7 @@ export class DatabaseStorage implements IStorage {
       email: email,
       title: insertStaff.title || '',
       role: insertStaff.role === 'Administrator' ? 'school_admin' : 
-            insertStaff.role === 'Master Administrator' ? 'platform_admin' :
+            insertStaff.role === 'Master Administrator' ? 'school_admin' :
             insertStaff.role === 'Teacher' ? 'teacher' : 'general',
       passwordHash: insertStaff.password,
       photoUrl: insertStaff.photoUrl || null,

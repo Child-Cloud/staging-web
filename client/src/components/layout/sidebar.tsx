@@ -56,10 +56,10 @@ const navigation: NavigationItem[] = [
     icon: Building2,
     children: [
       { name: "School", href: "/schools", icon: School },
+      { name: "Classrooms", href: "/classrooms", icon: Building2 },
       { name: "Staff", href: "/staff", icon: UserCheck },
       { name: "Students", href: "/students", icon: GraduationCap },
       { name: "Parents", href: "/parents", icon: Users },
-      { name: "Classrooms", href: "/classrooms", icon: Building2 },
       { name: "Age Groups", href: "/age-groups", icon: Baby },
       { name: "Groups", href: "/groups", icon: UserPlus },
     ]

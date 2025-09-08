@@ -1,3 +1,9 @@
+console.log("ENV CHECK:", {
+  NODE_ENV: process.env.NODE_ENV,
+  FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
+  DB: process.env.PGDATABASE || (process.env.DATABASE_URL ?? '').split('/').pop()
+});
+
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import ConnectPgSimple from "connect-pg-simple";

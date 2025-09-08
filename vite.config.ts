@@ -33,5 +33,8 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+    hmr: {
+      overlay: process.env.NODE_ENV === "staging" ? false : true,
+    },
   },
 });

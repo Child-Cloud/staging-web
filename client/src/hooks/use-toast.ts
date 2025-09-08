@@ -179,6 +179,9 @@ function toast({ ...props }: Toast) {
     },
   })
 
+  // Auto-dismiss the toast after the specified delay
+  addToRemoveQueue(id)
+
   return {
     id: id,
     dismiss,

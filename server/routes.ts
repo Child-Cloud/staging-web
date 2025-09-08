@@ -6436,11 +6436,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const validatedData = insertClassroomSchema.partial().parse(req.body);
+      const { frameworkId, ...classroomOnlyData } = req.body;
+      const validatedData = insertClassroomSchema.partial().parse(classroomOnlyData);
       const updatedClassroom = await storage.updateClassroom(req.params.id, validatedData);
 
       if (!updatedClassroom) {
         return res.status(404).json({ message: "Classroom not found" });
+      }
+
+      // Handle framework relationship updates
+      try {
+        // First, remove any existing framework relationships for this classroom
+        await db.delete(classroomFrameworks)
+          .where(eq(classroomFrameworks.classroomId, req.params.id));
+
+        // If a framework was selected, create the new classroom-framework relationship
+        if (frameworkId && frameworkId !== '' && frameworkId !== 'none') {
+          await db.insert(classroomFrameworks)
+            .values({
+              classroomId: req.params.id,
+              frameworkId: frameworkId,
+              isActive: true
+            });
+        }
+      } catch (frameworkError) {
+        console.error('Error updating classroom framework relationship:', frameworkError);
+        // Don't fail the whole request, just log the error
       }
 
       res.json(updatedClassroom);

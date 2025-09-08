@@ -10,7 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertStudentSchema, type InsertStudent, type School } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { ObjectUploader } from "@/components/ObjectUploader";
+import { Camera } from "lucide-react";
 
 interface Classroom {
   id: string;
@@ -207,48 +207,61 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
           <div>
             <Label>Profile Photo (optional)</Label>
             <div className="mt-1 space-y-2">
-              <ObjectUploader
-                maxNumberOfFiles={1}
-                maxFileSize={5242880} // 5MB
-                onGetUploadParameters={async () => {
-                  const response = await fetch('/api/objects/upload', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                  });
-                  const data = await response.json();
-                  return {
-                    method: 'PUT' as const,
-                    url: data.uploadURL,
-                  };
-                }}
-                onComplete={async (result: any) => {
-                  if (result.successful.length > 0) {
-                    const uploadURL = result.successful[0].uploadURL;
-                    
-                    // Set ACL policy for the uploaded photo
-                    const aclResponse = await fetch('/api/student-photos', {
-                      method: 'PUT',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ photoURL: uploadURL }),
+              <input
+                type="file"
+                accept="image/*"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+
+                  try {
+                    // Create FormData for file upload
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('firebaseFileId', crypto.randomUUID());
+                    formData.append('type', 'image');
+                    formData.append('galleryType', 'profile');
+                    formData.append('visibility', 'school');
+
+                    // Upload to Firebase via media service
+                    const response = await fetch('/api/media/upload', {
+                      method: 'POST',
+                      body: formData,
                     });
-                    
-                    if (aclResponse.ok) {
-                      const aclData = await aclResponse.json();
-                      form.setValue("photoUrl", aclData.objectPath);
+
+                    if (response.ok) {
+                      const data = await response.json();
+                      const photoUrl = data.originalUrl;
+                      
+                      form.setValue("photoUrl", photoUrl);
+                      
                       toast({
                         title: "Success",
                         description: "Photo uploaded successfully",
+                        className: "bg-green-50 border-green-200 text-green-800",
                       });
+                    } else {
+                      throw new Error('Upload failed');
                     }
+                  } catch (error) {
+                    console.error('Photo upload error:', error);
+                    toast({
+                      title: "Error",
+                      description: "Failed to upload photo",
+                      variant: "destructive",
+                    });
                   }
                 }}
-                buttonClassName="w-full"
+                className="hidden"
+                id="add-photo-upload"
+              />
+              <label
+                htmlFor="add-photo-upload"
+                className="flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors w-full"
               >
-                <div className="flex items-center gap-2">
-                  <span>📁</span>
-                  <span>Upload Photo</span>
-                </div>
-              </ObjectUploader>
+                <Camera className="w-4 h-4 mr-2" />
+                Upload Photo
+              </label>
               
               {form.watch("photoUrl") && (
                 <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
@@ -258,7 +271,7 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
               )}
               
               <p className="text-xs text-gray-500">
-                Upload a profile photo for the student (max 5MB, images only)
+                Maximum 5MB. Supported formats: JPG, PNG, GIF
               </p>
             </div>
           </div>

@@ -6437,6 +6437,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { frameworkId, ...classroomOnlyData } = req.body;
+      console.log("=== SERVER UPDATE DEBUG ===");
+      console.log("Classroom ID:", req.params.id);
+      console.log("Full request body:", req.body);
+      console.log("Extracted frameworkId:", frameworkId);
+      console.log("Framework ID type:", typeof frameworkId);
+      console.log("Framework ID length:", frameworkId?.length);
+      console.log("Will create framework relationship?", !!(frameworkId && frameworkId !== '' && frameworkId !== 'none'));
+      console.log("============================");
+      
       const validatedData = insertClassroomSchema.partial().parse(classroomOnlyData);
       const updatedClassroom = await storage.updateClassroom(req.params.id, validatedData);
 
@@ -6452,12 +6461,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // If a framework was selected, create the new classroom-framework relationship
         if (frameworkId && frameworkId !== '' && frameworkId !== 'none') {
+          console.log("Creating framework relationship:", {
+            classroomId: req.params.id,
+            frameworkId: frameworkId
+          });
           await db.insert(classroomFrameworks)
             .values({
               classroomId: req.params.id,
               frameworkId: frameworkId,
               isActive: true
             });
+          console.log("Framework relationship created successfully");
+        } else {
+          console.log("No framework relationship created - frameworkId was:", frameworkId);
         }
       } catch (frameworkError) {
         console.error('Error updating classroom framework relationship:', frameworkError);

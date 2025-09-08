@@ -240,6 +240,11 @@ export default function ClassroomsPage() {
 
   const handleUpdate = (data: ClassroomFormData) => {
     if (!editingClassroom) return;
+    console.log("=== UPDATE DEBUG ===");
+    console.log("Classroom being updated:", editingClassroom.name);
+    console.log("Data being sent:", data);
+    console.log("Framework ID in data:", data.frameworkId);
+    console.log("====================");
     updateMutation.mutate({ id: editingClassroom.id, data });
   };
 

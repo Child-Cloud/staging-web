@@ -126,13 +126,12 @@ export default function ClassroomsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<ClassroomFormData> }) => {
-      const { frameworkId, ...classroomData } = data;
       const response = await fetch(`/api/classrooms/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(classroomData)
+        body: JSON.stringify(data)
       });
       if (!response.ok) {
         throw new Error('Failed to update classroom');

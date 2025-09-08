@@ -169,7 +169,7 @@ export default function AddStudentPage() {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   <div>
                     <Label htmlFor="dateOfBirth">Date of Birth</Label>
                     <Input
@@ -199,31 +199,27 @@ export default function AddStudentPage() {
                       <p className="text-sm text-red-600 mt-1">{form.formState.errors.gender.message}</p>
                     )}
                   </div>
-                </div>
-              </div>
 
-              {/* School Assignment */}
-              <div className="space-y-4">
-                <h3 className="text-base sm:text-lg font-medium text-gray-900">School Assignment</h3>
-                <div>
-                  <Label htmlFor="className">Classroom *</Label>
-                  <Select onValueChange={(value) => form.setValue("className", value)}>
-                    <SelectTrigger className="mt-1" data-testid="select-classroom">
-                      <SelectValue placeholder="Select Classroom" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {classrooms.map((classroom) => (
-                        <SelectItem key={classroom.id} value={classroom.name}>
-                          {classroom.name}
-                          {classroom.location && ` (${classroom.location})`}
-                          {classroom.ageGroup && ` - ${classroom.ageGroup}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {form.formState.errors.className && (
-                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.className.message}</p>
-                  )}
+                  <div>
+                    <Label htmlFor="className">Classroom *</Label>
+                    <Select onValueChange={(value) => form.setValue("className", value)}>
+                      <SelectTrigger className="mt-1" data-testid="select-classroom">
+                        <SelectValue placeholder="Select Classroom" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {classrooms.map((classroom) => (
+                          <SelectItem key={classroom.id} value={classroom.name}>
+                            {classroom.name}
+                            {classroom.location && ` (${classroom.location})`}
+                            {classroom.ageGroup && ` - ${classroom.ageGroup}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {form.formState.errors.className && (
+                      <p className="text-sm text-red-600 mt-1">{form.formState.errors.className.message}</p>
+                    )}
+                  </div>
                 </div>
               </div>
 

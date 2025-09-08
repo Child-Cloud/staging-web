@@ -264,9 +264,19 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
               </label>
               
               {form.watch("photoUrl") && (
-                <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
-                  <span className="text-green-600">✓</span>
-                  <span className="text-sm text-green-800">Photo uploaded successfully</span>
+                <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <img 
+                    src={form.watch("photoUrl")} 
+                    alt="Profile photo preview" 
+                    className="w-16 h-16 rounded-full object-cover border-2 border-green-300"
+                  />
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600">✓</span>
+                      <span className="text-sm font-medium text-green-800">Photo uploaded successfully</span>
+                    </div>
+                    <span className="text-xs text-green-600 mt-1">Preview will appear in student profile</span>
+                  </div>
                 </div>
               )}
               

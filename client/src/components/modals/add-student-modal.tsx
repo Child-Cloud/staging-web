@@ -10,7 +10,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertStudentSchema, type InsertStudent, type School } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Camera } from "lucide-react";
 
 interface Classroom {
   id: string;
@@ -204,87 +203,6 @@ export default function AddStudentModal({ open, onOpenChange }: AddStudentModalP
             </div>
           </div>
 
-          <div>
-            <Label>Profile Photo (optional)</Label>
-            <div className="mt-1 space-y-2">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-
-                  try {
-                    // Create FormData for file upload
-                    const formData = new FormData();
-                    formData.append('file', file);
-                    formData.append('firebaseFileId', crypto.randomUUID());
-                    formData.append('type', 'image');
-                    formData.append('galleryType', 'profile');
-                    formData.append('visibility', 'school');
-
-                    // Upload to Firebase via media service
-                    const response = await fetch('/api/media/upload', {
-                      method: 'POST',
-                      body: formData,
-                    });
-
-                    if (response.ok) {
-                      const data = await response.json();
-                      const photoUrl = data.originalUrl;
-                      
-                      form.setValue("photoUrl", photoUrl);
-                      
-                      toast({
-                        title: "Success",
-                        description: "Photo uploaded successfully",
-                        className: "bg-green-50 border-green-200 text-green-800",
-                      });
-                    } else {
-                      throw new Error('Upload failed');
-                    }
-                  } catch (error) {
-                    console.error('Photo upload error:', error);
-                    toast({
-                      title: "Error",
-                      description: "Failed to upload photo",
-                      variant: "destructive",
-                    });
-                  }
-                }}
-                className="hidden"
-                id="add-photo-upload"
-              />
-              <label
-                htmlFor="add-photo-upload"
-                className="flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors w-full"
-              >
-                <Camera className="w-4 h-4 mr-2" />
-                Upload Photo
-              </label>
-              
-              {form.watch("photoUrl") && (
-                <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                  <img 
-                    src={form.watch("photoUrl")} 
-                    alt="Profile photo preview" 
-                    className="w-16 h-16 rounded-full object-cover border-2 border-green-300"
-                  />
-                  <div className="flex flex-col">
-                    <div className="flex items-center gap-2">
-                      <span className="text-green-600">✓</span>
-                      <span className="text-sm font-medium text-green-800">Photo uploaded successfully</span>
-                    </div>
-                    <span className="text-xs text-green-600 mt-1">Preview will appear in student profile</span>
-                  </div>
-                </div>
-              )}
-              
-              <p className="text-xs text-gray-500">
-                Maximum 5MB. Supported formats: JPG, PNG, GIF
-              </p>
-            </div>
-          </div>
           </div>
 
           <div className="flex justify-end space-x-2 pt-4">

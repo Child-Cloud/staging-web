@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { insertStudentSchema, type InsertStudent } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { ObjectUploader } from "@/components/ObjectUploader";
 import { ArrowLeft, UserPlus } from "lucide-react";
 
 interface Classroom {
@@ -228,72 +227,6 @@ export default function AddStudentPage() {
                 </div>
               </div>
 
-              {/* Photo Upload */}
-              <div className="space-y-4">
-                <h3 className="text-base sm:text-lg font-medium text-gray-900">Profile Photo</h3>
-                <div>
-                  <Label>Profile Photo (optional)</Label>
-                  <div className="mt-1 space-y-2">
-                    <ObjectUploader
-                      maxNumberOfFiles={1}
-                      maxFileSize={5242880} // 5MB
-                      onGetUploadParameters={async () => {
-                        const response = await fetch('/api/objects/upload', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                        });
-                        const data = await response.json();
-                        return {
-                          method: 'PUT' as const,
-                          url: data.uploadURL,
-                        };
-                      }}
-                      onComplete={async (result: any) => {
-                        if (result.successful.length > 0) {
-                          const uploadURL = result.successful[0].uploadURL;
-                          
-                          // Set ACL policy for the uploaded photo
-                          const aclResponse = await fetch('/api/student-photos', {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ photoURL: uploadURL }),
-                          });
-                          
-                          if (aclResponse.ok) {
-                            const aclData = await aclResponse.json();
-                            form.setValue("photoUrl", aclData.objectPath);
-                            toast({
-                              title: "Success",
-                              description: "Photo uploaded successfully",
-                            });
-                          }
-                        }
-                      }}
-                      buttonClassName="w-full"
-                      data-testid="button-upload-photo"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span>📁</span>
-                        <span>Upload Photo</span>
-                      </div>
-                    </ObjectUploader>
-                    
-                    {form.watch("photoUrl") && (
-                      <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
-                        <span className="text-green-600">✓</span>
-                        <span className="text-sm text-green-800">Photo uploaded successfully</span>
-                      </div>
-                    )}
-                    
-                    <p className="text-xs text-gray-500">
-                      Upload a profile photo for the student (max 5MB, images only)
-                    </p>
-                    <p className="text-xs text-gray-600 mt-2">
-                      You can add additional information when editing the child's profile
-                    </p>
-                  </div>
-                </div>
-              </div>
 
               {/* Form Actions */}
               <div className="pt-4 sm:pt-6 border-t space-y-3 sm:space-y-0">

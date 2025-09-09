@@ -1,22 +1,18 @@
 import { Router } from "express";
 import { db } from "./db";
-import { accounts, guardians, parents, students } from "@shared/schema";
+import { accounts, guardians, parents, students, schools } from "@shared/schema";
 import { eq, and, ne } from "drizzle-orm";
 import { z } from "zod";
+import { requireAuth } from "./auth";
 
 const r = Router();
 
 // Get all guardians linked to a student via parents table
 // For now, we'll map parents to guardians (parents ARE guardians in this system)
-r.get("/students/:studentId/guardians", async (req, res) => {
+r.get("/students/:studentId/guardians", requireAuth, async (req, res) => {
   try {
     const { studentId } = req.params;
-    
-    if (!req.session?.userId) {
-      return res.status(401).json({ error: "Authentication required" });
-    }
-
-    const user = req.session.user;
+    const user = (req as any).user;
     const userRole = user?.role;
     const userSchoolId = user?.schoolId;
 
@@ -54,15 +50,10 @@ r.get("/students/:studentId/guardians", async (req, res) => {
 });
 
 // Get or create account for a student
-r.get("/students/:studentId/account", async (req, res) => {
+r.get("/students/:studentId/account", requireAuth, async (req, res) => {
   try {
     const { studentId } = req.params;
-    
-    if (!req.session?.userId) {
-      return res.status(401).json({ error: "Authentication required" });
-    }
-
-    const user = req.session.user;
+    const user = (req as any).user;
     const userRole = user?.role;
     const userSchoolId = user?.schoolId;
 
@@ -112,7 +103,7 @@ const SetResponsiblePayerBody = z.object({
 });
 
 // Set responsible payer for an account
-r.post("/billing/set-responsible", async (req, res) => {
+r.post("/billing/set-responsible", requireAuth, async (req, res) => {
   try {
     const body = SetResponsiblePayerBody.safeParse(req.body);
     if (!body.success) {
@@ -120,12 +111,7 @@ r.post("/billing/set-responsible", async (req, res) => {
     }
 
     const { accountId, guardianId } = body.data;
-    
-    if (!req.session?.userId) {
-      return res.status(401).json({ error: "Authentication required" });
-    }
-
-    const user = req.session.user;
+    const user = (req as any).user;
     const userRole = user?.role;
     const userSchoolId = user?.schoolId;
 
@@ -182,6 +168,31 @@ r.post("/billing/set-responsible", async (req, res) => {
   } catch (error) {
     console.error("Error setting responsible payer:", error);
     res.status(500).json({ error: "Failed to set responsible payer" });
+  }
+});
+
+// Get current user's school information
+r.get("/schools/current", requireAuth, async (req, res) => {
+  try {
+    const user = (req as any).user;
+    const userSchoolId = user?.schoolId;
+
+    if (!userSchoolId) {
+      return res.status(404).json({ error: "School not found" });
+    }
+
+    const [school] = await db.select()
+      .from(schools)
+      .where(eq(schools.id, userSchoolId));
+    
+    if (!school) {
+      return res.status(404).json({ error: "School not found" });
+    }
+
+    res.json(school);
+  } catch (error) {
+    console.error("Error fetching current school:", error);
+    res.status(500).json({ error: "Failed to fetch school" });
   }
 });
 

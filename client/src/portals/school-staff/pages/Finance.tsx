@@ -114,7 +114,7 @@ export default function Finance() {
   });
 
   // School details query for TPN export  
-  const { data: schoolDetails } = useQuery({
+  const { data: schoolDetails } = useQuery<{ id: string; name: string; country: string }>({
     queryKey: ["/api/schools/current"],
     enabled: true
   });

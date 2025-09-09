@@ -1137,6 +1137,21 @@ export class DatabaseStorage implements IStorage {
       await db.execute(sql`DELETE FROM school_terms WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM sms_credit_allocations WHERE school_id = ${schoolId}`);
       
+      // Delete groups and related tables that reference this school
+      console.log('Deleting group-related tables for this school...');
+      const groupStudentsResult = await db.execute(sql`
+        DELETE FROM group_students WHERE group_id IN (SELECT id FROM groups WHERE school_id = ${schoolId})
+      `);
+      console.log(`Deleted ${groupStudentsResult.rowCount ?? 0} group student assignments`);
+      
+      const groupStaffResult = await db.execute(sql`
+        DELETE FROM group_staff WHERE group_id IN (SELECT id FROM groups WHERE school_id = ${schoolId})
+      `);
+      console.log(`Deleted ${groupStaffResult.rowCount ?? 0} group staff assignments`);
+      
+      const groupsResult = await db.execute(sql`DELETE FROM groups WHERE school_id = ${schoolId}`);
+      console.log(`Deleted ${groupsResult.rowCount ?? 0} groups`);
+      
       // FINAL SMS DELIVERY LOGS CLEANUP BEFORE DELETING SMS MESSAGES
       console.log('🔥 FINAL: Aggressive SMS delivery logs cleanup before SMS messages deletion...');
       try {

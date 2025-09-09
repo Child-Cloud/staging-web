@@ -48,6 +48,7 @@ import MediaManagement from "./pages/MediaManagement";
 import MediaUpload from "./pages/MediaUpload";
 import AuditLog from "./pages/AuditLog";
 import EditStaff from "./pages/EditStaff";
+import EditParent from "./pages/EditParent";
 
 interface User {
   id: string;
@@ -207,6 +208,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/students/:id/edit" component={({ params }: { params: { id: string } }) => <StudentEditProfile />} />
         <Route path="/staff/:id" component={({ params }: { params: { id: string } }) => <StaffProfile />} />
         <Route path="/parents" component={Parents} />
+        <Route path="/parents/:id/edit" component={({ params }: { params: { id: string } }) => <EditParent />} />
         <Route path="/parents/:id" component={({ params }: { params: { id: string } }) => <ParentProfile />} />
         <Route path="/classrooms" component={Classrooms} />
         <Route path="/emails" component={Emails} />

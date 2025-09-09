@@ -3763,3 +3763,57 @@ export type Gallery = typeof galleries.$inferSelect;
 export type InsertGallery = z.infer<typeof insertGallerySchema>;
 export type GalleryMediaFile = typeof galleryMediaFiles.$inferSelect;
 export type InsertGalleryMediaFile = z.infer<typeof insertGalleryMediaFileSchema>;
+
+// TPN Integration - Guardians and Accounts for billing
+export const guardians = pgTable("guardians", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").notNull().references(() => schools.id),
+  forename: varchar("forename", { length: 120 }).notNull(),
+  surname: varchar("surname", { length: 120 }).notNull(),
+  idNumber: varchar("id_number", { length: 13 }),
+  passportNumber: varchar("passport_number", { length: 32 }),
+  dateOfBirth: date("date_of_birth"),
+  cellNumber: varchar("cell_number", { length: 32 }),
+  // Address fields for TPN
+  address1: varchar("address1", { length: 200 }),
+  address2: varchar("address2", { length: 200 }),
+  address3: varchar("address3", { length: 200 }),
+  postalCode: varchar("postal_code", { length: 10 }),
+  province: varchar("province", { length: 60 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const accounts = pgTable("accounts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id),
+  schoolId: varchar("school_id").notNull().references(() => schools.id),
+  accountNumber: varchar("account_number", { length: 64 }).notNull(),
+  installmentAmount: integer("installment_amount").notNull(), // in cents
+  dateOpened: date("date_opened").notNull(),
+  status: varchar("status", { length: 1 }).notNull(), // 'O'|'C'|'S' (Open|Closed|Suspended)
+  dateClosed: date("date_closed"),
+  paymentDueDay: integer("payment_due_day"),
+  responsibleGuardianId: varchar("responsible_guardian_id").references(() => guardians.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas for TPN Integration
+export const insertGuardianSchema = createInsertSchema(guardians).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAccountSchema = createInsertSchema(accounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Type exports for TPN Integration
+export type Guardian = typeof guardians.$inferSelect;
+export type InsertGuardian = z.infer<typeof insertGuardianSchema>;
+export type Account = typeof accounts.$inferSelect;
+export type InsertAccount = z.infer<typeof insertAccountSchema>;

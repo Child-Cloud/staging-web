@@ -1,0 +1,68 @@
+// components/billing/ResponsiblePayer.tsx
+import { useEffect, useState } from "react";
+
+type Guardian = {
+  id: string; forename: string; surname: string; cellNumber?: string;
+};
+
+export default function ResponsiblePayer({
+  studentId,
+  accountId,
+  currentGuardianId,
+}: { studentId: string; accountId: string; currentGuardianId?: string }) {
+  const [list, setList] = useState<Guardian[]>([]);
+  const [sel, setSel] = useState(currentGuardianId || "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/students/${studentId}/guardians`)
+      .then(r => r.json())
+      .then(setList)
+      .catch(() => setList([]));
+  }, [studentId]);
+
+  const save = async () => {
+    if (!sel) return;
+    setBusy(true); setMsg(null);
+    const r = await fetch("/api/billing/set-responsible", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountId, guardianId: sel }),
+    });
+    const data = await r.json();
+    setBusy(false);
+    setMsg(data.ok ? "Saved" : data.error || "Failed");
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium">Responsible Payer</label>
+      <div className="flex items-center gap-3">
+        <select
+          className="border rounded-md px-3 py-2"
+          value={sel}
+          onChange={(e) => setSel(e.target.value)}
+        >
+          <option value="">Select…</option>
+          {list.map(g => (
+            <option key={g.id} value={g.id}>
+              {g.forename} {g.surname}{g.cellNumber ? ` (${g.cellNumber})` : ""}
+            </option>
+          ))}
+        </select>
+        <button
+          className="px-4 py-2 rounded-md bg-blue-600 text-white disabled:opacity-50"
+          onClick={save}
+          disabled={!sel || busy}
+        >
+          {busy ? "Saving…" : "Save"}
+        </button>
+        {msg && <span className="text-sm">{msg}</span>}
+      </div>
+      <p className="text-xs text-gray-500">
+        One payer only. This person’s ID and cell are used for TPN exports. Email not sent.
+      </p>
+    </div>
+  );
+}

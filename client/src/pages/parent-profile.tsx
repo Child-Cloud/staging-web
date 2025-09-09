@@ -17,7 +17,13 @@ import {
   MapPin, 
   Users,
   AlertTriangle,
-  Edit
+  Edit,
+  Calendar,
+  CreditCard,
+  Globe,
+  Heart,
+  Briefcase,
+  Home
 } from "lucide-react";
 import type { Parent, Student, School } from "@shared/schema";
 
@@ -128,7 +134,7 @@ export default function ParentProfile() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Profile Card */}
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="w-5 h-5" />
@@ -184,6 +190,112 @@ export default function ParentProfile() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Personal Information Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="w-5 h-5" />
+              Personal Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {parent.idNumber && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <CreditCard className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">ID Number/Passport</span>
+                </div>
+                <p className="text-gray-700 ml-6">{parent.idNumber}</p>
+              </div>
+            )}
+
+            {parent.dateOfBirth && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Calendar className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Date of Birth</span>
+                </div>
+                <p className="text-gray-700 ml-6">
+                  {new Date(parent.dateOfBirth).toLocaleDateString('en-GB')}
+                  {' '}({Math.floor((new Date().getTime() - new Date(parent.dateOfBirth).getTime()) / (1000 * 3600 * 24 * 365.25))} years old)
+                </p>
+              </div>
+            )}
+
+            {parent.nationality && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Globe className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Nationality</span>
+                </div>
+                <p className="text-gray-700 ml-6">{parent.nationality}</p>
+              </div>
+            )}
+
+            {parent.maritalStatus && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Heart className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Marital Status</span>
+                </div>
+                <p className="text-gray-700 ml-6 capitalize">{parent.maritalStatus.replace('_', ' ')}</p>
+              </div>
+            )}
+
+            {parent.occupation && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Briefcase className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Occupation</span>
+                </div>
+                <p className="text-gray-700 ml-6">{parent.occupation}</p>
+              </div>
+            )}
+
+            {parent.childResidenceStatus !== undefined && (
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Home className="w-4 h-4 text-gray-500" />
+                  <span className="font-medium">Child Lives with Parent</span>
+                </div>
+                <p className="text-gray-700 ml-6">{parent.childResidenceStatus ? 'Yes' : 'No'}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Address Information Card */}
+        {(parent.addressLine1 || parent.addressLine2 || parent.addressLine3 || parent.postalCode || parent.province) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="w-5 h-5" />
+                Address Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {parent.addressLine1 && <p className="text-gray-700">{parent.addressLine1}</p>}
+              {parent.addressLine2 && <p className="text-gray-700">{parent.addressLine2}</p>}
+              {parent.addressLine3 && <p className="text-gray-700">{parent.addressLine3}</p>}
+              
+              <div className="flex gap-4 pt-2">
+                {parent.postalCode && (
+                  <div>
+                    <span className="font-medium text-gray-600">Postal Code:</span>
+                    <span className="ml-1 text-gray-700">{parent.postalCode}</span>
+                  </div>
+                )}
+                {parent.province && (
+                  <div>
+                    <span className="font-medium text-gray-600">Province:</span>
+                    <span className="ml-1 text-gray-700">{parent.province}</span>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Children Information Card */}
         <Card>

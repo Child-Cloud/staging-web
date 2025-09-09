@@ -3812,8 +3812,26 @@ export const insertAccountSchema = createInsertSchema(accounts).omit({
   updatedAt: true,
 });
 
+// TPN Export audit log table
+export const tpnExports = pgTable("tpn_exports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").notNull().references(() => schools.id),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  status: varchar("status", { length: 50 }).notNull(), // 'success', 'error'
+  error: text("error"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas for TPN Export
+export const insertTpnExportSchema = createInsertSchema(tpnExports).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Type exports for TPN Integration
 export type Guardian = typeof guardians.$inferSelect;
 export type InsertGuardian = z.infer<typeof insertGuardianSchema>;
 export type Account = typeof accounts.$inferSelect;
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
+export type TpnExport = typeof tpnExports.$inferSelect;
+export type InsertTpnExport = z.infer<typeof insertTpnExportSchema>;

@@ -1292,6 +1292,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mount billing routes (TPN Integration)
   app.use("/api", billingRoutes);
 
+  // Mount TPN export routes (SA only)
+  const tpnRoutes = (await import("./routes/tpn")).default;
+  app.use("/api/tpn", tpnRoutes);
+
   // School Groups routes - for multi-campus management
   app.get("/api/school-groups", async (req, res) => {
     try {

@@ -1,0 +1,107 @@
+You are adding a MANUAL, SOUTH-AFRICA-ONLY TPN EXPORT to ChildCloud.
+
+Do NOT modify existing finance logic. No cron. SA-only. POPIA minimality: DO NOT send parent emails.
+
+ENV (create if missing)
+TPN_AGENCY_CODE=...
+TPN_TO=tpn@tpn.co.za
+SMTP_HOST=...
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASS=...
+MAIL_FROM=no-reply@childcloud.co.za
+
+DB assumptions
+- accounts(id, schoolId, accountNumber, installmentAmount, dateOpened, status, dateClosed, paymentDueDay, responsibleGuardianId)
+- guardians(id, schoolId, forename, surname, idNumber, passportNumber, dateOfBirth, cellNumber, address1, address2, address3, postalCode, province)
+- invoices(accountId, dueDate, amount, status)
+- payments(accountId, txnDate, amount, status)
+If schemas differ, create READ-ONLY views to match names.
+
+CREATE/UPDATE these files:
+
+1) routes/tpn.ts
+- POST /api/tpn/export/:schoolId
+- Steps:
+  a) Load school by :schoolId and enforce SA-only: if school.country != "South Africa" → 400.
+  b) Call exportAndEmailTPN({ schoolId }).
+  c) Return { ok: true, filename } or { ok: false, error }.
+
+2) services/tpnExport.ts
+- exportAndEmailTPN({ schoolId }):
+  a) Build TSV via formatAIPFile({ schoolId }).
+  b) Save to /exports as tpn_export_{schoolId}_{YYYYMMDD}.tsv.
+  c) Email attachment to TPN_TO using sendTPNEmail(...).
+  d) Insert audit row into tpn_exports(schoolId, filename, status, createdAt, error?).
+  e) Return { filename }.
+
+3) utils/tpnFormatter.ts
+- formatAIPFile({ schoolId }):
+  a) Query all accounts for schoolId (active + inactive).
+  b) JOIN the responsible payer: guardians.id = accounts.responsibleGuardianId.
+     - Skip account if no responsible payer or invalid ID/phone.
+  c) Build ONE “Account Detail Information” line per account (TAB-delimited), in this order:
+     [TPN_AGENCY_CODE, accountNumber, "S", companyReg="", idNumber, otherID(passport), dateOfBirth(YYYYMMDD), forename, surname, cellNumber,
+      workNumber="", email="", parentAddress1, parentAddress2, parentAddress3, postalCode, province,
+      domicile1="", domicile2="", domicile3="", domicilePostal="",
+      installmentAmount(0.00), dateAccountOpened(YYYYMMDD), accountStatus, dateAccountClosed(YYYYMMDD or ""),
+      earlyTermination="", landlordName="", landlordEmail="", landlordCell="",
+      agencyReference="", vatNumber="", reportingGroup="",
+      erf="", propertyType="", sector="", gla="", lat="", lon="", beds="", baths="", grade="", rentPerSqm="", tradingAs="",
+      paymentDueDay(DD or "")]
+     - Leave EMAIL blank (POPIA minimality).
+     - Account Type = "S".
+  d) AIP lines below each account line:
+     - For invoices: group by dueDate; output:  ["aip", accountNumber, "I", YYYYMMDD, amount.toFixed(2)]
+       Use only invoices with status in ('issued','posted').
+     - For payments: one per payment with status 'cleared': ["aip", accountNumber, "P", YYYYMMDD, amount.toFixed(2)]
+     - Optional: If not exporting full history, add one "B" balance carried forward line once per account.
+  e) Join rows with "\n" and return { filename, fileBody }.
+
+4) utils/tpnValidator.ts
+- validateSouthAfricanId(id13): implement checksum (odd sum + even*2 sum → check digit).
+- normalizeMsisdn(msisdn): return in 27XXXXXXXXX. Rules:
+  - If starts with "27" keep.
+  - If starts with "0", replace leading 0 with "27".
+  - Else if 9 digits, prefix "27".
+  - Else return "" to fail validation.
+- normalizeAddress({ line1,line2,line3,postalCode,province }):
+  - Strip non [A-Za-z0-9' -].
+  - Drop "NA/AS ABOVE/UNKNOWN".
+  - postalCode = last 4 digits of numeric input.
+- guardForTPN(guardian):
+  - Must have: cellNumber normalized, and (valid SA ID OR passport+dateOfBirth).
+
+5) utils/tpnHelpers.ts
+- toYYYYMMDD(Date|string)
+- sanitizeTSV(value) → replace tabs with spaces and trim.
+- padAmount(n) → n.toFixed(2)
+
+6) services/tpnMailer.ts
+- Nodemailer transport from ENV.
+- sendTPNEmail({ to, cc?, subject, filePath, filename }) attaching TSV.
+
+7) db/schema additions (Drizzle)
+- tpn_exports table: id (uuid or text), schoolId, filename, status, createdAt, error? (text).
+  Only insert rows from export service.
+
+BEHAVIOUR
+- Manual only: an Admin UI button calls POST /api/tpn/export/:schoolId.
+- SA-only: hide the button in UI when school.country != "South Africa" AND enforce on backend.
+- Every export includes ALL accounts (active + inactive).
+- Never include email in the TSV.
+- Validate IDs, phones, and addresses. Skip records that fail guardForTPN.
+
+SAMPLE OUTPUT (TAB characters shown as ⟂ for clarity)
+TPNAGENCY⟂ACC123⟂S⟂⟂7301015800087⟂⟂19730101⟂James⟂Botha⟂27821234567⟂⟂⟂1 Any Street⟂Randburg⟂Johannesburg⟂2000⟂Gauteng⟂⟂⟂⟂⟂5500.00⟂20240101⟂O⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂⟂01
+aip⟂ACC123⟂I⟂20240101⟂5500.00
+aip⟂ACC123⟂P⟂20240105⟂3000.00
+aip⟂ACC123⟂P⟂20240120⟂2500.00
+
+TESTS TO INCLUDE
+- Reject non-SA schools.
+- Skip accounts without responsibleGuardianId.
+- Skip guardian without valid ID or (passport+dob).
+- Phone normalization cases: 082… → 2782…, 27… stays 27…, bad → skip.
+- Invoices grouped by dueDate; payments one line each.
+- Email sends with attachment and logs tpn_exports row.

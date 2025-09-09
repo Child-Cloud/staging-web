@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,8 @@ import {
   Calendar,
   Building2,
   ExternalLink,
-  Settings
+  Settings,
+  Send
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
@@ -67,6 +69,8 @@ interface FinanceSettings {
 export default function Finance() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
+  const [isExportingTPN, setIsExportingTPN] = useState(false);
+  const { toast } = useToast();
 
   // Handle URL parameters to set initial tab
   useEffect(() => {
@@ -114,6 +118,53 @@ export default function Finance() {
       style: 'currency',
       currency: 'ZAR'
     }).format(amount / 100); // Convert cents to rands
+  };
+
+  // TPN Export function (SA schools only)
+  const handleTPNExport = async () => {
+    if (!schoolDetails?.id) {
+      toast({
+        title: "Error",
+        description: "School information not available",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsExportingTPN(true);
+    
+    try {
+      const response = await fetch(`/api/tpn/export/${schoolDetails.id}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const result = await response.json();
+
+      if (result.ok) {
+        toast({
+          title: "TPN Export Sent",
+          description: `Export file: ${result.filename}`,
+        });
+      } else {
+        toast({
+          title: "Export Failed",
+          description: result.error || "Failed to export TPN data",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('TPN export failed:', error);
+      toast({
+        title: "Export Error",
+        description: "An unexpected error occurred during export",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExportingTPN(false);
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -323,6 +374,28 @@ export default function Finance() {
                     <Building2 className="h-6 w-6" />
                     <span className="text-sm">View Reports</span>
                   </Button>
+                  {/* TPN Export - Only show for South African schools */}
+                  {schoolDetails?.country === "South Africa" && (
+                    <Button 
+                      variant="outline" 
+                      className="h-20 flex flex-col items-center gap-2"
+                      onClick={handleTPNExport}
+                      disabled={isExportingTPN}
+                      data-testid="button-tpn-export"
+                    >
+                      {isExportingTPN ? (
+                        <>
+                          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+                          <span className="text-sm">Exporting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-6 w-6" />
+                          <span className="text-sm">Send TPN Export</span>
+                        </>
+                      )}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

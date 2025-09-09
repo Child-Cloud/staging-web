@@ -113,6 +113,12 @@ export default function Finance() {
     enabled: activeTab === "items" && financeSettings?.financeMode !== 'xero'
   });
 
+  // School details query for TPN export
+  const { data: schoolDetails } = useQuery({
+    queryKey: ["/api/auth/school"],
+    enabled: true
+  });
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-ZA', {
       style: 'currency',

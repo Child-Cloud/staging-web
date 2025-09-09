@@ -9,12 +9,21 @@ const r = Router();
 
 // Get all guardians linked to a student via parents table
 // For now, we'll map parents to guardians (parents ARE guardians in this system)
-r.get("/students/:studentId/guardians", requireAuth, async (req, res) => {
+r.get("/students/:studentId/guardians", async (req, res) => {
   try {
+    // Use session-based authentication like main routes
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const currentUser = req.session.user;
+    if (!currentUser) {
+      return res.status(401).json({ error: "User session not found" });
+    }
+
     const { studentId } = req.params;
-    const user = (req as any).user;
-    const userRole = user?.role;
-    const userSchoolId = user?.schoolId;
+    const userRole = currentUser.role;
+    const userSchoolId = currentUser.schoolId;
 
     if (!userRole || !userSchoolId) {
       return res.status(401).json({ error: "Unauthorized - no role or school" });
@@ -50,12 +59,21 @@ r.get("/students/:studentId/guardians", requireAuth, async (req, res) => {
 });
 
 // Get or create account for a student
-r.get("/students/:studentId/account", requireAuth, async (req, res) => {
+r.get("/students/:studentId/account", async (req, res) => {
   try {
+    // Use session-based authentication like main routes
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const currentUser = req.session.user;
+    if (!currentUser) {
+      return res.status(401).json({ error: "User session not found" });
+    }
+
     const { studentId } = req.params;
-    const user = (req as any).user;
-    const userRole = user?.role;
-    const userSchoolId = user?.schoolId;
+    const userRole = currentUser.role;
+    const userSchoolId = currentUser.schoolId;
 
     if (!userRole || !userSchoolId) {
       return res.status(401).json({ error: "Unauthorized - no role or school" });
@@ -103,17 +121,26 @@ const SetResponsiblePayerBody = z.object({
 });
 
 // Set responsible payer for an account
-r.post("/billing/set-responsible", requireAuth, async (req, res) => {
+r.post("/billing/set-responsible", async (req, res) => {
   try {
+    // Use session-based authentication like main routes
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const currentUser = req.session.user;
+    if (!currentUser) {
+      return res.status(401).json({ error: "User session not found" });
+    }
+
     const body = SetResponsiblePayerBody.safeParse(req.body);
     if (!body.success) {
       return res.status(400).json({ error: "Invalid request body", details: body.error });
     }
 
     const { accountId, guardianId } = body.data;
-    const user = (req as any).user;
-    const userRole = user?.role;
-    const userSchoolId = user?.schoolId;
+    const userRole = currentUser.role;
+    const userSchoolId = currentUser.schoolId;
 
     if (!userRole || !userSchoolId) {
       return res.status(401).json({ error: "Unauthorized - no role or school" });
@@ -162,7 +189,7 @@ r.post("/billing/set-responsible", requireAuth, async (req, res) => {
     res.json({ 
       success: true, 
       message: "Responsible payer updated successfully",
-      savedBy: user.name,
+      savedBy: currentUser.name,
       savedAt: new Date().toISOString()
     });
   } catch (error) {
@@ -172,11 +199,19 @@ r.post("/billing/set-responsible", requireAuth, async (req, res) => {
 });
 
 // Get current user's school information
-r.get("/schools/current", requireAuth, async (req, res) => {
+r.get("/schools/current", async (req, res) => {
   try {
-    const user = (req as any).user;
-    const userSchoolId = user?.schoolId;
+    // Use session-based authentication like main routes
+    if (!req.session.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
 
+    const currentUser = req.session.user;
+    if (!currentUser) {
+      return res.status(401).json({ error: "User session not found" });
+    }
+
+    const userSchoolId = currentUser.schoolId;
     if (!userSchoolId) {
       return res.status(404).json({ error: "School not found" });
     }

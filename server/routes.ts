@@ -1429,16 +1429,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || !currentUser.schoolId) {
-        return res.status(404).json({ error: "School not found" });
+      if (!currentUser) {
+        return res.status(401).json({ message: "User session not found" });
       }
 
-      const school = await storage.getSchool(currentUser.schoolId);
-      if (!school) {
-        return res.status(404).json({ error: "School not found" });
+      // Use the same approach as other endpoints - get schools and filter
+      const schools = await storage.getSchools();
+      
+      if (currentUser.role === 'platform_admin') {
+        // Platform admin - return first school or specific school
+        const school = schools[0]; // or handle differently if needed
+        if (school) {
+          return res.json(school);
+        }
+      } else if (currentUser.role === 'school_admin' || currentUser.role === 'teacher' || currentUser.role === 'Master Administrator') {
+        // School staff only see their own school
+        if (!currentUser.schoolId) {
+          return res.status(403).json({ message: "School ID required for school staff" });
+        }
+        const userSchool = schools.find(school => school.id === currentUser.schoolId);
+        if (userSchool) {
+          return res.json(userSchool);
+        }
       }
 
-      res.json(school);
+      return res.status(404).json({ error: "School not found" });
     } catch (error) {
       console.error("Error fetching current school:", error);
       res.status(500).json({ error: "Failed to fetch school" });

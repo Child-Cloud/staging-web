@@ -230,7 +230,7 @@ export default function EditParent() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Title</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-title">
                           <SelectValue placeholder="Select title" />
@@ -311,7 +311,7 @@ export default function EditParent() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Relationship *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-relationship">
                           <SelectValue placeholder="Select relationship" />
@@ -377,7 +377,7 @@ export default function EditParent() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Nationality</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-nationality">
                           <SelectValue placeholder="Select nationality" />
@@ -402,7 +402,7 @@ export default function EditParent() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Marital Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-maritalStatus">
                           <SelectValue placeholder="Select marital status" />
@@ -549,7 +549,7 @@ export default function EditParent() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Parent Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-status">
                           <SelectValue placeholder="Select status" />

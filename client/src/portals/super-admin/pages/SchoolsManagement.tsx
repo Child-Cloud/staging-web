@@ -72,20 +72,8 @@ export default function SchoolsManagement() {
 
   const deleteSchoolMutation = useMutation({
     mutationFn: async (schoolId: string) => {
-      const response = await apiRequest(`/api/schools/${schoolId}`, { method: 'DELETE' });
-      
-      // Check if response is ok first
-      if (!response.ok) {
-        throw new Error(`Failed to delete school: ${response.status} ${response.statusText}`);
-      }
-      
-      // Try to parse JSON, but handle cases where it might not be valid JSON
-      try {
-        return await response.json();
-      } catch (e) {
-        // If JSON parsing fails, still consider it successful if status was ok
-        return { success: true, message: 'School deleted successfully' };
-      }
+      // apiRequest already handles error checking and JSON parsing
+      return await apiRequest(`/api/schools/${schoolId}`, { method: 'DELETE' });
     },
     onSuccess: (result: any) => {
       const schoolName = schoolToDelete?.name || 'School';

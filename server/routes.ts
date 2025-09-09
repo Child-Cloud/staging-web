@@ -1421,6 +1421,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get current user's school
+  app.get("/api/schools/current", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || !currentUser.schoolId) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      const school = await storage.getSchool(currentUser.schoolId);
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+
+      res.json(school);
+    } catch (error) {
+      console.error("Error fetching current school:", error);
+      res.status(500).json({ error: "Failed to fetch school" });
+    }
+  });
+
   app.post("/api/schools", async (req, res) => {
     try {
       if (!req.session.userId) {

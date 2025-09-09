@@ -113,9 +113,9 @@ export default function Finance() {
     enabled: activeTab === "items" && financeSettings?.financeMode !== 'xero'
   });
 
-  // School details query for TPN export
+  // School details query for TPN export  
   const { data: schoolDetails } = useQuery({
-    queryKey: ["/api/auth/school"],
+    queryKey: ["/api/schools/current"],
     enabled: true
   });
 

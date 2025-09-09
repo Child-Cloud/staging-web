@@ -73,6 +73,7 @@ import {
 import { SignatureStorageService } from "./signature-storage";
 import authRoutes from "./auth-routes";
 import { AuthService, requireAuth } from "./auth";
+import billingRoutes from "./billing";
 import { activityService } from "./activity-service";
 import { generateObservationNote } from "./openai";
 import { EmailService } from "./email-service";
@@ -1287,6 +1288,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mount audit routes
   const auditRoutes = (await import("./audit-routes")).default;
   app.use("/api", auditRoutes);
+
+  // Mount billing routes (TPN Integration)
+  app.use("/api", billingRoutes);
 
   // School Groups routes - for multi-campus management
   app.get("/api/school-groups", async (req, res) => {

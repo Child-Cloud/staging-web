@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { StudentJournal } from "@/components/StudentJournal";
+import ResponsiblePayer from "@/components/tpn/ResponsiblePayer";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Student, Parent, School, Group, Classroom } from "@shared/schema";
@@ -1883,19 +1884,7 @@ export default function StudentEditProfile() {
             </TabsContent>
 
             <TabsContent value="billing" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <DollarSign className="w-5 h-5" />
-                    Billing & Accounts
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-gray-600">
-                    Billing information is managed through the Finance system.
-                  </p>
-                </CardContent>
-              </Card>
+              <ResponsiblePayer studentId={id || ""} />
             </TabsContent>
 
             {/* Journal Tab */}

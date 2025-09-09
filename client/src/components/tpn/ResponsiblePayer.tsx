@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { DollarSign, User, CheckCircle, AlertCircle, XCircle, Plus, Eye, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 
 type Guardian = {
   id: string;
@@ -17,6 +20,22 @@ type Guardian = {
 type Account = {
   id: string;
   responsibleGuardianId?: string;
+  installmentAmount?: number;
+  savedBy?: string;
+  savedAt?: string;
+};
+
+type School = {
+  id: string;
+  country?: string;
+};
+
+type CompletenessCheck = {
+  id: string;
+  name: string;
+  status: 'pass' | 'fail' | 'warning';
+  message: string;
+  linkTo?: string;
 };
 
 interface ResponsiblePayerProps {
@@ -29,7 +48,20 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
   const [selectedGuardianId, setSelectedGuardianId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveResult, setSaveResult] = useState<{savedBy: string, savedAt: string} | null>(null);
+  const [showTSVPreview, setShowTSVPreview] = useState(false);
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+
+  // Get school information to check country
+  const { data: school } = useQuery<School>({
+    queryKey: ["/api/schools/current"],
+  });
+
+  // Don't render TPN box if not South Africa
+  if (school && school.country !== "South Africa") {
+    return null;
+  }
 
   // Load guardians and account data
   useEffect(() => {
@@ -97,8 +129,9 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
             className: "bg-green-50 border-green-200 text-green-800",
           });
           
-          // Update local account state
+          // Update local state
           setAccount({ ...account, responsibleGuardianId: selectedGuardianId });
+          setSaveResult({ savedBy: result.savedBy, savedAt: result.savedAt });
         } else {
           throw new Error(result.error || "Failed to save");
         }
@@ -119,6 +152,71 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
   };
 
   const selectedGuardian = guardians.find(g => g.id === selectedGuardianId);
+
+  // Completeness check for selected guardian
+  const getCompletenessChecks = (guardian: Guardian | undefined): CompletenessCheck[] => {
+    if (!guardian) return [];
+
+    const checks: CompletenessCheck[] = [
+      {
+        id: "identity",
+        name: "ID Number or Passport + DOB",
+        status: guardian ? 'warning' : 'fail',
+        message: guardian ? "No ID number available (using parent data)" : "No guardian selected",
+        linkTo: "parents"
+      },
+      {
+        id: "cell",
+        name: "Cell Phone (normalized to +27...)",
+        status: guardian.cellNumber ? 'pass' : 'fail',
+        message: guardian.cellNumber ? `✓ ${guardian.cellNumber}` : "Cell number missing",
+        linkTo: "parents"
+      },
+      {
+        id: "address",
+        name: "Address lines 1-3 + Postal Code + Province",
+        status: 'warning',
+        message: "Address not available (using parent data)",
+        linkTo: "parents"
+      },
+      {
+        id: "installment",
+        name: "Installment Amount on Account",
+        status: account?.installmentAmount ? 'pass' : 'fail',
+        message: account?.installmentAmount ? `R${(account.installmentAmount / 100).toFixed(2)}` : "No installment amount set",
+        linkTo: "billing"
+      }
+    ];
+
+    return checks;
+  };
+
+  const completenessChecks = getCompletenessChecks(selectedGuardian);
+  const allChecksPassed = completenessChecks.every(check => check.status === 'pass');
+  const hasWarnings = completenessChecks.some(check => check.status === 'warning');
+
+  // Generate TSV preview line
+  const generateTSVPreview = (guardian: Guardian | undefined): string => {
+    if (!guardian || !account) return "";
+    
+    const fields = [
+      guardian.forename || "",
+      guardian.surname || "",
+      "", // ID number (not available from parent data)
+      guardian.cellNumber || "",
+      "", // Address1
+      "", // Address2  
+      "", // Address3
+      "", // Postal Code
+      "", // Province
+      account.installmentAmount ? (account.installmentAmount / 100).toFixed(2) : "0.00",
+      account.dateOpened || "",
+      account.status || "O",
+      "", // Email intentionally blank for TPN
+    ];
+    
+    return fields.join("\t");
+  };
 
   if (isLoading) {
     return (
@@ -142,9 +240,10 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
         <CardTitle className="flex items-center gap-2">
           <DollarSign className="w-5 h-5" />
           TPN Integration - Responsible Payer
+          <Badge variant="secondary" className="ml-auto">South Africa Only</Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-6">
         <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
           <h3 className="font-medium text-blue-900 mb-2">About TPN Integration</h3>
           <p className="text-sm text-blue-800">
@@ -155,13 +254,22 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
         </div>
 
         {guardians.length === 0 ? (
-          <div className="text-center py-6 text-gray-500">
-            <User className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p>No parents/guardians found for this student.</p>
-            <p className="text-sm">Add parents in the Parents tab first.</p>
+          <div className="text-center py-8 space-y-4">
+            <User className="w-12 h-12 mx-auto opacity-50 text-gray-400" />
+            <div>
+              <p className="text-gray-600 mb-2">No parents/guardians found for this student.</p>
+              <Button 
+                onClick={() => setLocation(`/student/${studentId}/edit#parents`)}
+                className="flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Add Parent in Parents Tab
+              </Button>
+            </div>
           </div>
         ) : (
           <>
+            {/* Guardian Selection */}
             <div className="space-y-3">
               <label className="text-sm font-medium text-gray-700">
                 Responsible Payer *
@@ -192,41 +300,145 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
                 </SelectContent>
               </Select>
 
-              {selectedGuardian && (
-                <div className="bg-gray-50 p-3 rounded-lg border">
-                  <h4 className="text-sm font-medium text-gray-700 mb-2">
-                    Selected Responsible Payer:
-                  </h4>
-                  <div className="text-sm text-gray-600 space-y-1">
-                    <p><strong>Name:</strong> {selectedGuardian.forename} {selectedGuardian.surname}</p>
-                    <p><strong>Relationship:</strong> {selectedGuardian.relationship}</p>
-                    {selectedGuardian.cellNumber && (
-                      <p><strong>Phone:</strong> {selectedGuardian.cellNumber}</p>
-                    )}
-                    {selectedGuardian.email && (
-                      <p><strong>Email:</strong> {selectedGuardian.email}</p>
-                    )}
-                  </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleSave}
+                  disabled={!selectedGuardianId || isSaving}
+                  className="flex-1"
+                >
+                  {isSaving ? "Saving..." : "Save Responsible Payer"}
+                </Button>
+              </div>
+
+              {saveResult && (
+                <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                  <p className="text-sm text-green-800">
+                    ✓ Saved by {saveResult.savedBy} at {new Date(saveResult.savedAt).toLocaleString()}
+                  </p>
                 </div>
               )}
             </div>
 
-            <div className="flex gap-3">
-              <Button
-                onClick={handleSave}
-                disabled={!selectedGuardianId || isSaving}
-                className="flex-1"
-              >
-                {isSaving ? "Saving..." : "Save Responsible Payer"}
-              </Button>
-            </div>
+            {/* Completeness Check */}
+            {selectedGuardian && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium text-gray-700">Completeness Check</h4>
+                  <div className="flex items-center gap-2">
+                    {allChecksPassed ? (
+                      <Badge className="bg-green-100 text-green-800 border-green-200">
+                        <CheckCircle className="w-3 h-3 mr-1" />
+                        Ready for TPN Export
+                      </Badge>
+                    ) : hasWarnings ? (
+                      <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200">
+                        <AlertCircle className="w-3 h-3 mr-1" />
+                        Needs Attention
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-red-100 text-red-800 border-red-200">
+                        <XCircle className="w-3 h-3 mr-1" />
+                        Incomplete
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {completenessChecks.map((check) => (
+                    <div key={check.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        {check.status === 'pass' ? (
+                          <CheckCircle className="w-4 h-4 text-green-600" />
+                        ) : check.status === 'warning' ? (
+                          <AlertCircle className="w-4 h-4 text-yellow-600" />
+                        ) : (
+                          <XCircle className="w-4 h-4 text-red-600" />
+                        )}
+                        <div>
+                          <p className="text-sm font-medium">{check.name}</p>
+                          <p className="text-xs text-gray-600">{check.message}</p>
+                        </div>
+                      </div>
+                      {check.linkTo && (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => setLocation(`/student/${studentId}/edit#${check.linkTo}`)}
+                        >
+                          <ArrowRight className="w-3 h-3" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {!allChecksPassed && (
+                  <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                    <p className="text-sm text-amber-800 font-medium">
+                      ⚠️ TPN Export will be blocked until all completeness checks pass
+                    </p>
+                    <p className="text-xs text-amber-700 mt-1">
+                      Fix the issues above before generating TPN export files
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TSV Preview */}
+            {selectedGuardian && (
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowTSVPreview(!showTSVPreview)}
+                  className="flex items-center gap-2"
+                >
+                  <Eye className="w-4 h-4" />
+                  {showTSVPreview ? "Hide" : "Preview"} TPN Export Line
+                </Button>
+
+                {showTSVPreview && (
+                  <div className="bg-gray-50 p-3 rounded-lg border">
+                    <p className="text-xs font-medium text-gray-600 mb-2">Account Detail TSV Line:</p>
+                    <pre className="text-xs font-mono text-gray-800 overflow-x-auto whitespace-pre">
+                      {generateTSVPreview(selectedGuardian)}
+                    </pre>
+                    <p className="text-xs text-gray-500 mt-2">
+                      Note: Email column is intentionally blank as emails are NOT sent to TPN
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Selected Guardian Info */}
+            {selectedGuardian && (
+              <div className="bg-gray-50 p-4 rounded-lg border">
+                <h4 className="text-sm font-medium text-gray-700 mb-3">
+                  Selected Responsible Payer:
+                </h4>
+                <div className="text-sm text-gray-600 space-y-1">
+                  <p><strong>Name:</strong> {selectedGuardian.forename} {selectedGuardian.surname}</p>
+                  <p><strong>Relationship:</strong> {selectedGuardian.relationship}</p>
+                  {selectedGuardian.cellNumber && (
+                    <p><strong>Phone:</strong> {selectedGuardian.cellNumber}</p>
+                  )}
+                  {selectedGuardian.email && (
+                    <p><strong>Email:</strong> {selectedGuardian.email}</p>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
 
-        <div className="text-xs text-gray-500 space-y-1 border-t pt-3">
-          <p><strong>Important:</strong> Only one payer per account.</p>
+        {/* Policy Note */}
+        <div className="text-xs text-gray-500 space-y-1 border-t pt-4">
+          <p><strong>Policy:</strong> Only one payer per account.</p>
           <p>This person's ID number and contact details will be used for TPN credit bureau reporting.</p>
-          <p>Parent email addresses are NOT sent to TPN for privacy protection.</p>
+          <p><strong>Privacy:</strong> Parent email addresses are NOT sent to TPN.</p>
         </div>
       </CardContent>
     </Card>

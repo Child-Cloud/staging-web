@@ -11,8 +11,14 @@ const r = Router();
 r.get("/students/:studentId/guardians", async (req, res) => {
   try {
     const { studentId } = req.params;
-    const userRole = (req as any).user?.role;
-    const userSchoolId = (req as any).user?.schoolId;
+    
+    if (!req.session?.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const user = req.session.user;
+    const userRole = user?.role;
+    const userSchoolId = user?.schoolId;
 
     if (!userRole || !userSchoolId) {
       return res.status(401).json({ error: "Unauthorized - no role or school" });
@@ -51,8 +57,14 @@ r.get("/students/:studentId/guardians", async (req, res) => {
 r.get("/students/:studentId/account", async (req, res) => {
   try {
     const { studentId } = req.params;
-    const userRole = (req as any).user?.role;
-    const userSchoolId = (req as any).user?.schoolId;
+    
+    if (!req.session?.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const user = req.session.user;
+    const userRole = user?.role;
+    const userSchoolId = user?.schoolId;
 
     if (!userRole || !userSchoolId) {
       return res.status(401).json({ error: "Unauthorized - no role or school" });
@@ -108,8 +120,14 @@ r.post("/billing/set-responsible", async (req, res) => {
     }
 
     const { accountId, guardianId } = body.data;
-    const userRole = (req as any).user?.role;
-    const userSchoolId = (req as any).user?.schoolId;
+    
+    if (!req.session?.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
+    const user = req.session.user;
+    const userRole = user?.role;
+    const userSchoolId = user?.schoolId;
 
     if (!userRole || !userSchoolId) {
       return res.status(401).json({ error: "Unauthorized - no role or school" });
@@ -147,7 +165,7 @@ r.post("/billing/set-responsible", async (req, res) => {
       return res.status(404).json({ error: "Guardian not found or not active" });
     }
 
-    // Update account with responsible guardian
+    // Update account with responsible guardian and track who saved it
     await db.update(accounts)
       .set({ 
         responsibleGuardianId: guardianId,
@@ -157,7 +175,9 @@ r.post("/billing/set-responsible", async (req, res) => {
 
     res.json({ 
       success: true, 
-      message: "Responsible payer updated successfully" 
+      message: "Responsible payer updated successfully",
+      savedBy: user.name,
+      savedAt: new Date().toISOString()
     });
   } catch (error) {
     console.error("Error setting responsible payer:", error);

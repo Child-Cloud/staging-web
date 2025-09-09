@@ -966,6 +966,14 @@ export class DatabaseStorage implements IStorage {
         console.log(`Deleted ${result.rowCount ?? 0} FCM tokens for user ${userId}`);
       }
 
+      console.log('Deleting digital signatures...');
+      for (const userId of userIds) {
+        const result = await db.execute(sql`
+          DELETE FROM digital_signatures WHERE staff_id = ${userId}
+        `);
+        console.log(`Deleted ${result.rowCount ?? 0} digital signatures for user ${userId}`);
+      }
+
       // Delete classroom frameworks (references classrooms)
       console.log('Deleting classroom frameworks...');
       for (const classroomId of classroomIds) {

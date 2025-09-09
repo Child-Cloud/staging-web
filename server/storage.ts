@@ -1122,6 +1122,14 @@ export class DatabaseStorage implements IStorage {
       await db.execute(sql`DELETE FROM gl_accounts WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM invoices WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM journal_entries WHERE school_id = ${schoolId}`);
+      // First clear framework references from students to avoid constraint violation
+      console.log('Clearing framework references from students...');
+      const clearFrameworkRefsResult = await db.execute(sql`
+        UPDATE students SET framework_id = NULL WHERE school_id = ${schoolId}
+      `);
+      console.log(`Cleared framework references from ${clearFrameworkRefsResult.rowCount ?? 0} students`);
+      
+      // Now safely delete learning frameworks
       await db.execute(sql`DELETE FROM learning_frameworks WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM number_sequences WHERE school_id = ${schoolId}`);
       await db.execute(sql`DELETE FROM parent_notification_preferences WHERE school_id = ${schoolId}`);

@@ -1,0 +1,77 @@
+Task: Sync Neon staging DB to add TPN-required parent fields. Safe, add-only migration. Apply to staging only. Do not drop or alter existing columns. After migration, verify UI and TPN export read correctly.
+
+Scope
+
+Table: parents (keep name).
+
+Add nullable columns:
+
+id_number varchar(13)
+
+passport_number varchar(32)
+
+date_of_birth date
+
+address_line_1 varchar(200)
+
+address_line_2 varchar(200)
+
+address_line_3 varchar(200)
+
+postal_code varchar(10)
+
+province varchar(60)
+
+nationality varchar(60)
+
+marital_status varchar(30)
+
+occupation varchar(120)
+
+child_resides_with varchar(60)
+
+Drizzle mapping
+
+Update db/schema.ts for parents to map camelCase fields to the snake_case columns above.
+
+Do not rename or drop existing fields. Keep all new fields nullable.
+
+Migrations
+
+Generate and run a non-destructive migration against staging only.
+
+Use the staging DATABASE_URL.
+
+Do not run on production.
+
+Post-migration checks (staging)
+
+Confirm the 12 columns exist in parents via a DESCRIBE/SELECT.
+
+Edit a parent in the UI and save: ID/Passport+DOB, cell, address lines, postal code, province. Confirm values persist.
+
+Student → Billing → Responsible Payer checklist turns green when fields are complete.
+
+Finance → “Send TPN Export” remains SA-only and continues to exclude parent email in TSV.
+
+TPN export linkages
+
+Ensure export uses accounts.responsible_guardian_id → fetch that guardian/parent from parents.
+
+Guard rules: valid SA ID or passport+DOB, normalized cell (27…), address lines + postal code + province, installment amount > 0, due day 1–31.
+
+Skip records that fail guard; return exported vs skipped counts in logs.
+
+Safety
+
+No drops, no type changes, no data rewrites.
+
+If any error, abort and report the failing step.
+
+Deliverables
+
+Applied migration on staging with ID printed.
+
+Short report: columns added, sample parent row showing new fields populated, checklist status, and one successful dummy TPN export line preview (with email blank).
+
+After I confirm staging, I’ll ask you to repeat on production.

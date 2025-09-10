@@ -312,17 +312,18 @@ export const parents = pgTable("parents", {
   relationship: text("relationship").notNull(), // Mother, Father, Guardian, etc.
   
   // New TPN and enhanced parent fields
-  idNumber: text("id_number"), // ID Number or Passport
+  idNumber: varchar("id_number", { length: 13 }), // SA ID Number (13 digits)
+  passportNumber: varchar("passport_number", { length: 32 }), // Passport Number
   dateOfBirth: date("date_of_birth"), // Parent's Date of Birth
-  addressLine1: text("address_line_1"), // Address Line 1
-  addressLine2: text("address_line_2"), // Address Line 2
-  addressLine3: text("address_line_3"), // Address Line 3
-  postalCode: text("postal_code"), // Postal Code
-  province: text("province"), // Province/State
-  nationality: text("nationality"), // Global nationality options
-  maritalStatus: text("marital_status"), // unknown, married, remarried, separated, single, widowed, with partner
-  occupation: text("occupation"), // Parent's occupation
-  childResidesWith: boolean("child_resides_with"), // Does the child reside with this parent
+  addressLine1: varchar("address_line_1", { length: 200 }), // Address Line 1
+  addressLine2: varchar("address_line_2", { length: 200 }), // Address Line 2
+  addressLine3: varchar("address_line_3", { length: 200 }), // Address Line 3
+  postalCode: varchar("postal_code", { length: 10 }), // Postal Code
+  province: varchar("province", { length: 60 }), // Province/State
+  nationality: varchar("nationality", { length: 60 }), // Global nationality options
+  maritalStatus: varchar("marital_status", { length: 30 }), // unknown, married, remarried, separated, single, widowed, with partner
+  occupation: varchar("occupation", { length: 120 }), // Parent's occupation
+  childResidesWith: varchar("child_resides_with", { length: 60 }), // Does the child reside with this parent
   
   isActive: integer("is_active").default(1),
   status: text("status").default("active"), // active, archived

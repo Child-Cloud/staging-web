@@ -512,40 +512,42 @@ export default function StudentProfile() {
               {parents.length > 0 ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {parents.map((parent, index) => (
-                    <div key={parent.id} className="border rounded-lg p-4">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                          <User className="w-6 h-6 text-blue-600" />
+                    <Link key={parent.id} href={`/parents/${parent.id}`}>
+                      <div className="border rounded-lg p-4 hover:shadow-md hover:border-blue-300 transition-all duration-200 cursor-pointer">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <User className="w-6 h-6 text-blue-600" />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-gray-900">{parent.name}</h4>
+                            <Badge variant="outline" className="text-xs">
+                              {index === 0 ? 'Primary' : 'Secondary'} Guardian
+                            </Badge>
+                          </div>
                         </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900">{parent.name}</h4>
-                          <Badge variant="outline" className="text-xs">
-                            {index === 0 ? 'Primary' : 'Secondary'} Guardian
-                          </Badge>
+                        
+                        <div className="space-y-2">
+                          {parent.email && (
+                            <div className="flex items-center gap-2">
+                              <Mail className="w-4 h-4 text-gray-500" />
+                              <span className="text-sm text-gray-700">{parent.email}</span>
+                            </div>
+                          )}
+                          {parent.phone && (
+                            <div className="flex items-center gap-2">
+                              <Phone className="w-4 h-4 text-gray-500" />
+                              <span className="text-sm text-gray-700">{parent.phone}</span>
+                            </div>
+                          )}
+                          {parent.occupation && (
+                            <div className="flex items-center gap-2">
+                              <MessageCircle className="w-4 h-4 text-gray-500" />
+                              <span className="text-sm text-gray-700">{parent.occupation}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      
-                      <div className="space-y-2">
-                        {parent.email && (
-                          <div className="flex items-center gap-2">
-                            <Mail className="w-4 h-4 text-gray-500" />
-                            <span className="text-sm text-gray-700">{parent.email}</span>
-                          </div>
-                        )}
-                        {parent.phone && (
-                          <div className="flex items-center gap-2">
-                            <Phone className="w-4 h-4 text-gray-500" />
-                            <span className="text-sm text-gray-700">{parent.phone}</span>
-                          </div>
-                        )}
-                        {parent.occupation && (
-                          <div className="flex items-center gap-2">
-                            <MessageCircle className="w-4 h-4 text-gray-500" />
-                            <span className="text-sm text-gray-700">{parent.occupation}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               ) : (

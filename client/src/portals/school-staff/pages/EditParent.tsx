@@ -176,7 +176,7 @@ export default function EditParent() {
         nationality: parent.nationality || "",
         maritalStatus: parent.maritalStatus || "",
         occupation: parent.occupation || "",
-        childResidesWith: parent.childResidesWith === "yes" || parent.childResidesWith === true,
+        childResidesWith: parent.childResidesWith === "yes" || !!parent.childResidesWith,
         status: parent.status || "active",
         isActive: parent.isActive || 1,
       });
@@ -200,7 +200,7 @@ export default function EditParent() {
       }
       
       // Convert boolean to string for database compatibility
-      cleanData.childResidesWith = data.childResidesWith ? "yes" : "no";
+      (cleanData as any).childResidesWith = data.childResidesWith ? "yes" : "no";
       
       // Remove the identificationType field from the data sent to the server
       const { identificationType, ...serverData } = cleanData;

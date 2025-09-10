@@ -1,0 +1,106 @@
+Goal: Update Parent View and Edit pages to separate RSA ID vs Passport. Enforce TPN rules. Do not change DB schema. Use existing columns:
+id_number, passport_number, date_of_birth, address_line_1..3, postal_code, province, nationality, marital_status, occupation, child_resides_with.
+
+Pages to modify
+
+Parents › View (/parents/:id)
+
+Parents › Edit (/parents/:id/edit)
+
+Edit page requirements
+
+Identification section at top of “Identity & Personal Information”.
+
+Add a radio toggle:
+
+“RSA ID”
+
+“Passport”
+
+When “RSA ID” is selected:
+
+Show field: ID Number → bind to id_number.
+
+Hide passport_number and keep it editable only if “Passport” is selected.
+
+date_of_birth optional here (keep visible but not required).
+
+When “Passport” is selected:
+
+Show fields: Passport Number (bind passport_number) and Date of Birth (bind date_of_birth).
+
+Hide id_number.
+
+Validation on Save (client + server):
+
+If RSA ID mode: id_number must pass SA checksum; passport_number cleared or ignored.
+
+If Passport mode: require both passport_number and date_of_birth; id_number cleared or ignored.
+
+Never require email for TPN; leave as-is.
+
+Phone and Address section:
+
+Ensure phone maps to the field used by TPN checklist.
+
+Keep address_line_1..3, postal_code, province visible.
+
+UX polish:
+
+Mask ID when typing: group visually XXXXXX XXXXXXX but store raw 13 digits.
+
+Helper text under the toggle: “TPN requires either a valid RSA ID, or a Passport + Date of Birth.”
+
+Show inline error if RSA checksum fails or if Passport+DOB missing.
+
+View page requirements
+
+Identification block shows exactly one path:
+
+If id_number present and valid → label “RSA ID” and show masked ******* ****123.
+
+Else if passport_number + date_of_birth present → label “Passport” and show both.
+
+Else show “Not captured”.
+
+Show Phone and Address as separate block.
+
+Small badge if this parent is the Responsible Payer for any account (use existing relation), with a link to that student’s Billing tab.
+
+Integration with TPN readiness
+
+After save, return to returnTo URL if provided; otherwise stay on page and show “Saved”.
+
+Fire a lightweight recheck so the Student › Billing checklist updates without full reload if possible.
+
+Security and data rules
+
+Do not log full ID numbers. Mask them in any logs and UI flashes.
+
+Keep all fields nullable in DB; enforce rules in application validation only.
+
+Do not send or display parent email in any TPN-related preview.
+
+Tests (manual OK)
+
+RSA path: enter a valid 13-digit ID → save passes; View shows “RSA ID” masked.
+
+Passport path: clear ID, enter passport + DOB → save passes; View shows “Passport” and DOB.
+
+Toggle between modes and save; ensure the non-selected ID fields are not considered by validation.
+
+Student › Billing checklist turns green when required items are present.
+
+Finance › “Send TPN Export” allows run when school is South Africa and checklist passes.
+
+Acceptance criteria
+
+Clear separation of RSA vs Passport in Edit and View.
+
+Proper validation per mode.
+
+Masked display on View.
+
+No schema changes.
+
+Works with existing TPN export and Responsible Payer flow.

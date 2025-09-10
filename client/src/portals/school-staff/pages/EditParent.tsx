@@ -11,10 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { ArrowLeft, Save, User } from "lucide-react";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { ArrowLeft, Save, User, CreditCard, Shield } from "lucide-react";
 import type { Parent } from "@shared/schema";
+import { validateRSAIdNumber, formatRSAIdForDisplay, cleanIdNumber, validatePassportNumber, getIdentificationType } from "@/lib/rsaValidation";
 
 // Nationality options (comprehensive list)
 const nationalities = [
@@ -55,14 +57,17 @@ const maritalStatusOptions = [
   { value: "with_partner", label: "With Partner" }
 ];
 
-const editParentSchema = z.object({
+// Base schema for all parent fields
+const baseParentSchema = z.object({
   title: z.string().optional(),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().optional(),
   relationship: z.string().min(1, "Relationship is required"),
+  identificationType: z.enum(["rsa", "passport"]),
   idNumber: z.string().optional(),
+  passportNumber: z.string().optional(),
   dateOfBirth: z.string().optional(),
   addressLine1: z.string().optional(),
   addressLine2: z.string().optional(),
@@ -75,6 +80,28 @@ const editParentSchema = z.object({
   childResidesWith: z.boolean().optional(),
   status: z.string().default("active"),
   isActive: z.number().default(1),
+});
+
+// Dynamic validation schema with conditional rules
+const editParentSchema = baseParentSchema.refine((data) => {
+  if (data.identificationType === "rsa") {
+    // RSA ID mode: require valid SA ID number
+    if (!data.idNumber || !validateRSAIdNumber(data.idNumber)) {
+      return false;
+    }
+  } else if (data.identificationType === "passport") {
+    // Passport mode: require both passport number and date of birth
+    if (!data.passportNumber || !validatePassportNumber(data.passportNumber)) {
+      return false;
+    }
+    if (!data.dateOfBirth) {
+      return false;
+    }
+  }
+  return true;
+}, {
+  message: "Invalid identification details",
+  path: ["identificationType"]
 });
 
 type EditParentFormData = z.infer<typeof editParentSchema>;
@@ -102,7 +129,9 @@ export default function EditParent() {
       email: "",
       phone: "",
       relationship: "",
+      identificationType: "rsa",
       idNumber: "",
+      passportNumber: "",
       dateOfBirth: "",
       addressLine1: "",
       addressLine2: "",
@@ -121,6 +150,13 @@ export default function EditParent() {
   // Update form when parent data loads
   React.useEffect(() => {
     if (parent) {
+      // Determine identification type based on existing data
+      const identificationType = getIdentificationType({
+        idNumber: parent.idNumber || undefined,
+        passportNumber: parent.passportNumber || undefined,
+        dateOfBirth: parent.dateOfBirth || undefined
+      });
+      
       form.reset({
         title: parent.title || "",
         firstName: parent.firstName,
@@ -128,7 +164,9 @@ export default function EditParent() {
         email: parent.email,
         phone: parent.phone || "",
         relationship: parent.relationship,
+        identificationType: identificationType === 'none' ? 'rsa' : identificationType,
         idNumber: parent.idNumber || "",
+        passportNumber: parent.passportNumber || "",
         dateOfBirth: parent.dateOfBirth ? new Date(parent.dateOfBirth).toISOString().split('T')[0] : "",
         addressLine1: parent.addressLine1 || "",
         addressLine2: parent.addressLine2 || "",
@@ -138,7 +176,7 @@ export default function EditParent() {
         nationality: parent.nationality || "",
         maritalStatus: parent.maritalStatus || "",
         occupation: parent.occupation || "",
-        childResidesWith: parent.childResidesWith || false,
+        childResidesWith: !!parent.childResidesWith,
         status: parent.status || "active",
         isActive: parent.isActive || 1,
       });
@@ -147,9 +185,26 @@ export default function EditParent() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: EditParentFormData) => {
+      // Clean data based on identification type
+      const cleanData = { ...data };
+      
+      if (data.identificationType === "rsa") {
+        // RSA ID mode: clear passport fields, clean ID number
+        cleanData.passportNumber = "";
+        cleanData.idNumber = cleanIdNumber(data.idNumber || "");
+        // Date of birth is optional for RSA ID
+      } else if (data.identificationType === "passport") {
+        // Passport mode: clear ID number
+        cleanData.idNumber = "";
+        // Passport number and date of birth are required
+      }
+      
+      // Remove the identificationType field from the data sent to the server
+      const { identificationType, ...serverData } = cleanData;
+      
       return await apiRequest(`/api/parents/${parentId}`, {
         method: "PUT",
-        body: JSON.stringify(data),
+        body: JSON.stringify(serverData),
       });
     },
     onSuccess: () => {
@@ -159,7 +214,15 @@ export default function EditParent() {
       });
       queryClient.invalidateQueries({ queryKey: ['/api/parents'] });
       queryClient.invalidateQueries({ queryKey: [`/api/parents/${parentId}`] });
-      setLocation("/parents");
+      
+      // Check for returnTo parameter for TPN integration
+      const urlParams = new URLSearchParams(window.location.search);
+      const returnTo = urlParams.get('returnTo');
+      if (returnTo) {
+        window.location.href = returnTo;
+      } else {
+        setLocation("/parents");
+      }
     },
     onError: (error: any) => {
       toast({
@@ -340,120 +403,234 @@ export default function EditParent() {
           {/* Identity & Personal Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Identity & Personal Information</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="w-5 h-5" />
+                Identity & Personal Information
+              </CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardContent className="space-y-6">
+              {/* Identification Type Toggle */}
               <FormField
                 control={form.control}
-                name="idNumber"
+                name="identificationType"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ID Number or Passport</FormLabel>
+                  <FormItem className="space-y-3">
+                    <FormLabel className="text-base font-medium">Identification Type</FormLabel>
+                    <FormDescription>
+                      TPN requires either a valid RSA ID, or a Passport + Date of Birth.
+                    </FormDescription>
                     <FormControl>
-                      <Input data-testid="input-idNumber" placeholder="ID number or passport" {...field} />
+                      <RadioGroup 
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        className="flex flex-row space-x-6"
+                        data-testid="radio-identificationType"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="rsa" id="rsa" />
+                          <label htmlFor="rsa" className="text-sm font-medium cursor-pointer">
+                            RSA ID
+                          </label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="passport" id="passport" />
+                          <label htmlFor="passport" className="text-sm font-medium cursor-pointer">
+                            Passport
+                          </label>
+                        </div>
+                      </RadioGroup>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="dateOfBirth"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date of Birth</FormLabel>
-                    <FormControl>
-                      <Input data-testid="input-dateOfBirth" type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+              {/* Conditional Fields Based on Identification Type */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {form.watch("identificationType") === "rsa" ? (
+                  <>
+                    {/* RSA ID Number Field */}
+                    <FormField
+                      control={form.control}
+                      name="idNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>RSA ID Number *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              data-testid="input-idNumber" 
+                              placeholder="1234567890123"
+                              maxLength={13}
+                              {...field}
+                              onChange={(e) => {
+                                // Format ID number as user types
+                                const value = e.target.value.replace(/\s/g, '');
+                                if (value.length <= 13 && /^\d*$/.test(value)) {
+                                  const formatted = value.length > 6 ? 
+                                    `${value.substring(0, 6)} ${value.substring(6)}` : value;
+                                  field.onChange(value); // Store raw digits
+                                  e.target.value = formatted; // Display formatted
+                                }
+                              }}
+                            />
+                          </FormControl>
+                          <FormDescription className="text-xs">
+                            Enter your 13-digit South African ID number
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    {/* Date of Birth (Optional for RSA ID) */}
+                    <FormField
+                      control={form.control}
+                      name="dateOfBirth"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date of Birth</FormLabel>
+                          <FormControl>
+                            <Input data-testid="input-dateOfBirth" type="date" {...field} />
+                          </FormControl>
+                          <FormDescription className="text-xs">
+                            Optional - can be derived from ID number
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                ) : (
+                  <>
+                    {/* Passport Number Field */}
+                    <FormField
+                      control={form.control}
+                      name="passportNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Passport Number *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              data-testid="input-passportNumber" 
+                              placeholder="ABC123456"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription className="text-xs">
+                            Enter your passport number
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    {/* Date of Birth (Required for Passport) */}
+                    <FormField
+                      control={form.control}
+                      name="dateOfBirth"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Date of Birth *</FormLabel>
+                          <FormControl>
+                            <Input data-testid="input-dateOfBirth" type="date" {...field} />
+                          </FormControl>
+                          <FormDescription className="text-xs">
+                            Required when using passport
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
                 )}
-              />
+              </div>
 
-              <FormField
-                control={form.control}
-                name="nationality"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nationality</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+              {/* Additional Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="nationality"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nationality</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-nationality">
+                            <SelectValue placeholder="Select nationality" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {nationalities.map((nationality) => (
+                            <SelectItem key={nationality} value={nationality}>
+                              {nationality}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="maritalStatus"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Marital Status</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-maritalStatus">
+                            <SelectValue placeholder="Select marital status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {maritalStatusOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="occupation"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Occupation</FormLabel>
                       <FormControl>
-                        <SelectTrigger data-testid="select-nationality">
-                          <SelectValue placeholder="Select nationality" />
-                        </SelectTrigger>
+                        <Input data-testid="input-occupation" placeholder="Occupation" {...field} />
                       </FormControl>
-                      <SelectContent>
-                        {nationalities.map((nationality) => (
-                          <SelectItem key={nationality} value={nationality}>
-                            {nationality}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="maritalStatus"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Marital Status</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                <FormField
+                  control={form.control}
+                  name="childResidesWith"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Child Resides With Parent</FormLabel>
+                        <p className="text-sm text-gray-600">Does the child live with this parent?</p>
+                      </div>
                       <FormControl>
-                        <SelectTrigger data-testid="select-maritalStatus">
-                          <SelectValue placeholder="Select marital status" />
-                        </SelectTrigger>
+                        <Switch
+                          data-testid="switch-childResidesWith"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
                       </FormControl>
-                      <SelectContent>
-                        {maritalStatusOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="occupation"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Occupation</FormLabel>
-                    <FormControl>
-                      <Input data-testid="input-occupation" placeholder="Occupation" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="childResidesWith"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">Child Resides With Parent</FormLabel>
-                      <p className="text-sm text-gray-600">Does the child live with this parent?</p>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        data-testid="switch-childResidesWith"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </CardContent>
           </Card>
 

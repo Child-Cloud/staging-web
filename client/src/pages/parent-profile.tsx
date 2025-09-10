@@ -23,9 +23,13 @@ import {
   Globe,
   Heart,
   Briefcase,
-  Home
+  Home,
+  Shield,
+  FileCheck,
+  DollarSign
 } from "lucide-react";
 import type { Parent, Student, School } from "@shared/schema";
+import { getIdentificationType, maskRSAId, validateRSAIdNumber } from "@/lib/rsaValidation";
 
 interface ParentProfileData {
   parent: Parent;
@@ -133,11 +137,80 @@ export default function ParentProfile() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Profile Card */}
+        {/* Identification Card */}
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5" />
+              <Shield className="w-5 h-5" />
+              Identification
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const identType = getIdentificationType({
+                idNumber: parent.idNumber || undefined,
+                passportNumber: parent.passportNumber || undefined,
+                dateOfBirth: parent.dateOfBirth || undefined
+              });
+              
+              if (identType === 'rsa') {
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-green-700">
+                      <FileCheck className="w-4 h-4" />
+                      <span className="font-medium">RSA ID Verified</span>
+                    </div>
+                    <div className="bg-gray-50 p-3 rounded-lg">
+                      <p className="text-sm text-gray-600 mb-1">RSA ID Number</p>
+                      <p className="font-mono text-lg">{maskRSAId(parent.idNumber!)}</p>
+                    </div>
+                    {parent.dateOfBirth && (
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Date of Birth</p>
+                        <p className="text-gray-700">
+                          {new Date(parent.dateOfBirth).toLocaleDateString('en-GB')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              } else if (identType === 'passport') {
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-blue-700">
+                      <Globe className="w-4 h-4" />
+                      <span className="font-medium">Passport</span>
+                    </div>
+                    <div className="bg-gray-50 p-3 rounded-lg">
+                      <p className="text-sm text-gray-600 mb-1">Passport Number</p>
+                      <p className="font-mono text-lg">{parent.passportNumber}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600 mb-1">Date of Birth</p>
+                      <p className="text-gray-700">
+                        {new Date(parent.dateOfBirth!).toLocaleDateString('en-GB')}
+                      </p>
+                    </div>
+                  </div>
+                );
+              } else {
+                return (
+                  <div className="text-center py-4">
+                    <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+                    <p className="text-gray-600">Not captured</p>
+                    <p className="text-sm text-gray-500">No identification information available</p>
+                  </div>
+                );
+              }
+            })()}
+          </CardContent>
+        </Card>
+
+        {/* Contact Information Card */}
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Phone className="w-5 h-5" />
               Contact Information
             </CardTitle>
           </CardHeader>
@@ -200,29 +273,6 @@ export default function ParentProfile() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {parent.idNumber && (
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <CreditCard className="w-4 h-4 text-gray-500" />
-                  <span className="font-medium">ID Number/Passport</span>
-                </div>
-                <p className="text-gray-700 ml-6">{parent.idNumber}</p>
-              </div>
-            )}
-
-            {parent.dateOfBirth && (
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Calendar className="w-4 h-4 text-gray-500" />
-                  <span className="font-medium">Date of Birth</span>
-                </div>
-                <p className="text-gray-700 ml-6">
-                  {new Date(parent.dateOfBirth).toLocaleDateString('en-GB')}
-                  {' '}({Math.floor((new Date().getTime() - new Date(parent.dateOfBirth).getTime()) / (1000 * 3600 * 24 * 365.25))} years old)
-                </p>
-              </div>
-            )}
-
             {parent.nationality && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
@@ -253,15 +303,24 @@ export default function ParentProfile() {
               </div>
             )}
 
-            {parent.childResidenceStatus !== undefined && (
+            {parent.childResidesWith !== undefined && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <Home className="w-4 h-4 text-gray-500" />
                   <span className="font-medium">Child Lives with Parent</span>
                 </div>
-                <p className="text-gray-700 ml-6">{parent.childResidenceStatus ? 'Yes' : 'No'}</p>
+                <p className="text-gray-700 ml-6">{parent.childResidesWith ? 'Yes' : 'No'}</p>
               </div>
             )}
+
+            {/* Responsible Payer Badge */}
+            {/* TODO: Add logic to check if this parent is a responsible payer */}
+            <div className="mt-4 pt-4 border-t">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <DollarSign className="w-4 h-4" />
+                <span>Financial Responsibility: {parent.childResidesWith ? 'Primary' : 'Secondary'}</span>
+              </div>
+            </div>
           </CardContent>
         </Card>
 

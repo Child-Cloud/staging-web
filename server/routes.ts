@@ -7431,11 +7431,95 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied - only admins can email invoices" });
       }
 
-      // Get the invoice first
+      // Get the invoice with contact details
       const invoice = await financeService.getInvoice(req.params.id);
       if (!invoice) {
         return res.status(404).json({ message: "Invoice not found" });
       }
+
+      // Get finance contact details for the invoice
+      const [contact] = await db.select()
+        .from(financeContacts)
+        .where(eq(financeContacts.id, invoice.contactId));
+
+      if (!contact || !contact.email) {
+        return res.status(400).json({ message: "Contact email not found for this invoice" });
+      }
+
+      // Get school details for branding
+      const [school] = await db.select()
+        .from(schools)
+        .where(eq(schools.id, invoice.schoolId));
+
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+
+      // Send email using SendGrid
+      const sgMail = require('@sendgrid/mail');
+      sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+
+      const emailData = {
+        to: contact.email,
+        from: process.env.FROM_EMAIL || 'noreply@childcloud.app',
+        subject: `Invoice ${invoice.number} from ${school.name}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <h1 style="color: #2563eb; margin: 0;">${school.name}</h1>
+              <p style="color: #6b7280; margin: 5px 0;">School Invoice</p>
+            </div>
+            
+            <div style="background: #f8fafc; padding: 30px; border-radius: 8px; margin-bottom: 20px;">
+              <h2 style="color: #1f2937; margin-top: 0;">Invoice ${invoice.number}</h2>
+              <p>Dear ${contact.name},</p>
+              <p>Please find your invoice details below:</p>
+              
+              <div style="background: white; padding: 20px; border-radius: 6px; margin: 20px 0;">
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr>
+                    <td style="padding: 8px 0; font-weight: 600;">Invoice Number:</td>
+                    <td style="padding: 8px 0;">${invoice.number}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; font-weight: 600;">Issue Date:</td>
+                    <td style="padding: 8px 0;">${new Date(invoice.issueDate).toLocaleDateString()}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0; font-weight: 600;">Due Date:</td>
+                    <td style="padding: 8px 0;">${new Date(invoice.dueDate).toLocaleDateString()}</td>
+                  </tr>
+                  <tr style="border-top: 2px solid #e5e7eb;">
+                    <td style="padding: 8px 0; font-weight: 600; font-size: 18px;">Total Amount:</td>
+                    <td style="padding: 8px 0; font-weight: 600; font-size: 18px; color: #2563eb;">R${(invoice.total / 100).toFixed(2)}</td>
+                  </tr>
+                </table>
+              </div>
+              
+              ${invoice.notes ? `<p><strong>Notes:</strong> ${invoice.notes}</p>` : ''}
+              
+              <p>Please ensure payment is made by the due date. If you have any questions about this invoice, please contact our office.</p>
+            </div>
+            
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; font-size: 14px; color: #6b7280;">
+              <p>Thank you for choosing ${school.name}.</p>
+              <p style="margin-top: 20px;">
+                Best regards,<br>
+                ${school.name} Administration<br>
+                ${school.email || ''}<br>
+                ${school.phone || ''}
+              </p>
+            </div>
+            
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
+              <p>This is an automated message from ChildCloud School Management System.</p>
+              <p>Please do not reply to this email.</p>
+            </div>
+          </div>
+        `
+      };
+
+      await sgMail.send(emailData);
 
       // Update invoice status to SENT
       const updatedInvoice = await financeService.updateInvoice(req.params.id, {
@@ -7443,8 +7527,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         sentDate: new Date()
       });
 
-      // TODO: Actual email sending logic could be added here
-      // For now, we just update the status to SENT
+      console.log(`Invoice ${invoice.number} emailed successfully to: ${contact.email}`);
 
       res.json({
         message: "Invoice sent successfully",

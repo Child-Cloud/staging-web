@@ -7345,25 +7345,30 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Fetch comprehensive invoice data for view
-      const [lines, school, contact, settings, linkedStudents] = await Promise.all([
-        financeService.getInvoiceLines(invoice.id),
-        // Get school details
-        db.select().from(schools).where(eq(schools.id, invoice.schoolId)).then(rows => rows[0]),
-        // Get contact details
-        db.select().from(financeContacts).where(eq(financeContacts.id, invoice.contactId)).then(rows => rows[0]),
-        // Get finance settings for tax info
-        db.select().from(financeSettings).where(eq(financeSettings.schoolId, invoice.schoolId)).then(rows => rows[0]),
-        // Get students linked to this contact
-        db.select({
-          studentId: students.id,
-          studentName: students.name,
-          className: students.className,
-          grade: students.grade
-        })
-        .from(students)
-        .innerJoin(contactStudents, eq(students.id, contactStudents.studentId))
-        .where(eq(contactStudents.contactId, invoice.contactId))
-      ]);
+      const lines = await financeService.getInvoiceLines(invoice.id);
+      
+      // Get school details
+      const schoolRows = await db.select().from(schools).where(eq(schools.id, invoice.schoolId));
+      const school = schoolRows[0] || null;
+      
+      // Get contact details  
+      const contactRows = await db.select().from(financeContacts).where(eq(financeContacts.id, invoice.contactId));
+      const contact = contactRows[0] || null;
+      
+      // Get finance settings for tax info
+      const settingsRows = await db.select().from(financeSettings).where(eq(financeSettings.schoolId, invoice.schoolId));
+      const settings = settingsRows[0] || null;
+      
+      // Get students linked to this contact through contactStudents table
+      const linkedStudents = await db.select({
+        studentId: students.id,
+        studentName: students.name,
+        className: students.className,
+        grade: students.grade
+      })
+      .from(students)
+      .innerJoin(contactStudents, eq(students.id, contactStudents.studentId))
+      .where(eq(contactStudents.contactId, invoice.contactId));
 
       res.json({ 
         ...invoice, 

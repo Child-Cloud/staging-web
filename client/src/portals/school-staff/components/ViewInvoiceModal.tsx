@@ -150,12 +150,251 @@ export default function ViewInvoiceModal({
     return addressParts.join(', ');
   };
 
+  const generatePrintHTML = (invoice: any) => {
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Invoice ${invoice.number}</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #000;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+        }
+        .school-info {
+            flex: 1;
+        }
+        .logo {
+            width: 60px;
+            height: 60px;
+            margin-right: 15px;
+            object-fit: contain;
+        }
+        .school-details {
+            display: flex;
+            align-items: center;
+        }
+        .school-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 0;
+        }
+        .school-address {
+            color: #666;
+            margin: 5px 0 0 0;
+        }
+        .invoice-details {
+            text-align: right;
+        }
+        .invoice-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 0;
+        }
+        .invoice-meta {
+            margin-top: 10px;
+        }
+        .invoice-meta div {
+            margin: 3px 0;
+        }
+        .bill-to {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 30px 0;
+        }
+        .bill-to h3 {
+            margin: 0 0 10px 0;
+            font-weight: 600;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+        td {
+            border: 1px solid #dee2e6;
+            padding: 12px 8px;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .summary {
+            float: right;
+            width: 300px;
+            margin: 20px 0;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .summary-row.total {
+            font-weight: bold;
+            font-size: 16px;
+            border-top: 2px solid #000;
+            border-bottom: 2px solid #000;
+        }
+        .vat-notice {
+            font-size: 12px;
+            color: #666;
+            margin: 20px 0;
+        }
+        .clearfix::after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+        @media print {
+            body {
+                padding: 0;
+                margin: 0;
+            }
+            .header {
+                margin-bottom: 20px;
+            }
+            .bill-to {
+                margin: 20px 0;
+                padding: 15px;
+            }
+            th, td {
+                padding: 8px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="school-info">
+            <div class="school-details">
+                ${invoice.school.logoUrl ? `<img src="${invoice.school.logoUrl}" alt="School Logo" class="logo">` : ''}
+                <div>
+                    <h1 class="school-name">${invoice.school.name}</h1>
+                    <p class="school-address">${formatAddress(invoice.school)}</p>
+                </div>
+            </div>
+        </div>
+        <div class="invoice-details">
+            <h2 class="invoice-title">INVOICE</h2>
+            <div class="invoice-meta">
+                <div><strong>Invoice Number:</strong> ${invoice.number}</div>
+                <div><strong>Issue Date:</strong> ${new Date(invoice.issueDate).toLocaleDateString()}</div>
+                <div><strong>Due Date:</strong> ${new Date(invoice.dueDate).toLocaleDateString()}</div>
+                <div><strong>Status:</strong> ${invoice.status}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bill-to">
+        <h3>Bill To:</h3>
+        <strong>${invoice.contact.name}</strong><br>
+        ${invoice.contact.email ? `Email: ${invoice.contact.email}<br>` : ''}
+        ${invoice.contact.phone ? `Phone: ${invoice.contact.phone}<br>` : ''}
+        ${invoice.contact.address || ''}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Subtotal</th>
+                ${invoice.lineItems.some((item: any) => item.taxRate > 0) ? '<th class="text-center">Tax Rate</th><th class="text-right">Tax Amount</th>' : ''}
+                <th class="text-right">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            ${invoice.lineItems.map((item: any) => `
+                <tr>
+                    <td>${item.description}</td>
+                    <td class="text-center">${item.quantity}</td>
+                    <td class="text-right">${formatCurrency(item.unitPrice, invoice.currency)}</td>
+                    <td class="text-right">${formatCurrency(item.lineTotal, invoice.currency)}</td>
+                    ${invoice.lineItems.some((i: any) => i.taxRate > 0) ? `
+                        <td class="text-center">${item.taxRate > 0 ? `${item.taxRate}%` : '-'}</td>
+                        <td class="text-right">${formatCurrency(item.taxAmount, invoice.currency)}</td>
+                    ` : ''}
+                    <td class="text-right"><strong>${formatCurrency(item.lineTotal + item.taxAmount, invoice.currency)}</strong></td>
+                </tr>
+            `).join('')}
+        </tbody>
+    </table>
+
+    ${invoice.school.isVatExempt ? '<p class="vat-notice">* This school is VAT exempt - no VAT is charged on services</p>' : ''}
+
+    <div class="clearfix">
+        <div class="summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span>${formatCurrency(invoice.subtotal, invoice.currency)}</span>
+            </div>
+            ${invoice.taxTotal > 0 ? `
+                <div class="summary-row">
+                    <span>VAT:</span>
+                    <span>${formatCurrency(invoice.taxTotal, invoice.currency)}</span>
+                </div>
+            ` : `
+                <div class="summary-row">
+                    <span>VAT (Exempt):</span>
+                    <span>${formatCurrency(0, invoice.currency)}</span>
+                </div>
+            `}
+            <div class="summary-row total">
+                <span>Total:</span>
+                <span>${formatCurrency(invoice.total, invoice.currency)}</span>
+            </div>
+            <div class="summary-row total">
+                <span>Balance Due:</span>
+                <span>${formatCurrency(invoice.amountDue, invoice.currency)}</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>`;
+  };
+
   const handlePrint = () => {
-    document.body.classList.add('printing');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => document.body.classList.remove('printing'), 0);
-    }, 0);
+    if (!invoiceData) return;
+    
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
+    if (!printWindow) {
+      alert('Please allow popups for this site to print invoices');
+      return;
+    }
+    
+    const printContent = generatePrintHTML(invoiceData);
+    printWindow.document.open();
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    
+    printWindow.onload = () => {
+      printWindow.print();
+      printWindow.close();
+    };
   };
 
   if (!isOpen) return null;
@@ -223,7 +462,7 @@ export default function ViewInvoiceModal({
             </div>
 
             {/* Professional Invoice Layout */}
-            <div id="print-invoice" className="print-invoice bg-white text-black p-8 print:p-4 rounded-lg border print:shadow-none print:border-none print:rounded-none print:max-w-none print:w-full">
+            <div className="bg-white text-black p-8 print:p-4 rounded-lg border print:shadow-none print:border-none print:rounded-none print:max-w-none print:w-full">
               {/* Header Section */}
               <div className="grid grid-cols-2 gap-8 print:gap-4 mb-8 print:mb-4">
                 {/* School Information */}

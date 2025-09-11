@@ -80,6 +80,9 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
   // Get invoice lines for display
   const lines = await financeService.getInvoiceLines(invoice.id);
   
+  // Get finance settings for bank details
+  const financeSettings = await financeService.getSettings(invoice.schoolId);
+  
   return `
     <!DOCTYPE html>
     <html>
@@ -125,7 +128,8 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
               <p style="margin: 5px 0; font-size: 14px; color: #6b7280;">
                 ${school.address || ''}<br>
                 ${school.email || ''}<br>
-                ${school.phone || ''}
+                ${school.phone || ''}<br>
+                ${school.website ? `Web: ${school.website}` : ''}
               </p>
             </div>
           </div>
@@ -186,9 +190,42 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
 
           ${invoice.balanceDue > 0 ? `
             <div class="payment-info">
-              <h4 style="margin: 0 0 10px 0; color: #065f46;">Payment Information</h4>
-              <p style="margin: 0;">Please make payment by the due date to avoid late fees.</p>
-              <p style="margin: 10px 0 0 0; font-size: 14px;">For payment queries, contact our accounts department.</p>
+              <h4 style="margin: 0 0 15px 0; color: #065f46;">Payment Information</h4>
+              ${financeSettings?.bankName ? `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                  <div>
+                    <strong>Bank:</strong><br>
+                    ${financeSettings.bankName}
+                  </div>
+                  ${financeSettings.accountNumber ? `
+                    <div>
+                      <strong>Account Number:</strong><br>
+                      ${financeSettings.accountNumber}
+                    </div>
+                  ` : ''}
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                  ${financeSettings.branchCode ? `
+                    <div>
+                      <strong>Branch Code:</strong><br>
+                      ${financeSettings.branchCode}
+                    </div>
+                  ` : ''}
+                  ${financeSettings.swiftCode ? `
+                    <div>
+                      <strong>SWIFT Code:</strong><br>
+                      ${financeSettings.swiftCode}
+                    </div>
+                  ` : ''}
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <strong>Payment Reference:</strong> ${invoice.number}
+                </div>
+              ` : `
+                <p style="margin: 0;">Please contact ${school.name} for payment details.</p>
+                ${school.email ? `<p style="margin: 5px 0 0 0;">Email: ${school.email}</p>` : ''}
+              `}
+              <p style="margin: 10px 0 0 0; font-size: 14px; color: #6b7280;">Please make payment by the due date to avoid late fees.</p>
             </div>
           ` : ''}
 

@@ -3,14 +3,14 @@ import {
   financeContacts, financeItems, glAccounts, bankAccounts, 
   financeInvoices, financeInvoiceLines, financePayments, paymentAllocations,
   creditNotes, creditNoteLines, journalEntries, journalLines, numberSequences,
-  financeSettings, financeAuditLogs,
+  financeSettings, financeAuditLogs, contactStudents, parents, students,
   type FinanceContact, type FinanceItem, type GlAccount, type BankAccount,
   type FinanceInvoice, type FinanceInvoiceLine, type FinancePayment,
   type CreditNote, type JournalEntry, type JournalLine, type FinanceSettings,
   type InsertFinanceContact, type InsertFinanceItem, type InsertGlAccount,
   type InsertBankAccount, type InsertFinanceInvoice, type InsertFinanceInvoiceLine,
   type InsertFinancePayment, type InsertCreditNote, type InsertJournalEntry,
-  type InsertJournalLine, type InsertFinanceSettings,
+  type InsertJournalLine, type InsertFinanceSettings, type Parent, type Student,
   insertFinanceInvoiceLineSchema
 } from "@shared/schema";
 import { eq, desc, and, sql, gte, lte, sum, count } from "drizzle-orm";
@@ -35,6 +35,102 @@ export class FinanceService {
       .where(eq(financeContacts.id, id))
       .returning();
     return updated;
+  }
+
+  // SYNC PARENTS TO FINANCE CONTACTS
+  async syncParentsToFinanceContacts(schoolId: string): Promise<{ created: number, updated: number, linked: number }> {
+    // Get all students for this school first
+    const schoolStudents = await db.select()
+      .from(students)
+      .where(eq(students.schoolId, schoolId));
+
+    // Get all parents linked to these students
+    const studentIds = schoolStudents.map(s => s.id);
+    const schoolParents = await db.select()
+      .from(parents)
+      .where(sql`${parents.studentId} = ANY(${studentIds})`);
+
+    // Get all existing finance contacts for this school
+    const existingContacts = await db.select()
+      .from(financeContacts)
+      .where(eq(financeContacts.schoolId, schoolId));
+
+    // Get existing contact-student links
+    const existingLinks = await db.select()
+      .from(contactStudents);
+
+    let created = 0, updated = 0, linked = 0;
+
+    for (const parent of schoolParents) {
+      // Create contact name from parent's firstName and lastName
+      const contactName = `${parent.firstName || ''} ${parent.lastName || ''}`.trim() || 'Unknown Contact';
+      
+      // Combine address fields for billing address
+      const addressParts = [
+        parent.addressLine1,
+        parent.addressLine2,
+        parent.addressLine3,
+        parent.province,
+        parent.postalCode
+      ].filter(Boolean);
+      const billingAddress = addressParts.length > 0 ? addressParts.join(', ') : '';
+
+      // Check if contact already exists (by email match if available)
+      const existingContact = existingContacts.find(c => 
+        parent.email && c.email && c.email.toLowerCase() === parent.email.toLowerCase()
+      );
+
+      let financeContactId: string;
+
+      if (existingContact) {
+        // Update existing contact with latest parent info
+        const [updatedContact] = await db.update(financeContacts)
+          .set({
+            name: contactName,
+            email: parent.email || null,
+            phone: parent.phone || null,
+            billingAddress: billingAddress || null,
+            updatedAt: new Date()
+          })
+          .where(eq(financeContacts.id, existingContact.id))
+          .returning();
+        financeContactId = updatedContact.id;
+        updated++;
+      } else {
+        // Create new finance contact
+        const [newContact] = await db.insert(financeContacts)
+          .values({
+            schoolId,
+            name: contactName,
+            email: parent.email || null,
+            phone: parent.phone || null,
+            billingAddress: billingAddress || null,
+            defaultTermsDays: 30,
+            defaultTaxCode: 'STANDARD',
+            isActive: true
+          })
+          .returning();
+        financeContactId = newContact.id;
+        created++;
+      }
+
+      // Link contact to their student (parent is linked to one student via studentId)
+      const linkExists = existingLinks.some(link => 
+        link.contactId === financeContactId && link.studentId === parent.studentId
+      );
+
+      if (!linkExists) {
+        await db.insert(contactStudents)
+          .values({
+            contactId: financeContactId,
+            studentId: parent.studentId,
+            splitPercent: 100 // Default to 100% billing responsibility
+          });
+        linked++;
+      }
+    }
+
+    return { created, updated, linked };
   }
 
   // ITEMS MANAGEMENT

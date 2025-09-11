@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -170,6 +171,44 @@ export default function Finance() {
       });
     } finally {
       setIsExportingTPN(false);
+    }
+  };
+
+  // Sync Parents to Finance Contacts
+  const handleSyncParents = async () => {
+    try {
+      const response = await apiRequest('/api/finance/contacts/sync-parents', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast({
+          title: "Parents Synced Successfully",
+          description: `Created: ${result.result.created}, Updated: ${result.result.updated}, Linked: ${result.result.linked}`,
+        });
+
+        // Refresh the contacts list
+        queryClient.invalidateQueries({ queryKey: ["/api/finance/contacts"] });
+      } else {
+        const errorData = await response.json();
+        toast({
+          title: "Sync Failed",
+          description: errorData.message || "Failed to sync parents to finance contacts",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Parent sync failed:', error);
+      toast({
+        title: "Sync Error",
+        description: "An unexpected error occurred during sync",
+        variant: "destructive",
+      });
     }
   };
 
@@ -526,10 +565,21 @@ export default function Finance() {
         <TabsContent value="contacts" className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Finance Contacts</h2>
-            <Button data-testid="button-add-contact">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Contact
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                data-testid="button-sync-parents"
+                onClick={handleSyncParents}
+                disabled={isExportingTPN}
+              >
+                <Users className="h-4 w-4 mr-2" />
+                Sync Parents
+              </Button>
+              <Button data-testid="button-add-contact">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Contact
+              </Button>
+            </div>
           </div>
 
           <Card>

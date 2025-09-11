@@ -7106,6 +7106,35 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  app.post("/api/finance/contacts/sync-parents", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const syncResult = await financeService.syncParentsToFinanceContacts(schoolId);
+
+      res.json({
+        message: "Parents synced to finance contacts successfully",
+        result: syncResult
+      });
+    } catch (error) {
+      console.error('Sync parents to finance contacts error:', error);
+      res.status(500).json({ message: "Failed to sync parents to finance contacts" });
+    }
+  });
+
   // Finance Items
   app.get("/api/finance/items", async (req, res) => {
     try {

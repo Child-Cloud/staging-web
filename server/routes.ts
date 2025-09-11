@@ -254,6 +254,7 @@ import { smsService } from "./sms-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
+import { PDFService } from "./services/pdfService";
 import { financeContacts } from "@shared/schema";
 import { HomeworkService } from "./homework-service-simple";
 import { welcomeMessageService } from "./welcome-message-service";
@@ -7976,6 +7977,189 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     } catch (error) {
       console.error('Update finance settings error:', error);
       res.status(500).json({ message: "Failed to update finance settings" });
+    }
+  });
+
+  // =====================================
+  // FINANCIAL STATEMENTS AND PDF GENERATION
+  // =====================================
+
+  // Financial Statements
+  app.get("/api/finance/statements", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      const statements = await financeService.getStatements(schoolId);
+      res.json(statements);
+    } catch (error) {
+      console.error('Get statements error:', error);
+      res.status(500).json({ message: "Failed to fetch statements" });
+    }
+  });
+
+  // Zod validation schema for statement generation
+  const generateStatementSchema = z.object({
+    contactId: z.string().uuid("Contact ID must be a valid UUID"),
+    periodStart: z.string().datetime("Period start must be a valid ISO date string"),
+    periodEnd: z.string().datetime("Period end must be a valid ISO date string"),
+    schoolId: z.string().uuid("School ID must be a valid UUID").optional() // Only for platform admins
+  });
+
+  app.post("/api/finance/statements/generate", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can generate statements" });
+      }
+
+      // Validate request body with Zod
+      try {
+        generateStatementSchema.parse(req.body);
+      } catch (error) {
+        return res.status(400).json({ 
+          message: "Invalid request data", 
+          errors: error instanceof z.ZodError ? error.errors : [] 
+        });
+      }
+
+      const { contactId, periodStart, periodEnd } = req.body;
+      const schoolId = currentUser.role === 'platform_admin' ? req.body.schoolId : currentUser.schoolId;
+      
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      // Additional validation: ensure period end is after period start
+      const startDate = new Date(periodStart);
+      const endDate = new Date(periodEnd);
+      if (endDate <= startDate) {
+        return res.status(400).json({ message: "Period end must be after period start" });
+      }
+
+      // Generate the family statement using the finance service
+      const statement = await financeService.generateFamilyStatement({
+        schoolId,
+        contactId,
+        periodStart,
+        periodEnd
+      });
+
+      res.json(statement);
+    } catch (error) {
+      console.error('Generate statement error:', error);
+      res.status(500).json({ message: "Failed to generate statement" });
+    }
+  });
+
+  app.get("/api/finance/statements/:id/pdf", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const statementId = req.params.id;
+      
+      // Validate UUID format to prevent unnecessary database queries
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(statementId)) {
+        return res.status(404).json({ message: "Statement not found or access denied" });
+      }
+      
+      // Get statement details
+      const statement = await financeService.getStatement(statementId);
+      
+      // Combined authorization check to prevent information leakage
+      // Always return the same error message regardless of whether the statement exists or is unauthorized
+      if (!statement) {
+        return res.status(404).json({ message: "Statement not found or access denied" });
+      }
+
+      // For non-platform admins, ensure they can only access statements from their own school
+      if (currentUser.role !== 'platform_admin' && statement.schoolId !== currentUser.schoolId) {
+        return res.status(404).json({ message: "Statement not found or access denied" });
+      }
+
+      // Get school details for PDF generation
+      const school = await storage.getSchool(statement.schoolId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+
+      // Generate PDF filename
+      const fileName = `statement-${statement.statementNumber}-${Date.now()}.pdf`;
+
+      // Generate PDF using the PDF service
+      const pdfResult = await PDFService.generateStatement(statement, school, {
+        fileName,
+        schoolId: statement.schoolId
+      });
+
+      // Set headers for PDF download
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Content-Length', pdfResult.buffer.length);
+
+      // Send the PDF buffer
+      res.end(pdfResult.buffer);
+    } catch (error) {
+      console.error('Generate statement PDF error:', error);
+      res.status(500).json({ message: "Failed to generate statement PDF" });
+    }
+  });
+
+  app.get("/api/finance/statements/:id", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const statementId = req.params.id;
+      const statement = await financeService.getStatement(statementId);
+      
+      if (!statement) {
+        return res.status(404).json({ message: "Statement not found" });
+      }
+
+      // Verify access to this statement's school
+      const schoolId = currentUser.role === 'platform_admin' ? statement.schoolId : currentUser.schoolId;
+      if (statement.schoolId !== schoolId) {
+        return res.status(403).json({ message: "Access denied - statement belongs to different school" });
+      }
+
+      res.json(statement);
+    } catch (error) {
+      console.error('Get statement error:', error);
+      res.status(500).json({ message: "Failed to fetch statement" });
     }
   });
 

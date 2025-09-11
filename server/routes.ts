@@ -8230,6 +8230,140 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Get School Sibling Discount Rules
+  app.get("/api/finance/sibling-discount-rules", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.schoolId!;
+      
+      // Import SiblingDiscountService dynamically
+      const { SiblingDiscountService } = await import('./services/siblingDiscountService');
+
+      const rules = await SiblingDiscountService.getSchoolDiscountRules(schoolId);
+      res.json(rules);
+
+    } catch (error) {
+      console.error('Failed to fetch sibling discount rules:', error);
+      res.status(500).json({ message: "Failed to fetch discount rules" });
+    }
+  });
+
+  // Create Sibling Discount Rule
+  app.post("/api/finance/sibling-discount-rules", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can create discount rules" });
+      }
+
+      // Validate request body with Zod
+      const SiblingDiscountRuleSchema = z.object({
+        ruleName: z.string().min(1, "Rule name is required"),
+        description: z.string().optional(),
+        childCount: z.number().min(2, "Child count must be at least 2"),
+        discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']),
+        discountValue: z.number().min(0, "Discount value must be positive"),
+        applyTo: z.enum(['OLDEST', 'YOUNGEST', 'ALL_EXCEPT_FIRST', 'ALL']),
+        eligibleItemCodes: z.array(z.string()).optional(),
+        minimumAmount: z.number().min(0, "Minimum amount must be positive").optional(),
+        priorityOrder: z.number().min(0, "Priority order must be non-negative").optional()
+      });
+
+      const validationResult = SiblingDiscountRuleSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request data", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      const schoolId = currentUser.schoolId!;
+      
+      // Import SiblingDiscountService dynamically
+      const { SiblingDiscountService } = await import('./services/siblingDiscountService');
+
+      const ruleData = {
+        schoolId,
+        ...validationResult.data
+      };
+
+      const newRule = await SiblingDiscountService.createDiscountRule(ruleData);
+      res.status(201).json(newRule);
+
+    } catch (error) {
+      console.error('Failed to create sibling discount rule:', error);
+      res.status(500).json({ message: "Failed to create discount rule" });
+    }
+  });
+
+  // Calculate Family Discounts (Preview)
+  app.post("/api/finance/contacts/:contactId/calculate-discounts", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate request body with Zod
+      const CalculateDiscountsSchema = z.object({
+        invoiceLineItems: z.array(z.object({
+          studentId: z.string(),
+          itemCode: z.string(),
+          amount: z.number().min(0, "Amount must be positive"),
+          description: z.string()
+        })).min(1, "At least one invoice line item is required")
+      });
+
+      const validationResult = CalculateDiscountsSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request data", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      const contactId = req.params.contactId;
+      const schoolId = currentUser.schoolId!;
+      const { invoiceLineItems } = validationResult.data;
+
+      // Import SiblingDiscountService dynamically
+      const { SiblingDiscountService } = await import('./services/siblingDiscountService');
+
+      const discountResult = await SiblingDiscountService.calculateFamilyDiscounts(
+        contactId,
+        schoolId,
+        invoiceLineItems
+      );
+
+      if (!discountResult) {
+        return res.status(404).json({ message: "Family contact not found" });
+      }
+
+      res.json(discountResult);
+
+    } catch (error) {
+      console.error('Failed to calculate family discounts:', error);
+      res.status(500).json({ message: "Failed to calculate discounts" });
+    }
+  });
+
   // Send Bulk Family Statements
   app.post("/api/finance/statements/bulk-email", async (req, res) => {
     try {

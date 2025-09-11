@@ -2029,6 +2029,33 @@ export const contactStudents = pgTable("contact_students", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Sibling Discount Rules Configuration
+export const siblingDiscountRules = pgTable("sibling_discount_rules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  ruleName: text("rule_name").notNull(),
+  description: text("description"),
+  childCount: integer("child_count").notNull(), // Number of children to qualify (2, 3, 4+)
+  discountType: text("discount_type").notNull(), // 'PERCENTAGE' or 'FIXED_AMOUNT'
+  discountValue: integer("discount_value").notNull(), // Percentage (5 = 5%) or cents for fixed amount
+  applyTo: text("apply_to").notNull(), // 'OLDEST', 'YOUNGEST', 'ALL_EXCEPT_FIRST', 'ALL'
+  eligibleItemCodes: text("eligible_item_codes").array(), // Item codes eligible for discount (null = all items)
+  minimumAmount: integer("minimum_amount").default(0), // Minimum amount required for discount to apply (in cents)
+  isActive: boolean("is_active").default(true),
+  priorityOrder: integer("priority_order").default(0), // Lower numbers = higher priority
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  // Check valid discount type
+  discountTypeCheck: sql`CHECK (discount_type IN ('PERCENTAGE', 'FIXED_AMOUNT'))`,
+  // Check valid apply to value  
+  applyToCheck: sql`CHECK (apply_to IN ('OLDEST', 'YOUNGEST', 'ALL_EXCEPT_FIRST', 'ALL'))`,
+  // Check percentage bounds
+  percentageCheck: sql`CHECK (discount_type != 'PERCENTAGE' OR (discount_value >= 0 AND discount_value <= 100))`,
+  // Check fixed amount bounds
+  fixedAmountCheck: sql`CHECK (discount_type != 'FIXED_AMOUNT' OR discount_value >= 0)`
+}));
+
 // Finance Items (Fee Codes)
 export const financeItems = pgTable("finance_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -2591,6 +2618,12 @@ export const insertContactStudentSchema = createInsertSchema(contactStudents).om
   createdAt: true,
 });
 
+export const insertSiblingDiscountRuleSchema = createInsertSchema(siblingDiscountRules).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertFinanceItemSchema = createInsertSchema(financeItems).omit({
   id: true,
   createdAt: true,
@@ -2711,6 +2744,7 @@ export const insertFinanceSettingsSchema = createInsertSchema(financeSettings).o
 // Finance module types
 export type FinanceContact = typeof financeContacts.$inferSelect;
 export type ContactStudent = typeof contactStudents.$inferSelect;
+export type SiblingDiscountRule = typeof siblingDiscountRules.$inferSelect;
 export type FinanceItem = typeof financeItems.$inferSelect;
 export type GlAccount = typeof glAccounts.$inferSelect;
 export type BankAccount = typeof bankAccounts.$inferSelect;
@@ -2748,6 +2782,7 @@ export type InsertMessageReceipt = z.infer<typeof insertMessageReceiptSchema>;
 
 export type InsertFinanceContact = z.infer<typeof insertFinanceContactSchema>;
 export type InsertContactStudent = z.infer<typeof insertContactStudentSchema>;
+export type InsertSiblingDiscountRule = z.infer<typeof insertSiblingDiscountRuleSchema>;
 export type InsertFinanceItem = z.infer<typeof insertFinanceItemSchema>;
 export type InsertGlAccount = z.infer<typeof insertGlAccountSchema>;
 export type InsertBankAccount = z.infer<typeof insertBankAccountSchema>;

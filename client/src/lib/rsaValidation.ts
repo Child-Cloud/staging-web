@@ -26,20 +26,22 @@ export function validateRSAIdNumber(idNumber: string): boolean {
   if (month < 1 || month > 12) return false;
   if (day < 1 || day > 31) return false;
   
-  // Luhn checksum validation
+  // South African modified Luhn checksum validation
+  // SA uses a modified Luhn that doubles every second digit from the RIGHT
   const digits = cleanId.split('').map(Number);
   let sum = 0;
   
-  // Process first 12 digits
+  // Process first 12 digits - double every second digit from the right
   for (let i = 0; i < 12; i++) {
-    if (i % 2 === 0) {
-      // Odd positions (1st, 3rd, 5th, etc.) - add as is
-      sum += digits[i];
-    } else {
-      // Even positions (2nd, 4th, 6th, etc.) - double and subtract 9 if > 9
-      let doubled = digits[i] * 2;
-      sum += doubled > 9 ? doubled - 9 : doubled;
+    let digit = digits[i];
+    // Double every second digit from the right (positions 1,3,5,7,9,11 from left in 0-indexed)
+    if (i % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) {
+        digit -= 9;
+      }
     }
+    sum += digit;
   }
   
   // Calculate checksum

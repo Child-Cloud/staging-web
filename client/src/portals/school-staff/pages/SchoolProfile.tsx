@@ -235,12 +235,13 @@ export default function SchoolProfile() {
     updateSchoolMutation.mutate(formData);
   };
 
-  // Logo upload handlers (using Firebase Storage instead of failing Replit object storage)
+  // Logo upload handlers (using server-side Firebase Storage upload)
   const handleGetUploadParameters = async () => {
-    const response = await apiRequest("/api/firebase/logo-upload", "POST");
+    // For server-side upload, we use a different approach
     return {
-      method: "PUT" as const,
-      url: response.uploadURL,
+      method: "POST" as const,
+      url: "/api/firebase/logo-upload",
+      fields: {},
     };
   };
 

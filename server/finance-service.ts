@@ -314,14 +314,144 @@ export class FinanceService {
         return insertFinanceInvoiceLineSchema.parse(adjustedLine);
       });
 
-      await tx.insert(financeInvoiceLines).values(linesWithInvoiceId);
+      const insertedLines = await tx.insert(financeInvoiceLines).values(linesWithInvoiceId).returning();
 
-      // Calculate totals (taxTotal will be 0 if VAT exempt)
-      const subtotal = linesWithInvoiceId.reduce((sum, line) => sum + (line.lineTotal || 0), 0);
-      const taxTotal = linesWithInvoiceId.reduce((sum, line) => sum + (line.taxAmount || 0), 0);
+      // Apply sibling discounts if applicable (multi-child family)
+      let discountedLines = linesWithInvoiceId;
+      let totalDiscountAmount = 0;
+      let familyChildCount = 0;
+      
+      try {
+        // Check if this contact has multiple children (eligible for sibling discounts)
+        const familyStudentCount = await tx.select({ count: sql<number>`COUNT(*)` })
+          .from(contactStudents)
+          .where(eq(contactStudents.contactId, invoice.contactId));
+        
+        familyChildCount = familyStudentCount[0]?.count || 0;
+        
+        if (familyStudentCount[0]?.count > 1) {
+          // Import SiblingDiscountService dynamically to avoid circular imports
+          const { SiblingDiscountService } = await import('./services/siblingDiscountService');
+          
+          // Get all students for this family contact
+          const familyStudents = await tx.select({
+            studentId: contactStudents.studentId,
+            firstName: students.firstName,
+            lastName: students.lastName
+          })
+          .from(contactStudents)
+          .leftJoin(students, eq(students.id, contactStudents.studentId))
+          .where(eq(contactStudents.contactId, invoice.contactId));
+
+          // Get actual item codes for proper discount matching
+          const itemIds = [...new Set(linesWithInvoiceId.map(line => line.itemId).filter(Boolean))];
+          let itemCodeMap: Record<string, string> = {};
+          
+          if (itemIds.length > 0) {
+            const financeItemsQuery = await tx.select({
+              id: financeItems.id,
+              code: financeItems.code
+            })
+            .from(financeItems)
+            .where(inArray(financeItems.id, itemIds));
+            
+            itemCodeMap = Object.fromEntries(financeItemsQuery.map(item => [item.id, item.code]));
+          }
+
+          // Prepare discount calculation items using actual item codes
+          const discountItems = [];
+          for (const student of familyStudents) {
+            // For each student, create discount items based on invoice lines
+            // Distribute line amounts equally among students for discount calculation
+            for (const line of linesWithInvoiceId) {
+              const actualItemCode = line.itemId ? itemCodeMap[line.itemId] || 'UNKNOWN_ITEM' : 'NO_ITEM';
+              discountItems.push({
+                studentId: student.studentId,
+                itemCode: actualItemCode,
+                amount: Math.floor((line.lineTotal || 0) / familyStudents.length),
+                description: `${line.description} - ${student.firstName} ${student.lastName}`
+              });
+            }
+          }
+          
+          if (discountItems.length > 0) {
+            // Calculate family discounts
+            const discountResult = await SiblingDiscountService.calculateFamilyDiscounts(
+              invoice.contactId,
+              invoice.schoolId,
+              discountItems
+            );
+            
+            if (discountResult && discountResult.totalDiscountAmount > 0) {
+              totalDiscountAmount = discountResult.totalDiscountAmount;
+              
+              // Apply discounts proportionally across all invoice lines with balancing
+              const totalOriginalAmount = insertedLines.reduce((sum, line) => sum + (line.lineTotal || 0), 0);
+              let remainingDiscount = totalDiscountAmount;
+              
+              discountedLines = insertedLines.map((line, index) => {
+                if (totalOriginalAmount === 0) return line;
+                
+                let lineDiscount = 0;
+                
+                // For the last line, use remaining discount to avoid rounding issues
+                if (index === insertedLines.length - 1) {
+                  lineDiscount = remainingDiscount;
+                } else {
+                  // Calculate proportional discount for this line
+                  const lineDiscountRatio = (line.lineTotal || 0) / totalOriginalAmount;
+                  lineDiscount = Math.round(totalDiscountAmount * lineDiscountRatio);
+                  remainingDiscount -= lineDiscount;
+                }
+                
+                if (lineDiscount > 0) {
+                  // Recalculate tax if needed (assuming tax on net amount)
+                  const newLineTotal = (line.lineTotal || 0) - lineDiscount;
+                  const newTaxAmount = line.taxable && !isVatExempt ? 
+                    Math.round(newLineTotal * (Number(line.taxRatePercent) || 0) / 100) : 0;
+                  
+                  return {
+                    ...line,
+                    discount: (line.discount || 0) + lineDiscount,
+                    lineTotal: newLineTotal,
+                    taxAmount: newTaxAmount
+                  };
+                }
+                
+                return line;
+              });
+              
+              // Update the database with discounted line totals and recalculated tax
+              for (const line of discountedLines) {
+                if (line.discount && line.discount > 0) {
+                  await tx.update(financeInvoiceLines)
+                    .set({ 
+                      discount: line.discount,
+                      lineTotal: line.lineTotal,
+                      taxAmount: line.taxAmount
+                    })
+                    .where(eq(financeInvoiceLines.id, line.id));
+                }
+              }
+              
+              console.log(`Applied sibling discounts: ${totalDiscountAmount} for invoice ${createdInvoice.id}`);
+            }
+          }
+        }
+      } catch (discountError) {
+        console.error('Error applying sibling discounts:', discountError);
+        // Continue with original lines if discount calculation fails
+        discountedLines = insertedLines;
+        totalDiscountAmount = 0;
+      }
+
+      // Calculate totals using discounted lines (taxTotal will be 0 if VAT exempt)
+      const subtotal = discountedLines.reduce((sum, line) => sum + (line.lineTotal || 0), 0);
+      const taxTotal = discountedLines.reduce((sum, line) => sum + (line.taxAmount || 0), 0);
       const total = subtotal + taxTotal;
+      const totalDiscountApplied = discountedLines.reduce((sum, line) => sum + (line.discount || 0), 0);
 
-      // Update invoice totals
+      // Update invoice totals with discount information
       const [updatedInvoice] = await tx.update(financeInvoices)
         .set({
           subtotal,
@@ -331,6 +461,30 @@ export class FinanceService {
         })
         .where(eq(financeInvoices.id, createdInvoice.id))
         .returning();
+
+      // Create durable audit log and console log for discount application
+      if (totalDiscountApplied > 0) {
+        const auditData = {
+          familyStudentCount: familyChildCount,
+          originalTotal: subtotal + totalDiscountApplied,
+          totalDiscountApplied,
+          finalTotal: total,
+          contactId: invoice.contactId
+        };
+        
+        // Durable audit log entry
+        await tx.insert(financeAuditLogs).values({
+          schoolId: invoice.schoolId,
+          entityType: 'INVOICE',
+          entityId: createdInvoice.id,
+          action: 'SIBLING_DISCOUNT_APPLIED',
+          details: JSON.stringify(auditData),
+          performedBy: invoice.createdBy,
+          performedAt: new Date()
+        });
+        
+        console.log(`✅ Applied sibling discounts to invoice ${createdInvoice.id}:`, auditData);
+      }
 
       return updatedInvoice;
     });

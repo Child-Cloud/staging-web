@@ -147,9 +147,12 @@ export default function EditParent() {
     },
   });
 
-  // Update form when parent data loads
+  // Track if form has been initialized to prevent multiple resets
+  const [formInitialized, setFormInitialized] = React.useState(false);
+
+  // Update form when parent data loads (only once)
   React.useEffect(() => {
-    if (parent) {
+    if (parent && !formInitialized) {
       // Determine identification type based on existing data
       const identificationType = getIdentificationType({
         idNumber: parent.idNumber || undefined,
@@ -192,8 +195,9 @@ export default function EditParent() {
       }
 
       form.reset(resetData);
+      setFormInitialized(true);
     }
-  }, [parent, form]);
+  }, [parent, formInitialized, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: EditParentFormData) => {

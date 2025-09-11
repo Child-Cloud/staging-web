@@ -221,26 +221,40 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
 
     const checks: CompletenessCheck[] = [
       {
-        id: "identity",
-        name: "ID Number or Passport + DOB",
-        status: hasValidIdentity ? 'pass' : 'fail',
+        id: "id_number",
+        name: "SA ID Number",
+        status: hasValidIdNumber ? 'pass' : trimmedIdNumber ? 'fail' : 'warning',
         message: hasValidIdNumber 
           ? `✓ Valid SA ID Number: ${trimmedIdNumber}` 
-          : hasValidPassportAndDob 
-            ? `✓ Passport: ${trimmedPassport} + DOB: ${guardian.dateOfBirth}` 
-            : trimmedIdNumber 
-              ? "Invalid SA ID number (must be 13 digits with valid checksum)"
-              : trimmedPassport 
-                ? "Passport present but missing valid DOB (YYYY-MM-DD format)"
-                : "Missing ID number or passport+DOB",
-        linkTo: "parents"
+          : trimmedIdNumber 
+            ? "Invalid SA ID number (must be 13 digits with valid checksum)"
+            : "No SA ID number provided",
+        linkTo: `/parents/${guardian.id}/edit`
+      },
+      {
+        id: "passport",
+        name: "Passport Number",
+        status: trimmedPassport ? 'pass' : 'warning',
+        message: trimmedPassport 
+          ? `✓ Passport: ${trimmedPassport}` 
+          : "No passport number provided",
+        linkTo: `/parents/${guardian.id}/edit`
+      },
+      {
+        id: "dob",
+        name: "Date of Birth",
+        status: validateDateOfBirth(guardian.dateOfBirth || '') ? 'pass' : 'fail',
+        message: validateDateOfBirth(guardian.dateOfBirth || '') 
+          ? `✓ DOB: ${guardian.dateOfBirth}` 
+          : "Missing or invalid date of birth (YYYY-MM-DD format required)",
+        linkTo: `/parents/${guardian.id}/edit`
       },
       {
         id: "cell",
         name: "Cell Phone (normalized to +27...)",
         status: guardian.cellNumber ? 'pass' : 'fail',
         message: guardian.cellNumber ? `✓ ${guardian.cellNumber}` : "Cell number missing",
-        linkTo: "parents"
+        linkTo: `/parents/${guardian.id}/edit`
       },
       {
         id: "address",
@@ -255,7 +269,7 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
               : !hasValidProvince 
                 ? `Invalid province: ${trimmedProvince} (must be valid SA province)`
                 : "Address incomplete",
-        linkTo: "parents"
+        linkTo: `/parents/${guardian.id}/edit`
       },
       {
         id: "installment",
@@ -270,7 +284,19 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
   };
 
   const completenessChecks = getCompletenessChecks(selectedGuardian);
-  const allChecksPassed = completenessChecks.every(check => check.status === 'pass');
+  
+  // For TPN compliance, we need either a valid SA ID OR (passport + DOB)
+  const idCheck = completenessChecks.find(c => c.id === 'id_number');
+  const passportCheck = completenessChecks.find(c => c.id === 'passport');
+  const dobCheck = completenessChecks.find(c => c.id === 'dob');
+  
+  const hasValidIdentification = (idCheck?.status === 'pass') || 
+    (passportCheck?.status === 'pass' && dobCheck?.status === 'pass');
+  
+  const otherChecks = completenessChecks.filter(c => !['id_number', 'passport', 'dob'].includes(c.id));
+  const allOtherChecksPassed = otherChecks.every(check => check.status === 'pass');
+  
+  const allChecksPassed = hasValidIdentification && allOtherChecksPassed;
   const hasWarnings = completenessChecks.some(check => check.status === 'warning');
 
   // Generate TSV preview line (TPN-compliant format with separate columns)
@@ -445,10 +471,13 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
                           size="sm" 
                           variant="outline"
                           onClick={() => {
-                            if (check.linkTo === 'finance') {
+                            const linkTo = check.linkTo!;
+                            if (linkTo === 'finance') {
                               setLocation('/finance?tab=invoices');
+                            } else if (linkTo.startsWith('/parents/')) {
+                              setLocation(linkTo);
                             } else {
-                              setLocation(`/student/${studentId}/edit#${check.linkTo}`);
+                              setLocation(`/student/${studentId}/edit#${linkTo}`);
                             }
                           }}
                         >

@@ -1826,23 +1826,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied - can only update your own school" });
       }
 
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        req.body.logoUrl,
-        {
-          owner: currentUser.id,
-          visibility: "public", // School logos should be publicly accessible
-        },
-      );
+      let finalLogoUrl = req.body.logoUrl;
 
-      // Update school with normalized logo URL
-      const school = await storage.updateSchool(req.params.id, { logoUrl: objectPath });
+      // Check if this is a Firebase Storage URL or Replit object storage URL
+      if (req.body.logoUrl.startsWith('https://storage.googleapis.com/') || req.body.logoUrl.includes('firebasestorage.googleapis.com')) {
+        // Firebase Storage URL - use as-is (already public)
+        finalLogoUrl = req.body.logoUrl;
+        console.log("Using Firebase Storage logo URL:", finalLogoUrl);
+      } else {
+        // Replit object storage URL - apply ACL policy
+        try {
+          const objectStorageService = new ObjectStorageService();
+          const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+            req.body.logoUrl,
+            {
+              owner: currentUser.id,
+              visibility: "public", // School logos should be publicly accessible
+            },
+          );
+          finalLogoUrl = objectPath;
+          console.log("Using Replit object storage logo URL:", finalLogoUrl);
+        } catch (error) {
+          console.error("Error processing Replit object storage logo:", error);
+          // Fallback to original URL if ACL setting fails
+          finalLogoUrl = req.body.logoUrl;
+        }
+      }
+
+      // Update school with logo URL
+      const school = await storage.updateSchool(req.params.id, { logoUrl: finalLogoUrl });
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
 
       res.status(200).json({
-        objectPath: objectPath,
+        objectPath: finalLogoUrl,
         school: school
       });
     } catch (error) {

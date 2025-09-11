@@ -77,6 +77,11 @@ interface Contact {
 interface FinanceSettings {
   defaultTaxCode: string;
   defaultTaxRate: number;
+  bankName?: string;
+  accountNumber?: string;
+  branchCode?: string;
+  swiftCode?: string;
+  paymentReference?: string;
 }
 
 interface Student {
@@ -151,7 +156,12 @@ export default function ViewInvoiceModal({
       <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle>Invoice Details</DialogTitle>
+            <DialogTitle>
+              Invoice Details
+              <span className="ml-2 text-base font-normal" data-testid="text-invoice-number">
+                {invoiceData?.number}
+              </span>
+            </DialogTitle>
             <Button variant="outline" size="sm" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
@@ -301,7 +311,7 @@ export default function ViewInvoiceModal({
 
               {/* Line Items Table */}
               <div className="mb-8">
-                <table className="w-full border-collapse">
+                <table className="w-full border-collapse" data-testid="table-invoice-lines">
                   <thead>
                     <tr className="border-b-2 border-gray-300">
                       <th className="text-left py-3 px-2 font-semibold">Description</th>
@@ -310,16 +320,20 @@ export default function ViewInvoiceModal({
                       <th className="text-right py-3 px-2 font-semibold w-24">Subtotal</th>
                       {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && (
                         <>
-                          <th className="text-center py-3 px-2 font-semibold w-20">Tax %</th>
-                          <th className="text-right py-3 px-2 font-semibold w-24">Tax Amount</th>
+                          <th className="text-center py-3 px-2 font-semibold w-20">VAT %</th>
+                          <th className="text-right py-3 px-2 font-semibold w-24">VAT Amount</th>
                         </>
                       )}
                       <th className="text-right py-3 px-2 font-semibold w-28">Total</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {invoiceData.lines.map((line) => (
-                      <tr key={line.id} className="border-b border-gray-200">
+                    {invoiceData.lines.map((line, index) => (
+                      <tr 
+                        key={line.id} 
+                        className="border-b border-gray-200"
+                        data-testid={`row-line-item-${index}`}
+                      >
                         <td className="py-3 px-2">{line.description}</td>
                         <td className="py-3 px-2 text-center">{line.quantity}</td>
                         <td className="py-3 px-2 text-right">
@@ -345,48 +359,135 @@ export default function ViewInvoiceModal({
                     ))}
                   </tbody>
                 </table>
+                {invoiceData.financeSettings.defaultTaxCode === 'EXEMPT' && (
+                  <p className="text-sm text-gray-600 mt-2" data-testid="text-vat-exempt">
+                    * This school is VAT exempt - no VAT is charged on services
+                  </p>
+                )}
               </div>
 
               {/* Totals Section */}
               <div className="flex justify-end">
-                <div className="w-64">
-                  <div className="space-y-2">
-                    <div className="flex justify-between py-2">
-                      <span>Subtotal:</span>
-                      <span>{formatCurrency(invoiceData.subtotal, invoiceData.currency)}</span>
+                <Card className="w-80">
+                  <CardContent className="p-6">
+                    <h4 className="font-semibold mb-4">Invoice Summary</h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between py-1">
+                        <span>Subtotal:</span>
+                        <span data-testid="text-subtotal">
+                          {formatCurrency(invoiceData.subtotal, invoiceData.currency)}
+                        </span>
+                      </div>
+                      
+                      {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' ? (
+                        invoiceData.taxTotal > 0 && (
+                          <div className="flex justify-between py-1">
+                            <span>VAT ({(invoiceData.financeSettings.defaultTaxRate / 100).toFixed(1)}%):</span>
+                            <span data-testid="text-vat-amount">
+                              {formatCurrency(invoiceData.taxTotal, invoiceData.currency)}
+                            </span>
+                          </div>
+                        )
+                      ) : (
+                        <div className="flex justify-between py-1">
+                          <span>VAT (Exempt):</span>
+                          <span className="text-gray-500" data-testid="text-vat-exempt-amount">
+                            {formatCurrency(0, invoiceData.currency)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      <Separator />
+                      <div className="flex justify-between py-2 text-lg font-bold">
+                        <span>Total:</span>
+                        <span data-testid="text-total">
+                          {formatCurrency(invoiceData.total, invoiceData.currency)}
+                        </span>
+                      </div>
+                      
+                      {invoiceData.amountPaid > 0 && (
+                        <div className="flex justify-between py-1 text-green-600">
+                          <span>Payments to Date:</span>
+                          <span data-testid="text-amount-paid">
+                            -{formatCurrency(invoiceData.amountPaid, invoiceData.currency)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {invoiceData.amountDue > 0 ? (
+                        <div className="flex justify-between py-2 text-lg font-bold text-red-600">
+                          <span>Balance Due:</span>
+                          <span data-testid="text-balance-due">
+                            {formatCurrency(invoiceData.amountDue, invoiceData.currency)}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex justify-between py-2 text-lg font-bold text-green-600">
+                          <span>Status:</span>
+                          <span data-testid="text-status-paid">PAID IN FULL</span>
+                        </div>
+                      )}
                     </div>
-                    {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && invoiceData.taxTotal > 0 && (
-                      <div className="flex justify-between py-2">
-                        <span>VAT ({(invoiceData.financeSettings.defaultTaxRate / 100).toFixed(1)}%):</span>
-                        <span>{formatCurrency(invoiceData.taxTotal, invoiceData.currency)}</span>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Payment Instructions */}
+              {invoiceData.amountDue > 0 && (
+                <div className="mt-8 pt-8 border-t border-gray-300">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                      <h4 className="font-semibold mb-3">Payment Instructions</h4>
+                      <div className="bg-blue-50 p-4 rounded-lg space-y-2 text-sm">
+                        {invoiceData.financeSettings.bankName ? (
+                          <>
+                            <div>
+                              <span className="font-medium">Bank:</span> {invoiceData.financeSettings.bankName}
+                            </div>
+                            {invoiceData.financeSettings.accountNumber && (
+                              <div>
+                                <span className="font-medium">Account Number:</span> {invoiceData.financeSettings.accountNumber}
+                              </div>
+                            )}
+                            {invoiceData.financeSettings.branchCode && (
+                              <div>
+                                <span className="font-medium">Branch Code:</span> {invoiceData.financeSettings.branchCode}
+                              </div>
+                            )}
+                            {invoiceData.financeSettings.swiftCode && (
+                              <div>
+                                <span className="font-medium">SWIFT Code:</span> {invoiceData.financeSettings.swiftCode}
+                              </div>
+                            )}
+                            <div>
+                              <span className="font-medium">Reference:</span> {invoiceData.number}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-gray-600">
+                            Please contact {invoiceData.school.name} for payment details.
+                            {invoiceData.school.email && (
+                              <><br />Email: {invoiceData.school.email}</>
+                            )}
+                            {invoiceData.school.phone && (
+                              <><br />Phone: {invoiceData.school.phone}</>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    )}
-                    <Separator />
-                    <div className="flex justify-between py-2 text-lg font-bold">
-                      <span>Total:</span>
-                      <span>{formatCurrency(invoiceData.total, invoiceData.currency)}</span>
                     </div>
-                    {invoiceData.amountPaid > 0 && (
-                      <div className="flex justify-between py-2 text-green-600">
-                        <span>Amount Paid:</span>
-                        <span>-{formatCurrency(invoiceData.amountPaid, invoiceData.currency)}</span>
+                    
+                    <div>
+                      <h4 className="font-semibold mb-3">Payment Terms</h4>
+                      <div className="text-sm text-gray-700 space-y-2">
+                        <p>Payment is due within 30 days of invoice date.</p>
+                        <p>Please use invoice number <strong>{invoiceData.number}</strong> as payment reference.</p>
+                        <p>Contact us immediately if you have any billing questions.</p>
                       </div>
-                    )}
-                    {invoiceData.amountDue > 0 && (
-                      <div className="flex justify-between py-2 text-lg font-bold text-red-600">
-                        <span>Amount Due:</span>
-                        <span>{formatCurrency(invoiceData.amountDue, invoiceData.currency)}</span>
-                      </div>
-                    )}
-                    {invoiceData.amountDue === 0 && invoiceData.amountPaid > 0 && (
-                      <div className="flex justify-between py-2 text-lg font-bold text-green-600">
-                        <span>Status:</span>
-                        <span>PAID IN FULL</span>
-                      </div>
-                    )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Notes and Terms */}
               {(invoiceData.notes || invoiceData.terms) && (

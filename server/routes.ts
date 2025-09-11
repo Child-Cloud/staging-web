@@ -1300,8 +1300,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "School ID required" });
       }
 
-      // Import Firebase Admin SDK
-      const admin = require('firebase-admin');
+      // Import Firebase Admin SDK (use dynamic import for ES modules)
+      const { default: admin } = await import('firebase-admin');
       
       // Generate unique filename for logo
       const timestamp = Date.now();

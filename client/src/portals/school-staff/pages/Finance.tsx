@@ -24,6 +24,7 @@ import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
 import FinanceSettingsTab from "../components/FinanceSettingsTab";
 import { AddContactModal } from "@/components/modals/AddContactModal";
+import { AddFinanceItemModal } from "@/components/modals/AddFinanceItemModal";
 
 interface FinanceDashboardStats {
   totalOutstanding: number;
@@ -72,6 +73,7 @@ export default function Finance() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
+  const [addItemOpen, setAddItemOpen] = useState(false);
   const [isExportingTPN, setIsExportingTPN] = useState(false);
   const { toast } = useToast();
 
@@ -654,7 +656,10 @@ export default function Finance() {
         <TabsContent value="items" className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Finance Items</h2>
-            <Button data-testid="button-add-item">
+            <Button 
+              onClick={() => setAddItemOpen(true)}
+              data-testid="button-add-item"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add Item
             </Button>
@@ -700,7 +705,13 @@ export default function Finance() {
                     <div className="text-center py-8">
                       <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-500">No items found</p>
-                      <Button className="mt-4">Add your first item</Button>
+                      <Button 
+                        className="mt-4"
+                        onClick={() => setAddItemOpen(true)}
+                        data-testid="button-add-first-item"
+                      >
+                        Add your first item
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -727,6 +738,16 @@ export default function Finance() {
         onSuccess={() => {
           // Refresh contacts list
           queryClient.invalidateQueries({ queryKey: ['/api/finance/contacts'] });
+        }}
+      />
+
+      {/* Add Finance Item Modal */}
+      <AddFinanceItemModal 
+        isOpen={addItemOpen}
+        onClose={() => setAddItemOpen(false)}
+        onSuccess={() => {
+          // Refresh items list
+          queryClient.invalidateQueries({ queryKey: ['/api/finance/items'] });
         }}
       />
     </div>

@@ -70,10 +70,8 @@ export function ObjectUploader({
       },
       autoProceed: false,
     })
-      .use(AwsS3, {
-        shouldUseMultipart: false,
-        getUploadParameters: async (file) => {
-          // We'll intercept this and do server-side upload
+      .on("file-added", async (file) => {
+        try {
           console.log('ObjectUploader: Starting upload process for file:', file.name);
           
           // Only compress if it's an actual File object
@@ -95,35 +93,68 @@ export function ObjectUploader({
             const compressionRatio = originalSize > 0 ? Math.round((1 - compressedFile.size / originalSize) * 100) : 0;
             console.log(`Image compressed: ${Math.round(originalSize / 1024)}KB → ${Math.round(compressedFile.size / 1024)}KB (${compressionRatio}% reduction)`);
           }
+        } catch (error) {
+          console.error('ObjectUploader: Error compressing file:', error);
+        }
+      })
+      .on("upload", async () => {
+        // Handle upload process manually
+        const files = uppy.getFiles();
+        if (files.length === 0) return;
 
-          // Upload directly to our server instead of using getUploadParameters approach
-          try {
-            const formData = new FormData();
-            formData.append('file', file.data);
-            
-            const response = await fetch('/api/firebase/logo-upload', {
-              method: 'POST',
-              body: formData,
-              credentials: 'include'
-            });
-            
-            if (!response.ok) {
-              throw new Error(`Server error: ${response.status}`);
-            }
-            
-            const result = await response.json();
-            console.log('ObjectUploader: Server upload complete:', result);
-            
-            // Return a dummy URL to satisfy AwsS3, the real upload already happened
-            return {
-              method: 'PUT' as const,
-              url: result.publicUrl || result.uploadURL
-            };
-          } catch (error) {
-            console.error('ObjectUploader: Server upload failed:', error);
-            throw error;
+        const file = files[0];
+        
+        try {
+          // Update file state to uploading
+          uppy.setFileState(file.id, {
+            progress: { uploadStarted: Date.now(), percentage: 10 }
+          });
+
+          // Upload directly to our server
+          const formData = new FormData();
+          formData.append('file', file.data);
+          
+          const response = await fetch('/api/firebase/logo-upload', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
           }
-        },
+          
+          const result = await response.json();
+          console.log('ObjectUploader: Server upload complete:', result);
+          
+          // Mark as uploaded successfully
+          uppy.setFileState(file.id, {
+            progress: { percentage: 100, uploadComplete: true },
+            uploadURL: result.publicUrl || result.uploadURL
+          });
+
+          // Trigger completion manually
+          const mockResult = {
+            successful: [{ 
+              ...file, 
+              uploadURL: result.publicUrl || result.uploadURL,
+              response: { uploadURL: result.publicUrl || result.uploadURL }
+            }],
+            failed: []
+          };
+          
+          // Close modal and call completion handler
+          setShowModal(false);
+          onComplete?.(mockResult);
+          
+        } catch (error) {
+          console.error('ObjectUploader: Server upload failed:', error);
+          
+          // Mark as failed
+          uppy.setFileState(file.id, {
+            error: error.message || "Upload failed"
+          });
+        }
       })
       .on("complete", (result) => {
         setShowModal(false);

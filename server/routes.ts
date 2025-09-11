@@ -8364,6 +8364,145 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Get Family Financial Summary
+  app.get("/api/finance/contacts/:contactId/family-summary", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const contactId = req.params.contactId;
+      const schoolId = currentUser.schoolId!;
+
+      // Import FamilyFinancialAggregationService dynamically
+      const { FamilyFinancialAggregationService } = await import('./services/familyFinancialAggregationService');
+
+      const familySummary = await FamilyFinancialAggregationService.getFamilyFinancialSummary(
+        contactId,
+        schoolId
+      );
+
+      if (!familySummary) {
+        return res.status(404).json({ message: "Family financial summary not found" });
+      }
+
+      res.json(familySummary);
+
+    } catch (error) {
+      console.error('Failed to get family financial summary:', error);
+      res.status(500).json({ message: "Failed to fetch family financial summary" });
+    }
+  });
+
+  // Generate Family Invoice with Discounts
+  app.post("/api/finance/contacts/:contactId/generate-invoice-preview", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Validate request body
+      const InvoicePreviewSchema = z.object({
+        invoiceLineItems: z.array(z.object({
+          studentId: z.string(),
+          itemCode: z.string(),
+          description: z.string(),
+          quantity: z.number().min(0),
+          unitPrice: z.number().min(0)
+        })).min(1, "At least one invoice line item is required")
+      });
+
+      const validationResult = InvoicePreviewSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request data", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      const contactId = req.params.contactId;
+      const schoolId = currentUser.schoolId!;
+      const { invoiceLineItems } = validationResult.data;
+
+      // Import FamilyFinancialAggregationService dynamically
+      const { FamilyFinancialAggregationService } = await import('./services/familyFinancialAggregationService');
+
+      const invoiceData = await FamilyFinancialAggregationService.generateFamilyInvoiceWithDiscounts(
+        contactId,
+        schoolId,
+        invoiceLineItems
+      );
+
+      if (!invoiceData) {
+        return res.status(404).json({ message: "Family contact not found" });
+      }
+
+      res.json(invoiceData);
+
+    } catch (error) {
+      console.error('Failed to generate family invoice preview:', error);
+      res.status(500).json({ message: "Failed to generate invoice preview" });
+    }
+  });
+
+  // Get All Family Financial Summaries (Dashboard Overview)
+  app.get("/api/finance/family-summaries", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.schoolId!;
+
+      // Get all finance contacts for the school
+      const financeContacts = await db.select({
+        id: financeContacts.id,
+        name: financeContacts.name
+      })
+      .from(financeContacts)
+      .where(eq(financeContacts.schoolId, schoolId))
+      .orderBy(financeContacts.name);
+
+      // Import FamilyFinancialAggregationService dynamically
+      const { FamilyFinancialAggregationService } = await import('./services/familyFinancialAggregationService');
+
+      const familySummaries = [];
+      for (const contact of financeContacts) {
+        const summary = await FamilyFinancialAggregationService.getFamilyFinancialSummary(
+          contact.id,
+          schoolId
+        );
+        if (summary) {
+          familySummaries.push(summary);
+        }
+      }
+
+      // Sort by total outstanding (highest first)
+      familySummaries.sort((a, b) => b.totalOutstanding - a.totalOutstanding);
+
+      res.json(familySummaries);
+
+    } catch (error) {
+      console.error('Failed to get family financial summaries:', error);
+      res.status(500).json({ message: "Failed to fetch family summaries" });
+    }
+  });
+
   // Send Bulk Family Statements
   app.post("/api/finance/statements/bulk-email", async (req, res) => {
     try {

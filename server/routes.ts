@@ -74,6 +74,137 @@ import {
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
 import authRoutes from "./auth-routes";
+
+// Generate professional invoice email HTML
+async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, contact: any) {
+  // Get invoice lines for display
+  const lines = await financeService.getInvoiceLines(invoice.id);
+  
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 20px; background-color: #f8fafc; }
+        .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 30px; text-align: center; }
+        .content { padding: 40px 30px; }
+        .invoice-details { display: flex; justify-content: space-between; margin-bottom: 30px; }
+        .bill-to { background: #f8fafc; padding: 20px; border-radius: 6px; margin: 20px 0; }
+        .line-items { margin: 30px 0; }
+        .line-items table { width: 100%; border-collapse: collapse; }
+        .line-items th, .line-items td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        .line-items th { background: #f8fafc; font-weight: 600; }
+        .totals { background: #f8fafc; padding: 20px; border-radius: 6px; margin-top: 20px; }
+        .total-amount { font-size: 24px; font-weight: bold; color: #1f2937; text-align: right; }
+        .footer { background: #f8fafc; padding: 20px 30px; text-align: center; font-size: 14px; color: #6b7280; border-top: 1px solid #e5e7eb; }
+        .payment-info { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 20px; border-radius: 6px; margin: 20px 0; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1 style="margin: 0; font-size: 28px;">${school.name}</h1>
+          <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">Tax Invoice</p>
+        </div>
+        
+        <div class="content">
+          <div class="invoice-details">
+            <div>
+              <h3 style="margin: 0 0 10px 0; color: #1f2937;">Invoice ${invoice.number}</h3>
+              <p style="margin: 5px 0;"><strong>Issue Date:</strong> ${new Date(invoice.issueDate).toLocaleDateString()}</p>
+              <p style="margin: 5px 0;"><strong>Due Date:</strong> ${new Date(invoice.dueDate).toLocaleDateString()}</p>
+            </div>
+            <div style="text-align: right;">
+              <p style="margin: 5px 0; font-size: 14px; color: #6b7280;">
+                ${school.address || ''}<br>
+                ${school.email || ''}<br>
+                ${school.phone || ''}
+              </p>
+            </div>
+          </div>
+
+          <div class="bill-to">
+            <h4 style="margin: 0 0 10px 0; color: #1f2937;">Bill To:</h4>
+            <p style="margin: 0; font-weight: 600;">${contact.name}</p>
+            <p style="margin: 5px 0 0 0; color: #6b7280;">${contact.email}</p>
+          </div>
+
+          <div class="line-items">
+            <table>
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th style="text-align: right;">Quantity</th>
+                  <th style="text-align: right;">Rate</th>
+                  <th style="text-align: right;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${lines.map((line: any) => `
+                  <tr>
+                    <td>${line.description}</td>
+                    <td style="text-align: right;">${line.quantity}</td>
+                    <td style="text-align: right;">R${(line.unitPrice / 100).toFixed(2)}</td>
+                    <td style="text-align: right;">R${(line.amount / 100).toFixed(2)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="totals">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+              <span>Subtotal:</span>
+              <span>R${(invoice.subtotal / 100).toFixed(2)}</span>
+            </div>
+            ${invoice.taxAmount > 0 ? `
+              <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <span>VAT (15%):</span>
+                <span>R${(invoice.taxAmount / 100).toFixed(2)}</span>
+              </div>
+            ` : `
+              <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-style: italic; color: #6b7280;">
+                <span>VAT Exempt (Educational Institution):</span>
+                <span>R0.00</span>
+              </div>
+            `}
+            <hr style="margin: 15px 0; border: none; border-top: 2px solid #e5e7eb;">
+            <div class="total-amount">
+              <div style="display: flex; justify-content: space-between;">
+                <span>Total Amount Due:</span>
+                <span>R${(invoice.total / 100).toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+
+          ${invoice.balanceDue > 0 ? `
+            <div class="payment-info">
+              <h4 style="margin: 0 0 10px 0; color: #065f46;">Payment Information</h4>
+              <p style="margin: 0;">Please make payment by the due date to avoid late fees.</p>
+              <p style="margin: 10px 0 0 0; font-size: 14px;">For payment queries, contact our accounts department.</p>
+            </div>
+          ` : ''}
+
+          ${invoice.notes ? `
+            <div style="margin-top: 30px; padding: 20px; background: #fffbeb; border-radius: 6px; border-left: 4px solid #f59e0b;">
+              <h4 style="margin: 0 0 10px 0; color: #92400e;">Additional Notes</h4>
+              <p style="margin: 0; color: #78350f;">${invoice.notes}</p>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="footer">
+          <p style="margin: 0;">Thank you for choosing ${school.name}</p>
+          <p style="margin: 10px 0 0 0;">This is an automated message from ChildCloud School Management System.</p>
+          <p style="margin: 5px 0 0 0;">Please do not reply to this email.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}
 import { AuthService, requireAuth } from "./auth";
 import billingRoutes from "./billing";
 import { activityService } from "./activity-service";
@@ -7360,15 +7491,22 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const settings = settingsRows[0] || null;
       
       // Get students linked to this contact through contactStudents table
-      const linkedStudents = await db.select({
-        studentId: students.id,
-        studentName: students.name,
-        className: students.className,
-        grade: students.grade
-      })
-      .from(students)
-      .innerJoin(contactStudents, eq(students.id, contactStudents.studentId))
-      .where(eq(contactStudents.contactId, invoice.contactId));
+      let linkedStudents = [];
+      try {
+        linkedStudents = await db.select({
+          studentId: students.id,
+          studentName: students.name,
+          className: students.className,
+          grade: students.grade
+        })
+        .from(students)
+        .innerJoin(contactStudents, eq(students.id, contactStudents.studentId))
+        .where(eq(contactStudents.contactId, invoice.contactId));
+      } catch (joinError) {
+        console.error('Student join error:', joinError);
+        // Fallback: just return empty array for students
+        linkedStudents = [];
+      }
 
       res.json({ 
         ...invoice, 
@@ -7499,60 +7637,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         to: contact.email,
         from: process.env.FROM_EMAIL || 'noreply@childcloud.app',
         subject: `Invoice ${invoice.number} from ${school.name}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #2563eb; margin: 0;">${school.name}</h1>
-              <p style="color: #6b7280; margin: 5px 0;">School Invoice</p>
-            </div>
-            
-            <div style="background: #f8fafc; padding: 30px; border-radius: 8px; margin-bottom: 20px;">
-              <h2 style="color: #1f2937; margin-top: 0;">Invoice ${invoice.number}</h2>
-              <p>Dear ${contact.name},</p>
-              <p>Please find your invoice details below:</p>
-              
-              <div style="background: white; padding: 20px; border-radius: 6px; margin: 20px 0;">
-                <table style="width: 100%; border-collapse: collapse;">
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: 600;">Invoice Number:</td>
-                    <td style="padding: 8px 0;">${invoice.number}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: 600;">Issue Date:</td>
-                    <td style="padding: 8px 0;">${new Date(invoice.issueDate).toLocaleDateString()}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 8px 0; font-weight: 600;">Due Date:</td>
-                    <td style="padding: 8px 0;">${new Date(invoice.dueDate).toLocaleDateString()}</td>
-                  </tr>
-                  <tr style="border-top: 2px solid #e5e7eb;">
-                    <td style="padding: 8px 0; font-weight: 600; font-size: 18px;">Total Amount:</td>
-                    <td style="padding: 8px 0; font-weight: 600; font-size: 18px; color: #2563eb;">R${(invoice.total / 100).toFixed(2)}</td>
-                  </tr>
-                </table>
-              </div>
-              
-              ${invoice.notes ? `<p><strong>Notes:</strong> ${invoice.notes}</p>` : ''}
-              
-              <p>Please ensure payment is made by the due date. If you have any questions about this invoice, please contact our office.</p>
-            </div>
-            
-            <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; font-size: 14px; color: #6b7280;">
-              <p>Thank you for choosing ${school.name}.</p>
-              <p style="margin-top: 20px;">
-                Best regards,<br>
-                ${school.name} Administration<br>
-                ${school.email || ''}<br>
-                ${school.phone || ''}
-              </p>
-            </div>
-            
-            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
-              <p>This is an automated message from ChildCloud School Management System.</p>
-              <p>Please do not reply to this email.</p>
-            </div>
-          </div>
-        `
+        html: await generateProfessionalInvoiceEmailHtml(invoice, school, contact)
       };
 
       await sgMail.send(emailData);

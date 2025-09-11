@@ -15,7 +15,7 @@ const r = Router();
 r.post("/export/:schoolId", requireAuth, async (req, res) => {
   try {
     const { schoolId } = req.params;
-    const user = (req as any).user;
+    const user = (req as any).session.user;
     
     // Verify user has permission for this school
     if (user.role !== 'platform_admin' && user.schoolId !== schoolId) {

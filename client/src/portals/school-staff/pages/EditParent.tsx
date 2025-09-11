@@ -157,7 +157,8 @@ export default function EditParent() {
         dateOfBirth: parent.dateOfBirth || undefined
       });
       
-      form.reset({
+      // Only populate the appropriate field based on identification type to prevent data corruption
+      const resetData: any = {
         title: parent.title || "",
         firstName: parent.firstName,
         lastName: parent.lastName,
@@ -165,8 +166,8 @@ export default function EditParent() {
         phone: parent.phone || "",
         relationship: parent.relationship,
         identificationType: identificationType === 'none' ? 'rsa' : identificationType,
-        idNumber: parent.idNumber || "",
-        passportNumber: parent.passportNumber || "",
+        idNumber: "",
+        passportNumber: "",
         dateOfBirth: parent.dateOfBirth ? new Date(parent.dateOfBirth).toISOString().split('T')[0] : "",
         addressLine1: parent.addressLine1 || "",
         addressLine2: parent.addressLine2 || "",
@@ -179,7 +180,18 @@ export default function EditParent() {
         childResidesWith: parent.childResidesWith === "yes" || !!parent.childResidesWith,
         status: parent.status || "active",
         isActive: parent.isActive || 1,
-      });
+      };
+
+      // Only populate the appropriate identification field based on the determined type
+      if (identificationType === 'rsa') {
+        resetData.idNumber = parent.idNumber || "";
+        resetData.passportNumber = ""; // Clear passport field to prevent confusion
+      } else if (identificationType === 'passport') {
+        resetData.passportNumber = parent.passportNumber || "";
+        resetData.idNumber = ""; // Clear ID field to prevent confusion
+      }
+
+      form.reset(resetData);
     }
   }, [parent, form]);
 

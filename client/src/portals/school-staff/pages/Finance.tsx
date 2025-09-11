@@ -23,6 +23,7 @@ import {
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
 import FinanceSettingsTab from "../components/FinanceSettingsTab";
+import { AddContactModal } from "@/components/modals/AddContactModal";
 
 interface FinanceDashboardStats {
   totalOutstanding: number;
@@ -70,6 +71,7 @@ interface FinanceSettings {
 export default function Finance() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
+  const [addContactOpen, setAddContactOpen] = useState(false);
   const [isExportingTPN, setIsExportingTPN] = useState(false);
   const { toast } = useToast();
 
@@ -587,7 +589,10 @@ export default function Finance() {
                 <Users className="h-4 w-4 mr-2" />
                 Sync Parents
               </Button>
-              <Button data-testid="button-add-contact">
+              <Button 
+                onClick={() => setAddContactOpen(true)}
+                data-testid="button-add-contact"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Contact
               </Button>
@@ -713,6 +718,16 @@ export default function Finance() {
       <CreateInvoiceModal 
         open={createInvoiceOpen}
         onOpenChange={setCreateInvoiceOpen}
+      />
+
+      {/* Add Contact Modal */}
+      <AddContactModal 
+        isOpen={addContactOpen}
+        onClose={() => setAddContactOpen(false)}
+        onSuccess={() => {
+          // Refresh contacts list
+          queryClient.invalidateQueries({ queryKey: ['/api/finance/contacts'] });
+        }}
       />
     </div>
   );

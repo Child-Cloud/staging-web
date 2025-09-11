@@ -19,7 +19,8 @@ import {
   ExternalLink,
   Settings,
   Send,
-  Eye
+  Eye,
+  BarChart3
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
@@ -319,6 +320,7 @@ export default function Finance() {
         <TabsList className="h-auto w-full flex flex-wrap justify-start gap-1 p-1">
           <TabsTrigger value="dashboard" data-testid="tab-dashboard" className="text-sm px-3 py-2 flex-shrink-0">Dashboard</TabsTrigger>
           <TabsTrigger value="invoices" data-testid="tab-invoices" className="text-sm px-3 py-2 flex-shrink-0">Invoices</TabsTrigger>
+          <TabsTrigger value="statements" data-testid="tab-statements" className="text-sm px-3 py-2 flex-shrink-0">Statements</TabsTrigger>
           <TabsTrigger value="payments" data-testid="tab-payments" className="text-sm px-3 py-2 flex-shrink-0">Payments</TabsTrigger>
           <TabsTrigger value="contacts" data-testid="tab-contacts" className="text-sm px-3 py-2 flex-shrink-0">Contacts</TabsTrigger>
           <TabsTrigger value="items" data-testid="tab-items" className="text-sm px-3 py-2 flex-shrink-0">Items</TabsTrigger>
@@ -662,6 +664,166 @@ export default function Finance() {
           </Card>
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="statements" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Family Statements</h2>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline"
+                onClick={() => {
+                  // Navigate to aging analysis functionality
+                  window.location.hash = '#aging-analysis';
+                }}
+                data-testid="button-aging-analysis"
+              >
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Aging Analysis
+              </Button>
+              <Button 
+                data-testid="button-generate-statement"
+                onClick={() => {
+                  // Future: Open statement generation modal
+                  toast({
+                    title: "Statement Generation",
+                    description: "Statement generation feature will be available soon.",
+                  });
+                }}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Generate Statement
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Quick Stats */}
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Total Statements</p>
+                    <p className="text-2xl font-bold text-blue-600">0</p>
+                  </div>
+                  <FileText className="h-8 w-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Families Covered</p>
+                    <p className="text-2xl font-bold text-green-600">0</p>
+                  </div>
+                  <Users className="h-8 w-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">This Month</p>
+                    <p className="text-2xl font-bold text-purple-600">0</p>
+                  </div>
+                  <Calendar className="h-8 w-8 text-purple-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Main Content */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="text-center py-12">
+                <FileText className="h-16 w-16 text-blue-500 mx-auto mb-6" />
+                <h3 className="text-xl font-semibold mb-3">Family Statement Management</h3>
+                <p className="text-gray-500 mb-6 max-w-2xl mx-auto">
+                  Generate consolidated family statements that combine all siblings under one billing contact. 
+                  Each statement includes transaction history, running balances, and professional school branding.
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-left">
+                  <div className="space-y-4">
+                    <h4 className="font-medium text-gray-900 dark:text-gray-100">Statement Features:</h4>
+                    <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-2">
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+                        Consolidated family billing with all siblings
+                      </li>
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+                        Professional PDF format with school branding
+                      </li>
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+                        Transaction history with running balances
+                      </li>
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+                        Bridge House School format compliance
+                      </li>
+                    </ul>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <h4 className="font-medium text-gray-900 dark:text-gray-100">Management Tools:</h4>
+                    <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-2">
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                        Aging analysis for outstanding amounts
+                      </li>
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                        Email delivery with SendGrid integration
+                      </li>
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                        Secure PDF generation and storage
+                      </li>
+                      <li className="flex items-center">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                        Multi-child family support
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex justify-center gap-4">
+                  <Button 
+                    className="px-8" 
+                    data-testid="button-create-first-statement"
+                    onClick={() => {
+                      toast({
+                        title: "Coming Soon",
+                        description: "Statement generation will be available in the next update.",
+                      });
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Generate Your First Statement
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    data-testid="button-view-aging-analysis"
+                    onClick={() => {
+                      toast({
+                        title: "Aging Analysis",
+                        description: "Aging analysis feature implemented - API endpoint ready at /api/finance/aging-analysis",
+                      });
+                    }}
+                  >
+                    <BarChart3 className="h-4 w-4 mr-2" />
+                    View Aging Analysis
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-6">

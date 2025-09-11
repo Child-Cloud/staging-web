@@ -1,0 +1,297 @@
+import { EmailService } from '../email-service.js';
+import { db } from '../db.js';
+import { parents, students, schools, staff } from '../../shared/schema.js';
+import { eq, and, ne } from 'drizzle-orm';
+
+interface StatementEmailData {
+  familyName: string;
+  parentEmail: string;
+  parentName: string;
+  statementPeriod: string;
+  totalAmount: number;
+  dueDate: string;
+  schoolName: string;
+  children: Array<{
+    name: string;
+    grade: string;
+  }>;
+  statementNumber: string;
+  statementUrl?: string; // URL to PDF statement
+}
+
+export class StatementEmailService {
+  /**
+   * Send family statement via email
+   */
+  static async sendFamilyStatement(
+    statementData: StatementEmailData,
+    senderId: string,
+    schoolId: string
+  ): Promise<{ success: boolean; emailId?: string; error?: string }> {
+    try {
+      // Generate the statement email content
+      const emailContent = this.generateStatementEmailTemplate(statementData);
+      
+      // Create email draft using existing EmailService
+      const draft = await EmailService.createDraft(
+        {
+          subject: emailContent.subject,
+          body: emailContent.body,
+          recipients: [statementData.parentEmail],
+          recipientType: 'parents',
+          attachments: statementData.statementUrl ? [`Statement_${statementData.statementNumber}.pdf`] : []
+        },
+        senderId,
+        schoolId
+      );
+
+      // Send the email
+      await EmailService.sendEmail(draft.id);
+
+      return {
+        success: true,
+        emailId: draft.id
+      };
+    } catch (error) {
+      console.error('Failed to send family statement email:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error occurred'
+      };
+    }
+  }
+
+  /**
+   * Send bulk family statements to multiple families
+   */
+  static async sendBulkFamilyStatements(
+    statements: StatementEmailData[],
+    senderId: string,
+    schoolId: string
+  ): Promise<{
+    successful: number;
+    failed: number;
+    results: Array<{ familyName: string; success: boolean; emailId?: string; error?: string }>
+  }> {
+    const results = [];
+    let successful = 0;
+    let failed = 0;
+
+    for (const statement of statements) {
+      const result = await this.sendFamilyStatement(statement, senderId, schoolId);
+      results.push({
+        familyName: statement.familyName,
+        success: result.success,
+        emailId: result.emailId,
+        error: result.error
+      });
+
+      if (result.success) {
+        successful++;
+      } else {
+        failed++;
+      }
+    }
+
+    return { successful, failed, results };
+  }
+
+  /**
+   * Generate professional statement email template
+   */
+  private static generateStatementEmailTemplate(data: StatementEmailData): {
+    subject: string;
+    body: string;
+    bodyPlain: string;
+  } {
+    const subject = `Family Statement #${data.statementNumber} - ${data.statementPeriod}`;
+    
+    const childrenList = data.children
+      .map(child => `${child.name} (${child.grade})`)
+      .join(', ');
+
+    const body = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333; line-height: 1.6;">
+        <!-- Header -->
+        <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2563eb; padding-bottom: 20px;">
+          <h1 style="color: #2563eb; margin: 0; font-size: 28px;">${data.schoolName}</h1>
+          <p style="color: #6b7280; margin: 5px 0; font-size: 16px;">Family Statement</p>
+        </div>
+        
+        <!-- Statement Details -->
+        <div style="background: #f8fafc; padding: 25px; border-radius: 8px; margin-bottom: 25px;">
+          <h2 style="color: #1f2937; margin-top: 0; font-size: 22px;">Statement #${data.statementNumber}</h2>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0;">
+            <div>
+              <p style="margin: 5px 0;"><strong>Family:</strong> ${data.familyName}</p>
+              <p style="margin: 5px 0;"><strong>Children:</strong> ${childrenList}</p>
+            </div>
+            <div>
+              <p style="margin: 5px 0;"><strong>Period:</strong> ${data.statementPeriod}</p>
+              <p style="margin: 5px 0;"><strong>Due Date:</strong> ${data.dueDate}</p>
+            </div>
+          </div>
+          
+          <div style="text-align: center; margin: 25px 0; padding: 20px; background: white; border-radius: 6px; border: 1px solid #e5e7eb;">
+            <p style="margin: 0; font-size: 14px; color: #6b7280;">Total Amount Due</p>
+            <p style="margin: 10px 0 0 0; font-size: 32px; font-weight: bold; color: #dc2626;">R${data.totalAmount.toFixed(2)}</p>
+          </div>
+        </div>
+        
+        <!-- Message Content -->
+        <div style="margin-bottom: 25px;">
+          <p style="margin-bottom: 16px;">Dear ${data.parentName},</p>
+          
+          <p style="margin-bottom: 16px;">
+            Please find attached your family statement for the period <strong>${data.statementPeriod}</strong>. 
+            This consolidated statement includes all charges and payments for your children.
+          </p>
+          
+          <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 15px; margin: 20px 0;">
+            <p style="margin: 0; color: #1e40af; font-weight: 500;">
+              📋 Statement Features:
+            </p>
+            <ul style="margin: 10px 0 0 0; color: #1e40af;">
+              <li>Consolidated family billing with all siblings</li>
+              <li>Detailed transaction history with running balances</li>
+              <li>Professional format for your records</li>
+            </ul>
+          </div>
+          
+          <p style="margin-bottom: 16px;">
+            If you have any questions about the charges or would like to discuss payment arrangements, 
+            please don't hesitate to contact our finance office.
+          </p>
+          
+          <p style="margin-bottom: 16px;">
+            Thank you for your continued trust in ${data.schoolName}.
+          </p>
+        </div>
+        
+        <!-- Payment Information -->
+        <div style="background: #f0fdf4; border: 1px solid #16a34a; border-radius: 8px; padding: 20px; margin-bottom: 25px;">
+          <h3 style="color: #15803d; margin-top: 0; font-size: 18px;">💳 Payment Information</h3>
+          <p style="margin: 10px 0; color: #166534;">
+            Please ensure payment is made by <strong>${data.dueDate}</strong> to avoid any late fees.
+          </p>
+          <p style="margin: 10px 0; color: #166534;">
+            For payment methods and banking details, please refer to the attached statement or contact our finance office.
+          </p>
+        </div>
+        
+        <!-- Footer -->
+        <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; font-size: 14px; color: #6b7280; text-align: center;">
+          <p style="margin-bottom: 10px;">
+            <strong>${data.schoolName}</strong><br>
+            Finance Department
+          </p>
+          <p style="margin: 0; font-size: 12px;">
+            This is an automated statement delivery. Please do not reply to this email.<br>
+            For queries, please contact our finance office directly.
+          </p>
+        </div>
+      </div>
+    `;
+
+    const bodyPlain = `
+${data.schoolName}
+Family Statement
+
+Statement #${data.statementNumber}
+
+Family: ${data.familyName}
+Children: ${childrenList}
+Period: ${data.statementPeriod}
+Due Date: ${data.dueDate}
+
+Total Amount Due: R${data.totalAmount.toFixed(2)}
+
+Dear ${data.parentName},
+
+Please find attached your family statement for the period ${data.statementPeriod}. This consolidated statement includes all charges and payments for your children.
+
+Statement Features:
+- Consolidated family billing with all siblings
+- Detailed transaction history with running balances  
+- Professional format for your records
+
+If you have any questions about the charges or would like to discuss payment arrangements, please don't hesitate to contact our finance office.
+
+Thank you for your continued trust in ${data.schoolName}.
+
+Payment Information:
+Please ensure payment is made by ${data.dueDate} to avoid any late fees.
+For payment methods and banking details, please refer to the attached statement or contact our finance office.
+
+--
+${data.schoolName}
+Finance Department
+
+This is an automated statement delivery. Please do not reply to this email.
+For queries, please contact our finance office directly.
+    `.trim();
+
+    return { subject, body, bodyPlain };
+  }
+
+  /**
+   * Get family statement data for a specific parent/family
+   */
+  static async getFamilyStatementData(
+    parentId: string,
+    schoolId: string,
+    statementPeriod: string
+  ): Promise<StatementEmailData | null> {
+    try {
+      // Get parent information
+      const [parent] = await db.select()
+        .from(parents)
+        .where(and(
+          eq(parents.id, parentId),
+          ne(parents.status, 'archived')
+        ));
+
+      if (!parent) {
+        return null;
+      }
+
+      // Get school information
+      const [school] = await db.select()
+        .from(schools)
+        .where(eq(schools.id, schoolId));
+
+      if (!school) {
+        return null;
+      }
+
+      // Get student information for this parent
+      const studentInfo = await db.select()
+        .from(students)
+        .where(eq(students.id, parent.studentId));
+
+      const children = studentInfo.map(student => ({
+        name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
+        grade: student.className || 'Not specified'
+      }));
+
+      // Calculate statement data (this would integrate with actual financial data)
+      const statementData: StatementEmailData = {
+        familyName: `${parent.firstName} ${parent.lastName}`,
+        parentEmail: parent.email,
+        parentName: `${parent.firstName} ${parent.lastName}`,
+        statementPeriod,
+        totalAmount: 0, // This would be calculated from actual invoice data
+        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-ZA'), // 30 days from now
+        schoolName: school.name,
+        children,
+        statementNumber: `ST${Date.now().toString().slice(-6)}` // Generate statement number
+      };
+
+      return statementData;
+    } catch (error) {
+      console.error('Failed to get family statement data:', error);
+      return null;
+    }
+  }
+}

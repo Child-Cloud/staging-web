@@ -8163,6 +8163,133 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Send Family Statement via Email
+  app.post("/api/finance/statements/:id/email", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const statementId = req.params.id;
+      const { recipientEmail, parentId, statementPeriod } = req.body;
+
+      if (!recipientEmail) {
+        return res.status(400).json({ message: "Recipient email is required" });
+      }
+
+      const schoolId = currentUser.schoolId!;
+      
+      // Import StatementEmailService dynamically 
+      const { StatementEmailService } = await import('./services/statementEmailService.js');
+
+      // Get family statement data
+      const statementData = await StatementEmailService.getFamilyStatementData(
+        parentId || statementId,
+        schoolId,
+        statementPeriod || 'Current Period'
+      );
+
+      if (!statementData) {
+        return res.status(404).json({ message: "Statement data not found" });
+      }
+
+      // Override email if provided
+      if (recipientEmail !== statementData.parentEmail) {
+        statementData.parentEmail = recipientEmail;
+      }
+
+      // Send the statement email
+      const result = await StatementEmailService.sendFamilyStatement(
+        statementData,
+        currentUser.id,
+        schoolId
+      );
+
+      if (result.success) {
+        console.log(`Family statement emailed successfully to: ${recipientEmail}`);
+        res.json({
+          message: "Statement sent successfully",
+          emailId: result.emailId
+        });
+      } else {
+        console.error('Statement email error:', result.error);
+        res.status(500).json({ message: result.error || "Failed to send statement" });
+      }
+
+    } catch (error) {
+      console.error('Send statement email error:', error);
+      res.status(500).json({ message: "Failed to send statement email" });
+    }
+  });
+
+  // Send Bulk Family Statements
+  app.post("/api/finance/statements/bulk-email", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can send bulk statements" });
+      }
+
+      const { parentIds, statementPeriod } = req.body;
+
+      if (!Array.isArray(parentIds) || parentIds.length === 0) {
+        return res.status(400).json({ message: "Parent IDs array is required" });
+      }
+
+      const schoolId = currentUser.schoolId!;
+      
+      // Import StatementEmailService dynamically
+      const { StatementEmailService } = await import('./services/statementEmailService.js');
+
+      // Collect statement data for all families
+      const statements = [];
+      for (const parentId of parentIds) {
+        const statementData = await StatementEmailService.getFamilyStatementData(
+          parentId,
+          schoolId,
+          statementPeriod || 'Current Period'
+        );
+        if (statementData) {
+          statements.push(statementData);
+        }
+      }
+
+      if (statements.length === 0) {
+        return res.status(404).json({ message: "No valid statement data found" });
+      }
+
+      // Send bulk emails
+      const result = await StatementEmailService.sendBulkFamilyStatements(
+        statements,
+        currentUser.id,
+        schoolId
+      );
+
+      console.log(`Bulk statements sent: ${result.successful} successful, ${result.failed} failed`);
+      res.json({
+        message: `Bulk statements sent: ${result.successful} successful, ${result.failed} failed`,
+        successful: result.successful,
+        failed: result.failed,
+        results: result.results
+      });
+
+    } catch (error) {
+      console.error('Send bulk statements error:', error);
+      res.status(500).json({ message: "Failed to send bulk statements" });
+    }
+  });
+
   // Aging Analysis for Receivables
   app.get("/api/finance/aging-analysis", async (req, res) => {
     try {

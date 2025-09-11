@@ -4,14 +4,17 @@ import {
   financeInvoices, financeInvoiceLines, financePayments, paymentAllocations,
   creditNotes, creditNoteLines, journalEntries, journalLines, numberSequences,
   financeSettings, financeAuditLogs, contactStudents, parents, students,
+  financeStatements, statementLineItems,
   type FinanceContact, type FinanceItem, type GlAccount, type BankAccount,
   type FinanceInvoice, type FinanceInvoiceLine, type FinancePayment,
   type CreditNote, type JournalEntry, type JournalLine, type FinanceSettings,
+  type FinanceStatement, type StatementLineItem,
   type InsertFinanceContact, type InsertFinanceItem, type InsertGlAccount,
   type InsertBankAccount, type InsertFinanceInvoice, type InsertFinanceInvoiceLine,
   type InsertFinancePayment, type InsertCreditNote, type InsertJournalEntry,
-  type InsertJournalLine, type InsertFinanceSettings, type Parent, type Student,
-  insertFinanceInvoiceLineSchema
+  type InsertJournalLine, type InsertFinanceSettings, type InsertFinanceStatement,
+  type InsertStatementLineItem, type Parent, type Student,
+  insertFinanceInvoiceLineSchema, insertFinanceStatementSchema, insertStatementLineItemSchema
 } from "@shared/schema";
 import { eq, desc, and, sql, gte, lte, sum, count, inArray } from "drizzle-orm";
 
@@ -726,6 +729,492 @@ export class FinanceService {
       .orderBy(desc(financePayments.paymentDate));
 
     return payments;
+  }
+
+  // STATEMENT GENERATION
+  async generateFamilyStatement(
+    contactId: string, 
+    schoolId: string, 
+    periodStart: string, 
+    periodEnd: string,
+    createdBy: string
+  ): Promise<FinanceStatement> {
+    return await db.transaction(async (tx) => {
+      // Get opening balance (transactions before period start)
+      const openingBalance = await this.calculateOpeningBalanceInTx(tx, contactId, schoolId, periodStart);
+      
+      // Get all transactions for the period
+      const transactions = await this.getFamilyTransactionsInTx(tx, contactId, schoolId, periodStart, periodEnd);
+      
+      // Calculate totals
+      const totalCharges = transactions
+        .filter(t => t.debitAmount > 0)
+        .reduce((sum, t) => sum + t.debitAmount, 0);
+      
+      const totalPayments = transactions
+        .filter(t => t.creditAmount > 0)
+        .reduce((sum, t) => sum + t.creditAmount, 0);
+      
+      const closingBalance = openingBalance + totalCharges - totalPayments;
+
+      // Generate statement number atomically
+      const statementNumber = await this.generateStatementNumberInTx(tx, schoolId);
+      
+      // Create the statement record with schema validation
+      const statementData = insertFinanceStatementSchema.parse({
+        schoolId,
+        contactId,
+        statementNumber,
+        statementType: 'MONTHLY',
+        periodStart,
+        periodEnd,
+        statementDate: new Date().toISOString().split('T')[0], // Today's date
+        openingBalance,
+        totalCharges,
+        totalPayments,
+        totalAdjustments: 0,
+        closingBalance,
+        currency: 'ZAR',
+        status: 'GENERATED',
+        createdBy
+      });
+      
+      const [statement] = await tx.insert(financeStatements).values(statementData).returning();
+
+      // Prepare line items for batch insert
+      const lineItems: any[] = [];
+      let runningBalance = openingBalance;
+      let sortOrder = 0;
+
+      // Add brought forward entry if opening balance != 0
+      if (openingBalance !== 0) {
+        const bfLineItem = insertStatementLineItemSchema.parse({
+          statementId: statement.id,
+          transactionDate: periodStart,
+          referenceNumber: 'B/F',
+          description: 'Balance Brought Forward',
+          transactionType: 'BROUGHT_FORWARD',
+          debitAmount: openingBalance > 0 ? openingBalance : 0,
+          creditAmount: openingBalance < 0 ? Math.abs(openingBalance) : 0,
+          runningBalance: openingBalance,
+          sortOrder: sortOrder++
+        });
+        lineItems.push(bfLineItem);
+      }
+
+      // Add all transactions with running balance
+      for (const transaction of transactions) {
+        runningBalance += (transaction.debitAmount - transaction.creditAmount);
+        
+        const lineItem = insertStatementLineItemSchema.parse({
+          statementId: statement.id,
+          transactionDate: transaction.transactionDate,
+          referenceNumber: transaction.referenceNumber,
+          description: transaction.description,
+          studentName: transaction.studentName,
+          transactionType: transaction.transactionType,
+          debitAmount: transaction.debitAmount,
+          creditAmount: transaction.creditAmount,
+          runningBalance,
+          relatedInvoiceId: transaction.relatedInvoiceId,
+          relatedPaymentId: transaction.relatedPaymentId,
+          relatedCreditNoteId: transaction.relatedCreditNoteId,
+          sortOrder: sortOrder++
+        });
+        lineItems.push(lineItem);
+      }
+
+      // Batch insert all line items
+      if (lineItems.length > 0) {
+        await tx.insert(statementLineItems).values(lineItems);
+      }
+
+      return statement;
+    });
+  }
+
+  private async calculateOpeningBalance(contactId: string, schoolId: string, periodStart: string): Promise<number> {
+    // Get all invoices before period start
+    const invoicesResult = await db.select({
+      total: sql<number>`COALESCE(SUM(${financeInvoices.total}), 0)`
+    })
+    .from(financeInvoices)
+    .where(and(
+      eq(financeInvoices.contactId, contactId),
+      eq(financeInvoices.schoolId, schoolId),
+      sql`${financeInvoices.issueDate} < ${periodStart}`
+    ));
+
+    // Get all payments before period start
+    const paymentsResult = await db.select({
+      total: sql<number>`COALESCE(SUM(${financePayments.amount}), 0)`
+    })
+    .from(financePayments)
+    .where(and(
+      eq(financePayments.contactId, contactId),
+      eq(financePayments.schoolId, schoolId),
+      sql`${financePayments.paymentDate} < ${periodStart}`
+    ));
+
+    const totalInvoices = Number(invoicesResult[0]?.total || 0);
+    const totalPayments = Number(paymentsResult[0]?.total || 0);
+    
+    return totalInvoices - totalPayments;
+  }
+
+  private async calculateOpeningBalanceInTx(tx: any, contactId: string, schoolId: string, periodStart: string): Promise<number> {
+    // Get all invoices before period start
+    const invoicesResult = await tx.select({
+      total: sql<number>`COALESCE(SUM(${financeInvoices.total}), 0)`
+    })
+    .from(financeInvoices)
+    .where(and(
+      eq(financeInvoices.contactId, contactId),
+      eq(financeInvoices.schoolId, schoolId),
+      sql`${financeInvoices.issueDate} < ${periodStart}`
+    ));
+
+    // Get all payments before period start
+    const paymentsResult = await tx.select({
+      total: sql<number>`COALESCE(SUM(${financePayments.amount}), 0)`
+    })
+    .from(financePayments)
+    .where(and(
+      eq(financePayments.contactId, contactId),
+      eq(financePayments.schoolId, schoolId),
+      sql`${financePayments.paymentDate} < ${periodStart}`
+    ));
+
+    const totalInvoices = Number(invoicesResult[0]?.total || 0);
+    const totalPayments = Number(paymentsResult[0]?.total || 0);
+    
+    return totalInvoices - totalPayments;
+  }
+
+  private async getFamilyTransactions(
+    contactId: string, 
+    schoolId: string, 
+    periodStart: string, 
+    periodEnd: string
+  ): Promise<{
+    transactionDate: string;
+    referenceNumber: string;
+    description: string;
+    studentName: string | null;
+    transactionType: string;
+    debitAmount: number;
+    creditAmount: number;
+    relatedInvoiceId: string | null;
+    relatedPaymentId: string | null;
+    relatedCreditNoteId: string | null;
+  }[]> {
+    const transactions: any[] = [];
+
+    // Get invoices for the period with student names
+    const invoices = await db.select({
+      id: financeInvoices.id,
+      transactionDate: financeInvoices.issueDate,
+      referenceNumber: financeInvoices.number,
+      description: sql<string>`'Invoice ' || ${financeInvoices.number}`,
+      studentName: sql<string>`STRING_AGG(DISTINCT ${students.firstName} || ' ' || ${students.lastName}, ', ')`,
+      total: financeInvoices.total,
+      relatedInvoiceId: financeInvoices.id,
+      createdAt: financeInvoices.createdAt
+    })
+    .from(financeInvoices)
+    .leftJoin(contactStudents, eq(contactStudents.contactId, financeInvoices.contactId))
+    .leftJoin(students, eq(students.id, contactStudents.studentId))
+    .where(and(
+      eq(financeInvoices.contactId, contactId),
+      eq(financeInvoices.schoolId, schoolId),
+      gte(financeInvoices.issueDate, periodStart),
+      lte(financeInvoices.issueDate, periodEnd)
+    ))
+    .groupBy(financeInvoices.id, financeInvoices.createdAt)
+    .orderBy(financeInvoices.issueDate, financeInvoices.createdAt);
+
+    for (const invoice of invoices) {
+      transactions.push({
+        transactionDate: invoice.transactionDate,
+        referenceNumber: invoice.referenceNumber,
+        description: invoice.description,
+        studentName: invoice.studentName,
+        transactionType: 'INVOICE',
+        debitAmount: Number(invoice.total || 0),
+        creditAmount: 0,
+        relatedInvoiceId: invoice.relatedInvoiceId,
+        relatedPaymentId: null,
+        relatedCreditNoteId: null,
+        createdAt: invoice.createdAt
+      });
+    }
+
+    // Get payments for the period
+    const payments = await db.select({
+      id: financePayments.id,
+      transactionDate: financePayments.paymentDate,
+      referenceNumber: financePayments.reference,
+      description: sql<string>`'Payment - ' || COALESCE(${financePayments.method}, 'Unknown')`,
+      amount: financePayments.amount,
+      notes: financePayments.notes,
+      createdAt: financePayments.createdAt
+    })
+    .from(financePayments)
+    .where(and(
+      eq(financePayments.contactId, contactId),
+      eq(financePayments.schoolId, schoolId),
+      gte(financePayments.paymentDate, periodStart),
+      lte(financePayments.paymentDate, periodEnd)
+    ))
+    .orderBy(financePayments.paymentDate, financePayments.createdAt);
+
+    for (const payment of payments) {
+      transactions.push({
+        transactionDate: payment.transactionDate,
+        referenceNumber: payment.referenceNumber || '',
+        description: payment.description,
+        studentName: null,
+        transactionType: 'PAYMENT',
+        debitAmount: 0,
+        creditAmount: Number(payment.amount || 0),
+        relatedInvoiceId: null,
+        relatedPaymentId: payment.id,
+        relatedCreditNoteId: null,
+        createdAt: payment.createdAt
+      });
+    }
+
+    // Sort deterministically by date, type, and creation time
+    return transactions.sort((a, b) => {
+      // First sort by transaction date
+      if (a.transactionDate !== b.transactionDate) {
+        return a.transactionDate.localeCompare(b.transactionDate);
+      }
+      // On same date, show debits (invoices) before credits (payments)
+      if (a.transactionType === 'INVOICE' && b.transactionType === 'PAYMENT') return -1;
+      if (a.transactionType === 'PAYMENT' && b.transactionType === 'INVOICE') return 1;
+      // If same type and date, sort by creation time for determinism
+      if (a.createdAt && b.createdAt) {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      // Fallback to reference number for final determinism
+      return a.referenceNumber.localeCompare(b.referenceNumber);
+    });
+  }
+
+  private async getFamilyTransactionsInTx(
+    tx: any,
+    contactId: string, 
+    schoolId: string, 
+    periodStart: string, 
+    periodEnd: string
+  ): Promise<{
+    transactionDate: string;
+    referenceNumber: string;
+    description: string;
+    studentName: string | null;
+    transactionType: string;
+    debitAmount: number;
+    creditAmount: number;
+    relatedInvoiceId: string | null;
+    relatedPaymentId: string | null;
+    relatedCreditNoteId: string | null;
+  }[]> {
+    const transactions: any[] = [];
+
+    // Get invoices for the period with student names
+    const invoices = await tx.select({
+      id: financeInvoices.id,
+      transactionDate: financeInvoices.issueDate,
+      referenceNumber: financeInvoices.number,
+      description: sql<string>`'Invoice ' || ${financeInvoices.number}`,
+      studentName: sql<string>`STRING_AGG(DISTINCT ${students.firstName} || ' ' || ${students.lastName}, ', ')`,
+      total: financeInvoices.total,
+      relatedInvoiceId: financeInvoices.id,
+      createdAt: financeInvoices.createdAt
+    })
+    .from(financeInvoices)
+    .leftJoin(contactStudents, eq(contactStudents.contactId, financeInvoices.contactId))
+    .leftJoin(students, eq(students.id, contactStudents.studentId))
+    .where(and(
+      eq(financeInvoices.contactId, contactId),
+      eq(financeInvoices.schoolId, schoolId),
+      gte(financeInvoices.issueDate, periodStart),
+      lte(financeInvoices.issueDate, periodEnd)
+    ))
+    .groupBy(financeInvoices.id, financeInvoices.createdAt)
+    .orderBy(financeInvoices.issueDate, financeInvoices.createdAt);
+
+    for (const invoice of invoices) {
+      transactions.push({
+        transactionDate: invoice.transactionDate,
+        referenceNumber: invoice.referenceNumber,
+        description: invoice.description,
+        studentName: invoice.studentName,
+        transactionType: 'INVOICE',
+        debitAmount: Number(invoice.total || 0),
+        creditAmount: 0,
+        relatedInvoiceId: invoice.relatedInvoiceId,
+        relatedPaymentId: null,
+        relatedCreditNoteId: null,
+        createdAt: invoice.createdAt
+      });
+    }
+
+    // Get payments for the period
+    const payments = await tx.select({
+      id: financePayments.id,
+      transactionDate: financePayments.paymentDate,
+      referenceNumber: financePayments.reference,
+      description: sql<string>`'Payment - ' || COALESCE(${financePayments.method}, 'Unknown')`,
+      amount: financePayments.amount,
+      notes: financePayments.notes,
+      createdAt: financePayments.createdAt
+    })
+    .from(financePayments)
+    .where(and(
+      eq(financePayments.contactId, contactId),
+      eq(financePayments.schoolId, schoolId),
+      gte(financePayments.paymentDate, periodStart),
+      lte(financePayments.paymentDate, periodEnd)
+    ))
+    .orderBy(financePayments.paymentDate, financePayments.createdAt);
+
+    for (const payment of payments) {
+      transactions.push({
+        transactionDate: payment.transactionDate,
+        referenceNumber: payment.referenceNumber || '',
+        description: payment.description,
+        studentName: null,
+        transactionType: 'PAYMENT',
+        debitAmount: 0,
+        creditAmount: Number(payment.amount || 0),
+        relatedInvoiceId: null,
+        relatedPaymentId: payment.id,
+        relatedCreditNoteId: null,
+        createdAt: payment.createdAt
+      });
+    }
+
+    // Sort deterministically by date, type, and creation time
+    return transactions.sort((a, b) => {
+      // First sort by transaction date
+      if (a.transactionDate !== b.transactionDate) {
+        return a.transactionDate.localeCompare(b.transactionDate);
+      }
+      // On same date, show debits (invoices) before credits (payments)
+      if (a.transactionType === 'INVOICE' && b.transactionType === 'PAYMENT') return -1;
+      if (a.transactionType === 'PAYMENT' && b.transactionType === 'INVOICE') return 1;
+      // If same type and date, sort by creation time for determinism
+      if (a.createdAt && b.createdAt) {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      // Fallback to reference number for final determinism
+      return a.referenceNumber.localeCompare(b.referenceNumber);
+    });
+  }
+
+  private async generateStatementNumber(schoolId: string): Promise<string> {
+    // Get or create number sequence for statements
+    let sequence = await db.select()
+      .from(numberSequences)
+      .where(and(
+        eq(numberSequences.schoolId, schoolId),
+        eq(numberSequences.sequenceType, 'STATEMENT')
+      ));
+
+    if (sequence.length === 0) {
+      // Create new sequence
+      const [newSequence] = await db.insert(numberSequences).values({
+        schoolId,
+        sequenceType: 'STATEMENT',
+        prefix: 'STMT-',
+        nextNumber: 1,
+        padding: 4
+      }).returning();
+      sequence = [newSequence];
+    }
+
+    const current = sequence[0];
+    const nextNumber = current.nextNumber || 1;
+    const padding = current.padding || 4;
+    const paddedNumber = String(nextNumber).padStart(padding, '0');
+    const statementNumber = `${current.prefix}${paddedNumber}`;
+
+    // Increment sequence
+    await db.update(numberSequences)
+      .set({ nextNumber: nextNumber + 1 })
+      .where(eq(numberSequences.id, current.id));
+
+    return statementNumber;
+  }
+
+  private async generateStatementNumberInTx(tx: any, schoolId: string): Promise<string> {
+    // Atomic increment: get and increment in one operation to prevent race conditions
+    const updated = await tx.update(numberSequences)
+      .set({ nextNumber: sql`${numberSequences.nextNumber} + 1` })
+      .where(and(
+        eq(numberSequences.schoolId, schoolId),
+        eq(numberSequences.sequenceType, 'STATEMENT')
+      ))
+      .returning();
+
+    if (updated.length === 0) {
+      // Create new sequence if it doesn't exist
+      const [newSequence] = await tx.insert(numberSequences).values({
+        schoolId,
+        sequenceType: 'STATEMENT',
+        prefix: 'STMT-',
+        nextNumber: 2, // Set to 2 since we'll use 1 for the first statement
+        padding: 4
+      }).returning();
+      
+      return `${newSequence.prefix}${String(1).padStart(newSequence.padding, '0')}`;
+    }
+
+    const sequence = updated[0];
+    const usedNumber = (sequence.nextNumber || 1) - 1; // We incremented, so subtract 1 to get the number we're using
+    const padding = sequence.padding || 4;
+    const paddedNumber = String(usedNumber).padStart(padding, '0');
+    
+    return `${sequence.prefix}${paddedNumber}`;
+  }
+
+  async getStatement(statementId: string, schoolId: string): Promise<any> {
+    const statement = await db.select()
+      .from(financeStatements)
+      .leftJoin(financeContacts, eq(financeContacts.id, financeStatements.contactId))
+      .where(and(
+        eq(financeStatements.id, statementId),
+        eq(financeStatements.schoolId, schoolId)
+      ));
+
+    if (statement.length === 0) {
+      throw new Error('Statement not found');
+    }
+
+    const lineItems = await db.select()
+      .from(statementLineItems)
+      .where(eq(statementLineItems.statementId, statementId))
+      .orderBy(statementLineItems.sortOrder);
+
+    return {
+      ...statement[0],
+      lineItems
+    };
+  }
+
+  async getStatements(schoolId: string, contactId?: string): Promise<FinanceStatement[]> {
+    const conditions = [eq(financeStatements.schoolId, schoolId)];
+    
+    if (contactId) {
+      conditions.push(eq(financeStatements.contactId, contactId));
+    }
+
+    return await db.select()
+      .from(financeStatements)
+      .where(and(...conditions))
+      .orderBy(desc(financeStatements.createdAt));
   }
 }
 

@@ -15,6 +15,15 @@ type Guardian = {
   cellNumber?: string;
   email?: string;
   relationship?: string;
+  // TPN required fields
+  idNumber?: string;
+  passportNumber?: string;
+  dateOfBirth?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  addressLine3?: string;
+  postalCode?: string;
+  province?: string;
 };
 
 type Account = {
@@ -155,16 +164,75 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
 
   const selectedGuardian = guardians.find(g => g.id === selectedGuardianId);
 
+  // South African provinces for validation
+  const validProvinces = [
+    "Eastern Cape", "Free State", "Gauteng", "KwaZulu-Natal", 
+    "Limpopo", "Mpumalanga", "Northern Cape", "North West", "Western Cape"
+  ];
+
+  // Luhn checksum validation for SA ID numbers (correct implementation)
+  const validateSAIdNumber = (idNumber: string): boolean => {
+    const digits = idNumber.replace(/\D/g, '');
+    if (digits.length !== 13) return false;
+    
+    let sum = 0;
+    // Process 12-digit payload from right to left, doubling every second digit
+    for (let i = 11; i >= 0; i--) {
+      let digit = parseInt(digits[i]);
+      // Double every second digit from the right (positions 1, 3, 5, 7, 9, 11 from right)
+      if ((11 - i) % 2 === 1) {
+        digit *= 2;
+        if (digit > 9) digit = Math.floor(digit / 10) + (digit % 10);
+      }
+      sum += digit;
+    }
+    
+    const checkDigit = (10 - (sum % 10)) % 10;
+    return checkDigit === parseInt(digits[12]);
+  };
+
+  // Validate date format (YYYY-MM-DD) and that it's a valid date
+  const validateDateOfBirth = (dateString: string): boolean => {
+    if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return false;
+    const date = new Date(dateString);
+    return date instanceof Date && !isNaN(date.getTime()) && date.toISOString().startsWith(dateString);
+  };
+
   // Completeness check for selected guardian
   const getCompletenessChecks = (guardian: Guardian | undefined): CompletenessCheck[] => {
     if (!guardian) return [];
+
+    // Check identity: SA ID Number OR (Passport + DOB)
+    const trimmedIdNumber = guardian.idNumber?.trim() || '';
+    const hasValidIdNumber = trimmedIdNumber && /^\d{13}$/.test(trimmedIdNumber) && validateSAIdNumber(trimmedIdNumber);
+    
+    const trimmedPassport = guardian.passportNumber?.trim() || '';
+    const hasValidPassportAndDob = Boolean(trimmedPassport) && validateDateOfBirth(guardian.dateOfBirth || '');
+    
+    const hasValidIdentity = hasValidIdNumber || hasValidPassportAndDob;
+
+    // Check address completeness: Line 1 + postal code (4 digits) + valid province  
+    const hasAddress1 = Boolean(guardian.addressLine1?.trim());
+    const trimmedPostalCode = guardian.postalCode?.trim() || '';
+    const hasValidPostalCode = /^\d{4}$/.test(trimmedPostalCode);
+    const trimmedProvince = guardian.province?.trim() || '';
+    const hasValidProvince = validProvinces.includes(trimmedProvince);
+    const hasCompleteAddress = hasAddress1 && hasValidPostalCode && hasValidProvince;
 
     const checks: CompletenessCheck[] = [
       {
         id: "identity",
         name: "ID Number or Passport + DOB",
-        status: guardian ? 'warning' : 'fail',
-        message: guardian ? "No ID number available (using parent data)" : "No guardian selected",
+        status: hasValidIdentity ? 'pass' : 'fail',
+        message: hasValidIdNumber 
+          ? `✓ Valid SA ID Number: ${trimmedIdNumber}` 
+          : hasValidPassportAndDob 
+            ? `✓ Passport: ${trimmedPassport} + DOB: ${guardian.dateOfBirth}` 
+            : trimmedIdNumber 
+              ? "Invalid SA ID number (must be 13 digits with valid checksum)"
+              : trimmedPassport 
+                ? "Passport present but missing valid DOB (YYYY-MM-DD format)"
+                : "Missing ID number or passport+DOB",
         linkTo: "parents"
       },
       {
@@ -176,9 +244,17 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
       },
       {
         id: "address",
-        name: "Address lines 1-3 + Postal Code + Province",
-        status: 'warning',
-        message: "Address not available (using parent data)",
+        name: "Address Line 1 + 4-digit Postal Code + Valid SA Province",
+        status: hasCompleteAddress ? 'pass' : 'fail',
+        message: hasCompleteAddress 
+          ? `✓ ${guardian.addressLine1}, ${trimmedProvince} ${trimmedPostalCode}` 
+          : !hasAddress1 
+            ? "Missing Address Line 1"
+            : !hasValidPostalCode 
+              ? `Invalid postal code: ${trimmedPostalCode} (must be 4 digits)`
+              : !hasValidProvince 
+                ? `Invalid province: ${trimmedProvince} (must be valid SA province)`
+                : "Address incomplete",
         linkTo: "parents"
       },
       {
@@ -197,20 +273,22 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
   const allChecksPassed = completenessChecks.every(check => check.status === 'pass');
   const hasWarnings = completenessChecks.some(check => check.status === 'warning');
 
-  // Generate TSV preview line
+  // Generate TSV preview line (TPN-compliant format with separate columns)
   const generateTSVPreview = (guardian: Guardian | undefined): string => {
     if (!guardian || !account) return "";
     
     const fields = [
       guardian.forename || "",
       guardian.surname || "",
-      "", // ID number (not available from parent data)
+      guardian.idNumber || "", // SA ID Number (separate column)
+      guardian.passportNumber || "", // Passport Number (separate column) 
+      guardian.dateOfBirth || "", // Date of Birth (required for passport, optional for ID)
       guardian.cellNumber || "",
-      "", // Address1
-      "", // Address2  
-      "", // Address3
-      "", // Postal Code
-      "", // Province
+      guardian.addressLine1 || "", // Address Line 1
+      guardian.addressLine2 || "", // Address Line 2  
+      guardian.addressLine3 || "", // Address Line 3
+      guardian.postalCode || "", // Postal Code (4 digits)
+      guardian.province || "", // Province
       account.installmentAmount ? (account.installmentAmount / 100).toFixed(2) : "0.00",
       account.dateOpened || "",
       account.status || "O",

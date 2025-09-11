@@ -42,6 +42,15 @@ r.get("/students/:studentId/guardians", async (req, res) => {
       cellNumber: parents.phone,
       email: parents.email,
       relationship: parents.relationship,
+      // TPN required fields
+      idNumber: parents.idNumber,
+      passportNumber: parents.passportNumber,
+      dateOfBirth: parents.dateOfBirth,
+      addressLine1: parents.addressLine1,
+      addressLine2: parents.addressLine2,
+      addressLine3: parents.addressLine3,
+      postalCode: parents.postalCode,
+      province: parents.province,
     }).from(parents)
       .innerJoin(students, eq(students.id, parents.studentId))
       .where(and(

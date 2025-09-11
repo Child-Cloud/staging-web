@@ -482,6 +482,10 @@ export class FinanceService {
         eq(glAccounts.code, '1200')
       ));
 
+    if (!arAccount) {
+      throw new Error('AR account (1200) not found. Please set up your chart of accounts.');
+    }
+
     // Debit AR
     await tx.insert(journalLines).values({
       entryId: entry.id,
@@ -500,6 +504,10 @@ export class FinanceService {
         eq(glAccounts.code, '4000')
       ));
 
+    if (!incomeAccount) {
+      throw new Error('Income account (4000) not found. Please set up your chart of accounts.');
+    }
+
     await tx.insert(journalLines).values({
       entryId: entry.id,
       accountId: incomeAccount.id,
@@ -516,6 +524,10 @@ export class FinanceService {
           eq(glAccounts.schoolId, invoice.schoolId),
           eq(glAccounts.code, '2200')
         ));
+
+      if (!vatAccount) {
+        throw new Error('VAT account (2200) not found. Please set up your chart of accounts.');
+      }
 
       await tx.insert(journalLines).values({
         entryId: entry.id,

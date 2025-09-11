@@ -7586,7 +7586,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         method,
         reference,
         notes,
-        bankAccountId,
+        bankAccountId: bankAccountId && bankAccountId.trim() !== '' ? bankAccountId : undefined,
         createdBy: currentUser.id,
         allocations: [{
           invoiceId: invoice.id,

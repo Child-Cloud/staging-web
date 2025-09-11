@@ -18,7 +18,6 @@ const recordPaymentSchema = z.object({
   method: z.string().min(1, "Payment method is required"),
   reference: z.string().optional(),
   notes: z.string().optional(),
-  bankAccountId: z.string().optional(),
 });
 
 type RecordPaymentForm = z.infer<typeof recordPaymentSchema>;
@@ -47,7 +46,6 @@ export function RecordPaymentModal({ isOpen, onClose, invoice }: RecordPaymentMo
       method: "EFT",
       reference: "",
       notes: "",
-      bankAccountId: "",
     },
   });
 

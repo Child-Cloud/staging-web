@@ -72,7 +72,7 @@ export async function formatAIPFile(params: { schoolId: string }): Promise<{ fil
       status: accounts.status,
       dateClosed: accounts.dateClosed,
       paymentDueDay: accounts.paymentDueDay,
-      responsibleGuardianId: accounts.responsibleGuardianId,
+      responsiblePayerId: accounts.responsiblePayerId,
       // Parent data as guardian proxy
       guardianForename: parents.firstName,
       guardianSurname: parents.lastName,
@@ -80,7 +80,7 @@ export async function formatAIPFile(params: { schoolId: string }): Promise<{ fil
       guardianEmail: parents.email,
     })
     .from(accounts)
-    .leftJoin(parents, eq(parents.id, accounts.responsibleGuardianId))
+    .leftJoin(parents, eq(parents.id, accounts.responsiblePayerId))
     .where(eq(accounts.schoolId, schoolId));
 
   // Load invoices for all accounts
@@ -117,7 +117,7 @@ export async function formatAIPFile(params: { schoolId: string }): Promise<{ fil
   // Generate account detail lines
   for (const account of accountsWithGuardians) {
     // Skip accounts without responsible payer
-    if (!account.responsibleGuardianId) continue;
+    if (!account.responsiblePayerId) continue;
 
     // Create mock guardian from parent data for validation
     const mockGuardian = {

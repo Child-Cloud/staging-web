@@ -13,7 +13,7 @@ import {
   type InsertJournalLine, type InsertFinanceSettings, type Parent, type Student,
   insertFinanceInvoiceLineSchema
 } from "@shared/schema";
-import { eq, desc, and, sql, gte, lte, sum, count } from "drizzle-orm";
+import { eq, desc, and, sql, gte, lte, sum, count, inArray } from "drizzle-orm";
 
 export class FinanceService {
   // CONTACTS MANAGEMENT
@@ -52,7 +52,7 @@ export class FinanceService {
     
     const schoolParents = await db.select()
       .from(parents)
-      .where(sql`${parents.studentId} = ANY(${sql`{${sql.join(studentIds.map(id => sql`${id}`), sql`,`)}}`})`);
+      .where(inArray(parents.studentId, studentIds));
 
     // Get all existing finance contacts for this school
     const existingContacts = await db.select()

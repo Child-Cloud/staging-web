@@ -3809,7 +3809,7 @@ export const accounts = pgTable("accounts", {
   status: varchar("status", { length: 1 }).notNull(), // 'O'|'C'|'S' (Open|Closed|Suspended)
   dateClosed: date("date_closed"),
   paymentDueDay: integer("payment_due_day"),
-  responsibleGuardianId: varchar("responsible_guardian_id").references(() => guardians.id),
+  responsiblePayerId: varchar("responsible_payer_id").references(() => guardians.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

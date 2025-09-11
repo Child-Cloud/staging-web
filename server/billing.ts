@@ -190,7 +190,7 @@ r.post("/billing/set-responsible", async (req, res) => {
     // Update account with responsible guardian and track who saved it
     await db.update(accounts)
       .set({ 
-        responsibleGuardianId: guardianId,
+        responsiblePayerId: guardianId,
         updatedAt: new Date()
       })
       .where(eq(accounts.id, accountId));

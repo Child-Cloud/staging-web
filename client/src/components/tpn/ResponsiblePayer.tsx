@@ -96,7 +96,7 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
       if (accountResponse.ok) {
         const accountData = await accountResponse.json();
         setAccount(accountData);
-        setSelectedGuardianId(accountData.responsibleGuardianId || "");
+        setSelectedGuardianId(accountData.responsiblePayerId || "");
       }
     } catch (error) {
       console.error("Error loading TPN data:", error);
@@ -141,7 +141,7 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
           });
           
           // Update local state
-          setAccount({ ...account, responsibleGuardianId: selectedGuardianId });
+          setAccount({ ...account, responsiblePayerId: selectedGuardianId });
           setSaveResult({ savedBy: result.savedBy, savedAt: result.savedAt });
         } else {
           throw new Error(result.error || "Failed to save");

@@ -150,6 +150,15 @@ export default function ViewInvoiceModal({
     return addressParts.join(', ');
   };
 
+  const escapeHtml = (text: string) => {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
+
   const generatePrintHTML = (invoice: any) => {
     return `
 <!DOCTYPE html>
@@ -269,6 +278,9 @@ export default function ViewInvoiceModal({
             clear: both;
         }
         @media print {
+            @page {
+                margin: 12mm;
+            }
             body {
                 padding: 0;
                 margin: 0;
@@ -292,7 +304,7 @@ export default function ViewInvoiceModal({
             <div class="school-details">
                 ${invoice.school.logoUrl ? `<img src="${invoice.school.logoUrl}" alt="School Logo" class="logo">` : ''}
                 <div>
-                    <h1 class="school-name">${invoice.school.name}</h1>
+                    <h1 class="school-name">${escapeHtml(invoice.school.name || '')}</h1>
                     <p class="school-address">${formatAddress(invoice.school)}</p>
                 </div>
             </div>
@@ -310,10 +322,10 @@ export default function ViewInvoiceModal({
 
     <div class="bill-to">
         <h3>Bill To:</h3>
-        <strong>${invoice.contact.name}</strong><br>
-        ${invoice.contact.email ? `Email: ${invoice.contact.email}<br>` : ''}
-        ${invoice.contact.phone ? `Phone: ${invoice.contact.phone}<br>` : ''}
-        ${invoice.contact.address || ''}
+        <strong>${escapeHtml(invoice.contact.name || '')}</strong><br>
+        ${invoice.contact.email ? `Email: ${escapeHtml(invoice.contact.email)}<br>` : ''}
+        ${invoice.contact.phone ? `Phone: ${escapeHtml(invoice.contact.phone)}<br>` : ''}
+        ${escapeHtml(invoice.contact.billingAddress || '')}
     </div>
 
     <table>
@@ -323,18 +335,18 @@ export default function ViewInvoiceModal({
                 <th class="text-center">Qty</th>
                 <th class="text-right">Unit Price</th>
                 <th class="text-right">Subtotal</th>
-                ${invoice.lineItems.some((item: any) => item.taxRate > 0) ? '<th class="text-center">Tax Rate</th><th class="text-right">Tax Amount</th>' : ''}
+                ${invoice.lines && invoice.lines.some((item: any) => item.taxRate > 0) ? '<th class="text-center">Tax Rate</th><th class="text-right">Tax Amount</th>' : ''}
                 <th class="text-right">Total</th>
             </tr>
         </thead>
         <tbody>
-            ${invoice.lineItems.map((item: any) => `
+            ${(invoice.lines || []).map((item: any) => `
                 <tr>
-                    <td>${item.description}</td>
+                    <td>${escapeHtml(item.description || '')}</td>
                     <td class="text-center">${item.quantity}</td>
                     <td class="text-right">${formatCurrency(item.unitPrice, invoice.currency)}</td>
                     <td class="text-right">${formatCurrency(item.lineTotal, invoice.currency)}</td>
-                    ${invoice.lineItems.some((i: any) => i.taxRate > 0) ? `
+                    ${invoice.lines && invoice.lines.some((i: any) => i.taxRate > 0) ? `
                         <td class="text-center">${item.taxRate > 0 ? `${item.taxRate}%` : '-'}</td>
                         <td class="text-right">${formatCurrency(item.taxAmount, invoice.currency)}</td>
                     ` : ''}
@@ -344,7 +356,7 @@ export default function ViewInvoiceModal({
         </tbody>
     </table>
 
-    ${invoice.school.isVatExempt ? '<p class="vat-notice">* This school is VAT exempt - no VAT is charged on services</p>' : ''}
+    ${invoice.taxTotal === 0 ? '<p class="vat-notice">* This school is VAT exempt - no VAT is charged on services</p>' : ''}
 
     <div class="clearfix">
         <div class="summary">
@@ -392,8 +404,15 @@ export default function ViewInvoiceModal({
     printWindow.document.close();
     
     printWindow.onload = () => {
-      printWindow.print();
-      printWindow.close();
+      // Wait for images to load, then print
+      setTimeout(() => {
+        printWindow.print();
+      }, 100);
+      
+      // Close window after printing
+      printWindow.onafterprint = () => {
+        printWindow.close();
+      };
     };
   };
 

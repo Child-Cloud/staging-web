@@ -204,8 +204,29 @@ export class FinanceService {
   }
 
   // INVOICES MANAGEMENT
-  async getInvoices(schoolId: string, status?: string): Promise<(FinanceInvoice & { contactName: string })[]> {
-    const query = db.select({
+  async getInvoices(schoolId: string, status?: string): Promise<{
+    id: string;
+    schoolId: string;
+    number: string;
+    contactId: string | null;
+    status: string;
+    issueDate: string;
+    dueDate: string;
+    currency: string | null;
+    subtotal: number | null;
+    taxTotal: number | null;
+    total: number | null;
+    amountPaid: number | null;
+    amountDue: number | null;
+    notes: string | null;
+    terms: string | null;
+    journalEntryId: string | null;
+    createdBy: string;
+    createdAt: Date;
+    updatedAt: Date;
+    contactName: string | null;
+  }[]> {
+    const baseSelect = {
       id: financeInvoices.id,
       schoolId: financeInvoices.schoolId,
       number: financeInvoices.number,
@@ -226,20 +247,24 @@ export class FinanceService {
       createdAt: financeInvoices.createdAt,
       updatedAt: financeInvoices.updatedAt,
       contactName: financeContacts.name
-    })
-    .from(financeInvoices)
-    .leftJoin(financeContacts, eq(financeInvoices.contactId, financeContacts.id))
-    .where(eq(financeInvoices.schoolId, schoolId))
-    .orderBy(desc(financeInvoices.createdAt));
+    };
 
     if (status) {
-      return await query.where(and(
-        eq(financeInvoices.schoolId, schoolId),
-        eq(financeInvoices.status, status)
-      ));
+      return await db.select(baseSelect)
+        .from(financeInvoices)
+        .leftJoin(financeContacts, eq(financeInvoices.contactId, financeContacts.id))
+        .where(and(
+          eq(financeInvoices.schoolId, schoolId),
+          eq(financeInvoices.status, status)
+        ))
+        .orderBy(desc(financeInvoices.createdAt));
     }
 
-    return await query;
+    return await db.select(baseSelect)
+      .from(financeInvoices)
+      .leftJoin(financeContacts, eq(financeInvoices.contactId, financeContacts.id))
+      .where(eq(financeInvoices.schoolId, schoolId))
+      .orderBy(desc(financeInvoices.createdAt));
   }
 
   async getInvoice(id: string): Promise<FinanceInvoice | null> {
@@ -443,11 +468,75 @@ export class FinanceService {
     days30: number;
     days60: number;
     days90: number;
-    over90: number;
+    over120: number;
   }[]> {
-    // This would be a complex query joining invoices with contacts and calculating aging buckets
-    // For now, return a simplified version
-    return [];
+    const today = new Date();
+    
+    // Complex SQL query to calculate aging buckets for outstanding invoices
+    const result = await db.select({
+      contactId: financeInvoices.contactId,
+      contactName: financeContacts.name,
+      total: sum(financeInvoices.amountDue),
+      current: sum(
+        sql`CASE 
+          WHEN ${financeInvoices.dueDate} >= CURRENT_DATE OR 
+               (CURRENT_DATE - ${financeInvoices.dueDate}::date) <= 30 
+          THEN ${financeInvoices.amountDue} 
+          ELSE 0 
+        END`
+      ),
+      days30: sum(
+        sql`CASE 
+          WHEN (CURRENT_DATE - ${financeInvoices.dueDate}::date) > 30 AND 
+               (CURRENT_DATE - ${financeInvoices.dueDate}::date) <= 60 
+          THEN ${financeInvoices.amountDue} 
+          ELSE 0 
+        END`
+      ),
+      days60: sum(
+        sql`CASE 
+          WHEN (CURRENT_DATE - ${financeInvoices.dueDate}::date) > 60 AND 
+               (CURRENT_DATE - ${financeInvoices.dueDate}::date) <= 90 
+          THEN ${financeInvoices.amountDue} 
+          ELSE 0 
+        END`
+      ),
+      days90: sum(
+        sql`CASE 
+          WHEN (CURRENT_DATE - ${financeInvoices.dueDate}::date) > 90 AND 
+               (CURRENT_DATE - ${financeInvoices.dueDate}::date) <= 120 
+          THEN ${financeInvoices.amountDue} 
+          ELSE 0 
+        END`
+      ),
+      over120: sum(
+        sql`CASE 
+          WHEN (CURRENT_DATE - ${financeInvoices.dueDate}::date) > 120 
+          THEN ${financeInvoices.amountDue} 
+          ELSE 0 
+        END`
+      ),
+    })
+    .from(financeInvoices)
+    .innerJoin(financeContacts, eq(financeInvoices.contactId, financeContacts.id))
+    .where(and(
+      eq(financeInvoices.schoolId, schoolId),
+      sql`${financeInvoices.status} IN ('APPROVED', 'SENT', 'PARTIALLY_PAID')`,
+      sql`${financeInvoices.amountDue} > 0`
+    ))
+    .groupBy(financeInvoices.contactId, financeContacts.name)
+    .having(sql`sum(${financeInvoices.amountDue}) > 0`)
+    .orderBy(sql`sum(${financeInvoices.amountDue}) DESC`);
+
+    return result.map(row => ({
+      contactName: row.contactName,
+      total: Number(row.total) || 0,
+      current: Number(row.current) || 0,
+      days30: Number(row.days30) || 0,
+      days60: Number(row.days60) || 0,
+      days90: Number(row.days90) || 0,
+      over120: Number(row.over120) || 0,
+    }));
   }
 
   // UTILITY METHODS
@@ -475,7 +564,7 @@ export class FinanceService {
         .set({ nextNumber: 2 })
         .where(eq(numberSequences.id, newSequence.id));
 
-      return `${newSequence.prefix}${String(1).padStart(newSequence.padding, '0')}`;
+      return `${newSequence.prefix}${String(1).padStart(newSequence.padding || 4, '0')}`;
     }
 
     const nextNum = sequence.nextNumber || 1;
@@ -639,7 +728,7 @@ export class FinanceService {
       const invoice = invoices.find(inv => inv.id === allocation.invoiceId);
       if (!invoice) continue;
       
-      const remainingDue = invoice.amountDue;
+      const remainingDue = invoice.amountDue || 0;
       if (allocation.amount > remainingDue) {
         throw new Error(`Cannot allocate ${allocation.amount/100} to invoice ${invoice.number}. Only ${remainingDue/100} remaining.`);
       }
@@ -671,8 +760,8 @@ export class FinanceService {
 
         // Update invoice amounts
         const invoice = invoices.find(inv => inv.id === allocation.invoiceId)!;
-        const newAmountPaid = invoice.amountPaid + allocation.amount;
-        const newAmountDue = invoice.total - newAmountPaid;
+        const newAmountPaid = (invoice.amountPaid || 0) + allocation.amount;
+        const newAmountDue = (invoice.total || 0) - newAmountPaid;
         
         // Determine new status
         let newStatus = invoice.status;

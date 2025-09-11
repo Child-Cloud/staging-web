@@ -8163,6 +8163,33 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Aging Analysis for Receivables
+  app.get("/api/finance/aging-analysis", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const schoolId = currentUser.role === 'platform_admin' ? req.query.schoolId as string : currentUser.schoolId;
+      if (!schoolId) {
+        return res.status(400).json({ message: "School ID is required" });
+      }
+
+      // Get aged receivables analysis
+      const agingAnalysis = await financeService.getAgedReceivables(schoolId);
+      res.json(agingAnalysis);
+    } catch (error) {
+      console.error('Get aging analysis error:', error);
+      res.status(500).json({ message: "Failed to fetch aging analysis" });
+    }
+  });
+
   // =====================================
   // HOMEWORK MODULE ROUTES
   // =====================================

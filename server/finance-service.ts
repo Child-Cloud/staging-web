@@ -258,25 +258,39 @@ export class FinanceService {
       // Generate invoice number
       const invoiceNumber = await this.getNextNumber(invoice.schoolId, 'INVOICE');
       
+      // Get finance settings to check tax exemption
+      const [financeSettingsRecord] = await tx.select()
+        .from(financeSettings)
+        .where(eq(financeSettings.schoolId, invoice.schoolId));
+      
+      const isVatExempt = financeSettingsRecord?.defaultTaxCode === 'EXEMPT';
+      
       // Create invoice
       const [createdInvoice] = await tx.insert(financeInvoices)
         .values({ ...invoice, number: invoiceNumber })
         .returning();
 
-      // Create invoice lines with proper validation
-      const linesWithInvoiceId = lines.map((line, index) => 
-        insertFinanceInvoiceLineSchema.parse({
+      // Create invoice lines with proper validation and tax adjustment
+      const linesWithInvoiceId = lines.map((line, index) => {
+        const adjustedLine = {
           ...line,
           invoiceId: createdInvoice.id,
           sortOrder: index + 1
-        })
-      );
+        };
+        
+        // If school is VAT exempt, set tax amount to 0
+        if (isVatExempt) {
+          adjustedLine.taxAmount = 0;
+        }
+        
+        return insertFinanceInvoiceLineSchema.parse(adjustedLine);
+      });
 
       await tx.insert(financeInvoiceLines).values(linesWithInvoiceId);
 
-      // Calculate totals
-      const subtotal = lines.reduce((sum, line) => sum + (line.lineTotal || 0), 0);
-      const taxTotal = lines.reduce((sum, line) => sum + (line.taxAmount || 0), 0);
+      // Calculate totals (taxTotal will be 0 if VAT exempt)
+      const subtotal = linesWithInvoiceId.reduce((sum, line) => sum + (line.lineTotal || 0), 0);
+      const taxTotal = linesWithInvoiceId.reduce((sum, line) => sum + (line.taxAmount || 0), 0);
       const total = subtotal + taxTotal;
 
       // Update invoice totals

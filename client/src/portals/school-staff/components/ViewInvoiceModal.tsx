@@ -155,7 +155,7 @@ export default function ViewInvoiceModal({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+        <DialogHeader className="print:hidden">
           <DialogTitle>
             Invoice Details
             <span className="ml-2 text-base font-normal" data-testid="text-invoice-number">
@@ -172,7 +172,7 @@ export default function ViewInvoiceModal({
         ) : invoiceData ? (
           <div className="space-y-6">
             {/* Action Buttons */}
-            <div className="flex items-center justify-between border-b pb-4">
+            <div className="flex items-center justify-between border-b pb-4 print:hidden">
               <div className="flex items-center gap-2">
                 {getStatusBadge(invoiceData.status)}
                 <span className="text-sm text-gray-600">
@@ -215,26 +215,26 @@ export default function ViewInvoiceModal({
             </div>
 
             {/* Professional Invoice Layout */}
-            <div className="bg-white text-black p-8 rounded-lg border print:shadow-none print:border-none">
+            <div className="bg-white text-black p-8 print:p-4 rounded-lg border print:shadow-none print:border-none print:rounded-none print:max-w-none print:w-full">
               {/* Header Section */}
-              <div className="grid grid-cols-2 gap-8 mb-8">
+              <div className="grid grid-cols-2 gap-8 print:gap-4 mb-8 print:mb-4">
                 {/* School Information */}
                 <div>
-                  <div className="flex items-center gap-4 mb-4">
+                  <div className="flex items-center gap-4 print:gap-2 mb-4 print:mb-2">
                     {invoiceData.school.logoUrl && (
                       <img 
                         src={invoiceData.school.logoUrl} 
                         alt={`${invoiceData.school.name} Logo`} 
-                        className="w-16 h-16 object-contain rounded-lg bg-white p-1 border shadow-sm" 
+                        className="w-16 h-16 print:w-10 print:h-10 object-contain rounded-lg bg-white p-1 border shadow-sm print:shadow-none" 
                       />
                     )}
                     <div>
-                      <h1 className="text-2xl font-bold text-blue-600 mb-2">
+                      <h1 className="text-2xl print:text-lg font-bold text-blue-600 mb-2 print:mb-1">
                         {invoiceData.school.name}
                       </h1>
                     </div>
                   </div>
-                  <div className="text-sm text-gray-600 space-y-1">
+                  <div className="text-sm print:text-xs text-gray-600 space-y-1 print:space-y-0">
                     {invoiceData.school.addressLine1 && (
                       <p>{invoiceData.school.addressLine1}</p>
                     )}
@@ -261,8 +261,8 @@ export default function ViewInvoiceModal({
 
                 {/* Invoice Details */}
                 <div className="text-right">
-                  <h2 className="text-xl font-bold mb-4">INVOICE</h2>
-                  <div className="space-y-2">
+                  <h2 className="text-xl print:text-lg font-bold mb-4 print:mb-2">INVOICE</h2>
+                  <div className="space-y-2 print:space-y-1 print:text-sm">
                     <div className="flex justify-between">
                       <span className="font-medium">Invoice Number:</span>
                       <span>{invoiceData.number}</span>
@@ -284,10 +284,10 @@ export default function ViewInvoiceModal({
               </div>
 
               {/* Bill To Section */}
-              <div className="mb-8">
-                <h3 className="text-lg font-semibold mb-3">Bill To:</h3>
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <p className="font-medium text-lg">{invoiceData.contact.name}</p>
+              <div className="mb-8 print:mb-4">
+                <h3 className="text-lg print:text-base font-semibold mb-3 print:mb-2">Bill To:</h3>
+                <div className="bg-gray-50 print:bg-transparent p-4 print:p-2 rounded-lg print:rounded-none print:border print:border-gray-300">
+                  <p className="font-medium text-lg print:text-base">{invoiceData.contact.name}</p>
                   {invoiceData.contact.email && (
                     <p className="text-gray-600">Email: {invoiceData.contact.email}</p>
                   )}
@@ -300,11 +300,11 @@ export default function ViewInvoiceModal({
                   
                   {/* Students Information */}
                   {invoiceData.students && invoiceData.students.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-gray-200">
-                      <p className="text-sm font-medium text-gray-700 mb-2">Students:</p>
+                    <div className="mt-3 print:mt-2 pt-3 print:pt-2 border-t border-gray-200">
+                      <p className="text-sm print:text-xs font-medium text-gray-700 mb-2 print:mb-1">Students:</p>
                       <div className="space-y-1">
                         {invoiceData.students.map((student) => (
-                          <p key={student.studentId} className="text-sm text-gray-600">
+                          <p key={student.studentId} className="text-sm print:text-xs text-gray-600">
                             {student.studentName}
                             {student.className && ` - ${student.className}`}
                             {student.grade && ` (Grade ${student.grade})`}
@@ -317,21 +317,21 @@ export default function ViewInvoiceModal({
               </div>
 
               {/* Line Items Table */}
-              <div className="mb-8">
+              <div className="mb-8 print:mb-4">
                 <table className="w-full border-collapse" data-testid="table-invoice-lines">
                   <thead>
                     <tr className="border-b-2 border-gray-300">
-                      <th className="text-left py-3 px-2 font-semibold">Description</th>
-                      <th className="text-center py-3 px-2 font-semibold w-20">Qty</th>
-                      <th className="text-right py-3 px-2 font-semibold w-24">Unit Price</th>
-                      <th className="text-right py-3 px-2 font-semibold w-24">Subtotal</th>
+                      <th className="text-left py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm">Description</th>
+                      <th className="text-center py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm w-20 print:w-12">Qty</th>
+                      <th className="text-right py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm w-24 print:w-16">Unit Price</th>
+                      <th className="text-right py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm w-24 print:w-16">Subtotal</th>
                       {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && (
                         <>
-                          <th className="text-center py-3 px-2 font-semibold w-20">VAT %</th>
-                          <th className="text-right py-3 px-2 font-semibold w-24">VAT Amount</th>
+                          <th className="text-center py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm w-20 print:w-12">VAT %</th>
+                          <th className="text-right py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm w-24 print:w-16">VAT Amount</th>
                         </>
                       )}
-                      <th className="text-right py-3 px-2 font-semibold w-28">Total</th>
+                      <th className="text-right py-3 print:py-1 px-2 print:px-1 font-semibold print:text-sm w-28 print:w-20">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -341,25 +341,25 @@ export default function ViewInvoiceModal({
                         className="border-b border-gray-200"
                         data-testid={`row-line-item-${index}`}
                       >
-                        <td className="py-3 px-2">{line.description}</td>
-                        <td className="py-3 px-2 text-center">{line.quantity}</td>
-                        <td className="py-3 px-2 text-right">
+                        <td className="py-3 print:py-1 px-2 print:px-1 print:text-sm">{line.description}</td>
+                        <td className="py-3 print:py-1 px-2 print:px-1 text-center print:text-sm">{line.quantity}</td>
+                        <td className="py-3 print:py-1 px-2 print:px-1 text-right print:text-sm">
                           {formatCurrency(line.unitPrice, invoiceData.currency)}
                         </td>
-                        <td className="py-3 px-2 text-right">
+                        <td className="py-3 print:py-1 px-2 print:px-1 text-right print:text-sm">
                           {formatCurrency(line.lineTotal, invoiceData.currency)}
                         </td>
                         {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && (
                           <>
-                            <td className="py-3 px-2 text-center">
+                            <td className="py-3 print:py-1 px-2 print:px-1 text-center print:text-sm">
                               {(line.taxRate / 100).toFixed(1)}%
                             </td>
-                            <td className="py-3 px-2 text-right">
+                            <td className="py-3 print:py-1 px-2 print:px-1 text-right print:text-sm">
                               {formatCurrency(line.taxAmount, invoiceData.currency)}
                             </td>
                           </>
                         )}
-                        <td className="py-3 px-2 text-right font-medium">
+                        <td className="py-3 print:py-1 px-2 print:px-1 text-right font-medium print:text-sm">
                           {formatCurrency(line.lineTotal + (line.taxAmount || 0), invoiceData.currency)}
                         </td>
                       </tr>
@@ -367,18 +367,18 @@ export default function ViewInvoiceModal({
                   </tbody>
                 </table>
                 {invoiceData.financeSettings.defaultTaxCode === 'EXEMPT' && (
-                  <p className="text-sm text-gray-600 mt-2" data-testid="text-vat-exempt">
+                  <p className="text-sm print:text-xs text-gray-600 mt-2 print:mt-1" data-testid="text-vat-exempt">
                     * This school is VAT exempt - no VAT is charged on services
                   </p>
                 )}
               </div>
 
               {/* Totals Section */}
-              <div className="flex justify-end">
-                <Card className="w-80">
-                  <CardContent className="p-6">
-                    <h4 className="font-semibold mb-4">Invoice Summary</h4>
-                    <div className="space-y-3">
+              <div className="flex justify-end print:justify-start print:mt-2">
+                <Card className="w-80 print:w-full print:shadow-none print:border">
+                  <CardContent className="p-6 print:p-3">
+                    <h4 className="font-semibold mb-4 print:mb-2 print:text-sm">Invoice Summary</h4>
+                    <div className="space-y-3 print:space-y-1 print:text-sm">
                       <div className="flex justify-between py-1">
                         <span>Subtotal:</span>
                         <span data-testid="text-subtotal">
@@ -441,11 +441,11 @@ export default function ViewInvoiceModal({
 
               {/* Payment Instructions */}
               {invoiceData.amountDue > 0 && (
-                <div className="mt-8 pt-8 border-t border-gray-300">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="mt-8 print:mt-4 pt-8 print:pt-4 border-t border-gray-300">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 print:grid-cols-2 print:gap-4">
                     <div>
-                      <h4 className="font-semibold mb-3">Payment Instructions</h4>
-                      <div className="bg-blue-50 p-4 rounded-lg space-y-2 text-sm">
+                      <h4 className="font-semibold mb-3 print:mb-2 print:text-sm">Payment Instructions</h4>
+                      <div className="bg-blue-50 print:bg-transparent p-4 print:p-2 rounded-lg print:rounded-none space-y-2 print:space-y-1 text-sm print:text-xs print:border print:border-gray-300">
                         {invoiceData.financeSettings.bankName ? (
                           <>
                             <div>
@@ -485,8 +485,8 @@ export default function ViewInvoiceModal({
                     </div>
                     
                     <div>
-                      <h4 className="font-semibold mb-3">Payment Terms</h4>
-                      <div className="text-sm text-gray-700 space-y-2">
+                      <h4 className="font-semibold mb-3 print:mb-2 print:text-sm">Payment Terms</h4>
+                      <div className="text-sm print:text-xs text-gray-700 space-y-2 print:space-y-1">
                         <p>Payment is due within 30 days of invoice date.</p>
                         <p>Please use invoice number <strong>{invoiceData.number}</strong> as payment reference.</p>
                         <p>Contact us immediately if you have any billing questions.</p>
@@ -498,24 +498,24 @@ export default function ViewInvoiceModal({
 
               {/* Notes and Terms */}
               {(invoiceData.notes || invoiceData.terms) && (
-                <div className="mt-8 pt-8 border-t border-gray-300">
+                <div className="mt-8 print:mt-4 pt-8 print:pt-4 border-t border-gray-300">
                   {invoiceData.notes && (
-                    <div className="mb-4">
-                      <h4 className="font-semibold mb-2">Notes:</h4>
-                      <p className="text-gray-700 whitespace-pre-wrap">{invoiceData.notes}</p>
+                    <div className="mb-4 print:mb-2">
+                      <h4 className="font-semibold mb-2 print:mb-1 print:text-sm">Notes:</h4>
+                      <p className="text-gray-700 print:text-xs whitespace-pre-wrap">{invoiceData.notes}</p>
                     </div>
                   )}
                   {invoiceData.terms && (
                     <div>
-                      <h4 className="font-semibold mb-2">Terms & Conditions:</h4>
-                      <p className="text-gray-700 whitespace-pre-wrap">{invoiceData.terms}</p>
+                      <h4 className="font-semibold mb-2 print:mb-1 print:text-sm">Terms & Conditions:</h4>
+                      <p className="text-gray-700 print:text-xs whitespace-pre-wrap">{invoiceData.terms}</p>
                     </div>
                   )}
                 </div>
               )}
 
               {/* Footer */}
-              <div className="mt-8 pt-8 border-t border-gray-300 text-center text-sm text-gray-500">
+              <div className="mt-8 print:mt-4 pt-8 print:pt-4 border-t border-gray-300 text-center text-sm print:text-xs text-gray-500">
                 <p>Thank you for your business!</p>
                 {invoiceData.school.email && (
                   <p>For any queries, please contact us at {invoiceData.school.email}</p>

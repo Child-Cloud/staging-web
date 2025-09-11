@@ -150,11 +150,19 @@ export default function ViewInvoiceModal({
     return addressParts.join(', ');
   };
 
+  const handlePrint = () => {
+    document.body.classList.add('printing');
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing'), 0);
+    }, 0);
+  };
+
   if (!isOpen) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto print:!max-w-none print:!max-h-none print:!overflow-visible">
         <DialogHeader className="print:hidden">
           <DialogTitle>
             Invoice Details
@@ -205,7 +213,7 @@ export default function ViewInvoiceModal({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => window.print()}
+                  onClick={handlePrint}
                   data-testid="button-print-invoice"
                 >
                   <Download className="h-4 w-4 mr-1" />
@@ -215,7 +223,7 @@ export default function ViewInvoiceModal({
             </div>
 
             {/* Professional Invoice Layout */}
-            <div className="bg-white text-black p-8 print:p-4 rounded-lg border print:shadow-none print:border-none print:rounded-none print:max-w-none print:w-full">
+            <div id="print-invoice" className="print-invoice bg-white text-black p-8 print:p-4 rounded-lg border print:shadow-none print:border-none print:rounded-none print:max-w-none print:w-full">
               {/* Header Section */}
               <div className="grid grid-cols-2 gap-8 print:gap-4 mb-8 print:mb-4">
                 {/* School Information */}

@@ -187,10 +187,22 @@ export default function Finance() {
 
       if (response.ok) {
         const result = await response.json();
-        toast({
-          title: "Parents Synced Successfully",
-          description: `Created: ${result.created}, Updated: ${result.updated}, Linked: ${result.linked}`,
-        });
+        
+        // Check if any changes were made
+        const totalChanges = (result.created || 0) + (result.updated || 0) + (result.linked || 0);
+        
+        if (totalChanges > 0) {
+          toast({
+            title: "Parents Synced Successfully",
+            description: `Created: ${result.created || 0}, Updated: ${result.updated || 0}, Linked: ${result.linked || 0}`,
+          });
+        } else {
+          toast({
+            title: "Sync Complete",
+            description: "All parents are already synced to finance contacts. No changes needed.",
+            className: "bg-blue-50 border-blue-200 text-blue-800",
+          });
+        }
 
         // Refresh the contacts list
         queryClient.invalidateQueries({ queryKey: ["/api/finance/contacts"] });

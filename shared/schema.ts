@@ -546,9 +546,9 @@ export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
 }).extend({
-  // Enhanced email validation for billing email
-  billingEmail: z.string().optional().refine((val) => {
-    if (!val || val.trim() === '') return true; // Allow empty
+  // Enhanced email validation for billing email - handle null, undefined, and empty string
+  billingEmail: z.union([z.string(), z.null()]).optional().refine((val) => {
+    if (!val || val === null || val.trim() === '') return true; // Allow empty, null, or undefined
     // Basic email validation - more comprehensive validation in server routes
     return z.string().email().safeParse(val).success;
   }, {

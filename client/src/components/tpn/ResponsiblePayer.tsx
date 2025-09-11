@@ -170,25 +170,29 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
     "Limpopo", "Mpumalanga", "Northern Cape", "North West", "Western Cape"
   ];
 
-  // Luhn checksum validation for SA ID numbers (correct implementation)
+  // South African modified Luhn checksum validation
   const validateSAIdNumber = (idNumber: string): boolean => {
     const digits = idNumber.replace(/\D/g, '');
     if (digits.length !== 13) return false;
     
+    const digitArray = digits.split('').map(Number);
     let sum = 0;
-    // Process 12-digit payload from right to left, doubling every second digit
-    for (let i = 11; i >= 0; i--) {
-      let digit = parseInt(digits[i]);
-      // Double every second digit from the right (positions 1, 3, 5, 7, 9, 11 from right)
-      if ((11 - i) % 2 === 1) {
+    
+    // Process first 12 digits - double every second digit from the right
+    for (let i = 0; i < 12; i++) {
+      let digit = digitArray[i];
+      // Double every second digit from the right (positions 1,3,5,7,9,11 from left in 0-indexed)
+      if (i % 2 === 1) {
         digit *= 2;
-        if (digit > 9) digit = Math.floor(digit / 10) + (digit % 10);
+        if (digit > 9) {
+          digit -= 9;
+        }
       }
       sum += digit;
     }
     
     const checkDigit = (10 - (sum % 10)) % 10;
-    return checkDigit === parseInt(digits[12]);
+    return checkDigit === digitArray[12];
   };
 
   // Validate date format (YYYY-MM-DD) and that it's a valid date

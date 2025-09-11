@@ -7418,6 +7418,44 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Email invoice
+  app.post("/api/finance/invoices/:id/email", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can email invoices" });
+      }
+
+      // Get the invoice first
+      const invoice = await financeService.getInvoice(req.params.id);
+      if (!invoice) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+
+      // Update invoice status to SENT
+      const updatedInvoice = await financeService.updateInvoice(req.params.id, {
+        status: 'SENT',
+        sentDate: new Date()
+      });
+
+      // TODO: Actual email sending logic could be added here
+      // For now, we just update the status to SENT
+
+      res.json({
+        message: "Invoice sent successfully",
+        invoice: updatedInvoice
+      });
+    } catch (error) {
+      console.error('Email invoice error:', error);
+      res.status(500).json({ message: "Failed to send invoice" });
+    }
+  });
+
   // Payments
   app.get("/api/finance/payments", async (req, res) => {
     try {

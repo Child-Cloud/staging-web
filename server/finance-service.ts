@@ -309,6 +309,19 @@ export class FinanceService {
     });
   }
 
+  async updateInvoice(invoiceId: string, updates: Partial<InsertFinanceInvoice>): Promise<FinanceInvoice> {
+    const [updatedInvoice] = await db.update(financeInvoices)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(financeInvoices.id, invoiceId))
+      .returning();
+    
+    if (!updatedInvoice) {
+      throw new Error('Invoice not found');
+    }
+    
+    return updatedInvoice;
+  }
+
   // PAYMENTS MANAGEMENT
   async getPayments(schoolId: string): Promise<FinancePayment[]> {
     return await db.select()

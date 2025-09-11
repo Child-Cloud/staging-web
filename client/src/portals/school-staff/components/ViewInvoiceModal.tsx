@@ -155,17 +155,12 @@ export default function ViewInvoiceModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle>
-              Invoice Details
-              <span className="ml-2 text-base font-normal" data-testid="text-invoice-number">
-                {invoiceData?.number}
-              </span>
-            </DialogTitle>
-            <Button variant="outline" size="sm" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          <DialogTitle>
+            Invoice Details
+            <span className="ml-2 text-base font-normal" data-testid="text-invoice-number">
+              {invoiceData?.number}
+            </span>
+          </DialogTitle>
         </DialogHeader>
 
         {isLoading ? (
@@ -353,7 +348,7 @@ export default function ViewInvoiceModal({
                           </>
                         )}
                         <td className="py-3 px-2 text-right font-medium">
-                          {formatCurrency(line.totalAmount, invoiceData.currency)}
+                          {formatCurrency(line.lineTotal + (line.taxAmount || 0), invoiceData.currency)}
                         </td>
                       </tr>
                     ))}

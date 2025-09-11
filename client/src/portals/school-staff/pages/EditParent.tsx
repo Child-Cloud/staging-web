@@ -531,8 +531,12 @@ export default function EditParent() {
                           <FormControl>
                             <Input 
                               data-testid="input-passportNumber" 
-                              placeholder="ABC123456"
-                              {...field}
+                              placeholder="Enter passport number"
+                              value={field.value || ""}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              disabled={field.disabled}
+                              ref={field.ref}
                             />
                           </FormControl>
                           <FormDescription className="text-xs">

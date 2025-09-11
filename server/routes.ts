@@ -7457,8 +7457,9 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Send email using SendGrid
-      const sgMail = require('@sendgrid/mail');
-      sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+      const { MailService } = await import('@sendgrid/mail');
+      const sgMail = new MailService();
+      sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
 
       const emailData = {
         to: contact.email,

@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, date, boolean, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, date, boolean, unique, serial, numeric, index, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -2014,6 +2014,7 @@ export const financeContacts = pgTable("finance_contacts", {
   billingAddress: text("billing_address"),
   defaultTermsDays: integer("default_terms_days").default(30),
   defaultTaxCode: text("default_tax_code").default("STANDARD"),
+  taxExempt: boolean("tax_exempt").notNull().default(false), // Tax exemption flag
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -2087,13 +2088,24 @@ export const financeInvoices = pgTable("finance_invoices", {
   total: integer("total").default(0), // In cents
   amountPaid: integer("amount_paid").default(0), // In cents
   amountDue: integer("amount_due").default(0), // In cents
+  // Tax snapshot for audit trail
+  taxEnabled: boolean("tax_enabled").notNull().default(false),
+  taxType: varchar("tax_type", { length: 20 }),
+  taxDisplayName: varchar("tax_display_name", { length: 32 }),
+  taxRatePercent: numeric("tax_rate_percent", { precision: 5, scale: 2 }),
+  taxInclusive: boolean("tax_inclusive").default(false),
+  subtotalExcl: integer("subtotal_excl").notNull().default(0), // In cents
+  taxAmount: integer("tax_amount").notNull().default(0), // In cents
   notes: text("notes"),
   terms: text("terms"),
   journalEntryId: varchar("journal_entry_id"), // Link to GL posting
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => ({
+  // Conditional NOT NULL constraints when tax is enabled
+  taxEnabledCheck: sql`CHECK (NOT tax_enabled OR (tax_type IS NOT NULL AND tax_display_name IS NOT NULL AND tax_rate_percent IS NOT NULL))`
+}));
 
 // Finance Invoice Line Items
 export const financeInvoiceLines = pgTable("finance_invoice_lines", {
@@ -2108,9 +2120,48 @@ export const financeInvoiceLines = pgTable("finance_invoice_lines", {
   taxCode: text("tax_code").default("STANDARD"),
   taxAmount: integer("tax_amount").default(0), // In cents
   lineTotal: integer("line_total").default(0), // In cents
+  // Line-level tax support
+  taxable: boolean("taxable").default(true),
+  taxRatePercent: numeric("tax_rate_percent", { precision: 5, scale: 2 }),
+  taxInclusive: boolean("tax_inclusive").default(false),
   sortOrder: integer("sort_order").default(0),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  // Bounds checking for tax rate percent
+  taxRateCheck: sql`CHECK (tax_rate_percent IS NULL OR (tax_rate_percent >= 0 AND tax_rate_percent <= 100))`
+}));
+
+// Tax Settings - Primary configuration per school
+export const taxSettings = pgTable('tax_settings', {
+  id: serial('id').primaryKey(),
+  schoolId: varchar('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  taxType: varchar('tax_type', { length: 20 }).notNull().default('VAT'), // 'VAT' | 'GST' | 'SALES_TAX'
+  displayName: varchar('display_name', { length: 32 }).notNull().default('VAT'), // label shown on invoices
+  ratePercent: numeric('rate_percent', { precision: 5, scale: 2 }).notNull().default('0'), // e.g. 15.00
+  inclusive: boolean('inclusive').notNull().default(false), // tax-inclusive pricing
+  country: varchar('country', { length: 2 }).notNull(), // ISO-2 at time of setting
+  state: varchar('state', { length: 3 }), // for US
+  updatedAt: timestamp('updated_at').notNull().defaultNow()
+}, (t) => ({
+  uniq: uniqueIndex().on(t.schoolId),
+  // Rate percent bounds checking
+  ratePercentCheck: sql`CHECK (rate_percent >= 0 AND rate_percent <= 100)`
+}));
+
+// Tax Rates Reference - Default lookup table
+export const taxRatesRef = pgTable('tax_rates_ref', {
+  id: serial('id').primaryKey(),
+  country: varchar('country', { length: 2 }).notNull(), // ISO-2
+  state: varchar('state', { length: 3 }), // for US states
+  taxType: varchar('tax_type', { length: 20 }).notNull(), // VAT | GST | SALES_TAX
+  displayName: varchar('display_name', { length: 32 }).notNull(),
+  ratePercent: numeric('rate_percent', { precision: 5, scale: 2 }).notNull(), // default rate
+}, (t) => ({
+  byRegion: index().on(t.country, t.state),
+  // Rate percent bounds checking
+  ratePercentCheck: sql`CHECK (rate_percent >= 0 AND rate_percent <= 100)`
+}));
 
 // Recurring Invoices
 export const recurringInvoices = pgTable("recurring_invoices", {
@@ -3842,6 +3893,22 @@ export const insertTpnExportSchema = createInsertSchema(tpnExports).omit({
   id: true,
   createdAt: true,
 });
+
+// Insert schemas for Tax Settings
+export const insertTaxSettingsSchema = createInsertSchema(taxSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertTaxRatesRefSchema = createInsertSchema(taxRatesRef).omit({
+  id: true,
+});
+
+// Type exports for Tax Settings
+export type TaxSettings = typeof taxSettings.$inferSelect;
+export type InsertTaxSettings = z.infer<typeof insertTaxSettingsSchema>;
+export type TaxRatesRef = typeof taxRatesRef.$inferSelect;
+export type InsertTaxRatesRef = z.infer<typeof insertTaxRatesRefSchema>;
 
 // Type exports for TPN Integration
 export type Guardian = typeof guardians.$inferSelect;

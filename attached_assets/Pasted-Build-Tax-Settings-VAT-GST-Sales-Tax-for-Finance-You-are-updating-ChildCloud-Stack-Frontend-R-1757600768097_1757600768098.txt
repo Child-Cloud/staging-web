@@ -1,0 +1,197 @@
+Build Tax Settings (VAT/GST/Sales Tax) for Finance
+
+You are updating ChildCloud.
+
+Stack
+
+Frontend: React + TypeScript + Tailwind + shadcn/ui.
+
+Backend: Node/Express + TypeScript.
+
+DB: Postgres with Drizzle ORM.
+
+Existing: School profile already stores country (and state for US, if present).
+
+Goals
+
+Let each school turn tax on/off in Finance → Settings.
+
+Auto-preset tax type and rate from the school’s country (and US state) but allow manual override.
+
+Apply tax to new invoices and line items. Respect “tax inclusive vs exclusive”.
+
+Allow customer/contact tax-exempt flag.
+
+Store effective tax snapshot on each invoice for audit.
+
+Data: Drizzle migrations
+
+Create two tables and extend two existing ones.
+
+01_tax_settings.sql.ts
+
+export const taxSettings = pgTable('tax_settings', {
+  id: serial('id').primaryKey(),
+  schoolId: uuid('school_id').notNull().references(() => schools.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  taxType: varchar('tax_type', { length: 20 }).notNull().default('VAT'), // 'VAT' | 'GST' | 'SALES_TAX'
+  displayName: varchar('display_name', { length: 32 }).notNull().default('VAT'), // label shown on invoices
+  ratePercent: numeric('rate_percent', { precision: 5, scale: 2 }).notNull().default('0'), // e.g. 15.00
+  inclusive: boolean('inclusive').notNull().default(false), // tax-inclusive pricing
+  country: varchar('country', { length: 2 }).notNull(), // ISO-2 at time of setting
+  state: varchar('state', { length: 3 }), // for US
+  updatedAt: timestamp('updated_at').notNull().defaultNow()
+}, (t) => ({
+  uniq: uniqueIndex().on(t.schoolId)
+}));
+
+
+02_tax_rates_reference.sql.ts (reference defaults, not required at runtime)
+
+export const taxRatesRef = pgTable('tax_rates_ref', {
+  id: serial('id').primaryKey(),
+  country: varchar('country', { length: 2 }).notNull(), // ISO-2
+  state: varchar('state', { length: 3 }), // for US states
+  taxType: varchar('tax_type', { length: 20 }).notNull(), // VAT | GST | SALES_TAX
+  displayName: varchar('display_name', { length: 32 }).notNull(),
+  ratePercent: numeric('rate_percent', { precision: 5, scale: 2 }).notNull(), // default rate
+}, (t) => ({
+  byRegion: index().on(t.country, t.state)
+}));
+
+
+03_extend_contacts_and_invoices.sql.ts
+
+// contacts: allow tax-exempt per customer
+export const contacts = pgTable('contacts', {
+  // ...existing cols...
+  taxExempt: boolean('tax_exempt').notNull().default(false),
+});
+
+// invoices: store snapshot of applied tax
+export const invoices = pgTable('invoices', {
+  // ...existing cols...
+  taxEnabled: boolean('tax_enabled').notNull().default(false),
+  taxType: varchar('tax_type', { length: 20 }),
+  taxDisplayName: varchar('tax_display_name', { length: 32 }),
+  taxRatePercent: numeric('tax_rate_percent', { precision: 5, scale: 2 }),
+  taxInclusive: boolean('tax_inclusive').default(false),
+  subtotalExcl: numeric('subtotal_excl', { precision: 12, scale: 2 }).notNull().default('0'),
+  taxAmount: numeric('tax_amount', { precision: 12, scale: 2 }).notNull().default('0'),
+  total: numeric('total', { precision: 12, scale: 2 }).notNull().default('0'),
+});
+
+Seed defaults (server script)
+
+Insert minimal sane defaults. Schools can override anytime.
+
+// countries: ZA VAT 15, AU GST 10, NZ GST 15, UK VAT 20, IE VAT 23, SG GST 9
+// US: default 0 at country level; provide some state examples; allow school to set their local rate.
+
+const defaults = [
+  { country:'ZA', taxType:'VAT', displayName:'VAT', ratePercent:15.00 },
+  { country:'AU', taxType:'GST', displayName:'GST', ratePercent:10.00 },
+  { country:'NZ', taxType:'GST', displayName:'GST', ratePercent:15.00 },
+  { country:'GB', taxType:'VAT', displayName:'VAT', ratePercent:20.00 },
+  { country:'IE', taxType:'VAT', displayName:'VAT', ratePercent:23.00 },
+  { country:'SG', taxType:'GST', displayName:'GST', ratePercent:9.00 },
+  { country:'US', taxType:'SALES_TAX', displayName:'Sales Tax', ratePercent:0.00 },
+  // optional US examples:
+  { country:'US', state:'CA', taxType:'SALES_TAX', displayName:'Sales Tax', ratePercent:7.25 },
+  { country:'US', state:'NY', taxType:'SALES_TAX', displayName:'Sales Tax', ratePercent:4.00 },
+];
+
+Backend: Service logic
+
+On first visit to Finance → Settings for a school:
+
+Read school.country and optional school.state.
+
+Lookup tax_rates_ref for (country, state?). Fallback to country row. If none, default taxType 'VAT', rate 0.
+
+Upsert tax_settings with these defaults.
+
+Expose REST:
+
+GET   /api/finance/tax-settings
+PUT   /api/finance/tax-settings        // body: { enabled, taxType, displayName, ratePercent, inclusive }
+PUT   /api/contacts/:id/tax-exempt     // body: { taxExempt: boolean }
+POST  /api/invoices/recalculate        // body: { invoiceId } -> recalcs using snapshot rules
+
+
+Calculation rules
+
+function calcTotals({ items, taxEnabled, taxRate, inclusive }) {
+  // items have: qty, unitPrice, discount? assume prices entered as per inclusive flag
+  const rate = taxEnabled ? Number(taxRate)/100 : 0;
+  const lineSum = items.reduce((s,i)=> s + i.qty * i.unitPrice, 0);
+
+  if (!taxEnabled || rate===0) {
+    return { subtotalExcl: round2(lineSum), taxAmount: 0, total: round2(lineSum) };
+  }
+  if (inclusive) {
+    const subtotalExcl = round2(lineSum / (1 + rate));
+    const taxAmount = round2(lineSum - subtotalExcl);
+    return { subtotalExcl, taxAmount, total: round2(lineSum) };
+  } else {
+    const taxAmount = round2(lineSum * rate);
+    return { subtotalExcl: round2(lineSum), taxAmount, total: round2(lineSum + taxAmount) };
+  }
+}
+
+
+When creating or editing an invoice:
+
+If contact taxExempt = true, force taxEnabled=false on snapshot.
+
+Otherwise copy current school tax_settings into invoice snapshot fields.
+
+Frontend UI (Finance → Settings → “Tax” card)
+
+Controls:
+
+Toggle: Enable tax.
+
+Select: Tax type: VAT | GST | Sales Tax.
+
+Input: Display name (default from type, editable).
+
+Number: Rate (%) with 2 decimals.
+
+Toggle: Prices include tax.
+
+Read-only hint: “Preset from country/state: ZA → VAT 15%” with a “Reset to default” button.
+
+On save: PUT /api/finance/tax-settings. Update toast on success.
+
+Invoice form edits
+
+Show tax banner with snapshot info: “VAT 15% (exclusive)” or “GST 10% (inclusive)”.
+
+If contact is tax-exempt, show badge “Tax exempt”.
+
+Acceptance tests
+
+ZA school auto-sees VAT 15% preset. Can toggle off or change to inclusive.
+
+AU school gets GST 10%.
+
+US school with state CA gets Sales Tax 7.25%; with unknown state gets 0% and a warning “Set your local rate.”
+
+Changing school settings does not alter already-issued invoices; only new or draft invoices recalc.
+
+Setting a contact to tax-exempt results in zero tax on their invoices.
+
+Deliverables
+
+Drizzle migrations and seed script.
+
+Backend routes + unit tests for calcTotals.
+
+React components:
+
+FinanceSettingsTaxCard.tsx
+
+Invoice form banner and totals recalculation.
+
+Minimal documentation in docs/finance/tax.md explaining presets and overrides.

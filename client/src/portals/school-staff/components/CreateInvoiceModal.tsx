@@ -94,6 +94,16 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
     enabled: open,
   });
 
+  // Load finance settings to check VAT exemption
+  const { data: financeSettings } = useQuery<{
+    id: string;
+    defaultTaxCode: string;
+    currency: string;
+  }>({
+    queryKey: ["/api/finance/settings"],
+    enabled: open,
+  });
+
   const form = useForm<CreateInvoiceForm>({
     resolver: zodResolver(createInvoiceSchema),
     defaultValues: {
@@ -156,7 +166,8 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
 
   // Calculate totals
   const subtotal = watchedLines.reduce((sum, line) => sum + (line.amount || 0), 0);
-  const vatRate = 0.15; // 15% VAT
+  const isVatExempt = financeSettings?.defaultTaxCode === 'EXEMPT';
+  const vatRate = isVatExempt ? 0 : 0.15; // Use 0% VAT if exempt, otherwise 15%
   const vatAmount = subtotal * vatRate;
   const total = subtotal + vatAmount;
 
@@ -186,8 +197,8 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
           unitPrice: Math.round((line.unitPrice || 0) * 100), // Convert to cents
           lineTotal: Math.round((line.amount || 0) * 100), // Convert to cents
           accountId: "default-account", // Will be handled by backend
-          taxCode: "STANDARD",
-          taxAmount: Math.round(((line.amount || 0) * 0.15) * 100), // 15% VAT in cents
+          taxCode: isVatExempt ? "EXEMPT" : "STANDARD",
+          taxAmount: Math.round(((line.amount || 0) * vatRate) * 100), // Use dynamic VAT rate in cents
           sortOrder: index + 1,
         })),
       };

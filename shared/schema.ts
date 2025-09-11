@@ -2107,6 +2107,50 @@ export const financeInvoices = pgTable("finance_invoices", {
   taxEnabledCheck: sql`CHECK (NOT tax_enabled OR (tax_type IS NOT NULL AND tax_display_name IS NOT NULL AND tax_rate_percent IS NOT NULL))`
 }));
 
+// Finance Statements for family-consolidated billing
+export const financeStatements = pgTable("finance_statements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id, { onDelete: 'cascade' }).notNull(),
+  contactId: varchar("contact_id").references(() => financeContacts.id).notNull(),
+  statementNumber: text("statement_number").notNull(),
+  statementType: text("statement_type").notNull().default("MONTHLY"), // MONTHLY, QUARTERLY, CUSTOM
+  periodStart: date("period_start").notNull(),
+  periodEnd: date("period_end").notNull(),
+  statementDate: date("statement_date").notNull(),
+  openingBalance: integer("opening_balance").default(0), // In cents
+  totalCharges: integer("total_charges").default(0), // In cents
+  totalPayments: integer("total_payments").default(0), // In cents
+  totalAdjustments: integer("total_adjustments").default(0), // In cents
+  closingBalance: integer("closing_balance").default(0), // In cents
+  currency: text("currency").default("ZAR"),
+  status: text("status").notNull().default("DRAFT"), // DRAFT, GENERATED, SENT, VIEWED
+  emailSentAt: timestamp("email_sent_at"),
+  viewedAt: timestamp("viewed_at"),
+  notes: text("notes"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Statement Line Items for detailed transaction tracking
+export const statementLineItems = pgTable("statement_line_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  statementId: varchar("statement_id").references(() => financeStatements.id, { onDelete: 'cascade' }).notNull(),
+  transactionDate: date("transaction_date").notNull(),
+  referenceNumber: text("reference_number"),
+  description: text("description").notNull(),
+  studentName: text("student_name"), // For multi-child families
+  transactionType: text("transaction_type").notNull(), // INVOICE, PAYMENT, CREDIT, ADJUSTMENT, BROUGHT_FORWARD
+  debitAmount: integer("debit_amount").default(0), // In cents
+  creditAmount: integer("credit_amount").default(0), // In cents
+  runningBalance: integer("running_balance").default(0), // In cents
+  relatedInvoiceId: varchar("related_invoice_id").references(() => financeInvoices.id),
+  relatedPaymentId: varchar("related_payment_id").references(() => financePayments.id),
+  relatedCreditNoteId: varchar("related_credit_note_id").references(() => creditNotes.id),
+  sortOrder: integer("sort_order").default(0), // For maintaining chronological order
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Finance Invoice Line Items
 export const financeInvoiceLines = pgTable("finance_invoice_lines", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -2571,6 +2615,17 @@ export const insertFinanceInvoiceSchema = createInsertSchema(financeInvoices).om
   updatedAt: true,
 });
 
+export const insertFinanceStatementSchema = createInsertSchema(financeStatements).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStatementLineItemSchema = createInsertSchema(statementLineItems).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertFinanceInvoiceLineSchema = createInsertSchema(financeInvoiceLines).omit({
   id: true,
   createdAt: true,
@@ -2660,6 +2715,8 @@ export type FinanceItem = typeof financeItems.$inferSelect;
 export type GlAccount = typeof glAccounts.$inferSelect;
 export type BankAccount = typeof bankAccounts.$inferSelect;
 export type FinanceInvoice = typeof financeInvoices.$inferSelect;
+export type FinanceStatement = typeof financeStatements.$inferSelect;
+export type StatementLineItem = typeof statementLineItems.$inferSelect;
 export type FinanceInvoiceLine = typeof financeInvoiceLines.$inferSelect;
 export type RecurringInvoice = typeof recurringInvoices.$inferSelect;
 export type CreditNote = typeof creditNotes.$inferSelect;
@@ -2695,6 +2752,8 @@ export type InsertFinanceItem = z.infer<typeof insertFinanceItemSchema>;
 export type InsertGlAccount = z.infer<typeof insertGlAccountSchema>;
 export type InsertBankAccount = z.infer<typeof insertBankAccountSchema>;
 export type InsertFinanceInvoice = z.infer<typeof insertFinanceInvoiceSchema>;
+export type InsertFinanceStatement = z.infer<typeof insertFinanceStatementSchema>;
+export type InsertStatementLineItem = z.infer<typeof insertStatementLineItemSchema>;
 export type InsertFinanceInvoiceLine = z.infer<typeof insertFinanceInvoiceLineSchema>;
 export type InsertRecurringInvoice = z.infer<typeof insertRecurringInvoiceSchema>;
 export type InsertCreditNote = z.infer<typeof insertCreditNoteSchema>;
@@ -2721,6 +2780,42 @@ export const financeContactsRelations = relations(financeContacts, ({ one, many 
   invoices: many(financeInvoices),
   payments: many(financePayments),
   creditNotes: many(creditNotes),
+  statements: many(financeStatements),
+}));
+
+export const financeStatementsRelations = relations(financeStatements, ({ one, many }) => ({
+  school: one(schools, {
+    fields: [financeStatements.schoolId],
+    references: [schools.id],
+  }),
+  contact: one(financeContacts, {
+    fields: [financeStatements.contactId],
+    references: [financeContacts.id],
+  }),
+  createdBy: one(users, {
+    fields: [financeStatements.createdBy],
+    references: [users.id],
+  }),
+  lineItems: many(statementLineItems),
+}));
+
+export const statementLineItemsRelations = relations(statementLineItems, ({ one }) => ({
+  statement: one(financeStatements, {
+    fields: [statementLineItems.statementId],
+    references: [financeStatements.id],
+  }),
+  relatedInvoice: one(financeInvoices, {
+    fields: [statementLineItems.relatedInvoiceId],
+    references: [financeInvoices.id],
+  }),
+  relatedPayment: one(financePayments, {
+    fields: [statementLineItems.relatedPaymentId],
+    references: [financePayments.id],
+  }),
+  relatedCreditNote: one(creditNotes, {
+    fields: [statementLineItems.relatedCreditNoteId],
+    references: [creditNotes.id],
+  }),
 }));
 
 export const contactStudentsRelations = relations(contactStudents, ({ one }) => ({

@@ -1,0 +1,166 @@
+You are updating ChildCloud’s Finance module.
+
+Goal
+Render professional, compliant invoices for parents and a matching “View Invoice” page for staff. Include all fields below. Support VAT/GST/Sales Tax and tax-exempt cases. Generate both HTML email and printable PDF.
+
+Must-show fields (exact sections)
+
+Header / Seller
+
+School logo and name
+
+Registered company name (if different)
+
+Physical address
+
+Email and phone
+
+VAT/GST/Tax registration number (label from settings: “VAT”, “GST”, or “Sales Tax”)
+
+School banking/settlement details or “Pay online” link
+
+Document meta
+
+Title: “Tax Invoice” or “Invoice” (use “Tax Invoice” when taxEnabled && taxRatePercent>0)
+
+Invoice number (unique, human-readable)
+
+Issue date
+
+Due date
+
+Currency code (e.g., ZAR)
+
+Purchase Order / Reference (optional, show if set)
+
+Payment status badge (Draft, Sent, Part-paid, Paid, Overdue, Void)
+
+Barcode/QR of invoice URL (optional but add if available)
+
+Bill To (Parent/Guardian)
+
+Recipient name
+
+Email and phone (if captured)
+
+Student(s) linked to this invoice: name, class, grade
+
+Billing period (e.g., “Term 3, 2025” or date range)
+
+Line items table
+Columns:
+
+Description
+
+Quantity
+
+Unit price
+
+Discount (if any, show per line or summary)
+
+Tax rate column (show “15% VAT” or “exempt” per line when applicable)
+
+Line amount (excl or incl based on settings)
+Behavior:
+
+Respect taxInclusive snapshot
+
+Show per-line tax when mixed rates apply, else show in summary
+
+Support zero-rated/exempt lines
+
+Totals block
+
+Subtotal (excl. tax)
+
+Tax label + % + amount (e.g., “VAT 15%: R 86.10”); if multiple rates, list each
+
+Discounts (if invoice-level)
+
+Credits applied / Payments received to date
+
+TOTAL DUE (prominent)
+
+If taxInclusive, show “Prices include VAT/GST” note
+
+Payment instructions
+
+“Pay online” button linking to hosted payment page
+
+Bank EFT details: bank, account name, number, branch, reference to use (invoice number)
+
+QR (optional) for instant payment if supported
+
+Notes & compliance
+
+Free-text notes from school (e.g., “Thank you…”)
+
+Terms (late fees, refund policy)
+
+POPIA/GDPR privacy footer line
+
+“This is an automated message—do not reply” for emails
+
+Footer
+
+Company registration number (if available)
+
+School website
+
+Support contact
+
+Staff “View Invoice” page (internal)
+
+All fields above, plus:
+
+Timeline of events (created, sent, viewed, payment attempts)
+
+Buttons: Send/Resend, Download PDF, Record Payment, Add Credit, Void
+
+Recipient email preview pane
+
+Audit snapshot of tax settings applied (taxType, displayName, ratePercent, inclusive)
+
+Activity log (user and timestamp)
+
+Email version
+
+Clean, single-column layout
+
+Key meta block: Invoice #, Issue date, Due date, Total Due in large type
+
+CTA button: “View & Pay Invoice”
+
+Minimal preview text and accessible alt text
+
+Include PDF attachment toggle (configurable)
+
+PDF version
+
+A4 portrait
+
+Print-safe fonts, page numbers, school logo
+
+Exact same data as staff view
+
+Keep totals on final page with carry-forward if multi-page
+
+Edge cases
+
+Tax-exempt contact → show “Tax Exempt” badge; hide tax lines
+
+Mixed tax rates → show per-rate breakdown in totals
+
+Zero balance / paid → show “Paid” stamp and payment breakdown
+
+Overdue → red “Overdue” badge and due-since days
+
+Multiple students on one invoice → list under Bill To or per line item
+
+Acceptance
+
+ZA example matches left reference: shows VAT reg no, 15% VAT column, subtotal, VAT amount, total.
+
+Email to parent clearly shows Invoice #, Due date, Total Due, and a Pay button.
+
+Staff can view full details, download PDF, and see audit snapshot.

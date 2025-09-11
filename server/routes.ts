@@ -7342,8 +7342,35 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const lines = await financeService.getInvoiceLines(invoice.id);
-      res.json({ ...invoice, lines });
+      // Fetch comprehensive invoice data for view
+      const [lines, school, contact, settings, linkedStudents] = await Promise.all([
+        financeService.getInvoiceLines(invoice.id),
+        // Get school details
+        db.select().from(schools).where(eq(schools.id, invoice.schoolId)).then(rows => rows[0]),
+        // Get contact details
+        db.select().from(financeContacts).where(eq(financeContacts.id, invoice.contactId)).then(rows => rows[0]),
+        // Get finance settings for tax info
+        db.select().from(financeSettings).where(eq(financeSettings.schoolId, invoice.schoolId)).then(rows => rows[0]),
+        // Get students linked to this contact
+        db.select({
+          studentId: students.id,
+          studentName: students.name,
+          className: students.className,
+          grade: students.grade
+        })
+        .from(students)
+        .innerJoin(parents, eq(students.id, parents.studentId))
+        .where(eq(parents.contactId, invoice.contactId))
+      ]);
+
+      res.json({ 
+        ...invoice, 
+        lines,
+        school,
+        contact,
+        financeSettings: settings,
+        students: linkedStudents
+      });
     } catch (error) {
       console.error('Get invoice error:', error);
       res.status(500).json({ message: "Failed to fetch invoice" });

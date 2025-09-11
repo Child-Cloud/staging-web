@@ -262,7 +262,7 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
         name: "Installment Amount on Account",
         status: account?.installmentAmount ? 'pass' : 'fail',
         message: account?.installmentAmount ? `R${(account.installmentAmount / 100).toFixed(2)}` : "No installment amount set",
-        linkTo: "billing"
+        linkTo: "finance"
       }
     ];
 
@@ -444,7 +444,13 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
                         <Button 
                           size="sm" 
                           variant="outline"
-                          onClick={() => setLocation(`/student/${studentId}/edit#${check.linkTo}`)}
+                          onClick={() => {
+                            if (check.linkTo === 'finance') {
+                              setLocation('/finance?tab=invoices');
+                            } else {
+                              setLocation(`/student/${studentId}/edit#${check.linkTo}`);
+                            }
+                          }}
                         >
                           <ArrowRight className="w-3 h-3" />
                         </Button>

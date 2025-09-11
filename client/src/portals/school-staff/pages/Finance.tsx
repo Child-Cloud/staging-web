@@ -228,6 +228,46 @@ export default function Finance() {
     }
   };
 
+  // Handle invoice approval
+  const handleApproveInvoice = async (invoiceId: string) => {
+    try {
+      await apiRequest(`/api/finance/invoices/${invoiceId}/approve`, {
+        method: 'POST',
+      });
+      toast({
+        title: "Invoice Approved",
+        description: "The invoice has been approved successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/finance/invoices'] });
+    } catch (error) {
+      toast({
+        title: "Approval Failed",
+        description: "Failed to approve the invoice. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle sending invoice
+  const handleSendInvoice = async (invoiceId: string) => {
+    try {
+      await apiRequest(`/api/finance/invoices/${invoiceId}/email`, {
+        method: 'POST',
+      });
+      toast({
+        title: "Invoice Sent",
+        description: "The invoice has been sent to the responsible person.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/finance/invoices'] });
+    } catch (error) {
+      toast({
+        title: "Send Failed",
+        description: "Failed to send the invoice. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const statusColors = {
       'DRAFT': 'bg-gray-100 text-gray-800',
@@ -535,7 +575,31 @@ export default function Finance() {
                             Due: {formatCurrency(invoice.amountDue)}
                           </p>
                         </div>
-                        {getStatusBadge(invoice.status)}
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(invoice.status)}
+                          <div className="flex gap-1">
+                            {invoice.status === 'DRAFT' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleApproveInvoice(invoice.id)}
+                                data-testid={`button-approve-${invoice.id}`}
+                              >
+                                Approve
+                              </Button>
+                            )}
+                            {(invoice.status === 'APPROVED' || invoice.status === 'DRAFT') && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleSendInvoice(invoice.id)}
+                                data-testid={`button-send-${invoice.id}`}
+                              >
+                                Send
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ))}

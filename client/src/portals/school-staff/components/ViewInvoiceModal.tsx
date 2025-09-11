@@ -1,0 +1,426 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Loader2, X, Mail, Download, CreditCard, CheckCircle, Clock, AlertTriangle } from "lucide-react";
+import { format } from "date-fns";
+
+interface ViewInvoiceModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  invoiceId: string | null;
+  onRecordPayment?: (invoice: any) => void;
+  onSendInvoice?: (invoiceId: string) => void;
+}
+
+interface InvoiceData {
+  id: string;
+  number: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  currency: string;
+  subtotal: number;
+  taxTotal: number;
+  total: number;
+  amountPaid: number;
+  amountDue: number;
+  notes: string | null;
+  terms: string | null;
+  lines: InvoiceLine[];
+  school: School;
+  contact: Contact;
+  financeSettings: FinanceSettings;
+  students: Student[];
+}
+
+interface InvoiceLine {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxCode: string;
+  taxRate: number;
+  lineTotal: number;
+  taxAmount: number;
+  totalAmount: number;
+}
+
+interface School {
+  id: string;
+  name: string;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  addressLine3: string | null;
+  city: string | null;
+  province: string | null;
+  postalCode: string | null;
+  country: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  vatNumber: string | null;
+}
+
+interface Contact {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  billingAddress: string | null;
+}
+
+interface FinanceSettings {
+  defaultTaxCode: string;
+  defaultTaxRate: number;
+}
+
+interface Student {
+  studentId: string;
+  studentName: string;
+  className: string | null;
+  grade: string | null;
+}
+
+export default function ViewInvoiceModal({ 
+  isOpen, 
+  onClose, 
+  invoiceId, 
+  onRecordPayment, 
+  onSendInvoice 
+}: ViewInvoiceModalProps) {
+  const { data: invoiceData, isLoading } = useQuery<InvoiceData>({
+    queryKey: ["/api/finance/invoices", invoiceId],
+    queryFn: async () => {
+      if (!invoiceId) throw new Error("Invoice ID required");
+      return await apiRequest(`/api/finance/invoices/${invoiceId}`);
+    },
+    enabled: isOpen && !!invoiceId,
+  });
+
+  const formatCurrency = (amount: number, currency: string = 'ZAR') => {
+    return new Intl.NumberFormat('en-ZA', {
+      style: 'currency',
+      currency: currency,
+    }).format(amount / 100);
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      DRAFT: { label: 'Draft', variant: 'secondary' as const, icon: Clock },
+      APPROVED: { label: 'Approved', variant: 'default' as const, icon: CheckCircle },
+      SENT: { label: 'Sent', variant: 'outline' as const, icon: Mail },
+      PAID: { label: 'Paid', variant: 'default' as const, icon: CheckCircle },
+      OVERDUE: { label: 'Overdue', variant: 'destructive' as const, icon: AlertTriangle },
+      CANCELLED: { label: 'Cancelled', variant: 'destructive' as const, icon: X },
+    };
+
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.DRAFT;
+    const Icon = config.icon;
+
+    return (
+      <Badge variant={config.variant} className="flex items-center gap-1">
+        <Icon className="h-3 w-3" />
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const formatAddress = (school: School) => {
+    const addressParts = [
+      school.addressLine1,
+      school.addressLine2,
+      school.addressLine3,
+      school.city,
+      school.province,
+      school.postalCode,
+      school.country,
+    ].filter(Boolean);
+    
+    return addressParts.join(', ');
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center justify-between">
+            <DialogTitle>Invoice Details</DialogTitle>
+            <Button variant="outline" size="sm" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </DialogHeader>
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin" />
+            <span className="ml-2">Loading invoice...</span>
+          </div>
+        ) : invoiceData ? (
+          <div className="space-y-6">
+            {/* Action Buttons */}
+            <div className="flex items-center justify-between border-b pb-4">
+              <div className="flex items-center gap-2">
+                {getStatusBadge(invoiceData.status)}
+                <span className="text-sm text-gray-600">
+                  Invoice {invoiceData.number}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                {invoiceData.status === 'APPROVED' && onSendInvoice && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onSendInvoice(invoiceData.id)}
+                    data-testid="button-send-invoice"
+                  >
+                    <Mail className="h-4 w-4 mr-1" />
+                    Send
+                  </Button>
+                )}
+                {invoiceData.amountDue > 0 && onRecordPayment && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onRecordPayment(invoiceData)}
+                    data-testid="button-record-payment"
+                  >
+                    <CreditCard className="h-4 w-4 mr-1" />
+                    Record Payment
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => window.print()}
+                  data-testid="button-print-invoice"
+                >
+                  <Download className="h-4 w-4 mr-1" />
+                  Print
+                </Button>
+              </div>
+            </div>
+
+            {/* Professional Invoice Layout */}
+            <div className="bg-white text-black p-8 rounded-lg border print:shadow-none print:border-none">
+              {/* Header Section */}
+              <div className="grid grid-cols-2 gap-8 mb-8">
+                {/* School Information */}
+                <div>
+                  <h1 className="text-2xl font-bold text-blue-600 mb-2">
+                    {invoiceData.school.name}
+                  </h1>
+                  <div className="text-sm text-gray-600 space-y-1">
+                    {invoiceData.school.addressLine1 && (
+                      <p>{invoiceData.school.addressLine1}</p>
+                    )}
+                    {invoiceData.school.addressLine2 && (
+                      <p>{invoiceData.school.addressLine2}</p>
+                    )}
+                    {invoiceData.school.addressLine3 && (
+                      <p>{invoiceData.school.addressLine3}</p>
+                    )}
+                    {(invoiceData.school.city || invoiceData.school.province || invoiceData.school.postalCode) && (
+                      <p>
+                        {[invoiceData.school.city, invoiceData.school.province, invoiceData.school.postalCode]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </p>
+                    )}
+                    {invoiceData.school.country && <p>{invoiceData.school.country}</p>}
+                    {invoiceData.school.phone && <p>Tel: {invoiceData.school.phone}</p>}
+                    {invoiceData.school.email && <p>Email: {invoiceData.school.email}</p>}
+                    {invoiceData.school.website && <p>Web: {invoiceData.school.website}</p>}
+                    {invoiceData.school.vatNumber && <p>VAT No: {invoiceData.school.vatNumber}</p>}
+                  </div>
+                </div>
+
+                {/* Invoice Details */}
+                <div className="text-right">
+                  <h2 className="text-xl font-bold mb-4">INVOICE</h2>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="font-medium">Invoice Number:</span>
+                      <span>{invoiceData.number}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium">Issue Date:</span>
+                      <span>{format(new Date(invoiceData.issueDate), 'dd MMM yyyy')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium">Due Date:</span>
+                      <span>{format(new Date(invoiceData.dueDate), 'dd MMM yyyy')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium">Status:</span>
+                      <span className="font-medium">{invoiceData.status}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bill To Section */}
+              <div className="mb-8">
+                <h3 className="text-lg font-semibold mb-3">Bill To:</h3>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <p className="font-medium text-lg">{invoiceData.contact.name}</p>
+                  {invoiceData.contact.email && (
+                    <p className="text-gray-600">Email: {invoiceData.contact.email}</p>
+                  )}
+                  {invoiceData.contact.phone && (
+                    <p className="text-gray-600">Phone: {invoiceData.contact.phone}</p>
+                  )}
+                  {invoiceData.contact.billingAddress && (
+                    <p className="text-gray-600 mt-2">{invoiceData.contact.billingAddress}</p>
+                  )}
+                  
+                  {/* Students Information */}
+                  {invoiceData.students && invoiceData.students.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-gray-200">
+                      <p className="text-sm font-medium text-gray-700 mb-2">Students:</p>
+                      <div className="space-y-1">
+                        {invoiceData.students.map((student) => (
+                          <p key={student.studentId} className="text-sm text-gray-600">
+                            {student.studentName}
+                            {student.className && ` - ${student.className}`}
+                            {student.grade && ` (Grade ${student.grade})`}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Line Items Table */}
+              <div className="mb-8">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b-2 border-gray-300">
+                      <th className="text-left py-3 px-2 font-semibold">Description</th>
+                      <th className="text-center py-3 px-2 font-semibold w-20">Qty</th>
+                      <th className="text-right py-3 px-2 font-semibold w-24">Unit Price</th>
+                      <th className="text-right py-3 px-2 font-semibold w-24">Subtotal</th>
+                      {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && (
+                        <>
+                          <th className="text-center py-3 px-2 font-semibold w-20">Tax %</th>
+                          <th className="text-right py-3 px-2 font-semibold w-24">Tax Amount</th>
+                        </>
+                      )}
+                      <th className="text-right py-3 px-2 font-semibold w-28">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoiceData.lines.map((line) => (
+                      <tr key={line.id} className="border-b border-gray-200">
+                        <td className="py-3 px-2">{line.description}</td>
+                        <td className="py-3 px-2 text-center">{line.quantity}</td>
+                        <td className="py-3 px-2 text-right">
+                          {formatCurrency(line.unitPrice, invoiceData.currency)}
+                        </td>
+                        <td className="py-3 px-2 text-right">
+                          {formatCurrency(line.lineTotal, invoiceData.currency)}
+                        </td>
+                        {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && (
+                          <>
+                            <td className="py-3 px-2 text-center">
+                              {(line.taxRate / 100).toFixed(1)}%
+                            </td>
+                            <td className="py-3 px-2 text-right">
+                              {formatCurrency(line.taxAmount, invoiceData.currency)}
+                            </td>
+                          </>
+                        )}
+                        <td className="py-3 px-2 text-right font-medium">
+                          {formatCurrency(line.totalAmount, invoiceData.currency)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Totals Section */}
+              <div className="flex justify-end">
+                <div className="w-64">
+                  <div className="space-y-2">
+                    <div className="flex justify-between py-2">
+                      <span>Subtotal:</span>
+                      <span>{formatCurrency(invoiceData.subtotal, invoiceData.currency)}</span>
+                    </div>
+                    {invoiceData.financeSettings.defaultTaxCode !== 'EXEMPT' && invoiceData.taxTotal > 0 && (
+                      <div className="flex justify-between py-2">
+                        <span>VAT ({(invoiceData.financeSettings.defaultTaxRate / 100).toFixed(1)}%):</span>
+                        <span>{formatCurrency(invoiceData.taxTotal, invoiceData.currency)}</span>
+                      </div>
+                    )}
+                    <Separator />
+                    <div className="flex justify-between py-2 text-lg font-bold">
+                      <span>Total:</span>
+                      <span>{formatCurrency(invoiceData.total, invoiceData.currency)}</span>
+                    </div>
+                    {invoiceData.amountPaid > 0 && (
+                      <div className="flex justify-between py-2 text-green-600">
+                        <span>Amount Paid:</span>
+                        <span>-{formatCurrency(invoiceData.amountPaid, invoiceData.currency)}</span>
+                      </div>
+                    )}
+                    {invoiceData.amountDue > 0 && (
+                      <div className="flex justify-between py-2 text-lg font-bold text-red-600">
+                        <span>Amount Due:</span>
+                        <span>{formatCurrency(invoiceData.amountDue, invoiceData.currency)}</span>
+                      </div>
+                    )}
+                    {invoiceData.amountDue === 0 && invoiceData.amountPaid > 0 && (
+                      <div className="flex justify-between py-2 text-lg font-bold text-green-600">
+                        <span>Status:</span>
+                        <span>PAID IN FULL</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Notes and Terms */}
+              {(invoiceData.notes || invoiceData.terms) && (
+                <div className="mt-8 pt-8 border-t border-gray-300">
+                  {invoiceData.notes && (
+                    <div className="mb-4">
+                      <h4 className="font-semibold mb-2">Notes:</h4>
+                      <p className="text-gray-700 whitespace-pre-wrap">{invoiceData.notes}</p>
+                    </div>
+                  )}
+                  {invoiceData.terms && (
+                    <div>
+                      <h4 className="font-semibold mb-2">Terms & Conditions:</h4>
+                      <p className="text-gray-700 whitespace-pre-wrap">{invoiceData.terms}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Footer */}
+              <div className="mt-8 pt-8 border-t border-gray-300 text-center text-sm text-gray-500">
+                <p>Thank you for your business!</p>
+                {invoiceData.school.email && (
+                  <p>For any queries, please contact us at {invoiceData.school.email}</p>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <p className="text-gray-500">Invoice not found</p>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
+import ViewInvoiceModal from "../components/ViewInvoiceModal";
 import FinanceSettingsTab from "../components/FinanceSettingsTab";
 import { AddContactModal } from "@/components/modals/AddContactModal";
 import { AddFinanceItemModal } from "@/components/modals/AddFinanceItemModal";
@@ -878,6 +879,34 @@ export default function Finance() {
           }}
         />
       )}
+
+      {/* View Invoice Modal */}
+      <ViewInvoiceModal
+        isOpen={viewInvoiceOpen}
+        onClose={() => {
+          setViewInvoiceOpen(false);
+          setViewInvoiceId(null);
+        }}
+        invoiceId={viewInvoiceId}
+        onRecordPayment={(invoice) => {
+          setSelectedInvoice({
+            id: invoice.id,
+            number: invoice.number,
+            contactId: invoice.contact.id,
+            contactName: invoice.contact.name,
+            status: invoice.status,
+            issueDate: invoice.issueDate,
+            dueDate: invoice.dueDate,
+            total: invoice.total,
+            amountDue: invoice.amountDue,
+            createdAt: ""
+          });
+          setRecordPaymentOpen(true);
+        }}
+        onSendInvoice={(invoiceId) => {
+          handleSendInvoice(invoiceId);
+        }}
+      />
     </div>
   );
 }

@@ -21,6 +21,8 @@ type Account = {
   id: string;
   responsibleGuardianId?: string;
   installmentAmount?: number;
+  dateOpened?: string;
+  status?: string;
   savedBy?: string;
   savedAt?: string;
 };

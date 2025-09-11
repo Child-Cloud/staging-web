@@ -235,9 +235,9 @@ export default function SchoolProfile() {
     updateSchoolMutation.mutate(formData);
   };
 
-  // Logo upload handlers
+  // Logo upload handlers (using Firebase Storage instead of failing Replit object storage)
   const handleGetUploadParameters = async () => {
-    const response = await apiRequest("/api/objects/upload", "POST");
+    const response = await apiRequest("/api/firebase/logo-upload", "POST");
     return {
       method: "PUT" as const,
       url: response.uploadURL,
@@ -247,6 +247,7 @@ export default function SchoolProfile() {
   const handleLogoUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
     if (result.successful && result.successful[0]) {
       const uploadedFile = result.successful[0];
+      // For Firebase Storage, use the upload URL which is a permanent public URL after upload
       const logoUrl = uploadedFile.uploadURL;
       
       try {
@@ -1082,7 +1083,7 @@ export default function SchoolProfile() {
                   <div className="mt-2">
                     {school?.logoUrl ? (
                       <img 
-                        src={school.logoUrl.startsWith('/objects/') ? school.logoUrl : `/objects/${school.logoUrl}`}
+                        src={school.logoUrl.startsWith('http') ? school.logoUrl : school.logoUrl.startsWith('/objects/') ? school.logoUrl : `/objects/${school.logoUrl}`}
                         alt="School Logo" 
                         className="w-16 h-16 object-cover rounded-lg border border-gray-200"
                         data-testid="img-school-logo"
@@ -1120,7 +1121,7 @@ export default function SchoolProfile() {
                   <div className="flex items-center gap-4 mt-2">
                     {(school?.logoUrl || formData.logoUrl) ? (
                       <img 
-                        src={(formData.logoUrl || school?.logoUrl || "").startsWith('/objects/') ? (formData.logoUrl || school?.logoUrl) : `/objects/${formData.logoUrl || school?.logoUrl}`}
+                        src={(formData.logoUrl || school?.logoUrl || "").startsWith('http') ? (formData.logoUrl || school?.logoUrl) : (formData.logoUrl || school?.logoUrl || "").startsWith('/objects/') ? (formData.logoUrl || school?.logoUrl) : `/objects/${formData.logoUrl || school?.logoUrl}`}
                         alt="School Logo" 
                         className="w-16 h-16 object-cover rounded-lg border border-gray-200"
                         data-testid="img-school-logo"

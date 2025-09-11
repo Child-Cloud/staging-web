@@ -1288,6 +1288,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Firebase Storage endpoint for logo uploads (bypass failing Replit object storage)
+  app.post("/api/firebase/logo-upload", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || !currentUser.schoolId) {
+        return res.status(400).json({ message: "School ID required" });
+      }
+
+      // Import Firebase Admin SDK
+      const admin = require('firebase-admin');
+      
+      // Generate unique filename for logo
+      const timestamp = Date.now();
+      const filename = `school-logo-${timestamp}.jpg`;
+      const filePath = `schools/${currentUser.schoolId}/logos/${filename}`;
+      
+      // Generate signed URL for upload (valid for 10 minutes)
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(filePath);
+      
+      const [signedUrl] = await file.getSignedUrl({
+        version: 'v4',
+        action: 'write',
+        expires: Date.now() + 10 * 60 * 1000, // 10 minutes
+        contentType: 'image/jpeg',
+      });
+
+      console.log("Generated Firebase upload URL for logo:", filePath);
+      
+      // Also generate the public download URL that will be available after upload
+      const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filePath}`;
+      
+      res.json({ 
+        uploadURL: signedUrl,
+        filePath: filePath,
+        publicUrl: publicUrl
+      });
+    } catch (error) {
+      console.error("Error generating Firebase upload URL:", error);
+      res.status(500).json({ message: "Failed to generate upload URL" });
+    }
+  });
+
   // Staff photo endpoint
   app.put("/api/staff-photos", async (req, res) => {
     if (!req.body.photoURL) {

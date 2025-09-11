@@ -15,7 +15,24 @@ const r = Router();
 r.post("/export/:schoolId", requireAuth, async (req, res) => {
   try {
     const { schoolId } = req.params;
+    
+    // Debug session information
+    console.log('TPN export debug:', {
+      hasSession: !!(req as any).session,
+      sessionKeys: (req as any).session ? Object.keys((req as any).session) : 'no session',
+      hasUser: !!((req as any).session && (req as any).session.user),
+      userId: (req as any).session ? (req as any).session.userId : 'no userId',
+      userObject: (req as any).session ? (req as any).session.user : 'no user object'
+    });
+    
     const user = (req as any).session.user;
+    
+    if (!user) {
+      return res.status(401).json({ 
+        ok: false, 
+        error: "User session not found - please log in again" 
+      });
+    }
     
     // Verify user has permission for this school
     if (user.role !== 'platform_admin' && user.schoolId !== schoolId) {

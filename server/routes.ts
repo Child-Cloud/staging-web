@@ -1636,11 +1636,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           
           // Special handling for billing email - validate and normalize
-          if (key === 'billingEmail' && req.body[key]) {
+          if (key === 'billingEmail') {
             const emailValue = req.body[key];
             
-            // Skip validation if it's empty (allow optional billing email)
-            if (!emailValue || emailValue.trim() === '') {
+            // Skip validation if it's empty, null, or undefined (allow optional billing email)
+            if (!emailValue || emailValue === null || emailValue.trim() === '') {
               obj[key] = '';
               return obj;
             }

@@ -8,33 +8,29 @@ export function validateSouthAfricanId(id13: string): boolean {
   // Check if all digits
   if (!/^\d{13}$/.test(id13)) return false;
   
-  // Calculate checksum using Luhn algorithm
-  let oddSum = 0;
-  let evenSum = 0;
+  // South African modified Luhn checksum validation
+  // SA uses a modified Luhn that doubles every second digit from the RIGHT
+  const digits = id13.split('').map(Number);
+  let sum = 0;
   
+  // Process first 12 digits - double every second digit from the right
   for (let i = 0; i < 12; i++) {
-    const digit = parseInt(id13[i]);
-    if (i % 2 === 0) {
-      // Odd position (1st, 3rd, 5th, etc.)
-      oddSum += digit;
-    } else {
-      // Even position (2nd, 4th, 6th, etc.)
-      evenSum += digit;
+    let digit = digits[i];
+    // Double every second digit from the right (positions 1,3,5,7,9,11 from left in 0-indexed)
+    if (i % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) {
+        digit -= 9;
+      }
     }
+    sum += digit;
   }
   
-  // Double the even sum and handle two-digit results
-  let doubledEvenSum = evenSum * 2;
-  let evenDigitSum = 0;
-  while (doubledEvenSum > 0) {
-    evenDigitSum += doubledEvenSum % 10;
-    doubledEvenSum = Math.floor(doubledEvenSum / 10);
-  }
+  // Calculate checksum
+  const checkDigit = (10 - (sum % 10)) % 10;
   
-  const totalSum = oddSum + evenDigitSum;
-  const checkDigit = (10 - (totalSum % 10)) % 10;
-  
-  return checkDigit === parseInt(id13[12]);
+  // Verify against the 13th digit
+  return checkDigit === digits[12];
 }
 
 export function normalizeMsisdn(msisdn: string): string {

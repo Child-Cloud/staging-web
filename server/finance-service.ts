@@ -46,9 +46,13 @@ export class FinanceService {
 
     // Get all parents linked to these students
     const studentIds = schoolStudents.map(s => s.id);
+    if (studentIds.length === 0) {
+      return { created: 0, updated: 0, linked: 0 };
+    }
+    
     const schoolParents = await db.select()
       .from(parents)
-      .where(sql`${parents.studentId} = ANY(${studentIds})`);
+      .where(sql`${parents.studentId} = ANY(${sql`{${sql.join(studentIds.map(id => sql`${id}`), sql`,`)}}`})`);
 
     // Get all existing finance contacts for this school
     const existingContacts = await db.select()

@@ -203,6 +203,10 @@ export default function ViewInvoiceModal({
             color: #666;
             margin: 5px 0 0 0;
         }
+        .school-contact {
+            color: #666;
+            margin: 2px 0;
+        }
         .invoice-details {
             text-align: right;
         }
@@ -277,6 +281,32 @@ export default function ViewInvoiceModal({
             display: table;
             clear: both;
         }
+        .payment-info {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        .payment-info h3 {
+            margin: 0 0 15px 0;
+            font-weight: 600;
+            color: #333;
+        }
+        .payment-details {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .payment-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .payment-row span:first-child {
+            font-weight: 500;
+        }
         @media print {
             @page {
                 margin: 12mm;
@@ -295,6 +325,21 @@ export default function ViewInvoiceModal({
             th, td {
                 padding: 8px 6px;
             }
+            .payment-info {
+                margin-top: 20px;
+                padding: 15px;
+                border: 1px solid #333;
+            }
+            .payment-info h3 {
+                margin: 0 0 10px 0;
+                font-size: 14px;
+            }
+            .payment-details {
+                gap: 4px;
+            }
+            .payment-row {
+                padding: 2px 0;
+            }
         }
     </style>
 </head>
@@ -306,6 +351,9 @@ export default function ViewInvoiceModal({
                 <div>
                     <h1 class="school-name">${escapeHtml(invoice.school.name || '')}</h1>
                     <p class="school-address">${formatAddress(invoice.school)}</p>
+                    ${invoice.school.phone ? `<p class="school-contact">Tel: ${escapeHtml(invoice.school.phone)}</p>` : ''}
+                    ${invoice.school.email ? `<p class="school-contact">Email: ${escapeHtml(invoice.school.email)}</p>` : ''}
+                    ${invoice.school.website ? `<p class="school-contact">Web: ${escapeHtml(invoice.school.website)}</p>` : ''}
                 </div>
             </div>
         </div>
@@ -385,6 +433,40 @@ export default function ViewInvoiceModal({
             </div>
         </div>
     </div>
+
+    ${invoice.amountDue > 0 && invoice.financeSettings.bankName ? `
+        <div class="payment-info">
+            <h3>Payment Information</h3>
+            <div class="payment-details">
+                <div class="payment-row">
+                    <span>Bank:</span>
+                    <span>${escapeHtml(invoice.financeSettings.bankName)}</span>
+                </div>
+                ${invoice.financeSettings.accountNumber ? `
+                    <div class="payment-row">
+                        <span>Account Number:</span>
+                        <span>${escapeHtml(invoice.financeSettings.accountNumber)}</span>
+                    </div>
+                ` : ''}
+                ${invoice.financeSettings.branchCode ? `
+                    <div class="payment-row">
+                        <span>Branch Code:</span>
+                        <span>${escapeHtml(invoice.financeSettings.branchCode)}</span>
+                    </div>
+                ` : ''}
+                ${invoice.financeSettings.swiftCode ? `
+                    <div class="payment-row">
+                        <span>SWIFT Code:</span>
+                        <span>${escapeHtml(invoice.financeSettings.swiftCode)}</span>
+                    </div>
+                ` : ''}
+                <div class="payment-row">
+                    <span>Reference:</span>
+                    <span>${escapeHtml(invoice.number)}</span>
+                </div>
+            </div>
+        </div>
+    ` : ''}
 </body>
 </html>`;
   };

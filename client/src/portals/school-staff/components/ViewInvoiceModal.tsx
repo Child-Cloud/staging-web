@@ -64,6 +64,7 @@ interface School {
   email: string | null;
   website: string | null;
   vatNumber: string | null;
+  logoUrl: string | null;
 }
 
 interface Contact {
@@ -219,9 +220,20 @@ export default function ViewInvoiceModal({
               <div className="grid grid-cols-2 gap-8 mb-8">
                 {/* School Information */}
                 <div>
-                  <h1 className="text-2xl font-bold text-blue-600 mb-2">
-                    {invoiceData.school.name}
-                  </h1>
+                  <div className="flex items-center gap-4 mb-4">
+                    {invoiceData.school.logoUrl && (
+                      <img 
+                        src={invoiceData.school.logoUrl} 
+                        alt={`${invoiceData.school.name} Logo`} 
+                        className="w-16 h-16 object-contain rounded-lg bg-white p-1 border shadow-sm" 
+                      />
+                    )}
+                    <div>
+                      <h1 className="text-2xl font-bold text-blue-600 mb-2">
+                        {invoiceData.school.name}
+                      </h1>
+                    </div>
+                  </div>
                   <div className="text-sm text-gray-600 space-y-1">
                     {invoiceData.school.addressLine1 && (
                       <p>{invoiceData.school.addressLine1}</p>

@@ -1,6 +1,6 @@
 import { EmailService } from '../email-service.js';
 import { db } from '../db.js';
-import { parents, students, schools, staff } from '../../shared/schema.js';
+import { financeContacts, contactStudents, students, schools, staff } from '../../shared/schema.js';
 import { eq, and, ne } from 'drizzle-orm';
 
 interface StatementEmailData {
@@ -236,23 +236,24 @@ For queries, please contact our finance office directly.
   }
 
   /**
-   * Get family statement data for a specific parent/family
+   * Get family statement data for a specific finance contact (family account)
    */
   static async getFamilyStatementData(
-    parentId: string,
+    contactId: string,
     schoolId: string,
     statementPeriod: string
   ): Promise<StatementEmailData | null> {
     try {
-      // Get parent information
-      const [parent] = await db.select()
-        .from(parents)
+      // Get finance contact (family account) information
+      const [financeContact] = await db.select()
+        .from(financeContacts)
         .where(and(
-          eq(parents.id, parentId),
-          ne(parents.status, 'archived')
+          eq(financeContacts.id, contactId),
+          eq(financeContacts.schoolId, schoolId),
+          eq(financeContacts.isActive, true)
         ));
 
-      if (!parent) {
+      if (!financeContact) {
         return null;
       }
 
@@ -265,24 +266,36 @@ For queries, please contact our finance office directly.
         return null;
       }
 
-      // Get student information for this parent
-      const studentInfo = await db.select()
-        .from(students)
-        .where(eq(students.id, parent.studentId));
+      // Get all students linked to this finance contact (multi-child family support)
+      const childrenQuery = await db.select({
+        studentId: contactStudents.studentId,
+        splitPercent: contactStudents.splitPercent,
+        firstName: students.firstName,
+        middleName: students.middleName,
+        lastName: students.lastName,
+        className: students.className,
+      })
+        .from(contactStudents)
+        .innerJoin(students, eq(contactStudents.studentId, students.id))
+        .where(eq(contactStudents.contactId, contactId));
 
-      const children = studentInfo.map(student => ({
-        name: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
-        grade: student.className || 'Not specified'
+      if (childrenQuery.length === 0) {
+        return null; // No children linked to this finance contact
+      }
+
+      const children = childrenQuery.map(child => ({
+        name: [child.firstName, child.middleName, child.lastName].filter(Boolean).join(' '),
+        grade: child.className || 'Not specified'
       }));
 
       // Calculate statement data (this would integrate with actual financial data)
       const statementData: StatementEmailData = {
-        familyName: `${parent.firstName} ${parent.lastName}`,
-        parentEmail: parent.email,
-        parentName: `${parent.firstName} ${parent.lastName}`,
+        familyName: financeContact.name,
+        parentEmail: financeContact.email || '',
+        parentName: financeContact.name,
         statementPeriod,
-        totalAmount: 0, // This would be calculated from actual invoice data
-        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-ZA'), // 30 days from now
+        totalAmount: 0, // This would be calculated from actual invoice data across all children
+        dueDate: new Date(Date.now() + (financeContact.defaultTermsDays || 30) * 24 * 60 * 60 * 1000).toLocaleDateString('en-ZA'),
         schoolName: school.name,
         children,
         statementNumber: `ST${Date.now().toString().slice(-6)}` // Generate statement number

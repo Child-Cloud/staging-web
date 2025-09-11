@@ -8164,7 +8164,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   });
 
   // Send Family Statement via Email
-  app.post("/api/finance/statements/:id/email", async (req, res) => {
+  app.post("/api/finance/contacts/:contactId/statement-email", async (req, res) => {
     try {
       if (!req.session.userId) {
         return res.status(401).json({ message: "Authentication required" });
@@ -8176,8 +8176,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const statementId = req.params.id;
-      const { recipientEmail, parentId, statementPeriod } = req.body;
+      const contactId = req.params.contactId;
+      const { recipientEmail, statementPeriod } = req.body;
 
       if (!recipientEmail) {
         return res.status(400).json({ message: "Recipient email is required" });
@@ -8188,15 +8188,15 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       // Import StatementEmailService dynamically 
       const { StatementEmailService } = await import('./services/statementEmailService.js');
 
-      // Get family statement data
+      // Get family statement data using finance contact ID (family account)
       const statementData = await StatementEmailService.getFamilyStatementData(
-        parentId || statementId,
+        contactId,
         schoolId,
         statementPeriod || 'Current Period'
       );
 
       if (!statementData) {
-        return res.status(404).json({ message: "Statement data not found" });
+        return res.status(404).json({ message: "Finance contact not found or has no linked students" });
       }
 
       // Override email if provided
@@ -8212,10 +8212,12 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       );
 
       if (result.success) {
-        console.log(`Family statement emailed successfully to: ${recipientEmail}`);
+        console.log(`Family statement emailed successfully to: ${recipientEmail} for contact: ${contactId}`);
         res.json({
-          message: "Statement sent successfully",
-          emailId: result.emailId
+          message: "Family statement sent successfully",
+          emailId: result.emailId,
+          familyName: statementData.familyName,
+          childrenCount: statementData.children.length
         });
       } else {
         console.error('Statement email error:', result.error);
@@ -8241,10 +8243,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied - only admins can send bulk statements" });
       }
 
-      const { parentIds, statementPeriod } = req.body;
+      const { contactIds, statementPeriod } = req.body;
 
-      if (!Array.isArray(parentIds) || parentIds.length === 0) {
-        return res.status(400).json({ message: "Parent IDs array is required" });
+      if (!Array.isArray(contactIds) || contactIds.length === 0) {
+        return res.status(400).json({ message: "Finance contact IDs array is required" });
       }
 
       const schoolId = currentUser.schoolId!;
@@ -8254,9 +8256,9 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       // Collect statement data for all families
       const statements = [];
-      for (const parentId of parentIds) {
+      for (const contactId of contactIds) {
         const statementData = await StatementEmailService.getFamilyStatementData(
-          parentId,
+          contactId,
           schoolId,
           statementPeriod || 'Current Period'
         );

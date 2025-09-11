@@ -7541,6 +7541,97 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Record payment against invoice
+  app.post("/api/finance/invoices/:id/payments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only admins can record payments" });
+      }
+
+      const invoiceId = req.params.id;
+      
+      // Get the invoice to ensure it exists and get contact info
+      const invoice = await financeService.getInvoice(invoiceId);
+      if (!invoice) {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
+
+      // Validate request body
+      const { amount, paymentDate, method, reference, notes, bankAccountId } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Payment amount must be greater than 0" });
+      }
+      
+      if (!paymentDate) {
+        return res.status(400).json({ message: "Payment date is required" });
+      }
+      
+      if (!method) {
+        return res.status(400).json({ message: "Payment method is required" });
+      }
+
+      // Record the payment with allocation to this specific invoice
+      const paymentData = {
+        schoolId: currentUser.schoolId!,
+        contactId: invoice.contactId,
+        amount: Math.round(amount * 100), // Convert to cents
+        paymentDate,
+        method,
+        reference,
+        notes,
+        bankAccountId,
+        createdBy: currentUser.id,
+        allocations: [{
+          invoiceId: invoice.id,
+          amount: Math.round(amount * 100) // Convert to cents
+        }]
+      };
+
+      const result = await financeService.recordPayment(paymentData);
+
+      res.json({
+        message: "Payment recorded successfully",
+        payment: result.payment,
+        updatedInvoices: result.updatedInvoices
+      });
+    } catch (error) {
+      console.error('Record payment error:', error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to record payment" 
+      });
+    }
+  });
+
+  // Get payment history for an invoice
+  app.get("/api/finance/invoices/:id/payments", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser || (currentUser.role !== 'platform_admin' && 
+          currentUser.role !== 'school_admin')) {
+        return res.status(403).json({ message: "Access denied - only staff can view payment history" });
+      }
+
+      const invoiceId = req.params.id;
+      const payments = await financeService.getInvoicePayments(invoiceId);
+
+      res.json(payments);
+    } catch (error) {
+      console.error('Get invoice payments error:', error);
+      res.status(500).json({ message: "Failed to fetch payment history" });
+    }
+  });
+
   // Payments
   app.get("/api/finance/payments", async (req, res) => {
     try {

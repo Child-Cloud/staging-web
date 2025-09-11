@@ -581,6 +581,138 @@ export class FinanceService {
       return created;
     }
   }
+
+  // Payment Recording Methods
+  async recordPayment(input: {
+    schoolId: string;
+    contactId: string;
+    amount: number; // in cents
+    paymentDate: string;
+    method: string;
+    reference?: string;
+    notes?: string;
+    bankAccountId?: string;
+    createdBy: string;
+    allocations: Array<{
+      invoiceId: string;
+      amount: number; // in cents
+    }>;
+  }): Promise<{ payment: any; updatedInvoices: any[] }> {
+    // Validate total allocations don't exceed payment amount
+    const totalAllocated = input.allocations.reduce((sum, alloc) => sum + alloc.amount, 0);
+    if (totalAllocated > input.amount) {
+      throw new Error('Total allocations cannot exceed payment amount');
+    }
+
+    // Validate all invoices exist and belong to the same school/contact
+    const invoiceIds = input.allocations.map(a => a.invoiceId);
+    const invoices = await db.select().from(financeInvoices)
+      .where(and(
+        inArray(financeInvoices.id, invoiceIds),
+        eq(financeInvoices.schoolId, input.schoolId),
+        eq(financeInvoices.contactId, input.contactId)
+      ));
+
+    if (invoices.length !== invoiceIds.length) {
+      throw new Error('One or more invoices not found or do not belong to this contact/school');
+    }
+
+    // Check that we don't over-allocate to any invoice
+    for (const allocation of input.allocations) {
+      const invoice = invoices.find(inv => inv.id === allocation.invoiceId);
+      if (!invoice) continue;
+      
+      const remainingDue = invoice.amountDue;
+      if (allocation.amount > remainingDue) {
+        throw new Error(`Cannot allocate ${allocation.amount/100} to invoice ${invoice.number}. Only ${remainingDue/100} remaining.`);
+      }
+    }
+
+    return await db.transaction(async (tx) => {
+      // Create the payment record
+      const [payment] = await tx.insert(financePayments).values({
+        schoolId: input.schoolId,
+        contactId: input.contactId,
+        paymentDate: input.paymentDate,
+        method: input.method,
+        reference: input.reference,
+        amount: input.amount,
+        bankAccountId: input.bankAccountId,
+        notes: input.notes,
+        createdBy: input.createdBy
+      }).returning();
+
+      // Create allocation records and update invoice amounts
+      const updatedInvoices = [];
+      for (const allocation of input.allocations) {
+        // Create allocation record
+        await tx.insert(paymentAllocations).values({
+          paymentId: payment.id,
+          invoiceId: allocation.invoiceId,
+          amount: allocation.amount
+        });
+
+        // Update invoice amounts
+        const invoice = invoices.find(inv => inv.id === allocation.invoiceId)!;
+        const newAmountPaid = invoice.amountPaid + allocation.amount;
+        const newAmountDue = invoice.total - newAmountPaid;
+        
+        // Determine new status
+        let newStatus = invoice.status;
+        if (newAmountDue === 0) {
+          newStatus = 'PAID';
+        } else if (newAmountPaid > 0 && invoice.status !== 'PAID') {
+          newStatus = 'PARTIALLY_PAID';
+        }
+
+        const [updatedInvoice] = await tx.update(financeInvoices)
+          .set({
+            amountPaid: newAmountPaid,
+            amountDue: newAmountDue,
+            status: newStatus,
+            updatedAt: new Date()
+          })
+          .where(eq(financeInvoices.id, allocation.invoiceId))
+          .returning();
+
+        updatedInvoices.push(updatedInvoice);
+      }
+
+      return { payment, updatedInvoices };
+    });
+  }
+
+  async getInvoicePayments(invoiceId: string): Promise<any[]> {
+    const payments = await db.select({
+      id: financePayments.id,
+      paymentDate: financePayments.paymentDate,
+      method: financePayments.method,
+      reference: financePayments.reference,
+      totalAmount: financePayments.amount,
+      notes: financePayments.notes,
+      allocatedAmount: paymentAllocations.amount,
+      createdBy: financePayments.createdBy,
+      createdAt: financePayments.createdAt
+    })
+    .from(paymentAllocations)
+    .innerJoin(financePayments, eq(paymentAllocations.paymentId, financePayments.id))
+    .where(eq(paymentAllocations.invoiceId, invoiceId))
+    .orderBy(desc(financePayments.paymentDate));
+
+    return payments;
+  }
+
+  async getContactPayments(contactId: string, schoolId: string): Promise<any[]> {
+    const payments = await db.select()
+      .from(financePayments)
+      .where(and(
+        eq(financePayments.contactId, contactId),
+        eq(financePayments.schoolId, schoolId)
+      ))
+      .orderBy(desc(financePayments.paymentDate));
+
+    return payments;
+  }
 }
 
 export const financeService = new FinanceService();

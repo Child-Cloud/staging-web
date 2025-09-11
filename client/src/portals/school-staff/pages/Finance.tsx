@@ -25,6 +25,7 @@ import CreateInvoiceModal from "../components/CreateInvoiceModal";
 import FinanceSettingsTab from "../components/FinanceSettingsTab";
 import { AddContactModal } from "@/components/modals/AddContactModal";
 import { AddFinanceItemModal } from "@/components/modals/AddFinanceItemModal";
+import { RecordPaymentModal } from "@/components/modals/RecordPaymentModal";
 
 interface FinanceDashboardStats {
   totalOutstanding: number;
@@ -74,6 +75,8 @@ export default function Finance() {
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [addItemOpen, setAddItemOpen] = useState(false);
+  const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<FinanceInvoice | null>(null);
   const [isExportingTPN, setIsExportingTPN] = useState(false);
   const { toast } = useToast();
 
@@ -246,6 +249,12 @@ export default function Finance() {
         variant: "destructive",
       });
     }
+  };
+
+  // Handle recording payment
+  const handleRecordPayment = (invoice: FinanceInvoice) => {
+    setSelectedInvoice(invoice);
+    setRecordPaymentOpen(true);
   };
 
   // Handle sending invoice
@@ -598,6 +607,17 @@ export default function Finance() {
                                 Send
                               </Button>
                             )}
+                            {invoice.amountDue > 0 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleRecordPayment(invoice)}
+                                data-testid={`button-record-payment-${invoice.id}`}
+                              >
+                                <CreditCard className="h-4 w-4 mr-1" />
+                                Record Payment
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -814,6 +834,24 @@ export default function Finance() {
           queryClient.invalidateQueries({ queryKey: ['/api/finance/items'] });
         }}
       />
+
+      {/* Record Payment Modal */}
+      {selectedInvoice && (
+        <RecordPaymentModal
+          isOpen={recordPaymentOpen}
+          onClose={() => {
+            setRecordPaymentOpen(false);
+            setSelectedInvoice(null);
+          }}
+          invoice={{
+            id: selectedInvoice.id,
+            number: selectedInvoice.number,
+            contactName: selectedInvoice.contactName,
+            amountDue: selectedInvoice.amountDue,
+            currency: "ZAR"
+          }}
+        />
+      )}
     </div>
   );
 }

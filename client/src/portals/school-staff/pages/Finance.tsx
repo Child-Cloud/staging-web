@@ -472,7 +472,12 @@ export default function Finance() {
                     <FileText className="h-6 w-6" />
                     <span className="text-sm">Create Invoice</span>
                   </Button>
-                  <Button variant="outline" className="h-20 flex flex-col items-center gap-2">
+                  <Button 
+                    variant="outline" 
+                    className="h-20 flex flex-col items-center gap-2"
+                    onClick={() => setActiveTab("payments")}
+                    data-testid="button-record-payment-quick-action"
+                  >
                     <CreditCard className="h-6 w-6" />
                     <span className="text-sm">Record Payment</span>
                   </Button>
@@ -643,7 +648,10 @@ export default function Finance() {
         <TabsContent value="payments" className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Payments</h2>
-            <Button data-testid="button-record-payment">
+            <Button 
+              data-testid="button-record-payment"
+              onClick={() => setActiveTab("invoices")}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Record Payment
             </Button>

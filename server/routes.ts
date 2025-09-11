@@ -42,6 +42,7 @@ import {
   insertFinancePaymentSchema,
   insertFinanceSettingsSchema,
   financeSettings,
+  contactStudents,
   // Messaging schemas
   insertFcmTokenSchema,
   insertConversationSchema,
@@ -7360,8 +7361,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
           grade: students.grade
         })
         .from(students)
-        .innerJoin(parents, eq(students.id, parents.studentId))
-        .where(eq(parents.contactId, invoice.contactId))
+        .innerJoin(contactStudents, eq(students.id, contactStudents.studentId))
+        .where(eq(contactStudents.contactId, invoice.contactId))
       ]);
 
       res.json({ 

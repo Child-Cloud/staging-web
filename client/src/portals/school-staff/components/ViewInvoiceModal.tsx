@@ -434,36 +434,43 @@ export default function ViewInvoiceModal({
         </div>
     </div>
 
-    ${invoice.amountDue > 0 && invoice.financeSettings.bankName ? `
+    ${invoice.amountDue > 0 ? `
         <div class="payment-info">
             <h3>Payment Information</h3>
             <div class="payment-details">
-                <div class="payment-row">
-                    <span>Bank:</span>
-                    <span>${escapeHtml(invoice.financeSettings.bankName)}</span>
-                </div>
-                ${invoice.financeSettings.accountNumber ? `
+                ${invoice.school?.bankName ? `
                     <div class="payment-row">
-                        <span>Account Number:</span>
-                        <span>${escapeHtml(invoice.financeSettings.accountNumber)}</span>
+                        <span>Bank:</span>
+                        <span>${escapeHtml(invoice.school.bankName)}</span>
                     </div>
-                ` : ''}
-                ${invoice.financeSettings.branchCode ? `
+                    ${invoice.school.accountNumber ? `
+                        <div class="payment-row">
+                            <span>Account Number:</span>
+                            <span>${escapeHtml(invoice.school.accountNumber)}</span>
+                        </div>
+                    ` : ''}
+                    ${invoice.school.branchCode ? `
+                        <div class="payment-row">
+                            <span>Branch Code:</span>
+                            <span>${escapeHtml(invoice.school.branchCode)}</span>
+                        </div>
+                    ` : ''}
+                    ${invoice.school.accountHolder ? `
+                        <div class="payment-row">
+                            <span>Account Holder:</span>
+                            <span>${escapeHtml(invoice.school.accountHolder)}</span>
+                        </div>
+                    ` : ''}
                     <div class="payment-row">
-                        <span>Branch Code:</span>
-                        <span>${escapeHtml(invoice.financeSettings.branchCode)}</span>
+                        <span>Reference:</span>
+                        <span>${escapeHtml(invoice.number)}</span>
                     </div>
-                ` : ''}
-                ${invoice.financeSettings.swiftCode ? `
-                    <div class="payment-row">
-                        <span>SWIFT Code:</span>
-                        <span>${escapeHtml(invoice.financeSettings.swiftCode)}</span>
-                    </div>
-                ` : ''}
-                <div class="payment-row">
-                    <span>Reference:</span>
-                    <span>${escapeHtml(invoice.number)}</span>
-                </div>
+                ` : `
+                    <p style="margin: 0 0 10px 0;">Please contact ${escapeHtml(invoice.school.name)} for payment details.</p>
+                    ${invoice.school.email ? `<p style="margin: 5px 0;">Email: ${escapeHtml(invoice.school.email)}</p>` : ''}
+                    ${invoice.school.phone ? `<p style="margin: 5px 0;">Phone: ${escapeHtml(invoice.school.phone)}</p>` : ''}
+                    <p style="margin: 10px 0 0 0; font-weight: 500;">Reference: ${escapeHtml(invoice.number)}</p>
+                `}
             </div>
         </div>
     ` : ''}
@@ -794,24 +801,24 @@ export default function ViewInvoiceModal({
                     <div>
                       <h4 className="font-semibold mb-3 print:mb-2 print:text-sm">Payment Instructions</h4>
                       <div className="bg-blue-50 print:bg-transparent p-4 print:p-2 rounded-lg print:rounded-none space-y-2 print:space-y-1 text-sm print:text-xs print:border print:border-gray-300">
-                        {invoiceData.financeSettings.bankName ? (
+                        {invoiceData.school.bankName ? (
                           <>
                             <div>
-                              <span className="font-medium">Bank:</span> {invoiceData.financeSettings.bankName}
+                              <span className="font-medium">Bank:</span> {invoiceData.school.bankName}
                             </div>
-                            {invoiceData.financeSettings.accountNumber && (
+                            {invoiceData.school.accountNumber && (
                               <div>
-                                <span className="font-medium">Account Number:</span> {invoiceData.financeSettings.accountNumber}
+                                <span className="font-medium">Account Number:</span> {invoiceData.school.accountNumber}
                               </div>
                             )}
-                            {invoiceData.financeSettings.branchCode && (
+                            {invoiceData.school.branchCode && (
                               <div>
-                                <span className="font-medium">Branch Code:</span> {invoiceData.financeSettings.branchCode}
+                                <span className="font-medium">Branch Code:</span> {invoiceData.school.branchCode}
                               </div>
                             )}
-                            {invoiceData.financeSettings.swiftCode && (
+                            {invoiceData.school.accountHolder && (
                               <div>
-                                <span className="font-medium">SWIFT Code:</span> {invoiceData.financeSettings.swiftCode}
+                                <span className="font-medium">Account Holder:</span> {invoiceData.school.accountHolder}
                               </div>
                             )}
                             <div>

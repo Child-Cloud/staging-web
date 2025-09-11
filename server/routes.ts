@@ -168,10 +168,10 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
               <span>Subtotal:</span>
               <span>R${(invoice.subtotal / 100).toFixed(2)}</span>
             </div>
-            ${invoice.taxAmount > 0 ? `
+            ${invoice.taxTotal > 0 ? `
               <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
                 <span>VAT (15%):</span>
-                <span>R${(invoice.taxAmount / 100).toFixed(2)}</span>
+                <span>R${(invoice.taxTotal / 100).toFixed(2)}</span>
               </div>
             ` : `
               <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-style: italic; color: #6b7280;">
@@ -188,35 +188,33 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
             </div>
           </div>
 
-          ${invoice.balanceDue > 0 ? `
+          ${invoice.amountDue > 0 ? `
             <div class="payment-info">
               <h4 style="margin: 0 0 15px 0; color: #065f46;">Payment Information</h4>
-              ${financeSettings?.bankName ? `
+              ${school?.bankName ? `
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
                   <div>
                     <strong>Bank:</strong><br>
-                    ${financeSettings.bankName}
+                    ${school.bankName}
                   </div>
-                  ${financeSettings.accountNumber ? `
+                  ${school.accountNumber ? `
                     <div>
                       <strong>Account Number:</strong><br>
-                      ${financeSettings.accountNumber}
+                      ${school.accountNumber}
                     </div>
                   ` : ''}
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-                  ${financeSettings.branchCode ? `
+                  ${school.branchCode ? `
                     <div>
                       <strong>Branch Code:</strong><br>
-                      ${financeSettings.branchCode}
+                      ${school.branchCode}
                     </div>
                   ` : ''}
-                  ${financeSettings.swiftCode ? `
-                    <div>
-                      <strong>SWIFT Code:</strong><br>
-                      ${financeSettings.swiftCode}
-                    </div>
-                  ` : ''}
+                  <div>
+                    <strong>Account Holder:</strong><br>
+                    ${school.accountHolder || school.name}
+                  </div>
                 </div>
                 <div style="margin-bottom: 10px;">
                   <strong>Payment Reference:</strong> ${invoice.number}

@@ -189,7 +189,7 @@ export default function Finance() {
         const result = await response.json();
         toast({
           title: "Parents Synced Successfully",
-          description: `Created: ${result.result.created}, Updated: ${result.result.updated}, Linked: ${result.result.linked}`,
+          description: `Created: ${result.created}, Updated: ${result.updated}, Linked: ${result.linked}`,
         });
 
         // Refresh the contacts list

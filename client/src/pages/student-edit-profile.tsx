@@ -36,10 +36,11 @@ import {
 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { StudentJournal } from "@/components/StudentJournal";
-import ResponsiblePayer from "@/components/tpn/ResponsiblePayer";
+import ResponsiblePayer, { type ResponsiblePayerRef } from "@/components/tpn/ResponsiblePayer";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Student, Parent, School, Group, Classroom } from "@shared/schema";
+import { useRef } from "react";
 
 // Media consent types
 type PhotoConsent = {
@@ -148,6 +149,7 @@ export default function StudentEditProfile() {
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  const tpnRef = useRef<ResponsiblePayerRef>(null);
   const { toast } = useToast();
 
   // Media consent state
@@ -409,6 +411,7 @@ export default function StudentEditProfile() {
     const formData = form.getValues();
     let studentSaved = false;
     let consentSaved = false;
+    let tpnSaved = false;
     
     try {
       // Save student data
@@ -422,11 +425,32 @@ export default function StudentEditProfile() {
         consentSaved = true; // No changes to save
       }
       
+      // Save TPN responsible payer if there are changes
+      if (tpnRef.current?.hasChanges()) {
+        try {
+          tpnSaved = await tpnRef.current.save();
+        } catch (error) {
+          toast({
+            title: "Error",
+            description: "Failed to save responsible payer",
+            variant: "destructive",
+          });
+          tpnSaved = false;
+        }
+      } else {
+        tpnSaved = true; // No changes to save
+      }
+      
       // Show success message only if everything saved successfully
-      if (studentSaved && consentSaved) {
+      if (studentSaved && consentSaved && tpnSaved) {
+        const savedItems = [];
+        if (studentSaved) savedItems.push("student profile");
+        if (consentDirty && consentSaved) savedItems.push("consent settings");  
+        if (tpnRef.current?.hasChanges() && tpnSaved) savedItems.push("responsible payer");
+        
         toast({
           title: "Success",
-          description: "Student profile and consent settings saved successfully",
+          description: `${savedItems.join(", ")} saved successfully`.replace(/,([^,]*)$/, " and$1"),
           className: "bg-green-50 border-green-200 text-green-800",
         });
       }
@@ -438,7 +462,8 @@ export default function StudentEditProfile() {
 
   // Handle navigation with unsaved changes warning
   const handleNavigation = (path: string) => {
-    if (hasUnsavedChanges || consentDirty) {
+    const hasTpnChanges = tpnRef.current?.hasChanges() || false;
+    if (hasUnsavedChanges || consentDirty || hasTpnChanges) {
       setPendingNavigation(path);
       setShowUnsavedDialog(true);
       return;
@@ -1884,7 +1909,7 @@ export default function StudentEditProfile() {
             </TabsContent>
 
             <TabsContent value="billing" className="space-y-6">
-              <ResponsiblePayer studentId={id || ""} />
+              <ResponsiblePayer ref={tpnRef} studentId={id || ""} />
             </TabsContent>
 
             {/* Journal Tab */}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useImperativeHandle, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +29,7 @@ type Guardian = {
 type Account = {
   id: string;
   responsibleGuardianId?: string;
+  responsiblePayerId?: string;
   installmentAmount?: number;
   dateOpened?: string;
   status?: string;
@@ -53,10 +54,16 @@ interface ResponsiblePayerProps {
   studentId: string;
 }
 
-export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
+export interface ResponsiblePayerRef {
+  save: () => Promise<boolean>;
+  hasChanges: () => boolean;
+}
+
+const ResponsiblePayer = forwardRef<ResponsiblePayerRef, ResponsiblePayerProps>(({ studentId }, ref) => {
   const [guardians, setGuardians] = useState<Guardian[]>([]);
   const [account, setAccount] = useState<Account | null>(null);
   const [selectedGuardianId, setSelectedGuardianId] = useState("");
+  const [originalSelectedGuardianId, setOriginalSelectedGuardianId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveResult, setSaveResult] = useState<{savedBy: string, savedAt: string} | null>(null);
@@ -96,7 +103,9 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
       if (accountResponse.ok) {
         const accountData = await accountResponse.json();
         setAccount(accountData);
-        setSelectedGuardianId(accountData.responsiblePayerId || "");
+        const payerId = accountData.responsiblePayerId || "";
+        setSelectedGuardianId(payerId);
+        setOriginalSelectedGuardianId(payerId);
       }
     } catch (error) {
       console.error("Error loading TPN data:", error);
@@ -110,14 +119,9 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<boolean> => {
     if (!selectedGuardianId || !account) {
-      toast({
-        title: "Error",
-        description: "Please select a responsible payer",
-        variant: "destructive",
-      });
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -134,15 +138,11 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
       if (response.ok) {
         const result = await response.json();
         if (result.success) {
-          toast({
-            title: "Success",
-            description: "Responsible payer updated successfully",
-            className: "bg-green-50 border-green-200 text-green-800",
-          });
-          
           // Update local state
           setAccount({ ...account, responsiblePayerId: selectedGuardianId });
+          setOriginalSelectedGuardianId(selectedGuardianId);
           setSaveResult({ savedBy: result.savedBy, savedAt: result.savedAt });
+          return true;
         } else {
           throw new Error(result.error || "Failed to save");
         }
@@ -152,15 +152,21 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
       }
     } catch (error) {
       console.error("Error saving responsible payer:", error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to save responsible payer",
-        variant: "destructive",
-      });
+      throw error;
     } finally {
       setIsSaving(false);
     }
   };
+
+  const hasChanges = (): boolean => {
+    return selectedGuardianId !== originalSelectedGuardianId && selectedGuardianId !== "";
+  };
+
+  // Expose methods to parent component
+  useImperativeHandle(ref, () => ({
+    save: handleSave,
+    hasChanges
+  }));
 
   const selectedGuardian = guardians.find(g => g.id === selectedGuardianId);
 
@@ -410,15 +416,7 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
                 </SelectContent>
               </Select>
 
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleSave}
-                  disabled={!selectedGuardianId || isSaving}
-                  className="flex-1"
-                >
-                  {isSaving ? "Saving..." : "Save Responsible Payer"}
-                </Button>
-              </div>
+              {/* Save button removed - now handled by main form */}
 
               {saveResult && (
                 <div className="bg-green-50 p-3 rounded-lg border border-green-200">
@@ -562,4 +560,8 @@ export default function ResponsiblePayer({ studentId }: ResponsiblePayerProps) {
       </CardContent>
     </Card>
   );
-}
+});
+
+ResponsiblePayer.displayName = "ResponsiblePayer";
+
+export default ResponsiblePayer;

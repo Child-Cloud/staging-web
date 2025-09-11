@@ -65,7 +65,6 @@ const baseParentSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().optional(),
   relationship: z.string().min(1, "Relationship is required"),
-  identificationType: z.enum(["rsa", "passport"]),
   idNumber: z.string().optional(),
   passportNumber: z.string().optional(),
   dateOfBirth: z.string().optional(),
@@ -84,24 +83,18 @@ const baseParentSchema = z.object({
 
 // Dynamic validation schema with conditional rules
 const editParentSchema = baseParentSchema.refine((data) => {
-  if (data.identificationType === "rsa") {
-    // RSA ID mode: require valid SA ID number
-    if (!data.idNumber || !validateRSAIdNumber(data.idNumber)) {
-      return false;
-    }
-  } else if (data.identificationType === "passport") {
-    // Passport mode: require both passport number and date of birth
-    if (!data.passportNumber || !validatePassportNumber(data.passportNumber)) {
-      return false;
-    }
-    if (!data.dateOfBirth) {
-      return false;
-    }
+  // Must have either RSA ID or Passport + DOB
+  const hasValidRSAId = data.idNumber && validateRSAIdNumber(data.idNumber);
+  const hasValidPassport = data.passportNumber && validatePassportNumber(data.passportNumber) && data.dateOfBirth;
+  
+  if (!hasValidRSAId && !hasValidPassport) {
+    return false;
   }
+  
   return true;
 }, {
-  message: "Invalid identification details",
-  path: ["identificationType"]
+  message: "Must provide either a valid RSA ID or a Passport + Date of Birth",
+  path: ["idNumber"]
 });
 
 type EditParentFormData = z.infer<typeof editParentSchema>;
@@ -129,7 +122,6 @@ export default function EditParent() {
       email: "",
       phone: "",
       relationship: "",
-      identificationType: "rsa",
       idNumber: "",
       passportNumber: "",
       dateOfBirth: "",
@@ -153,24 +145,15 @@ export default function EditParent() {
   // Update form when parent data loads (only once)
   React.useEffect(() => {
     if (parent && !formInitialized) {
-      // Determine identification type based on existing data
-      const identificationType = getIdentificationType({
-        idNumber: parent.idNumber || undefined,
-        passportNumber: parent.passportNumber || undefined,
-        dateOfBirth: parent.dateOfBirth || undefined
-      });
-      
-      // Only populate the appropriate field based on identification type to prevent data corruption
-      const resetData: any = {
+      const resetData = {
         title: parent.title || "",
         firstName: parent.firstName,
         lastName: parent.lastName,
         email: parent.email,
         phone: parent.phone || "",
         relationship: parent.relationship,
-        identificationType: identificationType === 'none' ? 'rsa' : identificationType,
-        idNumber: "",
-        passportNumber: "",
+        idNumber: parent.idNumber || "",
+        passportNumber: parent.passportNumber || "",
         dateOfBirth: parent.dateOfBirth ? new Date(parent.dateOfBirth).toISOString().split('T')[0] : "",
         addressLine1: parent.addressLine1 || "",
         addressLine2: parent.addressLine2 || "",
@@ -185,15 +168,6 @@ export default function EditParent() {
         isActive: parent.isActive || 1,
       };
 
-      // Only populate the appropriate identification field based on the determined type
-      if (identificationType === 'rsa') {
-        resetData.idNumber = parent.idNumber || "";
-        resetData.passportNumber = ""; // Clear passport field to prevent confusion
-      } else if (identificationType === 'passport') {
-        resetData.passportNumber = parent.passportNumber || "";
-        resetData.idNumber = ""; // Clear ID field to prevent confusion
-      }
-
       form.reset(resetData);
       setFormInitialized(true);
     }
@@ -201,29 +175,20 @@ export default function EditParent() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: EditParentFormData) => {
-      // Clean data based on identification type
+      // Clean and prepare data for server
       const cleanData = { ...data };
       
-      if (data.identificationType === "rsa") {
-        // RSA ID mode: clear passport fields, clean ID number
-        cleanData.passportNumber = "";
-        cleanData.idNumber = cleanIdNumber(data.idNumber || "");
-        // Date of birth is optional for RSA ID
-      } else if (data.identificationType === "passport") {
-        // Passport mode: clear ID number
-        cleanData.idNumber = "";
-        // Passport number and date of birth are required
+      // Clean ID number formatting if provided
+      if (cleanData.idNumber) {
+        cleanData.idNumber = cleanIdNumber(cleanData.idNumber);
       }
       
       // Convert boolean to string for database compatibility
       (cleanData as any).childResidesWith = data.childResidesWith ? "yes" : "no";
       
-      // Remove the identificationType field from the data sent to the server
-      const { identificationType, ...serverData } = cleanData;
-      
       return await apiRequest(`/api/parents/${parentId}`, {
         method: "PUT",
-        body: JSON.stringify(serverData),
+        body: JSON.stringify(cleanData),
       });
     },
     onSuccess: () => {
@@ -428,144 +393,84 @@ export default function EditParent() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Identification Type Toggle */}
-              <FormField
-                control={form.control}
-                name="identificationType"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel className="text-base font-medium">Identification Type</FormLabel>
-                    <FormDescription>
-                      TPN requires either a valid RSA ID, or a Passport + Date of Birth.
-                    </FormDescription>
-                    <FormControl>
-                      <RadioGroup 
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        className="flex flex-row space-x-6"
-                        data-testid="radio-identificationType"
-                      >
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="rsa" id="rsa" />
-                          <label htmlFor="rsa" className="text-sm font-medium cursor-pointer">
-                            RSA ID
-                          </label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="passport" id="passport" />
-                          <label htmlFor="passport" className="text-sm font-medium cursor-pointer">
-                            Passport
-                          </label>
-                        </div>
-                      </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <FormDescription>
+                TPN requires either a valid RSA ID, or a Passport + Date of Birth.
+              </FormDescription>
 
-              {/* Conditional Fields Based on Identification Type */}
+              {/* Identification Fields - Always Visible */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {form.watch("identificationType") === "rsa" ? (
-                  <>
-                    {/* RSA ID Number Field */}
-                    <FormField
-                      control={form.control}
-                      name="idNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>RSA ID Number *</FormLabel>
-                          <FormControl>
-                            <Input 
-                              data-testid="input-idNumber" 
-                              placeholder="1234567890123"
-                              maxLength={13}
-                              {...field}
-                              onChange={(e) => {
-                                // Format ID number as user types
-                                const value = e.target.value.replace(/\s/g, '');
-                                if (value.length <= 13 && /^\d*$/.test(value)) {
-                                  const formatted = value.length > 6 ? 
-                                    `${value.substring(0, 6)} ${value.substring(6)}` : value;
-                                  field.onChange(value); // Store raw digits
-                                  e.target.value = formatted; // Display formatted
-                                }
-                              }}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Enter your 13-digit South African ID number
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    {/* Date of Birth (Optional for RSA ID) */}
-                    <FormField
-                      control={form.control}
-                      name="dateOfBirth"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Date of Birth</FormLabel>
-                          <FormControl>
-                            <Input data-testid="input-dateOfBirth" type="date" {...field} />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Optional - can be derived from ID number
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </>
-                ) : (
-                  <>
-                    {/* Passport Number Field */}
-                    <FormField
-                      control={form.control}
-                      name="passportNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Passport Number *</FormLabel>
-                          <FormControl>
-                            <Input 
-                              data-testid="input-passportNumber" 
-                              placeholder="Enter passport number"
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              onBlur={field.onBlur}
-                              disabled={field.disabled}
-                              ref={field.ref}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Enter your passport number
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    {/* Date of Birth (Required for Passport) */}
-                    <FormField
-                      control={form.control}
-                      name="dateOfBirth"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Date of Birth *</FormLabel>
-                          <FormControl>
-                            <Input data-testid="input-dateOfBirth" type="date" {...field} />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Required when using passport
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </>
-                )}
+                {/* RSA ID Number Field */}
+                <FormField
+                  control={form.control}
+                  name="idNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>RSA ID Number</FormLabel>
+                      <FormControl>
+                        <Input 
+                          data-testid="input-idNumber" 
+                          placeholder="1234567890123"
+                          maxLength={13}
+                          {...field}
+                          onChange={(e) => {
+                            // Format ID number as user types
+                            const value = e.target.value.replace(/\s/g, '');
+                            if (value.length <= 13 && /^\d*$/.test(value)) {
+                              const formatted = value.length > 6 ? 
+                                `${value.substring(0, 6)} ${value.substring(6)}` : value;
+                              field.onChange(value); // Store raw digits
+                              e.target.value = formatted; // Display formatted
+                            }
+                          }}
+                        />
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        13-digit South African ID number (optional if passport provided)
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Passport Number Field */}
+                <FormField
+                  control={form.control}
+                  name="passportNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Passport Number</FormLabel>
+                      <FormControl>
+                        <Input 
+                          data-testid="input-passportNumber" 
+                          placeholder="Enter passport number"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        Passport number (optional if RSA ID provided)
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                {/* Date of Birth */}
+                <FormField
+                  control={form.control}
+                  name="dateOfBirth"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date of Birth</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-dateOfBirth" type="date" {...field} />
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        Required when using passport, optional for RSA ID
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
 
               {/* Additional Information */}

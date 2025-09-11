@@ -81,6 +81,7 @@ import { smsService } from "./sms-service";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import * as xeroRoutes from "./xero-routes";
 import { financeService } from "./finance-service";
+import { financeContacts } from "@shared/schema";
 import { HomeworkService } from "./homework-service-simple";
 import { welcomeMessageService } from "./welcome-message-service";
 import { ActivitiesService } from "./activities-service";

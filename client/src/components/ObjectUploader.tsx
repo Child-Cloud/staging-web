@@ -13,8 +13,9 @@ interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
   maxFileSize?: number;
   onGetUploadParameters: () => Promise<{
-    method: "PUT";
+    method: "POST" | "PUT";
     url: string;
+    fields?: Record<string, any>;
   }>;
   onComplete?: (
     result: UploadResult<Record<string, unknown>, Record<string, unknown>>
@@ -72,36 +73,55 @@ export function ObjectUploader({
       .use(AwsS3, {
         shouldUseMultipart: false,
         getUploadParameters: async (file) => {
-          try {
-            console.log('ObjectUploader: Starting upload process for file:', file.name);
+          // We'll intercept this and do server-side upload
+          console.log('ObjectUploader: Starting upload process for file:', file.name);
+          
+          // Only compress if it's an actual File object
+          if (file.data instanceof File) {
+            const options = {
+              maxSizeMB: 0.5, // Compress to max 500KB
+              maxWidthOrHeight: 800, // Max dimension 800px
+              useWebWorker: true,
+              fileType: file.type as string
+            };
             
-            // Only compress if it's an actual File object
-            if (file.data instanceof File) {
-              const options = {
-                maxSizeMB: 0.5, // Compress to max 500KB
-                maxWidthOrHeight: 800, // Max dimension 800px
-                useWebWorker: true,
-                fileType: file.type as string
-              };
-              
-              const originalSize = file.size || 0;
-              const compressedFile = await imageCompression(file.data, options);
-              
-              // Replace the original file data with compressed version
-              file.data = compressedFile;
-              file.size = compressedFile.size;
-              
-              const compressionRatio = originalSize > 0 ? Math.round((1 - compressedFile.size / originalSize) * 100) : 0;
-              console.log(`Image compressed: ${Math.round(originalSize / 1024)}KB → ${Math.round(compressedFile.size / 1024)}KB (${compressionRatio}% reduction)`);
+            const originalSize = file.size || 0;
+            const compressedFile = await imageCompression(file.data, options);
+            
+            // Replace the original file data with compressed version
+            file.data = compressedFile;
+            file.size = compressedFile.size;
+            
+            const compressionRatio = originalSize > 0 ? Math.round((1 - compressedFile.size / originalSize) * 100) : 0;
+            console.log(`Image compressed: ${Math.round(originalSize / 1024)}KB → ${Math.round(compressedFile.size / 1024)}KB (${compressionRatio}% reduction)`);
+          }
+
+          // Upload directly to our server instead of using getUploadParameters approach
+          try {
+            const formData = new FormData();
+            formData.append('file', file.data);
+            
+            const response = await fetch('/api/firebase/logo-upload', {
+              method: 'POST',
+              body: formData,
+              credentials: 'include'
+            });
+            
+            if (!response.ok) {
+              throw new Error(`Server error: ${response.status}`);
             }
             
-            console.log('ObjectUploader: Getting upload parameters...');
-            const result = await onGetUploadParameters();
-            console.log('ObjectUploader: Got upload parameters:', { method: result.method, urlLength: result.url.length });
-            return result;
+            const result = await response.json();
+            console.log('ObjectUploader: Server upload complete:', result);
+            
+            // Return a dummy URL to satisfy AwsS3, the real upload already happened
+            return {
+              method: 'PUT' as const,
+              url: result.publicUrl || result.uploadURL
+            };
           } catch (error) {
-            console.error('ObjectUploader: Error in getUploadParameters:', error);
-            return await onGetUploadParameters();
+            console.error('ObjectUploader: Server upload failed:', error);
+            throw error;
           }
         },
       })

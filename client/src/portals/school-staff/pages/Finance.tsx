@@ -18,7 +18,8 @@ import {
   Building2,
   ExternalLink,
   Settings,
-  Send
+  Send,
+  Eye
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
@@ -77,6 +78,8 @@ export default function Finance() {
   const [addItemOpen, setAddItemOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<FinanceInvoice | null>(null);
+  const [viewInvoiceOpen, setViewInvoiceOpen] = useState(false);
+  const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
   const [isExportingTPN, setIsExportingTPN] = useState(false);
   const { toast } = useToast();
 
@@ -255,6 +258,12 @@ export default function Finance() {
   const handleRecordPayment = (invoice: FinanceInvoice) => {
     setSelectedInvoice(invoice);
     setRecordPaymentOpen(true);
+  };
+
+  // Handle viewing invoice
+  const handleViewInvoice = (invoiceId: string) => {
+    setViewInvoiceId(invoiceId);
+    setViewInvoiceOpen(true);
   };
 
   // Handle sending invoice
@@ -592,6 +601,15 @@ export default function Finance() {
                         <div className="flex items-center gap-2">
                           {getStatusBadge(invoice.status)}
                           <div className="flex gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleViewInvoice(invoice.id)}
+                              data-testid={`button-view-${invoice.id}`}
+                            >
+                              <Eye className="h-4 w-4 mr-1" />
+                              View
+                            </Button>
                             {invoice.status === 'DRAFT' && (
                               <Button
                                 size="sm"

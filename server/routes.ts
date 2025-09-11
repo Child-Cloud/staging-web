@@ -105,8 +105,13 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
     <body>
       <div class="container">
         <div class="header">
-          <h1 style="margin: 0; font-size: 28px;">${school.name}</h1>
-          <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">Tax Invoice</p>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;">
+            ${school.logoUrl ? `<img src="${school.logoUrl}" alt="${school.name} Logo" style="width: 60px; height: 60px; object-fit: contain; border-radius: 8px; background: white; padding: 5px;">` : ''}
+            <div style="text-align: center;">
+              <h1 style="margin: 0; font-size: 28px;">${school.name}</h1>
+              <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">Tax Invoice</p>
+            </div>
+          </div>
         </div>
         
         <div class="content">

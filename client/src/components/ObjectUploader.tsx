@@ -4,7 +4,6 @@ import Uppy from "@uppy/core";
 import { DashboardModal } from "@uppy/react";
 import "@uppy/core/dist/style.min.css";
 import "@uppy/dashboard/dist/style.min.css";
-import AwsS3 from "@uppy/aws-s3";
 import type { UploadResult } from "@uppy/core";
 import { Button } from "@/components/ui/button";
 import imageCompression from "browser-image-compression";
@@ -107,7 +106,7 @@ export function ObjectUploader({
         try {
           // Update file state to uploading
           uppy.setFileState(file.id, {
-            progress: { uploadStarted: Date.now(), percentage: 10 }
+            progress: { uploadStarted: Date.now(), percentage: 10, bytesTotal: file.size, bytesUploaded: 0 }
           });
 
           // Upload directly to our server
@@ -129,7 +128,7 @@ export function ObjectUploader({
           
           // Mark as uploaded successfully
           uppy.setFileState(file.id, {
-            progress: { percentage: 100, uploadComplete: true },
+            progress: { percentage: 100, uploadComplete: true, bytesTotal: file.size, bytesUploaded: file.size },
             uploadURL: result.publicUrl || result.uploadURL
           });
 
@@ -138,7 +137,10 @@ export function ObjectUploader({
             successful: [{ 
               ...file, 
               uploadURL: result.publicUrl || result.uploadURL,
-              response: { uploadURL: result.publicUrl || result.uploadURL }
+              response: { 
+                status: 200,
+                uploadURL: result.publicUrl || result.uploadURL 
+              }
             }],
             failed: []
           };
@@ -147,18 +149,14 @@ export function ObjectUploader({
           setShowModal(false);
           onComplete?.(mockResult);
           
-        } catch (error) {
+        } catch (error: any) {
           console.error('ObjectUploader: Server upload failed:', error);
           
           // Mark as failed
           uppy.setFileState(file.id, {
-            error: error.message || "Upload failed"
+            error: error?.message || "Upload failed"
           });
         }
-      })
-      .on("complete", (result) => {
-        setShowModal(false);
-        onComplete?.(result);
       })
   );
 

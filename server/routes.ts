@@ -41,6 +41,7 @@ import {
   insertFinanceInvoiceLineSchema,
   insertFinancePaymentSchema,
   insertFinanceSettingsSchema,
+  financeSettings,
   // Messaging schemas
   insertFcmTokenSchema,
   insertConversationSchema,

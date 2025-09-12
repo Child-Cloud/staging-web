@@ -51,6 +51,7 @@ import AuditLog from "./pages/AuditLog";
 import EditStaff from "./pages/EditStaff";
 import EditParent from "./pages/EditParent";
 import Birthdays from "./pages/Birthdays";
+import Tools from "./pages/Tools";
 
 interface User {
   id: string;
@@ -224,6 +225,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/events/:id/edit" component={({ params }: { params: { id: string } }) => <EventForm eventId={params.id} mode="edit" />} />
         <Route path="/birthdays" component={Birthdays} />
         <Route path="/attendance" component={Attendance} />
+        <Route path="/tools" component={Tools} />
         <Route path="/search" component={Search} />
         <Route path="/invoicing" component={() => {
           // Deprecated route - redirect to Finance Settings

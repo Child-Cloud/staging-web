@@ -30,7 +30,8 @@ import {
   Layers,
   Shield,
   Baby,
-  Cake
+  Cake,
+  Wrench
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ const navigation: NavigationItem[] = [
   { name: "Events", href: "/events", icon: Calendar },
   { name: "Birthdays", href: "/birthdays", icon: Cake },
   { name: "Attendance", href: "/attendance", icon: UserCheck },
+  { name: "Tools", href: "/tools", icon: Wrench },
   { name: "Settings", href: "/settings", icon: Settings },
   { 
     name: "System", 

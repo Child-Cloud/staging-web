@@ -73,7 +73,200 @@ import {
   insertStudentJournalAcknowledgementSchema
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
+import { PDFService } from "./services/pdfService";
 import authRoutes from "./auth-routes";
+
+// Generate student cards HTML for PDF generation
+function generateStudentCardsHTML(students: any[], template: any, customization: any, school: any): string {
+  const cardsPerRow = 2;
+  const cardsHTML = students.map((student, index) => {
+    const isNewRow = index % cardsPerRow === 0;
+    const isEndRow = (index + 1) % cardsPerRow === 0 || index === students.length - 1;
+    
+    let cardHTML = '';
+    
+    if (isNewRow) {
+      cardHTML += '<div style="display: flex; gap: 20px; margin-bottom: 20px; page-break-inside: avoid;">';
+    }
+    
+    // Generate individual card based on template
+    cardHTML += generateSingleCardHTML(student, template, customization, school);
+    
+    if (isEndRow) {
+      cardHTML += '</div>';
+    }
+    
+    return cardHTML;
+  }).join('');
+
+  return `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Student ID Cards</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                background: white;
+                padding: 20px;
+            }
+            
+            .card {
+                width: 250px;
+                height: 350px;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+                position: relative;
+                flex-shrink: 0;
+            }
+            
+            @media print {
+                body { margin: 0; padding: 10px; }
+                .card { break-inside: avoid; }
+            }
+        </style>
+    </head>
+    <body>
+        ${cardsHTML}
+    </body>
+    </html>
+  `;
+}
+
+function generateSingleCardHTML(student: any, template: any, customization: any, school: any): string {
+  switch (template.id) {
+    case 'template2':
+      return `
+        <div class="card" style="background: white; border: 2px solid #e5e7eb;">
+          <!-- Blue gradient header -->
+          <div style="background: linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%); height: 80px; display: flex; align-items: center; justify-content: center; color: white;">
+            <div style="text-align: center;">
+              <div style="font-size: 14px; font-weight: bold;">${school.name}</div>
+              <div style="font-size: 10px; opacity: 0.9;">Student ID</div>
+            </div>
+          </div>
+          
+          <!-- Main content -->
+          <div style="padding: 16px; text-align: center;">
+            <!-- Photo -->
+            <div style="width: 120px; height: 120px; margin: 0 auto 16px auto; border-radius: 50%; border: 4px solid #3B82F6; overflow: hidden; background: #f3f4f6;">
+              ${student.photoUrl ? 
+                `<img src="${student.photoUrl}" alt="${student.name}" style="width: 100%; height: 100%; object-fit: cover;">` :
+                `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: #6b7280;">${student.name.split(' ').map((n: string) => n[0]).join('')}</div>`
+              }
+            </div>
+            
+            <!-- Student name and class -->
+            <div style="margin-bottom: 20px;">
+              <div style="font-size: 18px; font-weight: bold; color: #1e40af; margin-bottom: 4px;">${student.name}</div>
+              <div style="font-size: 14px; color: #6b7280;">${student.className ? `Grade ${student.className}` : 'Student'}</div>
+            </div>
+            
+            <!-- Student details -->
+            <div style="text-align: left; font-size: 12px; line-height: 1.5;">
+              ${customization.selectedFields.includes("admissionNo") && student.admissionNo ? 
+                `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                  <span style="color: #6b7280;">Student ID</span>
+                  <span style="color: #111827; font-weight: 500;">: ${student.admissionNo}</span>
+                </div>` : ''
+              }
+              ${customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth ? 
+                `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                  <span style="color: #6b7280;">Date of Birth</span>
+                  <span style="color: #111827; font-weight: 500;">: ${new Date(student.dateOfBirth).toLocaleDateString()}</span>
+                </div>` : ''
+              }
+              ${customization.selectedFields.includes("bloodGroup") && student.bloodGroup ? 
+                `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                  <span style="color: #6b7280;">Blood Group</span>
+                  <span style="color: #111827; font-weight: 500;">: ${student.bloodGroup}</span>
+                </div>` : ''
+              }
+              ${customization.selectedFields.includes("emergencyContact") && student.emergencyContact ? 
+                `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                  <span style="color: #6b7280;">Emergency</span>
+                  <span style="color: #111827; font-weight: 500;">: ${student.emergencyContact}</span>
+                </div>` : ''
+              }
+            </div>
+            
+            <!-- Website footer -->
+            <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #3B82F6; font-weight: 500;">
+              ${school.website || 'www.school.edu'}
+            </div>
+          </div>
+        </div>
+      `;
+    
+    case 'playful':
+      return `
+        <div class="card" style="background: linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%); position: relative;">
+          <!-- Decorative bunting -->
+          <div style="position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center;">
+            <svg width="120" height="20" viewBox="0 0 120 20">
+              <polygon points="5,2 15,2 10,12" fill="#FF6B6B"/>
+              <polygon points="15,2 25,2 20,12" fill="#4ECDC4"/>
+              <polygon points="25,2 35,2 30,12" fill="#45B7D1"/>
+              <polygon points="35,2 45,2 40,12" fill="#96CEB4"/>
+              <polygon points="45,2 55,2 50,12" fill="#FECA57"/>
+              <polygon points="55,2 65,2 60,12" fill="#FF9FF3"/>
+              <polygon points="65,2 75,2 70,12" fill="#54A0FF"/>
+            </svg>
+          </div>
+          
+          <!-- School name -->
+          <div style="text-align: center; margin-top: 50px; margin-bottom: 20px;">
+            <div style="font-size: 14px; font-weight: bold; color: #4b5563;">${school.name}</div>
+          </div>
+          
+          <!-- Photo -->
+          <div style="width: 88px; height: 88px; margin: 0 auto 20px auto; border-radius: 16px; border: 3px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; background: #f3f4f6;">
+            ${student.photoUrl ? 
+              `<img src="${student.photoUrl}" alt="${student.name}" style="width: 100%; height: 100%; object-fit: cover;">` :
+              `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: #6b7280;">${student.name.split(' ').map((n: string) => n[0]).join('')}</div>`
+            }
+          </div>
+          
+          <!-- Student info -->
+          <div style="text-align: center; padding: 0 20px;">
+            <div style="font-size: 16px; font-weight: bold; color: #111827; margin-bottom: 8px;">${student.name}</div>
+            <div style="font-size: 14px; color: #6b7280; font-weight: 500; margin-bottom: 16px;">STUDENT</div>
+            <div style="font-size: 12px; color: #ea580c; font-weight: 500; line-height: 1.4;">
+              ${customization.selectedFields.includes("admissionNo") && student.admissionNo ? `Admission No. : ${student.admissionNo}<br>` : ''}
+              ${customization.selectedFields.includes("bloodGroup") && student.bloodGroup ? `Blood Group : ${student.bloodGroup}<br>` : ''}
+              ${customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth ? `Date of Birth : ${new Date(student.dateOfBirth).toLocaleDateString()}` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    
+    default:
+      return `
+        <div class="card" style="background: white; border: 1px solid #e5e7eb;">
+          <div style="padding: 20px; text-align: center;">
+            <h3 style="color: #111827; margin-bottom: 10px;">${school.name}</h3>
+            <div style="width: 80px; height: 80px; margin: 0 auto 15px auto; border-radius: 50%; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; color: #6b7280;">
+              ${student.photoUrl ? 
+                `<img src="${student.photoUrl}" alt="${student.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">` :
+                student.name.split(' ').map((n: string) => n[0]).join('')
+              }
+            </div>
+            <div style="font-size: 16px; font-weight: bold; color: #111827; margin-bottom: 5px;">${student.name}</div>
+            <div style="font-size: 14px; color: #6b7280;">STUDENT</div>
+          </div>
+        </div>
+      `;
+  }
+}
 
 // Generate professional invoice email HTML
 async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, contact: any) {
@@ -521,6 +714,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Upload media file directly
   app.post("/api/media/upload", noCacheMiddleware, requireAuth, upload.single('file'), (req, res) => mediaService.uploadMediaFile(req, res));
+
+  // Student Cards PDF Generation
+  app.post("/api/student-cards/generate-pdf", requireAuth, async (req, res) => {
+    try {
+      const { students, template, customization } = req.body;
+      
+      if (!students || !template || !customization) {
+        return res.status(400).json({ message: "Missing required data" });
+      }
+
+      // Get the current user's school for context
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get school information
+      const school = await storage.getSchool(currentUser.schoolId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+
+      // Generate HTML for all student cards
+      const cardHTML = generateStudentCardsHTML(students, template, customization, school);
+      
+      // Generate PDF using PDFService
+      const pdfResult = await PDFService.generateStatementPDF({
+        html: cardHTML,
+        fileName: `student-cards-${new Date().toISOString().split('T')[0]}.pdf`,
+        schoolId: currentUser.schoolId,
+        format: 'A4',
+        orientation: 'portrait',
+        margin: {
+          top: '0.5in',
+          right: '0.5in',
+          bottom: '0.5in',
+          left: '0.5in'
+        }
+      });
+
+      // Send PDF as response
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${pdfResult.fileName}"`);
+      res.send(pdfResult.buffer);
+
+    } catch (error) {
+      console.error('Error generating student cards PDF:', error);
+      res.status(500).json({ message: 'Failed to generate PDF' });
+    }
+  });
   
   // Create new media file
   app.post("/api/media", noCacheMiddleware, (req, res) => mediaService.createMediaFile(req, res));

@@ -143,6 +143,87 @@ export default function TemplateCustomization({
           </div>
         );
         
+      case 'template2':
+        return (
+          <div className="w-full h-full bg-white relative shadow-lg rounded-lg overflow-hidden">
+            {/* Blue gradient header */}
+            <div className="relative" style={{ background: 'linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%)', height: '60px' }}>
+              <div className="flex items-center justify-center h-full text-white">
+                {/* School logo placeholder */}
+                <div className="w-8 h-8 rounded-full border-2 border-white mr-2 flex items-center justify-center">
+                  <div className="text-sm">🎓</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-sm font-bold">Bright Future Academy</div>
+                  <div className="text-xs opacity-90">Student ID</div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Main content */}
+            <div className="p-4">
+              {/* Large circular photo */}
+              <div className="w-24 h-24 mx-auto mb-4 overflow-hidden rounded-full bg-gray-200 border-4 border-blue-200">
+                <div className="w-full h-full bg-gray-300"></div>
+              </div>
+              
+              {/* Student name and grade */}
+              <div className="text-center mb-6">
+                <div 
+                  className="font-bold text-blue-900"
+                  style={{ 
+                    fontSize: `${customization.nameFont.size / 2}px`,
+                    color: customization.textColor 
+                  }}
+                >
+                  Thando Mlambo
+                </div>
+                <div 
+                  className="text-gray-600"
+                  style={{ 
+                    fontSize: `${customization.typeFont.size / 3}px`
+                  }}
+                >
+                  Grade 10
+                </div>
+              </div>
+              
+              {/* Student details with proper spacing */}
+              <div className="space-y-2 text-sm">
+                {customization.selectedFields.includes("admissionNo") && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Student ID</span>
+                    <span className="text-gray-900 font-medium">: BFA-2023-001</span>
+                  </div>
+                )}
+                {customization.selectedFields.includes("dateOfBirth") && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Date of Birth</span>
+                    <span className="text-gray-900 font-medium">: 15/05/2008</span>
+                  </div>
+                )}
+                {customization.selectedFields.includes("bloodGroup") && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Blood Group</span>
+                    <span className="text-gray-900 font-medium">: A+</span>
+                  </div>
+                )}
+                {customization.selectedFields.includes("emergencyContact") && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Emergency</span>
+                    <span className="text-gray-900 font-medium">: 083 123 4567</span>
+                  </div>
+                )}
+              </div>
+              
+              {/* Website footer */}
+              <div className="text-center mt-6 text-sm text-blue-600 font-medium">
+                www.brightfuture.ac.za
+              </div>
+            </div>
+          </div>
+        );
+        
       case 'professional':
         return (
           <div className="w-full h-full relative" style={{ background: 'linear-gradient(135deg, #2E5A87 0%, #1A365D 100%)' }}>

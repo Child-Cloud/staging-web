@@ -16,6 +16,15 @@ const templates = [
     supportedFields: ["photo", "name", "admissionNo", "bloodGroup", "dateOfBirth", "qrCode"]
   },
   {
+    id: "template2",
+    name: "Corporate Professional",
+    description: "Clean corporate design with blue gradient header and organized layout",
+    category: "modern" as const,
+    primaryColor: "#3B82F6",
+    previewUrl: "/templates/template2.png",
+    supportedFields: ["photo", "name", "grade", "admissionNo", "bloodGroup", "dateOfBirth", "emergencyContact"]
+  },
+  {
     id: "professional", 
     name: "Blue Waves",
     description: "Clean professional design with flowing wave patterns",
@@ -125,6 +134,64 @@ export default function TemplateSelection({ selectedTemplate, onTemplateSelect, 
             {/* QR Code */}
             <div className="absolute bottom-3 right-3 w-10 h-10 bg-gray-800 rounded-lg">
               <div className="w-full h-full" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Cpath d=\'M10 10h15v15H10zm20 0h5v5h-5zm10 0h5v5h-5zm15 0h15v15H60zm25 0h5v5h-5zM10 30h5v5h-5zm15 0h5v5h-5zm35 0h5v5h-5zm15 0h5v5h-5zM10 40h15v15H10zm30 0h10v5H40zm20 0h15v15H60zm25 0h5v5h-5z\' fill=\'%23FFF\'/%3E%3C/svg%3E")', backgroundSize: 'cover' }}></div>
+            </div>
+          </div>
+        );
+        
+      case 'template2':
+        return (
+          <div className="w-full h-full bg-white relative shadow-lg rounded-lg overflow-hidden">
+            {/* Blue gradient header */}
+            <div className="relative" style={{ background: 'linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%)', height: '35px' }}>
+              <div className="flex items-center justify-center h-full text-white">
+                {/* School logo placeholder */}
+                <div className="w-4 h-4 rounded-full border border-white mr-1 flex items-center justify-center">
+                  <div className="text-xs">🎓</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs font-bold">Bright Future Academy</div>
+                  <div className="text-xs opacity-90" style={{ fontSize: '8px' }}>Student ID</div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Main content */}
+            <div className="p-2">
+              {/* Large circular photo */}
+              <div className="w-12 h-12 mx-auto mb-2 overflow-hidden rounded-full bg-gray-200 border-2 border-blue-200">
+                <div className="w-full h-full bg-gray-300"></div>
+              </div>
+              
+              {/* Student name and grade */}
+              <div className="text-center mb-2">
+                <div className="font-bold text-xs text-blue-900">Thando Mlambo</div>
+                <div className="text-xs text-gray-600" style={{ fontSize: '8px' }}>Grade 10</div>
+              </div>
+              
+              {/* Student details with proper spacing */}
+              <div className="space-y-0.5" style={{ fontSize: '7px' }}>
+                <div className="flex justify-between">
+                  <span className="text-gray-700">Student ID</span>
+                  <span className="text-gray-900 font-medium">: BFA-2023-001</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-700">Date of Birth</span>
+                  <span className="text-gray-900 font-medium">: 15/05/2008</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-700">Blood Group</span>
+                  <span className="text-gray-900 font-medium">: A+</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-700">Emergency</span>
+                  <span className="text-gray-900 font-medium">: 083 123 4567</span>
+                </div>
+              </div>
+              
+              {/* Website footer */}
+              <div className="text-center mt-2 text-blue-600 font-medium" style={{ fontSize: '7px' }}>
+                www.brightfuture.ac.za
+              </div>
             </div>
           </div>
         );

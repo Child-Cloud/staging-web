@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Download, FileText, Printer, Eye, Share2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { apiRequest } from "@/lib/queryClient";
 
 interface CardTemplate {
   id: string;
@@ -52,27 +53,36 @@ export default function PreviewDownload({
   const handleDownloadAll = async () => {
     setIsGenerating(true);
     try {
-      // Simulate PDF generation process
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // In a real implementation, this would:
-      // 1. Generate PDF for each student card
-      // 2. Combine into a single downloadable file
-      // 3. Trigger download
-      
-      const blob = new Blob(['Mock PDF content'], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
+      // Send request to generate PDF
+      const response = await apiRequest('/api/student-cards/generate-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          students: selectedStudents,
+          template: template,
+          customization: customization
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate PDF');
+      }
+
+      // Download the PDF
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `student-cards-${new Date().toISOString().split('T')[0]}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      window.URL.revokeObjectURL(url);
       
       onComplete();
     } catch (error) {
       console.error('Failed to generate cards:', error);
+      // You might want to add a toast notification here
     } finally {
       setIsGenerating(false);
     }
@@ -146,6 +156,93 @@ export default function PreviewDownload({
             <div className="absolute bg-blue-400 rounded-full opacity-70" style={{ top: `${40 * scale}px`, right: `${12 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
             {/* QR Code */}
             <div className="absolute bg-gray-800 rounded-lg" style={{ bottom: `${12 * scale}px`, right: `${12 * scale}px`, width: `${40 * scale}px`, height: `${40 * scale}px` }}></div>
+          </div>
+        );
+        
+      case 'template2':
+        return (
+          <div className={`${cardClass} bg-white relative shadow-lg rounded-lg overflow-hidden`}>
+            {/* Blue gradient header */}
+            <div className="relative" style={{ background: 'linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%)', height: `${80 * scale}px` }}>
+              <div className="flex items-center justify-center h-full text-white">
+                {/* School logo placeholder */}
+                <div className="rounded-full border-2 border-white mr-2 flex items-center justify-center" style={{ width: `${24 * scale}px`, height: `${24 * scale}px` }}>
+                  <div style={{ fontSize: `${12 * scale}px` }}>🎓</div>
+                </div>
+                <div className="text-center">
+                  <div className="font-bold" style={{ fontSize: `${14 * scale}px` }}>Bright Future Academy</div>
+                  <div className="opacity-90" style={{ fontSize: `${10 * scale}px` }}>Student ID</div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Main content */}
+            <div style={{ padding: `${16 * scale}px` }}>
+              {/* Large circular photo */}
+              <div className="mx-auto mb-4 overflow-hidden rounded-full bg-gray-200 border-4 border-blue-200" style={{ width: `${120 * scale}px`, height: `${120 * scale}px` }}>
+                {student.photoUrl ? (
+                  <img src={student.photoUrl} alt={student.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gray-300 flex items-center justify-center font-bold text-gray-600" style={{ fontSize: `${24 * scale}px` }}>
+                    {student.name.split(' ').map(n => n[0]).join('')}
+                  </div>
+                )}
+              </div>
+              
+              {/* Student name and grade */}
+              <div className="text-center" style={{ marginBottom: `${24 * scale}px` }}>
+                <div 
+                  className="font-bold text-blue-900"
+                  style={{ 
+                    fontSize: `${customization.nameFont.size * scale / 2}px`,
+                    color: customization.textColor 
+                  }}
+                >
+                  {student.name}
+                </div>
+                <div 
+                  className="text-gray-600"
+                  style={{ 
+                    fontSize: `${customization.typeFont.size * scale / 3}px`
+                  }}
+                >
+                  {student.className ? `Grade ${student.className}` : 'Student'}
+                </div>
+              </div>
+              
+              {/* Student details with proper spacing */}
+              <div className="space-y-2" style={{ fontSize: `${14 * scale}px` }}>
+                {customization.selectedFields.includes("admissionNo") && student.admissionNo && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Student ID</span>
+                    <span className="text-gray-900 font-medium">: {student.admissionNo}</span>
+                  </div>
+                )}
+                {customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Date of Birth</span>
+                    <span className="text-gray-900 font-medium">: {new Date(student.dateOfBirth).toLocaleDateString()}</span>
+                  </div>
+                )}
+                {customization.selectedFields.includes("bloodGroup") && student.bloodGroup && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Blood Group</span>
+                    <span className="text-gray-900 font-medium">: {student.bloodGroup}</span>
+                  </div>
+                )}
+                {customization.selectedFields.includes("emergencyContact") && student.emergencyContact && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-700">Emergency</span>
+                    <span className="text-gray-900 font-medium">: {student.emergencyContact}</span>
+                  </div>
+                )}
+              </div>
+              
+              {/* Website footer */}
+              <div className="text-center text-blue-600 font-medium" style={{ marginTop: `${24 * scale}px`, fontSize: `${14 * scale}px` }}>
+                www.brightfuture.ac.za
+              </div>
+            </div>
           </div>
         );
         

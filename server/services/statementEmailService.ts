@@ -30,7 +30,7 @@ export class StatementEmailService {
   ): Promise<{ success: boolean; emailId?: string; error?: string }> {
     try {
       // Import required services
-      const { db } = await import('../database');
+      const { db } = await import('../db');
       const { schools, financeInvoices } = await import('../../shared/schema');
       const { eq, and } = await import('drizzle-orm');
       const { PDFService } = await import('./pdfService');

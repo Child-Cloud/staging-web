@@ -300,8 +300,8 @@ IMPORTANT:
       throw new Error('Email not found');
     }
 
-    // Get sender information
-    const [sender] = await db.select().from(staff).where(eq(staff.id, email.senderId));
+    // Get sender information (all staff are in users table now)
+    const [sender] = await db.select().from(users).where(eq(users.id, email.senderId));
     if (!sender) {
       throw new Error('Sender not found');
     }

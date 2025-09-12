@@ -510,7 +510,7 @@ export class FamilyFinancialAggregationService {
       .where(and(
         eq(financeInvoices.contactId, contactId),
         eq(financeInvoices.schoolId, schoolId),
-        gte(financeInvoices.issueDate, sql`date('now', '-6 months')`)
+        gte(financeInvoices.issueDate, sql`CURRENT_DATE - INTERVAL '6 months'`)
       ));
 
       const avgMonthlyAmount = Number(avgMonthlyInvoiceResult[0]?.avgAmount || 0);

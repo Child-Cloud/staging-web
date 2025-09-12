@@ -8521,6 +8521,39 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Get Single Family Financial Summary (Family Details Modal)
+  app.get("/api/finance/family-summary/:contactId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const currentUser = req.session.user;
+      if (!currentUser) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const { contactId } = req.params;
+      const schoolId = currentUser.schoolId!;
+
+      // Import FamilyFinancialAggregationService dynamically
+      const { FamilyFinancialAggregationService } = await import('./services/familyFinancialAggregationService');
+
+      // Get single family financial summary
+      const summary = await FamilyFinancialAggregationService.getFamilyFinancialSummary(contactId, schoolId);
+
+      if (!summary) {
+        return res.status(404).json({ message: "Family details not found" });
+      }
+
+      res.json(summary);
+
+    } catch (error) {
+      console.error('Failed to get family financial summary:', error);
+      res.status(500).json({ message: "Failed to fetch family summary" });
+    }
+  });
+
   // Send Bulk Family Statements
   app.post("/api/finance/statements/bulk-email", async (req, res) => {
     try {
@@ -8562,6 +8595,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(404).json({ message: "No valid statement data found" });
       }
 
+      // Use the current user ID directly as the sender (all staff are in users table)
       // Send bulk emails
       const result = await StatementEmailService.sendBulkFamilyStatements(
         statements,

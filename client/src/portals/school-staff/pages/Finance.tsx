@@ -26,6 +26,7 @@ import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
 import ViewInvoiceModal from "../components/ViewInvoiceModal";
 import FinanceSettingsTab from "../components/FinanceSettingsTab";
+import FamilyDetailsModal from "../components/FamilyDetailsModal";
 import { AddContactModal } from "@/components/modals/AddContactModal";
 import { AddFinanceItemModal } from "@/components/modals/AddFinanceItemModal";
 import { RecordPaymentModal } from "@/components/modals/RecordPaymentModal";
@@ -123,7 +124,82 @@ export default function Finance() {
   const [viewInvoiceOpen, setViewInvoiceOpen] = useState(false);
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
   const [isExportingTPN, setIsExportingTPN] = useState(false);
+  const [viewFamilyDetailsId, setViewFamilyDetailsId] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Send Bulk Statements Mutation
+  const sendBulkStatementsMutation = useMutation({
+    mutationFn: async (contactIds: string[]) => {
+      return apiRequest('/api/finance/statements/bulk-email', {
+        method: 'POST',
+        body: JSON.stringify({
+          contactIds,
+          statementPeriod: 'September 2025'
+        })
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Bulk Statements Sent",
+        description: `Successfully sent ${data.successful} statements, ${data.failed} failed.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error Sending Statements",
+        description: "Failed to send bulk statements. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Send Single Statement Mutation
+  const sendSingleStatementMutation = useMutation({
+    mutationFn: async (contactId: string) => {
+      return apiRequest('/api/finance/statements/bulk-email', {
+        method: 'POST',
+        body: JSON.stringify({
+          contactIds: [contactId],
+          statementPeriod: 'September 2025'
+        })
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Statement Sent",
+        description: "Family statement has been sent successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error Sending Statement",
+        description: "Failed to send statement. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleSendBulkStatements = () => {
+    if (!familySummaries || familySummaries.length === 0) {
+      toast({
+        title: "No Families Found",
+        description: "Please add finance contacts before sending statements.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const contactIds = familySummaries.map(family => family.contactId);
+    sendBulkStatementsMutation.mutate(contactIds);
+  };
+
+  const handleEmailStatement = (contactId: string) => {
+    sendSingleStatementMutation.mutate(contactId);
+  };
+
+  const handleViewDetails = (contactId: string) => {
+    setViewFamilyDetailsId(contactId);
+  };
 
   // Handle URL parameters to set initial tab
   useEffect(() => {
@@ -739,22 +815,8 @@ export default function Finance() {
               </Button>
               <Button 
                 data-testid="button-bulk-statement-email"
-                onClick={() => {
-                  if (!familySummaries || familySummaries.length === 0) {
-                    toast({
-                      title: "No Families Found",
-                      description: "Please add finance contacts before sending statements.",
-                      variant: "destructive"
-                    });
-                    return;
-                  }
-                  
-                  // Show confirmation dialog for bulk send
-                  toast({
-                    title: "Bulk Email Ready",
-                    description: `Ready to send statements to ${familySummaries.length} families. Integration complete!`,
-                  });
-                }}
+                onClick={handleSendBulkStatements}
+                disabled={sendBulkStatementsMutation.isPending}
               >
                 <Send className="h-4 w-4 mr-2" />
                 Send Bulk Statements
@@ -928,12 +990,8 @@ export default function Finance() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => {
-                              toast({
-                                title: "Statement Email",
-                                description: `Ready to send statement to ${family.familyName}`,
-                              });
-                            }}
+                            onClick={() => handleEmailStatement(family.contactId)}
+                            disabled={sendSingleStatementMutation.isPending}
                             data-testid={`button-email-statement-${family.contactId}`}
                           >
                             <Send className="h-4 w-4 mr-1" />
@@ -942,12 +1000,7 @@ export default function Finance() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => {
-                              toast({
-                                title: "Family Details",
-                                description: `Viewing details for ${family.familyName}`,
-                              });
-                            }}
+                            onClick={() => handleViewDetails(family.contactId)}
                             data-testid={`button-view-family-${family.contactId}`}
                           >
                             <Eye className="h-4 w-4 mr-1" />
@@ -1205,6 +1258,12 @@ export default function Finance() {
         onSendInvoice={(invoiceId) => {
           handleSendInvoice(invoiceId);
         }}
+      />
+
+      {/* Family Details Modal */}
+      <FamilyDetailsModal
+        contactId={viewFamilyDetailsId}
+        onClose={() => setViewFamilyDetailsId(null)}
       />
     </div>
   );

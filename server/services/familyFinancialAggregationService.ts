@@ -398,30 +398,35 @@ export class FamilyFinancialAggregationService {
       });
     }
 
-    // Get recent statements
-    const recentStatements = await db.select({
-      date: financeStatements.statementDate,
-      description: sql<string>`'Statement ' || ${financeStatements.statementNumber}`,
-      amount: financeStatements.closingBalance,
-      referenceNumber: financeStatements.statementNumber
-    })
-    .from(financeStatements)
-    .where(and(
-      eq(financeStatements.contactId, contactId),
-      eq(financeStatements.schoolId, schoolId),
-      gte(financeStatements.statementDate, fromDate)
-    ))
-    .orderBy(desc(financeStatements.statementDate))
-    .limit(5);
+    // Get recent statements (skip for now if table doesn't exist)
+    try {
+      const recentStatements = await db.select({
+        date: financeStatements.statementDate,
+        description: sql<string>`'Statement ' || ${financeStatements.statementNumber}`,
+        amount: financeStatements.closingBalance,
+        referenceNumber: financeStatements.statementNumber
+      })
+      .from(financeStatements)
+      .where(and(
+        eq(financeStatements.contactId, contactId),
+        eq(financeStatements.schoolId, schoolId),
+        gte(financeStatements.statementDate, fromDate)
+      ))
+      .orderBy(desc(financeStatements.statementDate))
+      .limit(5);
 
-    for (const statement of recentStatements) {
-      activity.push({
-        date: statement.date,
-        type: 'STATEMENT',
-        description: statement.description,
-        amount: Number(statement.amount || 0),
-        referenceNumber: statement.referenceNumber || 'Unknown'
-      });
+      for (const statement of recentStatements) {
+        activity.push({
+          date: statement.date,
+          type: 'STATEMENT',
+          description: statement.description,
+          amount: Number(statement.amount || 0),
+          referenceNumber: statement.referenceNumber || 'Unknown'
+        });
+      }
+    } catch (error) {
+      // Skip statements if table doesn't exist yet
+      console.warn('financeStatements table not available:', error.message);
     }
 
     // Sort all activity by date (most recent first)

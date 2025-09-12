@@ -8469,28 +8469,46 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const schoolId = currentUser.schoolId!;
 
-      // Get all finance contacts for the school
+      // Get all active finance contacts for the school that have at least one linked child
       const financeContactsData = await db.select({
         id: financeContacts.id,
         name: financeContacts.name
       })
       .from(financeContacts)
-      .where(eq(financeContacts.schoolId, schoolId))
+      .where(and(
+        eq(financeContacts.schoolId, schoolId),
+        eq(financeContacts.isActive, true)
+      ))
       .orderBy(financeContacts.name);
 
       // Import FamilyFinancialAggregationService dynamically
       const { FamilyFinancialAggregationService } = await import('./services/familyFinancialAggregationService');
 
-      const familySummaries = [];
+      // Filter contacts that have at least one linked child and get summaries in parallel
+      const contactsWithChildren = [];
       for (const contact of financeContactsData) {
-        const summary = await FamilyFinancialAggregationService.getFamilyFinancialSummary(
-          contact.id,
-          schoolId
-        );
-        if (summary) {
-          familySummaries.push(summary);
+        // Check if this contact has any linked students
+        const [linkedChild] = await db.select({ studentId: contactStudents.studentId })
+          .from(contactStudents)
+          .where(eq(contactStudents.contactId, contact.id))
+          .limit(1);
+        
+        if (linkedChild) {
+          contactsWithChildren.push(contact);
         }
       }
+
+      // Get all summaries in parallel using Promise.all
+      const summaryPromises = contactsWithChildren.map(contact => 
+        FamilyFinancialAggregationService.getFamilyFinancialSummary(contact.id, schoolId)
+      );
+      
+      const summaryResults = await Promise.all(summaryPromises);
+      
+      // Filter out null results and include families even with zero outstanding balances
+      const familySummaries = summaryResults.filter(summary => 
+        summary && summary.childCount > 0
+      );
 
       // Sort by total outstanding (highest first)
       familySummaries.sort((a, b) => b.totalOutstanding - a.totalOutstanding);

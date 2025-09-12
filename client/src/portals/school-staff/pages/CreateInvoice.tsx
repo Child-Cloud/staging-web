@@ -79,10 +79,28 @@ export default function CreateInvoice() {
     queryKey: ['/api/finance/items'],
   });
 
-  // Fetch students for the selected contact
-  const { data: students = [], isLoading: studentsLoading } = useQuery<Student[]>({
-    queryKey: ['/api/finance/contacts', selectedContactId, 'students'],
+  // Fetch family summary which includes children/students data
+  const { data: familyData, isLoading: studentsLoading } = useQuery({
+    queryKey: ['/api/finance/contacts', selectedContactId, 'family-summary'],
     enabled: !!selectedContactId,
+  });
+
+  // Extract students from family data
+  const students = familyData?.children?.map((child: any) => ({
+    id: child.studentId,
+    firstName: child.name.split(' ')[0] || child.name,
+    lastName: child.name.split(' ').slice(1).join(' ') || '',
+    grade: 'Not specified', // We don't get grade from family summary
+  })) || [];
+
+  // Debug logging
+  console.log('CreateInvoice Debug - Using Family Summary:', {
+    selectedContactId,
+    familyData,
+    studentsData: students,
+    studentsLength: students.length,
+    studentsLoading,
+    firstStudent: students[0]
   });
 
   // Create invoice mutation

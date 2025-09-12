@@ -298,6 +298,33 @@ export class FinanceService {
         .values({ ...invoice, number: invoiceNumber })
         .returning();
 
+      // Get finance items to fetch accountId for each line
+      const itemIds = lines.map(line => line.itemId).filter(Boolean);
+      const itemAccounts: Record<string, string> = {};
+      
+      if (itemIds.length > 0) {
+        const items = await tx.select({
+          id: financeItems.id,
+          incomeAccountId: financeItems.incomeAccountId
+        })
+        .from(financeItems)
+        .where(inArray(financeItems.id, itemIds));
+        
+        items.forEach(item => {
+          if (item.incomeAccountId) {
+            itemAccounts[item.id] = item.incomeAccountId;
+          }
+        });
+      }
+      
+      // Get default income account if any line item doesn't have an account
+      const [defaultAccount] = await tx.select()
+        .from(glAccounts)
+        .where(and(
+          eq(glAccounts.schoolId, invoice.schoolId),
+          eq(glAccounts.code, '400') // Default income account code
+        ));
+
       // Create invoice lines with proper validation and tax adjustment
       const linesWithInvoiceId = lines.map((line, index) => {
         // Calculate lineTotal = quantity * unitPrice (both should be in cents)
@@ -305,9 +332,19 @@ export class FinanceService {
         const unitPrice = Number(line.unitPrice) || 0;
         const calculatedLineTotal = Math.round(quantity * unitPrice);
         
+        // Determine account ID: use item's account, or default income account
+        const accountId = line.itemId && itemAccounts[line.itemId] 
+          ? itemAccounts[line.itemId] 
+          : defaultAccount?.id;
+          
+        if (!accountId) {
+          throw new Error(`No income account found for item ${line.itemId} or default account not configured`);
+        }
+        
         const adjustedLine = {
           ...line,
           invoiceId: createdInvoice.id,
+          accountId,
           sortOrder: index + 1,
           lineTotal: calculatedLineTotal
         };

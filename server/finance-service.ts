@@ -324,6 +324,7 @@ export class FinanceService {
           eq(glAccounts.schoolId, invoice.schoolId),
           eq(glAccounts.code, '400') // Default income account code
         ));
+      
 
       // Create invoice lines with proper validation and tax adjustment
       const linesWithInvoiceId = lines.map((line, index) => {
@@ -333,12 +334,20 @@ export class FinanceService {
         const calculatedLineTotal = Math.round(quantity * unitPrice);
         
         // Determine account ID: use item's account, or default income account
-        const accountId = line.itemId && itemAccounts[line.itemId] 
-          ? itemAccounts[line.itemId] 
-          : defaultAccount?.id;
+        let accountId = null;
+        
+        // First try to get from item's income account
+        if (line.itemId && itemAccounts[line.itemId]) {
+          accountId = itemAccounts[line.itemId];
+        } 
+        // Fallback to default income account
+        else if (defaultAccount?.id) {
+          accountId = defaultAccount.id;
+        }
+        
           
         if (!accountId) {
-          throw new Error(`No income account found for item ${line.itemId} or default account not configured`);
+          throw new Error(`No income account found for item ${line.itemId} and no default account configured for school ${invoice.schoolId}`);
         }
         
         const adjustedLine = {

@@ -144,13 +144,23 @@ interface StudentProfileData {
 export default function StudentEditProfile() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState("student");
+  const [activeTab, setActiveTab] = useState<'student' | 'parents' | 'medical' | 'emergency' | 'consents' | 'documents' | 'billing' | 'journal' | 'admin'>('student');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
   const tpnRef = useRef<ResponsiblePayerRef>(null);
   const { toast } = useToast();
+
+  // Handle URL hash for tab navigation
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '');
+    const validTabs: Array<typeof activeTab> = ['student', 'parents', 'medical', 'emergency', 'consents', 'documents', 'billing', 'journal', 'admin'];
+    
+    if (hash && validTabs.includes(hash as typeof activeTab)) {
+      setActiveTab(hash as typeof activeTab);
+    }
+  }, []);
 
   // Media consent state
   const [photoConsent, setPhotoConsent] = useState<PhotoConsent>({

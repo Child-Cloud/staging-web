@@ -99,18 +99,23 @@ export class StatementEmailService {
       // Generate the statement email content
       const emailContent = this.generateStatementEmailTemplate(statementData);
       
-      // Create email draft with PDF attachment
+      // Create email draft without attachments first
       const draft = await EmailService.createDraft(
         {
           subject: emailContent.subject,
           body: emailContent.body,
           recipients: [statementData.parentEmail],
           recipientType: 'parents',
-          attachments: [`Statement_${statementData.statementNumber}.pdf`]
+          attachments: [] // No attachments in draft creation
         },
         senderId,
         schoolId
       );
+
+      // For now, skip PDF attachment until we properly implement object storage
+      // The issue is that EmailService expects files in object storage, not direct content
+      console.log(`PDF generated: ${pdfResult.fileName}, size: ${pdfResult.buffer?.length} bytes`);
+      console.log('Note: PDF attachment temporarily disabled - requires object storage integration');
 
       // Send the email
       await EmailService.sendEmail(draft.id);

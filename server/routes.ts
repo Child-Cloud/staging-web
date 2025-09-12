@@ -8470,7 +8470,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const schoolId = currentUser.schoolId!;
 
       // Get all finance contacts for the school
-      const financeContacts = await db.select({
+      const financeContactsData = await db.select({
         id: financeContacts.id,
         name: financeContacts.name
       })
@@ -8482,7 +8482,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       const { FamilyFinancialAggregationService } = await import('./services/familyFinancialAggregationService');
 
       const familySummaries = [];
-      for (const contact of financeContacts) {
+      for (const contact of financeContactsData) {
         const summary = await FamilyFinancialAggregationService.getFamilyFinancialSummary(
           contact.id,
           schoolId

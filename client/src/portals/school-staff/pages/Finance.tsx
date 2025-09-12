@@ -21,7 +21,8 @@ import {
   Settings,
   Send,
   Eye,
-  BarChart3
+  BarChart3,
+  Mail
 } from "lucide-react";
 import { format } from "date-fns";
 import CreateInvoiceModal from "../components/CreateInvoiceModal";
@@ -630,6 +631,14 @@ export default function Finance() {
                   <Button variant="outline" className="h-20 flex flex-col items-center gap-2">
                     <Building2 className="h-6 w-6" />
                     <span className="text-sm">View Reports</span>
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="h-20 flex flex-col items-center gap-2"
+                    data-testid="button-send-statement"
+                  >
+                    <Mail className="h-6 w-6" />
+                    <span className="text-sm">Send Statement</span>
                   </Button>
                   {/* TPN Export - Only show for South African schools */}
                   {schoolDetails?.country === "South Africa" && (

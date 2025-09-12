@@ -67,6 +67,216 @@ export default function TemplateCustomization({
 
   const canProceed = customization.selectedFields.length > 0 && customization.selectedFields.length <= 3;
 
+  const renderTemplatePreview = (template: CardTemplate, customization: CustomizationSettings) => {
+    switch (template.id) {
+      case 'playful':
+        return (
+          <div className="w-full h-full p-4 relative" style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
+            {/* Decorative bunting */}
+            <div className="absolute top-0 left-0 right-0 flex justify-center">
+              <svg width="140" height="25" viewBox="0 0 140 25" className="absolute top-2">
+                <polygon points="10,3 20,3 15,15" fill="#FF6B6B"/>
+                <polygon points="20,3 30,3 25,15" fill="#4ECDC4"/>
+                <polygon points="30,3 40,3 35,15" fill="#45B7D1"/>
+                <polygon points="40,3 50,3 45,15" fill="#96CEB4"/>
+                <polygon points="50,3 60,3 55,15" fill="#FECA57"/>
+                <polygon points="60,3 70,3 65,15" fill="#FF9FF3"/>
+                <polygon points="70,3 80,3 75,15" fill="#54A0FF"/>
+              </svg>
+            </div>
+            
+            {/* School name */}
+            <div className="text-center mt-6 mb-4">
+              <div className="text-sm font-bold" style={{ color: customization.textColor }}>Little People Montessori</div>
+            </div>
+            
+            {/* Photo */}
+            <div className="w-24 h-24 mx-auto mb-4 overflow-hidden rounded-xl bg-gray-200 border-2 border-white shadow-sm">
+              <div className="w-full h-full bg-gray-300"></div>
+            </div>
+            
+            {/* Student info */}
+            <div className="text-center space-y-2">
+              <div 
+                className="font-bold"
+                style={{ 
+                  fontSize: `${customization.nameFont.size / 3}px`,
+                  color: customization.textColor 
+                }}
+              >
+                Caroline Smith
+              </div>
+              <div 
+                className="opacity-90"
+                style={{ 
+                  fontSize: `${customization.typeFont.size / 3}px`,
+                  color: customization.textColor 
+                }}
+              >
+                STUDENT
+              </div>
+              
+              {/* Dynamic Fields */}
+              <div className="space-y-1">
+                {customization.selectedFields.includes("admissionNo") && (
+                  <div className="text-xs text-orange-600">Admission No. : Illumine-123</div>
+                )}
+                {customization.selectedFields.includes("bloodGroup") && (
+                  <div className="text-xs text-orange-600">Blood Group : B+</div>
+                )}
+                {customization.selectedFields.includes("dateOfBirth") && (
+                  <div className="text-xs text-orange-600">Date of Birth : 08/08/2020</div>
+                )}
+              </div>
+            </div>
+            
+            {/* Decorative elements */}
+            <div className="absolute bottom-4 left-3 w-4 h-4 bg-green-400 rounded-full opacity-60"></div>
+            <div className="absolute bottom-8 left-2 w-2 h-2 bg-pink-400 rounded-full opacity-60"></div>
+            <div className="absolute top-8 right-3 w-2 h-2 bg-blue-400 rounded-full opacity-60"></div>
+            
+            {/* QR Code */}
+            <div className="absolute bottom-3 right-3 w-10 h-10 bg-gray-800 rounded"></div>
+          </div>
+        );
+        
+      case 'professional':
+        return (
+          <div className="w-full h-full relative" style={{ background: 'linear-gradient(135deg, #2E5A87 0%, #1A365D 100%)' }}>
+            {/* Header */}
+            <div className="text-center pt-4 pb-3 text-white">
+              <div className="text-sm font-bold">Little People Montessori</div>
+            </div>
+            
+            {/* Wave decoration */}
+            <div className="absolute top-12 left-0 right-0">
+              <svg width="100%" height="50" viewBox="0 0 200 50" className="text-white opacity-30">
+                <path d="M0,25 Q50,15 100,25 T200,25 L200,50 L0,50 Z" fill="currentColor"/>
+              </svg>
+            </div>
+            
+            {/* Main content */}
+            <div className="mt-8 mx-3 bg-white rounded-lg p-4 flex-1 relative">
+              {/* Photo */}
+              <div className="w-24 h-24 mx-auto mb-4 overflow-hidden rounded-full bg-gray-200 border-3 border-blue-100">
+                <div className="w-full h-full bg-gray-300"></div>
+              </div>
+              
+              {/* Student info */}
+              <div className="text-center space-y-2">
+                <div 
+                  className="font-bold"
+                  style={{ 
+                    fontSize: `${customization.nameFont.size / 3}px`,
+                    color: customization.textColor 
+                  }}
+                >
+                  Caroline Smith
+                </div>
+                <div 
+                  className="opacity-90 mb-3"
+                  style={{ 
+                    fontSize: `${customization.typeFont.size / 3}px`,
+                    color: customization.textColor 
+                  }}
+                >
+                  STUDENT
+                </div>
+                
+                {/* Dynamic Fields */}
+                <div className="space-y-1">
+                  {customization.selectedFields.includes("admissionNo") && (
+                    <div className="text-xs text-blue-600">Admission No. : Illumine-123</div>
+                  )}
+                  {customization.selectedFields.includes("bloodGroup") && (
+                    <div className="text-xs text-blue-600">Blood Group : B+</div>
+                  )}
+                  {customization.selectedFields.includes("dateOfBirth") && (
+                    <div className="text-xs text-blue-600">Date of Birth : 08/08/2020</div>
+                  )}
+                  {customization.selectedFields.includes("emergencyContact") && (
+                    <div className="text-xs text-blue-600">Emergency No. : (123) 456 789</div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            {/* Bottom wave */}
+            <div className="absolute bottom-0 left-0 right-0">
+              <svg width="100%" height="35" viewBox="0 0 200 35" className="text-white opacity-30">
+                <path d="M0,15 Q50,25 100,15 T200,15 L200,0 L0,0 Z" fill="currentColor"/>
+              </svg>
+            </div>
+          </div>
+        );
+        
+      case 'modern':
+        return (
+          <div className="w-full h-full bg-white relative">
+            {/* Orange geometric header */}
+            <div className="absolute top-0 left-0 w-10 h-10 bg-orange-400 rounded-br-3xl"></div>
+            <div className="absolute top-0 right-0 w-8 h-8 bg-orange-300 rounded-bl-2xl"></div>
+            
+            {/* School name */}
+            <div className="text-center pt-8 pb-3">
+              <div className="text-sm font-bold" style={{ color: customization.textColor }}>SCHOOL NAME</div>
+            </div>
+            
+            {/* Photo */}
+            <div className="w-24 h-24 mx-auto mb-4 overflow-hidden rounded-full bg-gray-200 border-2 border-orange-200">
+              <div className="w-full h-full bg-gray-300"></div>
+            </div>
+            
+            {/* Name and role */}
+            <div className="text-center mb-4">
+              <div 
+                className="font-bold"
+                style={{ 
+                  fontSize: `${customization.nameFont.size / 3}px`,
+                  color: customization.textColor 
+                }}
+              >
+                Caroline Smith
+              </div>
+              <div 
+                className="border-b border-orange-300 inline-block pb-1 mb-3"
+                style={{ 
+                  fontSize: `${customization.typeFont.size / 3}px`,
+                  color: customization.textColor 
+                }}
+              >
+                STUDENT
+              </div>
+            </div>
+            
+            {/* Info fields */}
+            <div className="space-y-1 px-4">
+              {customization.selectedFields.includes("admissionNo") && (
+                <div className="text-xs"><span className="text-orange-500 font-medium">Admission No :</span> <span className="text-gray-700">Illumine-123</span></div>
+              )}
+              {customization.selectedFields.includes("bloodGroup") && (
+                <div className="text-xs"><span className="text-orange-500 font-medium">Blood Group :</span> <span className="text-gray-700">B+</span></div>
+              )}
+              {customization.selectedFields.includes("dateOfBirth") && (
+                <div className="text-xs"><span className="text-orange-500 font-medium">Date of Birth :</span> <span className="text-gray-700">08/08/2020</span></div>
+              )}
+            </div>
+            
+            {/* Geometric decorations */}
+            <div className="absolute bottom-3 left-3 w-5 h-5 bg-orange-200 rounded-full opacity-60"></div>
+            <div className="absolute bottom-8 left-2 w-3 h-3 bg-orange-300 rounded opacity-60"></div>
+            <div className="absolute bottom-4 right-10 w-4 h-4 bg-yellow-300 rounded opacity-60"></div>
+            
+            {/* Bottom geometric elements */}
+            <div className="absolute bottom-0 right-0 w-8 h-8 bg-orange-400 rounded-tl-2xl"></div>
+          </div>
+        );
+        
+      default:
+        return <div>Template preview not available</div>;
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8" data-testid="step-template-customization">
       {/* Customization Panel */}
@@ -246,69 +456,7 @@ export default function TemplateCustomization({
           <CardContent>
             <div className="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 rounded-lg flex items-center justify-center">
               {/* Live preview of the card with current customization */}
-              <div 
-                className="w-full h-full rounded-lg p-4 text-white relative"
-                style={{ 
-                  backgroundColor: template.primaryColor,
-                  color: customization.textColor 
-                }}
-              >
-                {/* School Header */}
-                <div className="text-center mb-3">
-                  <div className="font-bold text-sm">Little People Montessori</div>
-                </div>
-                
-                {/* Student Photo */}
-                <div className="w-20 h-20 bg-white/20 rounded-full mx-auto mb-3 flex items-center justify-center">
-                  <div className="w-16 h-16 bg-white/40 rounded-full"></div>
-                </div>
-                
-                {/* Student Info */}
-                <div className="text-center space-y-2">
-                  <div 
-                    className="font-bold"
-                    style={{ fontSize: `${customization.nameFont.size / 4}px` }}
-                  >
-                    Caroline Smith
-                  </div>
-                  <div 
-                    className="opacity-90"
-                    style={{ fontSize: `${customization.typeFont.size / 4}px` }}
-                  >
-                    STUDENT
-                  </div>
-                  
-                  {/* Dynamic Fields */}
-                  <div className="space-y-1 text-xs">
-                    {customization.selectedFields.includes("admissionNo") && (
-                      <div>Admission No: Illumine-123</div>
-                    )}
-                    {customization.selectedFields.includes("bloodGroup") && (
-                      <div>Blood Group: B+</div>
-                    )}
-                    {customization.selectedFields.includes("dateOfBirth") && (
-                      <div>Date of Birth: 08/08/2020</div>
-                    )}
-                    {customization.selectedFields.includes("allergies") && (
-                      <div>Allergies: None</div>
-                    )}
-                    {customization.selectedFields.includes("emergencyContact") && (
-                      <div>Emergency: +27 123 456</div>
-                    )}
-                    {customization.selectedFields.includes("parentContact") && (
-                      <div>Father: +27 123 456</div>
-                    )}
-                  </div>
-                </div>
-
-                {/* QR Code */}
-                <div className="absolute bottom-3 right-3 w-10 h-10 bg-white/20 rounded"></div>
-                
-                {/* Powered by */}
-                <div className="absolute bottom-1 left-3 text-xs opacity-70">
-                  Powered by Illumine
-                </div>
-              </div>
+              {renderTemplatePreview(template, customization)}
             </div>
           </CardContent>
         </Card>

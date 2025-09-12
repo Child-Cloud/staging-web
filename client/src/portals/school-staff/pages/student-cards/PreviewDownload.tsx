@@ -85,81 +85,199 @@ export default function PreviewDownload({
   };
 
   const renderStudentCard = (student: SelectedStudent, isPreview = false) => {
-    return (
-      <div 
-        className={`${isPreview ? 'w-full h-full' : 'w-64 h-80'} rounded-lg p-4 text-white relative shadow-lg`}
-        style={{ backgroundColor: template.primaryColor }}
-      >
-        {/* School Header */}
-        <div className="text-center mb-3">
-          <div className="font-bold text-sm">Little People Montessori</div>
-        </div>
-        
-        {/* Student Photo */}
-        <div className="w-16 h-16 mx-auto mb-3 overflow-hidden rounded-full bg-white/20 flex items-center justify-center">
-          {student.photoUrl ? (
-            <img 
-              src={student.photoUrl} 
-              alt={student.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-12 h-12 bg-white/40 rounded-full flex items-center justify-center text-xs font-bold" style={{ color: template.primaryColor }}>
-              {student.name.split(' ').map(n => n[0]).join('')}
+    const scale = isPreview ? 1 : 0.8;
+    const cardClass = isPreview ? 'w-full h-full' : 'w-64 h-80';
+    
+    switch (template.id) {
+      case 'playful':
+        return (
+          <div className={`${cardClass} p-4 relative shadow-lg rounded-lg`} style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
+            {/* Decorative bunting */}
+            <div className="absolute top-0 left-0 right-0 flex justify-center">
+              <svg width={140 * scale} height={25 * scale} viewBox="0 0 140 25" className="absolute" style={{ top: `${8 * scale}px` }}>
+                <polygon points="10,3 20,3 15,15" fill="#FF6B6B"/>
+                <polygon points="20,3 30,3 25,15" fill="#4ECDC4"/>
+                <polygon points="30,3 40,3 35,15" fill="#45B7D1"/>
+                <polygon points="40,3 50,3 45,15" fill="#96CEB4"/>
+                <polygon points="50,3 60,3 55,15" fill="#FECA57"/>
+                <polygon points="60,3 70,3 65,15" fill="#FF9FF3"/>
+                <polygon points="70,3 80,3 75,15" fill="#54A0FF"/>
+              </svg>
             </div>
-          )}
-        </div>
+            
+            {/* School name */}
+            <div className="text-center mb-4" style={{ marginTop: `${32 * scale}px` }}>
+              <div className="font-bold" style={{ fontSize: `${14 * scale}px`, color: customization.textColor }}>Little People Montessori</div>
+            </div>
+            
+            {/* Photo */}
+            <div className="mx-auto mb-4 overflow-hidden rounded-xl bg-gray-200 border-2 border-white shadow-sm" style={{ width: `${72 * scale}px`, height: `${72 * scale}px` }}>
+              {student.photoUrl ? (
+                <img src={student.photoUrl} alt={student.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-gray-300 flex items-center justify-center text-xs font-bold text-gray-600">
+                  {student.name.split(' ').map(n => n[0]).join('')}
+                </div>
+              )}
+            </div>
+            
+            {/* Student info */}
+            <div className="text-center space-y-2">
+              <div className="font-bold" style={{ fontSize: `${customization.nameFont.size * scale / 3}px`, color: customization.textColor }}>
+                {student.name}
+              </div>
+              <div className="opacity-90" style={{ fontSize: `${customization.typeFont.size * scale / 3}px`, color: customization.textColor }}>
+                STUDENT
+              </div>
+              
+              {/* Dynamic Fields */}
+              <div className="space-y-1">
+                {customization.selectedFields.includes("admissionNo") && student.admissionNo && (
+                  <div className="text-orange-600" style={{ fontSize: `${11 * scale}px` }}>Admission No. : {student.admissionNo}</div>
+                )}
+                {customization.selectedFields.includes("bloodGroup") && student.bloodGroup && (
+                  <div className="text-orange-600" style={{ fontSize: `${11 * scale}px` }}>Blood Group : {student.bloodGroup}</div>
+                )}
+                {customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth && (
+                  <div className="text-orange-600" style={{ fontSize: `${11 * scale}px` }}>Date of Birth : {new Date(student.dateOfBirth).toLocaleDateString()}</div>
+                )}
+              </div>
+            </div>
+            
+            {/* Decorative elements */}
+            <div className="absolute bg-green-400 rounded-full opacity-60" style={{ bottom: `${16 * scale}px`, left: `${12 * scale}px`, width: `${16 * scale}px`, height: `${16 * scale}px` }}></div>
+            <div className="absolute bg-pink-400 rounded-full opacity-60" style={{ bottom: `${32 * scale}px`, left: `${8 * scale}px`, width: `${8 * scale}px`, height: `${8 * scale}px` }}></div>
+            <div className="absolute bg-blue-400 rounded-full opacity-60" style={{ top: `${32 * scale}px`, right: `${12 * scale}px`, width: `${8 * scale}px`, height: `${8 * scale}px` }}></div>
+            
+            {/* QR Code */}
+            <div className="absolute bg-gray-800 rounded" style={{ bottom: `${12 * scale}px`, right: `${12 * scale}px`, width: `${32 * scale}px`, height: `${32 * scale}px` }}></div>
+          </div>
+        );
         
-        {/* Student Info */}
-        <div className="text-center space-y-2">
-          <div 
-            className="font-bold leading-tight"
-            style={{ 
-              fontSize: `${customization.nameFont.size / (isPreview ? 3 : 4)}px`,
-              color: customization.textColor 
-            }}
-          >
-            {student.name}
+      case 'professional':
+        return (
+          <div className={`${cardClass} relative shadow-lg rounded-lg`} style={{ background: 'linear-gradient(135deg, #2E5A87 0%, #1A365D 100%)' }}>
+            {/* Header */}
+            <div className="text-center text-white" style={{ paddingTop: `${16 * scale}px`, paddingBottom: `${12 * scale}px` }}>
+              <div className="font-bold" style={{ fontSize: `${14 * scale}px` }}>Little People Montessori</div>
+            </div>
+            
+            {/* Wave decoration */}
+            <div className="absolute left-0 right-0" style={{ top: `${48 * scale}px` }}>
+              <svg width="100%" height={50 * scale} viewBox="0 0 200 50" className="text-white opacity-30">
+                <path d="M0,25 Q50,15 100,25 T200,25 L200,50 L0,50 Z" fill="currentColor"/>
+              </svg>
+            </div>
+            
+            {/* Main content */}
+            <div className="bg-white rounded-lg relative" style={{ marginTop: `${32 * scale}px`, marginLeft: `${12 * scale}px`, marginRight: `${12 * scale}px`, padding: `${16 * scale}px` }}>
+              {/* Photo */}
+              <div className="mx-auto mb-4 overflow-hidden rounded-full bg-gray-200 border-3 border-blue-100" style={{ width: `${72 * scale}px`, height: `${72 * scale}px` }}>
+                {student.photoUrl ? (
+                  <img src={student.photoUrl} alt={student.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gray-300 flex items-center justify-center text-xs font-bold text-gray-600">
+                    {student.name.split(' ').map(n => n[0]).join('')}
+                  </div>
+                )}
+              </div>
+              
+              {/* Student info */}
+              <div className="text-center space-y-2">
+                <div className="font-bold" style={{ fontSize: `${customization.nameFont.size * scale / 3}px`, color: customization.textColor }}>
+                  {student.name}
+                </div>
+                <div className="opacity-90 mb-3" style={{ fontSize: `${customization.typeFont.size * scale / 3}px`, color: customization.textColor }}>
+                  STUDENT
+                </div>
+                
+                {/* Dynamic Fields */}
+                <div className="space-y-1">
+                  {customization.selectedFields.includes("admissionNo") && student.admissionNo && (
+                    <div className="text-blue-600" style={{ fontSize: `${11 * scale}px` }}>Admission No. : {student.admissionNo}</div>
+                  )}
+                  {customization.selectedFields.includes("bloodGroup") && student.bloodGroup && (
+                    <div className="text-blue-600" style={{ fontSize: `${11 * scale}px` }}>Blood Group : {student.bloodGroup}</div>
+                  )}
+                  {customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth && (
+                    <div className="text-blue-600" style={{ fontSize: `${11 * scale}px` }}>Date of Birth : {new Date(student.dateOfBirth).toLocaleDateString()}</div>
+                  )}
+                  {customization.selectedFields.includes("emergencyContact") && student.emergencyContact && (
+                    <div className="text-blue-600" style={{ fontSize: `${11 * scale}px` }}>Emergency No. : {student.emergencyContact}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            {/* Bottom wave */}
+            <div className="absolute bottom-0 left-0 right-0">
+              <svg width="100%" height={35 * scale} viewBox="0 0 200 35" className="text-white opacity-30">
+                <path d="M0,15 Q50,25 100,15 T200,15 L200,0 L0,0 Z" fill="currentColor"/>
+              </svg>
+            </div>
           </div>
-          <div 
-            className="opacity-90"
-            style={{ 
-              fontSize: `${customization.typeFont.size / (isPreview ? 3 : 4)}px`,
-              color: customization.textColor 
-            }}
-          >
-            STUDENT
-          </div>
-          
-          {/* Dynamic Fields */}
-          <div className="space-y-1 text-xs" style={{ color: customization.textColor }}>
-            {customization.selectedFields.includes("admissionNo") && student.admissionNo && (
-              <div>Admission No: {student.admissionNo}</div>
-            )}
-            {customization.selectedFields.includes("bloodGroup") && student.bloodGroup && (
-              <div>Blood Group: {student.bloodGroup}</div>
-            )}
-            {customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth && (
-              <div>Date of Birth: {new Date(student.dateOfBirth).toLocaleDateString()}</div>
-            )}
-            {customization.selectedFields.includes("emergencyContact") && student.emergencyContact && (
-              <div>Emergency: {student.emergencyContact}</div>
-            )}
-          </div>
-        </div>
-
-        {/* QR Code */}
-        <div className="absolute bottom-3 right-3 w-8 h-8 bg-white/20 rounded flex items-center justify-center">
-          <div className="w-6 h-6 bg-white/40 rounded"></div>
-        </div>
+        );
         
-        {/* Powered by */}
-        <div className="absolute bottom-1 left-3 text-xs opacity-70" style={{ color: customization.textColor }}>
-          Powered by Illumine
-        </div>
-      </div>
-    );
-  };
+      case 'modern':
+        return (
+          <div className={`${cardClass} bg-white relative shadow-lg rounded-lg`}>
+            {/* Orange geometric header */}
+            <div className="absolute top-0 left-0 bg-orange-400 rounded-br-3xl" style={{ width: `${40 * scale}px`, height: `${40 * scale}px` }}></div>
+            <div className="absolute top-0 right-0 bg-orange-300 rounded-bl-2xl" style={{ width: `${32 * scale}px`, height: `${32 * scale}px` }}></div>
+            
+            {/* School name */}
+            <div className="text-center" style={{ paddingTop: `${32 * scale}px`, paddingBottom: `${12 * scale}px` }}>
+              <div className="font-bold" style={{ fontSize: `${14 * scale}px`, color: customization.textColor }}>SCHOOL NAME</div>
+            </div>
+            
+            {/* Photo */}
+            <div className="mx-auto mb-4 overflow-hidden rounded-full bg-gray-200 border-2 border-orange-200" style={{ width: `${72 * scale}px`, height: `${72 * scale}px` }}>
+              {student.photoUrl ? (
+                <img src={student.photoUrl} alt={student.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-gray-300 flex items-center justify-center text-xs font-bold text-gray-600">
+                  {student.name.split(' ').map(n => n[0]).join('')}
+                </div>
+              )}
+            </div>
+            
+            {/* Name and role */}
+            <div className="text-center mb-4">
+              <div className="font-bold" style={{ fontSize: `${customization.nameFont.size * scale / 3}px`, color: customization.textColor }}>
+                {student.name}
+              </div>
+              <div className="border-b border-orange-300 inline-block pb-1 mb-3" style={{ fontSize: `${customization.typeFont.size * scale / 3}px`, color: customization.textColor }}>
+                STUDENT
+              </div>
+            </div>
+            
+            {/* Info fields */}
+            <div className="space-y-1" style={{ paddingLeft: `${16 * scale}px`, paddingRight: `${16 * scale}px` }}>
+              {customization.selectedFields.includes("admissionNo") && student.admissionNo && (
+                <div style={{ fontSize: `${11 * scale}px` }}><span className="text-orange-500 font-medium">Admission No :</span> <span className="text-gray-700">{student.admissionNo}</span></div>
+              )}
+              {customization.selectedFields.includes("bloodGroup") && student.bloodGroup && (
+                <div style={{ fontSize: `${11 * scale}px` }}><span className="text-orange-500 font-medium">Blood Group :</span> <span className="text-gray-700">{student.bloodGroup}</span></div>
+              )}
+              {customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth && (
+                <div style={{ fontSize: `${11 * scale}px` }}><span className="text-orange-500 font-medium">Date of Birth :</span> <span className="text-gray-700">{new Date(student.dateOfBirth).toLocaleDateString()}</span></div>
+              )}
+            </div>
+            
+            {/* Geometric decorations */}
+            <div className="absolute bg-orange-200 rounded-full opacity-60" style={{ bottom: `${12 * scale}px`, left: `${12 * scale}px`, width: `${20 * scale}px`, height: `${20 * scale}px` }}></div>
+            <div className="absolute bg-orange-300 rounded opacity-60" style={{ bottom: `${32 * scale}px`, left: `${8 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
+            <div className="absolute bg-yellow-300 rounded opacity-60" style={{ bottom: `${16 * scale}px`, right: `${40 * scale}px`, width: `${16 * scale}px`, height: `${16 * scale}px` }}></div>
+            
+            {/* Bottom geometric elements */}
+            <div className="absolute bottom-0 right-0 bg-orange-400 rounded-tl-2xl" style={{ width: `${32 * scale}px`, height: `${32 * scale}px` }}></div>
+          </div>
+        );
+        
+      default:
+        return <div>Template not supported</div>;
+    }
+  }
 
   return (
     <div className="space-y-6" data-testid="step-preview-download">

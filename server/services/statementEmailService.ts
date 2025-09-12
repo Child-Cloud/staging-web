@@ -30,7 +30,7 @@ export class StatementEmailService {
   ): Promise<{ success: boolean; emailId?: string; error?: string }> {
     try {
       // Import required services
-      const { db } = await import('../database');
+      const { db } = await import('../database.js');
       const { schools, financeInvoices } = await import('../../shared/schema');
       const { eq, and } = await import('drizzle-orm');
       const { PDFService } = await import('./pdfService');
@@ -60,9 +60,40 @@ export class StatementEmailService {
         lineItems: [] // Basic statement without line items for now
       };
 
+      // Generate HTML for the statement
+      const statementHTML = `
+        <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;">
+          <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2563eb; padding-bottom: 20px;">
+            <h1 style="color: #2563eb; margin: 0; font-size: 28px;">${school.name}</h1>
+            <p style="color: #6b7280; margin: 5px 0; font-size: 16px;">Family Statement</p>
+          </div>
+          
+          <div style="background: #f8fafc; padding: 25px; border-radius: 8px; margin-bottom: 25px;">
+            <h2 style="color: #1f2937; margin-top: 0; font-size: 22px;">Statement #${statementData.statementNumber}</h2>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0;">
+              <div>
+                <p style="margin: 5px 0;"><strong>Family:</strong> ${statementData.familyName}</p>
+                <p style="margin: 5px 0;"><strong>Children:</strong> ${statementData.children.map(c => c.name).join(', ')}</p>
+              </div>
+              <div>
+                <p style="margin: 5px 0;"><strong>Period:</strong> ${statementData.statementPeriod}</p>
+                <p style="margin: 5px 0;"><strong>Due Date:</strong> ${statementData.dueDate}</p>
+              </div>
+            </div>
+            
+            <div style="text-align: center; margin: 25px 0; padding: 20px; background: white; border-radius: 6px; border: 1px solid #e5e7eb;">
+              <p style="margin: 0; font-size: 14px; color: #6b7280;">Total Amount Due</p>
+              <p style="margin: 10px 0 0 0; font-size: 32px; font-weight: bold; color: #dc2626;">R${statementData.totalAmount.toFixed(2)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
       const pdfResult = await PDFService.generateStatementPDF({
-        statement: statementForPDF,
-        school: school
+        html: statementHTML,
+        fileName: `Statement_${statementData.statementNumber}.pdf`,
+        schoolId: schoolId
       });
 
       // Generate the statement email content
@@ -326,7 +357,6 @@ For queries, please contact our finance office directly.
 
       // Import financeInvoices table for queries
       const { financeInvoices } = await import('../../shared/schema');
-      const { and } = await import('drizzle-orm');
       
       // Calculate actual total amount from invoices for this family contact
       const unpaidInvoicesQuery = await db.select({

@@ -3228,7 +3228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin' && currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied - admin privileges required" });
       }
 
@@ -3829,7 +3829,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentUser = req.session.user;
       
       // Only admins can consolidate duplicates
-      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can consolidate duplicates" });
       }
 
@@ -6779,8 +6779,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentUser = req.session.user;
       
       // Only admins can delete classrooms
-      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin' &&
-          currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can delete classrooms" });
       }
 
@@ -6979,7 +6978,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentUser = req.session.user;
       
       // Only admins can delete age groups
-      if (!currentUser || (currentUser.role !== 'platform_admin' && currentUser.role !== 'school_admin')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can delete age groups" });
       }
 
@@ -7717,8 +7716,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can email invoices" });
       }
 
@@ -8562,8 +8560,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can send bulk statements" });
       }
 

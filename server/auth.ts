@@ -198,6 +198,36 @@ export class AuthService {
     }
   }
 
+  // Normalize display roles to canonical role slugs
+  static normalizeRole(role: string): string {
+    if (!role) return '';
+    
+    const normalizedRole = role.trim().toLowerCase();
+    
+    // Map human-readable roles to canonical slugs
+    const roleMapping: { [key: string]: string } = {
+      'master administrator': 'school_admin',
+      'master admin': 'school_admin', 
+      'school administrator': 'school_admin',
+      'administrator': 'school_admin',
+      'admin': 'school_admin',
+      'platform administrator': 'platform_admin',
+      'platform admin': 'platform_admin',
+      'super admin': 'platform_admin',
+      'teacher': 'teacher',
+      'parent': 'parent',
+      'general': 'teacher'
+    };
+
+    return roleMapping[normalizedRole] || role;
+  }
+
+  // Check if user has admin permissions (school_admin or platform_admin)
+  static isAdmin(user: any): boolean {
+    const canonicalRole = this.normalizeRole(user?.role || '');
+    return canonicalRole === 'school_admin' || canonicalRole === 'platform_admin';
+  }
+
   // Check role permissions
   static hasPermission(userRole: string, requiredRole: string): boolean {
     const roleHierarchy = {
@@ -207,7 +237,8 @@ export class AuthService {
       parent: 1,
     };
 
-    const userLevel = roleHierarchy[userRole as keyof typeof roleHierarchy] || 0;
+    const normalizedUserRole = this.normalizeRole(userRole);
+    const userLevel = roleHierarchy[normalizedUserRole as keyof typeof roleHierarchy] || 0;
     const requiredLevel = roleHierarchy[requiredRole as keyof typeof roleHierarchy] || 0;
 
     return userLevel >= requiredLevel;

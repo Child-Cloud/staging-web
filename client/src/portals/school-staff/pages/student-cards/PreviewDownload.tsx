@@ -197,21 +197,30 @@ export default function PreviewDownload({
       case 'playful':
         return `
           <div style="background: linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%); position: relative; height: 100%;">
-            <!-- Decorative bunting -->
-            <div style="position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center;">
-              <svg width="120" height="20" viewBox="0 0 120 20">
-                <polygon points="5,2 15,2 10,12" fill="#FF6B6B"/>
-                <polygon points="15,2 25,2 20,12" fill="#4ECDC4"/>
-                <polygon points="25,2 35,2 30,12" fill="#45B7D1"/>
-                <polygon points="35,2 45,2 40,12" fill="#96CEB4"/>
-                <polygon points="45,2 55,2 50,12" fill="#FECA57"/>
-                <polygon points="55,2 65,2 60,12" fill="#FF9FF3"/>
-                <polygon points="65,2 75,2 70,12" fill="#54A0FF"/>
+            <!-- Decorative bunting - Full width and bigger -->
+            <div style="position: absolute; top: 8px; left: 0; right: 0; width: 100%;">
+              <svg width="100%" height="40" viewBox="0 0 320 40">
+                <polygon points="0,4 20,4 10,24" fill="#FF6B6B"/>
+                <polygon points="20,4 40,4 30,24" fill="#4ECDC4"/>
+                <polygon points="40,4 60,4 50,24" fill="#45B7D1"/>
+                <polygon points="60,4 80,4 70,24" fill="#96CEB4"/>
+                <polygon points="80,4 100,4 90,24" fill="#FECA57"/>
+                <polygon points="100,4 120,4 110,24" fill="#FF9FF3"/>
+                <polygon points="120,4 140,4 130,24" fill="#54A0FF"/>
+                <polygon points="140,4 160,4 150,24" fill="#9B59B6"/>
+                <polygon points="160,4 180,4 170,24" fill="#FF6B6B"/>
+                <polygon points="180,4 200,4 190,24" fill="#4ECDC4"/>
+                <polygon points="200,4 220,4 210,24" fill="#45B7D1"/>
+                <polygon points="220,4 240,4 230,24" fill="#96CEB4"/>
+                <polygon points="240,4 260,4 250,24" fill="#FECA57"/>
+                <polygon points="260,4 280,4 270,24" fill="#FF9FF3"/>
+                <polygon points="280,4 300,4 290,24" fill="#54A0FF"/>
+                <polygon points="300,4 320,4 310,24" fill="#9B59B6"/>
               </svg>
             </div>
             
             <!-- School name -->
-            <div style="text-align: center; margin-top: 40px; margin-bottom: 16px;">
+            <div style="text-align: center; margin-top: 50px; margin-bottom: 16px;">
               <div style="font-size: 14px; font-weight: bold; color: #4b5563;">Little People Montessori</div>
             </div>
             
@@ -269,17 +278,25 @@ export default function PreviewDownload({
       case 'playful':
         return (
           <div className={`${cardClass} p-5 relative shadow-lg rounded-lg`} style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
-            {/* Decorative bunting */}
-            <div className="absolute top-0 left-0 right-0 flex justify-center">
-              <svg width={180 * scale} height={32 * scale} viewBox="0 0 180 32" className="absolute" style={{ top: `${12 * scale}px` }}>
-                <polygon points="12,4 22,4 17,18" fill="#FF6B6B"/>
-                <polygon points="22,4 32,4 27,18" fill="#4ECDC4"/>
-                <polygon points="32,4 42,4 37,18" fill="#45B7D1"/>
-                <polygon points="42,4 52,4 47,18" fill="#96CEB4"/>
-                <polygon points="52,4 62,4 57,18" fill="#FECA57"/>
-                <polygon points="62,4 72,4 67,18" fill="#FF9FF3"/>
-                <polygon points="72,4 82,4 77,18" fill="#54A0FF"/>
-                <polygon points="82,4 92,4 87,18" fill="#9B59B6"/>
+            {/* Decorative bunting - Full width and bigger */}
+            <div className="absolute top-0 left-0 right-0">
+              <svg width="100%" height={48 * scale} viewBox="0 0 320 48" className="absolute" style={{ top: `${8 * scale}px` }}>
+                <polygon points="0,6 20,6 10,28" fill="#FF6B6B"/>
+                <polygon points="20,6 40,6 30,28" fill="#4ECDC4"/>
+                <polygon points="40,6 60,6 50,28" fill="#45B7D1"/>
+                <polygon points="60,6 80,6 70,28" fill="#96CEB4"/>
+                <polygon points="80,6 100,6 90,28" fill="#FECA57"/>
+                <polygon points="100,6 120,6 110,28" fill="#FF9FF3"/>
+                <polygon points="120,6 140,6 130,28" fill="#54A0FF"/>
+                <polygon points="140,6 160,6 150,28" fill="#9B59B6"/>
+                <polygon points="160,6 180,6 170,28" fill="#FF6B6B"/>
+                <polygon points="180,6 200,6 190,28" fill="#4ECDC4"/>
+                <polygon points="200,6 220,6 210,28" fill="#45B7D1"/>
+                <polygon points="220,6 240,6 230,28" fill="#96CEB4"/>
+                <polygon points="240,6 260,6 250,28" fill="#FECA57"/>
+                <polygon points="260,6 280,6 270,28" fill="#FF9FF3"/>
+                <polygon points="280,6 300,6 290,28" fill="#54A0FF"/>
+                <polygon points="300,6 320,6 310,28" fill="#9B59B6"/>
               </svg>
             </div>
             {/* School name */}
@@ -320,9 +337,7 @@ export default function PreviewDownload({
             {/* Decorative elements */}
             <div className="absolute bg-green-400 rounded-full opacity-70" style={{ bottom: `${16 * scale}px`, left: `${12 * scale}px`, width: `${16 * scale}px`, height: `${16 * scale}px` }}></div>
             <div className="absolute bg-pink-400 rounded-full opacity-70" style={{ bottom: `${40 * scale}px`, left: `${8 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
-            <div className="absolute bg-blue-400 rounded-full opacity-70" style={{ top: `${40 * scale}px`, right: `${12 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
-            {/* QR Code */}
-            <div className="absolute bg-gray-800 rounded-lg" style={{ bottom: `${12 * scale}px`, right: `${12 * scale}px`, width: `${40 * scale}px`, height: `${40 * scale}px` }}></div>
+            <div className="absolute bg-blue-400 rounded-full opacity-70" style={{ top: `${60 * scale}px`, right: `${12 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
           </div>
         );
         

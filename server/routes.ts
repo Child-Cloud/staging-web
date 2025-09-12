@@ -6862,7 +6862,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
 
-      console.log('Classrooms with frameworks result:', JSON.stringify(classroomsWithFrameworks, null, 2));
       res.json(classroomsWithFrameworks);
     } catch (error) {
       console.error('Error fetching classrooms with frameworks:', error);

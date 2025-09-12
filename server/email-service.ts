@@ -157,7 +157,7 @@ IMPORTANT:
           if (parent) {
             recipients.push({
               email: parent.email,
-              name: parent.name,
+              name: `${parent.firstName} ${parent.lastName}`,
               type: 'parent',
               id: parent.id
             });
@@ -169,7 +169,7 @@ IMPORTANT:
           if (staffMember) {
             recipients.push({
               email: staffMember.email,
-              name: staffMember.name,
+              name: `${staffMember.firstName} ${staffMember.lastName}`,
               type: 'staff',
               id: staffMember.id
             });
@@ -587,7 +587,7 @@ ${school?.phone || 'Contact Number Not Available'}
       reports.push({
         id: email.id,
         sentOn: email.sentAt ? email.sentAt.toLocaleDateString() : 'Unknown',
-        sentBy: sender?.name || 'Unknown',
+        sentBy: sender ? `${sender.firstName} ${sender.lastName}` : 'Unknown',
         message: email.body || email.bodyHtml || 'No content',
         recipients: email.recipientType === 'parents' ? 'Whole School' : email.recipientType,
         delivered: delivered > 0 ? delivered : undefined,

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Trash2, Save } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, X } from "lucide-react";
 import { format } from "date-fns";
 
 interface FinanceContact {
@@ -52,6 +53,7 @@ export default function CreateInvoice() {
   const { toast } = useToast();
   
   const [selectedContactId, setSelectedContactId] = useState<string>("");
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState<string>(() => {
     const date = new Date();
     date.setDate(date.getDate() + 30); // Default to 30 days from now
@@ -120,6 +122,7 @@ export default function CreateInvoice() {
 
   const handleContactChange = (contactId: string) => {
     setSelectedContactId(contactId);
+    setSelectedStudentIds([]); // Clear selected students when contact changes
     // Clear existing invoice lines when contact changes
     setInvoiceLines([{
       id: '1',
@@ -130,6 +133,23 @@ export default function CreateInvoice() {
       unitPrice: 0,
       lineTotal: 0
     }]);
+  };
+
+  // Student selection handlers
+  const handleStudentToggle = (studentId: string) => {
+    setSelectedStudentIds(prev => 
+      prev.includes(studentId) 
+        ? prev.filter(id => id !== studentId)
+        : [...prev, studentId]
+    );
+  };
+
+  const selectAllStudents = () => {
+    setSelectedStudentIds(students.map(s => s.id));
+  };
+
+  const clearAllStudents = () => {
+    setSelectedStudentIds([]);
   };
 
   const handleItemChange = (lineIndex: number, itemId: string) => {
@@ -218,6 +238,7 @@ export default function CreateInvoice() {
     
     const invoiceData = {
       contactId: selectedContactId,
+      number: `INV-${Date.now()}`, // Generate unique invoice number
       issueDate: new Date().toISOString().split('T')[0],
       dueDate: dueDate,
       currency: 'ZAR',
@@ -352,6 +373,92 @@ export default function CreateInvoice() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Sibling Selection */}
+          {selectedContactId && students.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Select Siblings for Quick Assignment</CardTitle>
+                <p className="text-sm text-gray-600">Choose which children you want to create line items for. You can apply line items to selected siblings with one click.</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Student Selection */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label>Available Children</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={selectAllStudents}
+                        disabled={selectedStudentIds.length === students.length}
+                        data-testid="button-select-all-students"
+                      >
+                        Select All
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearAllStudents}
+                        disabled={selectedStudentIds.length === 0}
+                        data-testid="button-clear-all-students"
+                      >
+                        Clear All
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {students.map((student: any) => (
+                      <div key={student.id} className="flex items-center space-x-3">
+                        <Checkbox
+                          id={`student-${student.id}`}
+                          checked={selectedStudentIds.includes(student.id)}
+                          onCheckedChange={() => handleStudentToggle(student.id)}
+                          data-testid={`checkbox-student-${student.id}`}
+                        />
+                        <Label
+                          htmlFor={`student-${student.id}`}
+                          className="flex-1 cursor-pointer"
+                          data-testid={`label-student-${student.id}`}
+                        >
+                          {student.firstName} {student.lastName} ({student.grade})
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Selected Students Display */}
+                {selectedStudentIds.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Selected Children ({selectedStudentIds.length})</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedStudentIds.map(studentId => {
+                        const student = students.find((s: any) => s.id === studentId);
+                        return student ? (
+                          <div
+                            key={studentId}
+                            className="inline-flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm"
+                            data-testid={`chip-student-${studentId}`}
+                          >
+                            {student.firstName} {student.lastName}
+                            <button
+                              onClick={() => handleStudentToggle(studentId)}
+                              className="ml-1 hover:bg-blue-200 rounded-full p-0.5"
+                              data-testid={`button-remove-student-${studentId}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : null;
+                      })}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Line Items */}
           <Card>

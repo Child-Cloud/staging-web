@@ -4,7 +4,7 @@
 
 ChildCloud Global Management System is a comprehensive school management platform built to handle multiple schools with their staff, students, and parents. The application serves as a centralized hub for educational administration, featuring a modern web interface with complete email communication system and parent portal authentication. The system is designed to manage the complete educational ecosystem from school registration to parent-teacher communication with AI-powered email composition and robust parent authentication.
 
-## Recent Changes (August 2025)
+## Recent Changes (September 2025)
 
 - **CRITICAL GDPR/POPIA Compliance Fixed**: Implemented proper data isolation by user role
 - **Four-Portal Architecture**: Complete separation of frontend portals with shared backend
@@ -42,6 +42,7 @@ ChildCloud Global Management System is a comprehensive school management platfor
 - **BulkSMS Legacy EAPI Integration**: Successfully migrated from JSON API to Legacy EAPI format with proper username/password authentication, resolving authentication issues and enabling reliable SMS delivery with credit tracking and delivery confirmation
 - **Staff Impersonation System**: Implemented comprehensive platform admin impersonation feature allowing secure login as any staff member across all schools for support purposes, with search/filtering capabilities, audit logging, security warnings, and proper session management with fallback user lookup between users and staff tables
 - **Complete Learning Progress Module**: Fully functional Montessori learning progress tracking system with accordion-style expandable interface (Subject → Category → Lesson hierarchy), clickable progress cells cycling through I (Introduced) → P (Practiced Alone) → M (Mastered) → N (Needs More) states, visual progress indicators with color-coded status tracking, right-click detailed notes functionality, and proper session-based authentication for seamless progress updates and persistence
+- **Birthday Management Module**: Comprehensive birthday tracking system featuring dedicated navigation with cake icon, dual-view interface (calendar and table views), student/staff toggle tabs, interactive calendar with birthday highlighting, age calculations and upcoming birthday notifications, visual enhancements with cake icons and gradient avatars, comprehensive search and filtering by class/department, quick statistics dashboard, and mobile-responsive design integrated seamlessly into the school staff portal
 
 ## User Preferences
 

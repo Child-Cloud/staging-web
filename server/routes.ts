@@ -156,7 +156,7 @@ async function generateProfessionalInvoiceEmailHtml(invoice: any, school: any, c
                     <td>${line.description}</td>
                     <td style="text-align: right;">${line.quantity}</td>
                     <td style="text-align: right;">R${(line.unitPrice / 100).toFixed(2)}</td>
-                    <td style="text-align: right;">R${(line.amount / 100).toFixed(2)}</td>
+                    <td style="text-align: right;">R${((line.lineTotal || 0) / 100).toFixed(2)}</td>
                   </tr>
                 `).join('')}
               </tbody>

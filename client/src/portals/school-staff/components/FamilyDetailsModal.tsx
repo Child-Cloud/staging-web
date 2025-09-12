@@ -66,7 +66,7 @@ export default function FamilyDetailsModal({ contactId, onClose }: FamilyDetails
       style: 'currency',
       currency: 'ZAR',
       minimumFractionDigits: 2
-    }).format(amount);
+    }).format(amount / 100); // Convert cents to rands
   };
 
   const getActivityIcon = (type: string) => {

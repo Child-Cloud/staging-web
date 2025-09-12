@@ -225,6 +225,7 @@ export class AuthService {
   // Check if user has admin permissions (school_admin or platform_admin)
   static isAdmin(user: any): boolean {
     const canonicalRole = this.normalizeRole(user?.role || '');
+    console.log(`AuthService.isAdmin: originalRole="${user?.role}", canonicalRole="${canonicalRole}", isAdmin=${canonicalRole === 'school_admin' || canonicalRole === 'platform_admin'}`);
     return canonicalRole === 'school_admin' || canonicalRole === 'platform_admin';
   }
 

@@ -54,6 +54,7 @@ export default function CreateInvoice() {
   
   const [selectedContactId, setSelectedContactId] = useState<string>("");
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [applyingToSiblings, setApplyingToSiblings] = useState<number | null>(null); // Track which line is being applied
   const [dueDate, setDueDate] = useState<string>(() => {
     const date = new Date();
     date.setDate(date.getDate() + 30); // Default to 30 days from now
@@ -150,6 +151,90 @@ export default function CreateInvoice() {
 
   const clearAllStudents = () => {
     setSelectedStudentIds([]);
+  };
+
+  // Function to apply a line to selected siblings with proper duplicate detection
+  const applyLineToSelectedSiblings = async (lineIndex: number) => {
+    // Prevent multiple simultaneous applications
+    if (applyingToSiblings !== null) return;
+    
+    setApplyingToSiblings(lineIndex);
+    
+    try {
+      const currentLine = invoiceLines[lineIndex];
+      if (!currentLine.itemId || selectedStudentIds.length === 0) {
+        toast({
+          title: "Cannot apply to siblings",
+          description: "Please select a finance item and at least one sibling.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Create a set of existing (studentId, itemId) combinations for duplicate detection
+    const existingCombinations = new Set(
+      invoiceLines.map(line => `${line.studentId}-${line.itemId}`)
+    );
+
+    // Handle case where current line has no student assigned and only one sibling selected
+    if (!currentLine.studentId && selectedStudentIds.length === 1) {
+      const studentId = selectedStudentIds[0];
+      const comboKey = `${studentId}-${currentLine.itemId}`;
+      
+      if (!existingCombinations.has(comboKey)) {
+        // Auto-assign the selected student to current line instead of creating new one
+        handleLineChange(lineIndex, 'studentId', studentId);
+        toast({
+          title: "Student assigned",
+          description: "The selected child has been assigned to this line item.",
+          variant: "default"
+        });
+        return;
+      }
+    }
+
+    // Filter selected students to avoid duplicates
+    const studentsToCreate = selectedStudentIds.filter(studentId => {
+      const comboKey = `${studentId}-${currentLine.itemId}`;
+      return !existingCombinations.has(comboKey);
+    });
+
+    if (studentsToCreate.length === 0) {
+      toast({
+        title: "No new lines to create",
+        description: "All selected siblings already have this line item assigned.",
+        variant: "default"
+      });
+      return;
+    }
+
+    // Create new lines only for students who don't already have this item
+    const newLines = studentsToCreate.map(studentId => ({
+      id: `line-${Date.now()}-${Math.random()}`,
+      itemId: currentLine.itemId,
+      studentId: studentId,
+      description: currentLine.description,
+      quantity: currentLine.quantity,
+      unitPrice: currentLine.unitPrice,
+      lineTotal: currentLine.lineTotal
+    }));
+
+    // Add the new lines to the invoice
+    setInvoiceLines(prev => [...prev, ...newLines]);
+
+    const skippedCount = selectedStudentIds.length - studentsToCreate.length;
+    const message = skippedCount > 0 
+      ? `Created ${newLines.length} new line items. Skipped ${skippedCount} duplicate(s).`
+      : `Created ${newLines.length} new line items for selected siblings.`;
+    
+    toast({
+      title: "Lines applied successfully",
+      description: message,
+      variant: "default"
+    });
+    } finally {
+      setApplyingToSiblings(null);
+    }
   };
 
   const handleItemChange = (lineIndex: number, itemId: string) => {
@@ -476,17 +561,36 @@ export default function CreateInvoice() {
                 <div key={line.id} className="border rounded-lg p-4 mb-4 last:mb-0">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-medium">Line Item #{index + 1}</h4>
-                    {invoiceLines.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeLine(index)}
-                        className="text-red-600 hover:text-red-800"
-                        data-testid={`button-remove-line-${index}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {/* Apply to Selected Siblings Button */}
+                      {selectedStudentIds.length > 0 && line.itemId && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => applyLineToSelectedSiblings(index)}
+                          disabled={applyingToSiblings === index}
+                          className="text-blue-600 border-blue-200 hover:bg-blue-50 disabled:opacity-50"
+                          data-testid={`button-apply-siblings-${index}`}
+                        >
+                          <Plus className="w-4 h-4 mr-1" />
+                          {applyingToSiblings === index 
+                            ? 'Applying...' 
+                            : `Apply to ${selectedStudentIds.length} sibling${selectedStudentIds.length > 1 ? 's' : ''}`
+                          }
+                        </Button>
+                      )}
+                      {invoiceLines.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeLine(index)}
+                          className="text-red-600 hover:text-red-800"
+                          data-testid={`button-remove-line-${index}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -2183,6 +2183,7 @@ export const financeInvoiceLines = pgTable("finance_invoice_lines", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   invoiceId: varchar("invoice_id").references(() => financeInvoices.id, { onDelete: 'cascade' }).notNull(),
   itemId: varchar("item_id").references(() => financeItems.id),
+  studentId: varchar("student_id").references(() => students.id), // Per-child allocation
   description: text("description").notNull(),
   quantity: integer("quantity").default(1),
   unitPrice: integer("unit_price").default(0), // In cents
@@ -2314,6 +2315,17 @@ export const paymentAllocations = pgTable("payment_allocations", {
   invoiceId: varchar("invoice_id").references(() => financeInvoices.id),
   creditNoteId: varchar("credit_note_id").references(() => creditNotes.id),
   amount: integer("amount").default(0), // In cents
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Payment Applications (to specific invoice lines for per-child allocation)
+export const financePaymentApplications = pgTable("finance_payment_applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  paymentId: varchar("payment_id").references(() => financePayments.id, { onDelete: 'cascade' }).notNull(),
+  invoiceLineId: varchar("invoice_line_id").references(() => financeInvoiceLines.id, { onDelete: 'cascade' }).notNull(),
+  studentId: varchar("student_id").references(() => students.id), // Denormalized for query performance
+  amount: integer("amount").default(0), // In cents - portion of payment allocated to this line
+  appliedAt: timestamp("applied_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -2692,6 +2704,12 @@ export const insertPaymentAllocationSchema = createInsertSchema(paymentAllocatio
   createdAt: true,
 });
 
+export const insertFinancePaymentApplicationSchema = createInsertSchema(financePaymentApplications).omit({
+  id: true,
+  appliedAt: true,
+  createdAt: true,
+});
+
 export const insertBankStatementBatchSchema = createInsertSchema(bankStatementBatches).omit({
   id: true,
   uploadedAt: true,
@@ -2757,6 +2775,7 @@ export type CreditNote = typeof creditNotes.$inferSelect;
 export type CreditNoteLine = typeof creditNoteLines.$inferSelect;
 export type FinancePayment = typeof financePayments.$inferSelect;
 export type PaymentAllocation = typeof paymentAllocations.$inferSelect;
+export type FinancePaymentApplication = typeof financePaymentApplications.$inferSelect;
 export type BankStatementBatch = typeof bankStatementBatches.$inferSelect;
 export type BankStatementLine = typeof bankStatementLines.$inferSelect;
 export type BankRule = typeof bankRules.$inferSelect;
@@ -2935,6 +2954,10 @@ export const financeInvoiceLinesRelations = relations(financeInvoiceLines, ({ on
     fields: [financeInvoiceLines.itemId],
     references: [financeItems.id],
   }),
+  student: one(students, {
+    fields: [financeInvoiceLines.studentId],
+    references: [students.id],
+  }),
   account: one(glAccounts, {
     fields: [financeInvoiceLines.accountId],
     references: [glAccounts.id],
@@ -3024,6 +3047,21 @@ export const paymentAllocationsRelations = relations(paymentAllocations, ({ one 
   creditNote: one(creditNotes, {
     fields: [paymentAllocations.creditNoteId],
     references: [creditNotes.id],
+  }),
+}));
+
+export const financePaymentApplicationsRelations = relations(financePaymentApplications, ({ one }) => ({
+  payment: one(financePayments, {
+    fields: [financePaymentApplications.paymentId],
+    references: [financePayments.id],
+  }),
+  invoiceLine: one(financeInvoiceLines, {
+    fields: [financePaymentApplications.invoiceLineId],
+    references: [financeInvoiceLines.id],
+  }),
+  student: one(students, {
+    fields: [financePaymentApplications.studentId],
+    references: [students.id],
   }),
 }));
 

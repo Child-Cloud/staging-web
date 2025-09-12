@@ -86,22 +86,13 @@ export default function CreateInvoice() {
   });
 
   // Extract students from family data
-  const students = familyData?.children?.map((child: any) => ({
+  const students = (familyData as any)?.children?.map((child: any) => ({
     id: child.studentId,
     firstName: child.name.split(' ')[0] || child.name,
     lastName: child.name.split(' ').slice(1).join(' ') || '',
     grade: 'Not specified', // We don't get grade from family summary
   })) || [];
 
-  // Debug logging
-  console.log('CreateInvoice Debug - Using Family Summary:', {
-    selectedContactId,
-    familyData,
-    studentsData: students,
-    studentsLength: students.length,
-    studentsLoading,
-    firstStudent: students[0]
-  });
 
   // Create invoice mutation
   const createInvoiceMutation = useMutation({
@@ -424,7 +415,7 @@ export default function CreateInvoice() {
                           <SelectValue placeholder={selectedContactId ? "Select a child..." : "Select family first"} />
                         </SelectTrigger>
                         <SelectContent>
-                          {students.map(student => (
+                          {students.map((student: any) => (
                             <SelectItem key={student.id} value={student.id} data-testid={`option-student-${student.id}`}>
                               {student.firstName} {student.lastName} ({student.grade})
                             </SelectItem>

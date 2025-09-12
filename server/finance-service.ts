@@ -475,12 +475,11 @@ export class FinanceService {
         // Durable audit log entry
         await tx.insert(financeAuditLogs).values({
           schoolId: invoice.schoolId,
-          entityType: 'INVOICE',
-          entityId: createdInvoice.id,
+          actorId: invoice.createdBy,
           action: 'SIBLING_DISCOUNT_APPLIED',
-          details: JSON.stringify(auditData),
-          performedBy: invoice.createdBy,
-          performedAt: new Date()
+          entity: 'INVOICE',
+          entityId: createdInvoice.id,
+          afterJson: JSON.stringify(auditData)
         });
         
         console.log(`✅ Applied sibling discounts to invoice ${createdInvoice.id}:`, auditData);

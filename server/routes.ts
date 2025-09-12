@@ -272,6 +272,28 @@ import { NotificationService } from './notification-service';
 import { sendGridWebhookService } from './services/sendgridWebhookService';
 import { learningProgressJournalIntegration } from './learning-progress-journal-integration';
 
+// Role normalization helpers for consistent access control
+function normalizeRole(role: string | undefined): string {
+  if (!role) return '';
+  return role.toLowerCase().replace(/[\s-]+/g, '_');
+}
+
+function hasAnyRole(user: any, allowedRoles: string[]): boolean {
+  if (!user?.role) return false;
+  const normalizedUserRole = normalizeRole(user.role);
+  const synonymMap: Record<string, string> = {
+    'master_administrator': 'master_admin',
+    'platform_administrator': 'platform_admin',
+    'school_administrator': 'school_admin'
+  };
+  const mappedRole = synonymMap[normalizedUserRole] || normalizedUserRole;
+  return allowedRoles.some(role => normalizeRole(role) === mappedRole);
+}
+
+function isFinanceStaff(user: any): boolean {
+  return hasAnyRole(user, ['platform_admin', 'master_admin', 'school_admin', 'teacher']);
+}
+
 const homeworkService = new HomeworkService();
 
 // CRITICAL: No-cache middleware for tenant isolation
@@ -7297,9 +7319,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
-          currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !isFinanceStaff(currentUser)) {
         return res.status(403).json({ message: "Access denied - finance module requires staff access" });
       }
 
@@ -7788,9 +7808,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
-          currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !isFinanceStaff(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can record payments" });
       }
 
@@ -7857,9 +7875,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
-          currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !isFinanceStaff(currentUser)) {
         return res.status(403).json({ message: "Access denied - only staff can view payment history" });
       }
 
@@ -7939,9 +7955,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
-          currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !isFinanceStaff(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can view finance settings" });
       }
 
@@ -7965,9 +7979,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
-          currentUser.role !== 'Master Administrator')) {
+      if (!currentUser || !isFinanceStaff(currentUser)) {
         return res.status(403).json({ message: "Access denied - only admins can update finance settings" });
       }
 

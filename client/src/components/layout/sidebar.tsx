@@ -29,7 +29,8 @@ import {
   LibraryBig,
   Layers,
   Shield,
-  Baby
+  Baby,
+  Cake
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ const navigation: NavigationItem[] = [
   { name: "Finance", href: "/finance", icon: DollarSign },
   { name: "Communication", href: "/communication", icon: MessageCircle },
   { name: "Events", href: "/events", icon: Calendar },
+  { name: "Birthdays", href: "/birthdays", icon: Cake },
   { name: "Attendance", href: "/attendance", icon: UserCheck },
   { name: "Settings", href: "/settings", icon: Settings },
   { 

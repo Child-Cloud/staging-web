@@ -50,6 +50,7 @@ import MediaUpload from "./pages/MediaUpload";
 import AuditLog from "./pages/AuditLog";
 import EditStaff from "./pages/EditStaff";
 import EditParent from "./pages/EditParent";
+import Birthdays from "./pages/Birthdays";
 
 interface User {
   id: string;
@@ -221,6 +222,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/events" component={() => <Events onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/events/new" component={() => <EventForm mode="create" />} />
         <Route path="/events/:id/edit" component={({ params }: { params: { id: string } }) => <EventForm eventId={params.id} mode="edit" />} />
+        <Route path="/birthdays" component={Birthdays} />
         <Route path="/attendance" component={Attendance} />
         <Route path="/search" component={Search} />
         <Route path="/invoicing" component={() => {

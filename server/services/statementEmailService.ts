@@ -31,8 +31,8 @@ export class StatementEmailService {
     try {
       // Import required services
       const { db } = await import('../database');
-      const { schools } = await import('../../shared/schema');
-      const { eq } = await import('drizzle-orm');
+      const { schools, financeInvoices } = await import('../../shared/schema');
+      const { eq, and } = await import('drizzle-orm');
       const { PDFService } = await import('./pdfService');
       
       // Get school details for PDF generation
@@ -62,11 +62,7 @@ export class StatementEmailService {
 
       const pdfResult = await PDFService.generateStatementPDF({
         statement: statementForPDF,
-        school: school,
-        options: {
-          format: 'A4',
-          margin: { top: '1in', right: '1in', bottom: '1in', left: '1in' }
-        }
+        school: school
       });
 
       // Generate the statement email content
@@ -79,11 +75,7 @@ export class StatementEmailService {
           body: emailContent.body,
           recipients: [statementData.parentEmail],
           recipientType: 'parents',
-          attachments: [{
-            filename: `Statement_${statementData.statementNumber}.pdf`,
-            content: pdfResult.buffer,
-            type: 'application/pdf'
-          }]
+          attachments: [`Statement_${statementData.statementNumber}.pdf`]
         },
         senderId,
         schoolId
@@ -332,6 +324,10 @@ For queries, please contact our finance office directly.
         grade: child.className || 'Not specified'
       }));
 
+      // Import financeInvoices table for queries
+      const { financeInvoices } = await import('../../shared/schema');
+      const { and } = await import('drizzle-orm');
+      
       // Calculate actual total amount from invoices for this family contact
       const unpaidInvoicesQuery = await db.select({
         amountDue: financeInvoices.amountDue

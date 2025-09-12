@@ -3,7 +3,7 @@ import {
   financeContacts, financeInvoices, financeInvoiceLines, financePayments, 
   contactStudents, students, financeStatements, statementLineItems
 } from '../../shared/schema.js';
-import { eq, and, sql, gte, lte, desc } from 'drizzle-orm';
+import { eq, and, sql, gte, lte, desc, isNotNull } from 'drizzle-orm';
 
 export interface FamilyFinancialSummary {
   contactId: string;
@@ -426,7 +426,7 @@ export class FamilyFinancialAggregationService {
       }
     } catch (error) {
       // Skip statements if table doesn't exist yet
-      console.warn('financeStatements table not available:', error.message);
+      console.warn('financeStatements table not available:', (error as Error).message);
     }
 
     // Sort all activity by date (most recent first)
@@ -434,37 +434,56 @@ export class FamilyFinancialAggregationService {
   }
 
   /**
-   * Calculate outstanding balance per child
+   * Calculate outstanding balance per child based on actual invoice line allocations
    */
   private static async calculateChildOutstandingBalances(contactId: string, schoolId: string) {
     const balances: Record<string, number> = {};
 
-    // Get invoice lines grouped by student (using finance invoice total as approximation)
-    const studentInvoiceLines = await db.select({
-      contactId: financeInvoices.contactId,
-      totalAmount: sql<number>`COALESCE(SUM(${financeInvoices.total}), 0)`
+    // Get per-child invoiced amounts from invoice lines with studentId
+    const childInvoicedAmounts = await db.select({
+      studentId: financeInvoiceLines.studentId,
+      totalInvoiced: sql<number>`COALESCE(SUM(${financeInvoiceLines.lineTotal}), 0)`
     })
-    .from(financeInvoices)
+    .from(financeInvoiceLines)
+    .innerJoin(financeInvoices, eq(financeInvoiceLines.invoiceId, financeInvoices.id))
     .where(and(
       eq(financeInvoices.contactId, contactId),
-      eq(financeInvoices.schoolId, schoolId)
+      eq(financeInvoices.schoolId, schoolId),
+      isNotNull(financeInvoiceLines.studentId) // Only lines allocated to specific students
     ))
-    .groupBy(financeInvoices.contactId);
+    .groupBy(financeInvoiceLines.studentId);
 
-    // For now, allocate outstanding balance equally across all students (simplified)
-    // In future, this could be enhanced with actual payment allocation tracking per student
-    const { totalOutstanding } = await this.calculateFamilyBalances(contactId, schoolId);
+    // Get per-child payment amounts (when payment applications are implemented)
+    // For now, we'll use family-level payments and allocate them proportionally
+    const { totalPaid } = await this.calculateFamilyBalances(contactId, schoolId);
     
-    // Get student count for this family  
+    // Calculate total invoiced across all children to determine payment proportions
+    const totalChildInvoiced = childInvoicedAmounts.reduce((sum, child) => sum + Number(child.totalInvoiced), 0);
+    
+    // Calculate outstanding balance per child
+    for (const childInvoiced of childInvoicedAmounts) {
+      if (childInvoiced.studentId) {
+        const childInvoicedAmount = Number(childInvoiced.totalInvoiced);
+        
+        // Allocate payments proportionally based on invoiced amount
+        const childPaymentAllocation = totalChildInvoiced > 0 
+          ? (childInvoicedAmount / totalChildInvoiced) * totalPaid 
+          : 0;
+        
+        const childOutstanding = Math.max(0, childInvoicedAmount - childPaymentAllocation);
+        balances[childInvoiced.studentId] = childOutstanding;
+      }
+    }
+
+    // Ensure all family students are included (even those with R0 balance)
     const familyStudents = await db.select()
       .from(contactStudents)
       .where(eq(contactStudents.contactId, contactId));
     
-    const studentCount = familyStudents.length;
-    const balancePerStudent = studentCount > 0 ? totalOutstanding / studentCount : 0;
-
     for (const student of familyStudents) {
-      balances[student.studentId] = Math.max(0, balancePerStudent);
+      if (!balances[student.studentId]) {
+        balances[student.studentId] = 0;
+      }
     }
 
     return balances;

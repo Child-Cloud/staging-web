@@ -283,7 +283,13 @@ IMPORTANT:
       // This would need to be added or handled through parent emails
     }
 
-    return recipients;
+    // Deduplicate recipients by email address (important for families with multiple children)
+    const uniqueRecipients = recipients.filter((recipient, index, self) => 
+      index === self.findIndex(r => r.email.toLowerCase() === recipient.email.toLowerCase())
+    );
+    
+    console.log(`Recipients before deduplication: ${recipients.length}, after: ${uniqueRecipients.length}`);
+    return uniqueRecipients;
   }
 
   // Create and save email draft

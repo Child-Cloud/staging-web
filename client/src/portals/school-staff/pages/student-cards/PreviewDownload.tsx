@@ -91,66 +91,61 @@ export default function PreviewDownload({
     switch (template.id) {
       case 'playful':
         return (
-          <div className={`${cardClass} p-4 relative shadow-lg rounded-lg`} style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
+          <div className={`${cardClass} p-5 relative shadow-lg rounded-lg`} style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
             {/* Decorative bunting */}
             <div className="absolute top-0 left-0 right-0 flex justify-center">
-              <svg width={140 * scale} height={25 * scale} viewBox="0 0 140 25" className="absolute" style={{ top: `${8 * scale}px` }}>
-                <polygon points="10,3 20,3 15,15" fill="#FF6B6B"/>
-                <polygon points="20,3 30,3 25,15" fill="#4ECDC4"/>
-                <polygon points="30,3 40,3 35,15" fill="#45B7D1"/>
-                <polygon points="40,3 50,3 45,15" fill="#96CEB4"/>
-                <polygon points="50,3 60,3 55,15" fill="#FECA57"/>
-                <polygon points="60,3 70,3 65,15" fill="#FF9FF3"/>
-                <polygon points="70,3 80,3 75,15" fill="#54A0FF"/>
+              <svg width={180 * scale} height={32 * scale} viewBox="0 0 180 32" className="absolute" style={{ top: `${12 * scale}px` }}>
+                <polygon points="12,4 22,4 17,18" fill="#FF6B6B"/>
+                <polygon points="22,4 32,4 27,18" fill="#4ECDC4"/>
+                <polygon points="32,4 42,4 37,18" fill="#45B7D1"/>
+                <polygon points="42,4 52,4 47,18" fill="#96CEB4"/>
+                <polygon points="52,4 62,4 57,18" fill="#FECA57"/>
+                <polygon points="62,4 72,4 67,18" fill="#FF9FF3"/>
+                <polygon points="72,4 82,4 77,18" fill="#54A0FF"/>
+                <polygon points="82,4 92,4 87,18" fill="#9B59B6"/>
               </svg>
             </div>
-            
             {/* School name */}
-            <div className="text-center mb-4" style={{ marginTop: `${32 * scale}px` }}>
-              <div className="font-bold" style={{ fontSize: `${14 * scale}px`, color: customization.textColor }}>Little People Montessori</div>
+            <div className="text-center" style={{ marginTop: `${40 * scale}px`, marginBottom: `${16 * scale}px` }}>
+              <div className="font-bold" style={{ fontSize: `${16 * scale}px`, color: customization.textColor }}>Little People Montessori</div>
             </div>
-            
             {/* Photo */}
-            <div className="mx-auto mb-4 overflow-hidden rounded-xl bg-gray-200 border-2 border-white shadow-sm" style={{ width: `${72 * scale}px`, height: `${72 * scale}px` }}>
+            <div className="mx-auto mb-5 overflow-hidden rounded-2xl bg-gray-200 border-3 border-white shadow-lg" style={{ width: `${88 * scale}px`, height: `${88 * scale}px` }}>
               {student.photoUrl ? (
                 <img src={student.photoUrl} alt={student.name} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full bg-gray-300 flex items-center justify-center text-xs font-bold text-gray-600">
+                <div className="w-full h-full bg-gray-300 flex items-center justify-center font-bold text-gray-600" style={{ fontSize: `${12 * scale}px` }}>
                   {student.name.split(' ').map(n => n[0]).join('')}
                 </div>
               )}
             </div>
-            
             {/* Student info */}
-            <div className="text-center space-y-2">
-              <div className="font-bold" style={{ fontSize: `${customization.nameFont.size * scale / 3}px`, color: customization.textColor }}>
+            <div className="text-center space-y-3">
+              <div className="font-bold" style={{ fontSize: `${Math.max(customization.nameFont.size * scale / 2, 16)}px`, color: customization.textColor }}>
                 {student.name}
               </div>
-              <div className="opacity-90" style={{ fontSize: `${customization.typeFont.size * scale / 3}px`, color: customization.textColor }}>
+              <div className="font-medium" style={{ fontSize: `${Math.max(customization.typeFont.size * scale / 2, 14)}px`, color: customization.textColor }}>
                 STUDENT
               </div>
-              
               {/* Dynamic Fields */}
-              <div className="space-y-1">
+              <div className="space-y-2 mt-4">
                 {customization.selectedFields.includes("admissionNo") && student.admissionNo && (
-                  <div className="text-orange-600" style={{ fontSize: `${11 * scale}px` }}>Admission No. : {student.admissionNo}</div>
+                  <div className="text-orange-600 font-medium" style={{ fontSize: `${12 * scale}px` }}>Admission No. : {student.admissionNo}</div>
                 )}
                 {customization.selectedFields.includes("bloodGroup") && student.bloodGroup && (
-                  <div className="text-orange-600" style={{ fontSize: `${11 * scale}px` }}>Blood Group : {student.bloodGroup}</div>
+                  <div className="text-orange-600 font-medium" style={{ fontSize: `${12 * scale}px` }}>Blood Group : {student.bloodGroup}</div>
                 )}
                 {customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth && (
-                  <div className="text-orange-600" style={{ fontSize: `${11 * scale}px` }}>Date of Birth : {new Date(student.dateOfBirth).toLocaleDateString()}</div>
+                  <div className="text-orange-600 font-medium" style={{ fontSize: `${12 * scale}px` }}>Date of Birth : {new Date(student.dateOfBirth).toLocaleDateString()}</div>
                 )}
               </div>
             </div>
-            
             {/* Decorative elements */}
-            <div className="absolute bg-green-400 rounded-full opacity-60" style={{ bottom: `${16 * scale}px`, left: `${12 * scale}px`, width: `${16 * scale}px`, height: `${16 * scale}px` }}></div>
-            <div className="absolute bg-pink-400 rounded-full opacity-60" style={{ bottom: `${32 * scale}px`, left: `${8 * scale}px`, width: `${8 * scale}px`, height: `${8 * scale}px` }}></div>
-            <div className="absolute bg-blue-400 rounded-full opacity-60" style={{ top: `${32 * scale}px`, right: `${12 * scale}px`, width: `${8 * scale}px`, height: `${8 * scale}px` }}></div>
-            
+            <div className="absolute bg-green-400 rounded-full opacity-70" style={{ bottom: `${16 * scale}px`, left: `${12 * scale}px`, width: `${16 * scale}px`, height: `${16 * scale}px` }}></div>
+            <div className="absolute bg-pink-400 rounded-full opacity-70" style={{ bottom: `${40 * scale}px`, left: `${8 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
+            <div className="absolute bg-blue-400 rounded-full opacity-70" style={{ top: `${40 * scale}px`, right: `${12 * scale}px`, width: `${12 * scale}px`, height: `${12 * scale}px` }}></div>
             {/* QR Code */}
-            <div className="absolute bg-gray-800 rounded" style={{ bottom: `${12 * scale}px`, right: `${12 * scale}px`, width: `${32 * scale}px`, height: `${32 * scale}px` }}></div>
+            <div className="absolute bg-gray-800 rounded-lg" style={{ bottom: `${12 * scale}px`, right: `${12 * scale}px`, width: `${40 * scale}px`, height: `${40 * scale}px` }}></div>
           </div>
         );
         

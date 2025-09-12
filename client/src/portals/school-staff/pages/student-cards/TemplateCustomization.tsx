@@ -33,7 +33,7 @@ interface TemplateCustomizationProps {
 const availableFields = [
   { id: "admissionNo", label: "Admission No.", required: false },
   { id: "bloodGroup", label: "Blood Group", required: false },
-  { id: "dateOfBirth", label: "Date of Birth", required: true },
+  { id: "dateOfBirth", label: "Date of Birth", required: false },
   { id: "allergies", label: "Allergies", required: false },
   { id: "emergencyContact", label: "Emergency No.", required: false },
   { id: "parentContact", label: "Father's No.", required: false }
@@ -71,45 +71,46 @@ export default function TemplateCustomization({
     switch (template.id) {
       case 'playful':
         return (
-          <div className="w-full h-full p-4 relative" style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
+          <div className="w-full h-full p-5 relative" style={{ background: 'linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%)' }}>
             {/* Decorative bunting */}
             <div className="absolute top-0 left-0 right-0 flex justify-center">
-              <svg width="140" height="25" viewBox="0 0 140 25" className="absolute top-2">
-                <polygon points="10,3 20,3 15,15" fill="#FF6B6B"/>
-                <polygon points="20,3 30,3 25,15" fill="#4ECDC4"/>
-                <polygon points="30,3 40,3 35,15" fill="#45B7D1"/>
-                <polygon points="40,3 50,3 45,15" fill="#96CEB4"/>
-                <polygon points="50,3 60,3 55,15" fill="#FECA57"/>
-                <polygon points="60,3 70,3 65,15" fill="#FF9FF3"/>
-                <polygon points="70,3 80,3 75,15" fill="#54A0FF"/>
+              <svg width="180" height="32" viewBox="0 0 180 32" className="absolute top-3">
+                <polygon points="12,4 22,4 17,18" fill="#FF6B6B"/>
+                <polygon points="22,4 32,4 27,18" fill="#4ECDC4"/>
+                <polygon points="32,4 42,4 37,18" fill="#45B7D1"/>
+                <polygon points="42,4 52,4 47,18" fill="#96CEB4"/>
+                <polygon points="52,4 62,4 57,18" fill="#FECA57"/>
+                <polygon points="62,4 72,4 67,18" fill="#FF9FF3"/>
+                <polygon points="72,4 82,4 77,18" fill="#54A0FF"/>
+                <polygon points="82,4 92,4 87,18" fill="#9B59B6"/>
               </svg>
             </div>
             
             {/* School name */}
-            <div className="text-center mt-6 mb-4">
-              <div className="text-sm font-bold" style={{ color: customization.textColor }}>Little People Montessori</div>
+            <div className="text-center mt-10 mb-5">
+              <div className="text-base font-bold" style={{ color: customization.textColor }}>Little People Montessori</div>
             </div>
             
             {/* Photo */}
-            <div className="w-24 h-24 mx-auto mb-4 overflow-hidden rounded-xl bg-gray-200 border-2 border-white shadow-sm">
+            <div className="w-28 h-28 mx-auto mb-5 overflow-hidden rounded-2xl bg-gray-200 border-3 border-white shadow-lg">
               <div className="w-full h-full bg-gray-300"></div>
             </div>
             
             {/* Student info */}
-            <div className="text-center space-y-2">
+            <div className="text-center space-y-3">
               <div 
                 className="font-bold"
                 style={{ 
-                  fontSize: `${customization.nameFont.size / 3}px`,
+                  fontSize: `${Math.max(customization.nameFont.size / 2, 16)}px`,
                   color: customization.textColor 
                 }}
               >
                 Caroline Smith
               </div>
               <div 
-                className="opacity-90"
+                className="font-medium"
                 style={{ 
-                  fontSize: `${customization.typeFont.size / 3}px`,
+                  fontSize: `${Math.max(customization.typeFont.size / 2, 14)}px`,
                   color: customization.textColor 
                 }}
               >
@@ -117,26 +118,28 @@ export default function TemplateCustomization({
               </div>
               
               {/* Dynamic Fields */}
-              <div className="space-y-1">
+              <div className="space-y-2 mt-4">
                 {customization.selectedFields.includes("admissionNo") && (
-                  <div className="text-xs text-orange-600">Admission No. : Illumine-123</div>
+                  <div className="text-sm text-orange-600 font-medium">Admission No. : Illumine-123</div>
                 )}
                 {customization.selectedFields.includes("bloodGroup") && (
-                  <div className="text-xs text-orange-600">Blood Group : B+</div>
+                  <div className="text-sm text-orange-600 font-medium">Blood Group : B+</div>
                 )}
                 {customization.selectedFields.includes("dateOfBirth") && (
-                  <div className="text-xs text-orange-600">Date of Birth : 08/08/2020</div>
+                  <div className="text-sm text-orange-600 font-medium">Date of Birth : 08/08/2020</div>
                 )}
               </div>
             </div>
             
             {/* Decorative elements */}
-            <div className="absolute bottom-4 left-3 w-4 h-4 bg-green-400 rounded-full opacity-60"></div>
-            <div className="absolute bottom-8 left-2 w-2 h-2 bg-pink-400 rounded-full opacity-60"></div>
-            <div className="absolute top-8 right-3 w-2 h-2 bg-blue-400 rounded-full opacity-60"></div>
+            <div className="absolute bottom-6 left-4 w-5 h-5 bg-green-400 rounded-full opacity-70"></div>
+            <div className="absolute bottom-12 left-3 w-3 h-3 bg-pink-400 rounded-full opacity-70"></div>
+            <div className="absolute top-12 right-4 w-3 h-3 bg-blue-400 rounded-full opacity-70"></div>
             
             {/* QR Code */}
-            <div className="absolute bottom-3 right-3 w-10 h-10 bg-gray-800 rounded"></div>
+            <div className="absolute bottom-4 right-4 w-12 h-12 bg-gray-800 rounded-lg">
+              <div className="w-full h-full" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Cpath d=\'M10 10h15v15H10zm20 0h5v5h-5zm10 0h5v5h-5zm15 0h15v15H60zm25 0h5v5h-5zM10 30h5v5h-5zm15 0h5v5h-5zm35 0h5v5h-5zm15 0h5v5h-5zM10 40h15v15H10zm30 0h10v5H40zm20 0h15v15H60zm25 0h5v5h-5z\' fill=\'%23FFF\'/%3E%3C/svg%3E")', backgroundSize: 'cover' }}></div>
+            </div>
           </div>
         );
         

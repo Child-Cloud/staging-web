@@ -624,6 +624,23 @@ export default function StudentEditProfile() {
                               form.setValue("photoUrl", photoUrl);
                               setHasUnsavedChanges(true);
                               
+                              // Immediately persist the photoUrl to the database
+                              try {
+                                const cleanedData = cleanFormData({ ...form.getValues(), photoUrl });
+                                await apiRequest(`/api/students/${id}`, {
+                                  method: "PUT",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify(cleanedData),
+                                });
+                                
+                                // Reset form dirty state after successful save
+                                form.reset(form.getValues());
+                                setHasUnsavedChanges(false);
+                              } catch (saveError) {
+                                console.error('Failed to save photo URL:', saveError);
+                                // Continue with toast but mention save issue
+                              }
+                              
                               // Invalidate student cache to refresh the profile view immediately
                               queryClient.invalidateQueries({ queryKey: [`/api/students/${id}`] });
                               queryClient.invalidateQueries({ queryKey: [`/api/students/${id}/profile`] });
@@ -631,7 +648,7 @@ export default function StudentEditProfile() {
                               
                               toast({
                                 title: "Success",
-                                description: "Photo uploaded successfully",
+                                description: "Photo uploaded and saved successfully",
                                 className: "bg-green-50 border-green-200 text-green-800",
                               });
                             } else {

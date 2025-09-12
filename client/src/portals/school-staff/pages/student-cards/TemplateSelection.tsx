@@ -94,35 +94,37 @@ export default function TemplateSelection({ selectedTemplate, onTemplateSelect, 
             </div>
             
             {/* School name */}
-            <div className="text-center mt-4 mb-3">
-              <div className="text-xs font-bold text-gray-700">Little People Montessori</div>
+            <div className="text-center mt-6 mb-4">
+              <div className="text-sm font-bold text-gray-700">Little People Montessori</div>
             </div>
             
             {/* Photo with decorative frame */}
-            <div className="relative mx-auto mb-3 w-16 h-16">
-              <div className="w-16 h-16 bg-gray-200 rounded-xl overflow-hidden border-2 border-white shadow-sm">
+            <div className="relative mx-auto mb-4 w-20 h-20">
+              <div className="w-20 h-20 bg-gray-200 rounded-2xl overflow-hidden border-3 border-white shadow-lg">
                 <div className="w-full h-full bg-gray-300"></div>
               </div>
             </div>
             
             {/* Student info */}
-            <div className="text-center space-y-1">
-              <div className="font-bold text-sm text-gray-800">Caroline Smith</div>
-              <div className="text-xs text-gray-600">STUDENT</div>
-              <div className="text-xs text-orange-600">Admission No. : Illumine-123</div>
-              <div className="text-xs text-orange-600">Blood Group : B+</div>
-              <div className="text-xs text-orange-600">Date of Birth : 08/08/2020</div>
+            <div className="text-center space-y-2">
+              <div className="font-bold text-base text-gray-800">Caroline Smith</div>
+              <div className="text-sm text-gray-600 font-medium">STUDENT</div>
+              <div className="space-y-1 mt-2">
+                <div className="text-sm text-orange-600 font-medium">Admission No. : Illumine-123</div>
+                <div className="text-sm text-orange-600 font-medium">Blood Group : B+</div>
+                <div className="text-sm text-orange-600 font-medium">Date of Birth : 08/08/2020</div>
+              </div>
             </div>
             
             {/* Decorative elements */}
-            <div className="absolute bottom-3 left-2 w-3 h-3 bg-green-400 rounded-full opacity-60"></div>
-            <div className="absolute bottom-8 left-1 w-2 h-2 bg-pink-400 rounded-full opacity-60"></div>
-            <div className="absolute top-6 right-2 w-2 h-2 bg-blue-400 rounded-full opacity-60"></div>
-            <div className="absolute bottom-6 right-1 w-3 h-3 bg-yellow-400 rounded-full opacity-60"></div>
+            <div className="absolute bottom-4 left-3 w-4 h-4 bg-green-400 rounded-full opacity-70"></div>
+            <div className="absolute bottom-10 left-2 w-3 h-3 bg-pink-400 rounded-full opacity-70"></div>
+            <div className="absolute top-8 right-3 w-3 h-3 bg-blue-400 rounded-full opacity-70"></div>
+            <div className="absolute bottom-6 right-2 w-4 h-4 bg-yellow-400 rounded-full opacity-70"></div>
             
             {/* QR Code */}
-            <div className="absolute bottom-2 right-2">
-              {commonElements.qr}
+            <div className="absolute bottom-3 right-3 w-10 h-10 bg-gray-800 rounded-lg">
+              <div className="w-full h-full" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Cpath d=\'M10 10h15v15H10zm20 0h5v5h-5zm10 0h5v5h-5zm15 0h15v15H60zm25 0h5v5h-5zM10 30h5v5h-5zm15 0h5v5h-5zm35 0h5v5h-5zm15 0h5v5h-5zM10 40h15v15H10zm30 0h10v5H40zm20 0h15v15H60zm25 0h5v5h-5z\' fill=\'%23FFF\'/%3E%3C/svg%3E")', backgroundSize: 'cover' }}></div>
             </div>
           </div>
         );

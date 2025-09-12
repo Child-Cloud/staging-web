@@ -3727,7 +3727,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied - insufficient permissions" });
       }
 
-      res.json(parents);
+      // Deduplicate parents by email address (important for families with multiple children)
+      const uniqueParents = parents.filter((parent, index, self) => 
+        index === self.findIndex(p => p.email.toLowerCase() === parent.email.toLowerCase())
+      );
+      
+      console.log(`Parents before deduplication: ${parents.length}, after: ${uniqueParents.length}`);
+      res.json(uniqueParents);
     } catch (error) {
       console.error("Parents API error:", error);
       res.status(500).json({ message: "Failed to fetch parents" });

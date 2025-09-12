@@ -187,7 +187,7 @@ IMPORTANT:
             for (const parent of parentResults) {
               recipients.push({
                 email: parent.email,
-                name: `${parent.name} (Parent of ${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')})`,
+                name: `${parent.firstName} ${parent.lastName} (Parent of ${[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')})`,
                 type: 'parent',
                 id: parent.id
               });
@@ -262,7 +262,7 @@ IMPORTANT:
       const staffResults = await staffQuery;
       recipients.push(...staffResults.map(s => ({
         email: s.email,
-        name: s.name,
+        name: `${s.firstName} ${s.lastName}`,
         type: 'staff',
         id: s.id
       })));

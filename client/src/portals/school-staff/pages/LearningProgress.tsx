@@ -132,6 +132,23 @@ export default function LearningProgress() {
     return acc;
   }, {} as Record<string, Record<string, FrameworkLesson[]>>);
 
+  // Auto-expand all subjects and categories when lessons load
+  useEffect(() => {
+    if (lessons.length > 0) {
+      // Expand all subjects
+      setExpandedSubjects(new Set(subjects));
+      
+      // Expand all categories
+      const allCategories = new Set<string>();
+      subjects.forEach(subject => {
+        Object.keys(lessonsBySubjectAndCategory[subject] || {}).forEach(category => {
+          allCategories.add(`${subject}-${category}`);
+        });
+      });
+      setExpandedCategories(allCategories);
+    }
+  }, [lessons.length, subjects.length]);
+
   const toggleSubject = (subject: string) => {
     const newExpanded = new Set(expandedSubjects);
     if (newExpanded.has(subject)) {

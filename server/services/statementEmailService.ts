@@ -29,17 +29,61 @@ export class StatementEmailService {
     schoolId: string
   ): Promise<{ success: boolean; emailId?: string; error?: string }> {
     try {
+      // Import required services
+      const { db } = await import('../database');
+      const { schools } = await import('../../shared/schema');
+      const { eq } = await import('drizzle-orm');
+      const { PDFService } = await import('./pdfService');
+      
+      // Get school details for PDF generation
+      const [school] = await db.select()
+        .from(schools)
+        .where(eq(schools.id, schoolId));
+
+      if (!school) {
+        throw new Error('School not found');
+      }
+
+      // Generate PDF statement
+      const statementForPDF = {
+        statementNumber: statementData.statementNumber,
+        generatedDate: new Date().toISOString(),
+        startDate: new Date().toISOString(), // Use current month
+        endDate: new Date().toISOString(),
+        contactName: statementData.familyName,
+        contactEmail: statementData.parentEmail,
+        openingBalance: 0,
+        totalCharges: statementData.totalAmount * 100, // Convert back to cents
+        totalPayments: 0,
+        closingBalance: statementData.totalAmount * 100,
+        currency: 'ZAR',
+        lineItems: [] // Basic statement without line items for now
+      };
+
+      const pdfResult = await PDFService.generateStatementPDF({
+        statement: statementForPDF,
+        school: school,
+        options: {
+          format: 'A4',
+          margin: { top: '1in', right: '1in', bottom: '1in', left: '1in' }
+        }
+      });
+
       // Generate the statement email content
       const emailContent = this.generateStatementEmailTemplate(statementData);
       
-      // Create email draft using existing EmailService
+      // Create email draft with PDF attachment
       const draft = await EmailService.createDraft(
         {
           subject: emailContent.subject,
           body: emailContent.body,
           recipients: [statementData.parentEmail],
           recipientType: 'parents',
-          attachments: statementData.statementUrl ? [`Statement_${statementData.statementNumber}.pdf`] : []
+          attachments: [{
+            filename: `Statement_${statementData.statementNumber}.pdf`,
+            content: pdfResult.buffer,
+            type: 'application/pdf'
+          }]
         },
         senderId,
         schoolId
@@ -288,13 +332,28 @@ For queries, please contact our finance office directly.
         grade: child.className || 'Not specified'
       }));
 
-      // Calculate statement data (this would integrate with actual financial data)
+      // Calculate actual total amount from invoices for this family contact
+      const unpaidInvoicesQuery = await db.select({
+        amountDue: financeInvoices.amountDue
+      })
+        .from(financeInvoices)
+        .where(and(
+          eq(financeInvoices.contactId, contactId),
+          eq(financeInvoices.schoolId, schoolId),
+          eq(financeInvoices.status, 'SENT') // Only unpaid invoices
+        ));
+
+      const totalAmountDue = unpaidInvoicesQuery.reduce((sum, invoice) => {
+        return sum + (invoice.amountDue || 0);
+      }, 0);
+
+      // Calculate statement data with actual financial data
       const statementData: StatementEmailData = {
         familyName: financeContact.name,
         parentEmail: financeContact.email || '',
         parentName: financeContact.name,
         statementPeriod,
-        totalAmount: 0, // This would be calculated from actual invoice data across all children
+        totalAmount: totalAmountDue / 100, // Convert from cents to rands for display
         dueDate: new Date(Date.now() + (financeContact.defaultTermsDays || 30) * 24 * 60 * 60 * 1000).toLocaleDateString('en-ZA'),
         schoolName: school.name,
         children,

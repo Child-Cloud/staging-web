@@ -8567,18 +8567,32 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       // Import StatementEmailService dynamically
       const { StatementEmailService } = await import('./services/statementEmailService.js');
 
-      // Collect statement data for all families
-      const statements = [];
+      // Collect statement data for all families and consolidate by email address
+      const statementsByEmail = new Map<string, any>();
+      
       for (const contactId of contactIds) {
         const statementData = await StatementEmailService.getFamilyStatementData(
           contactId,
           schoolId,
           statementPeriod || 'Current Period'
         );
-        if (statementData) {
-          statements.push(statementData);
+        
+        if (statementData && statementData.parentEmail) {
+          const email = statementData.parentEmail.toLowerCase().trim();
+          
+          if (statementsByEmail.has(email)) {
+            // Merge families with same email address
+            const existing = statementsByEmail.get(email);
+            existing.children = [...existing.children, ...statementData.children];
+            existing.totalAmount += statementData.totalAmount;
+            // Use the first family name encountered
+          } else {
+            statementsByEmail.set(email, statementData);
+          }
         }
       }
+      
+      const statements = Array.from(statementsByEmail.values());
 
       if (statements.length === 0) {
         return res.status(404).json({ message: "No valid statement data found" });

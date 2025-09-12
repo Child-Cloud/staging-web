@@ -44,78 +44,23 @@ export class StatementEmailService {
         throw new Error('School not found');
       }
 
-      // Generate PDF statement
-      const statementForPDF = {
-        statementNumber: statementData.statementNumber,
-        generatedDate: new Date().toISOString(),
-        startDate: new Date().toISOString(), // Use current month
-        endDate: new Date().toISOString(),
-        contactName: statementData.familyName,
-        contactEmail: statementData.parentEmail,
-        openingBalance: 0,
-        totalCharges: statementData.totalAmount * 100, // Convert back to cents
-        totalPayments: 0,
-        closingBalance: statementData.totalAmount * 100,
-        currency: 'ZAR',
-        lineItems: [] // Basic statement without line items for now
-      };
-
-      // Generate HTML for the statement
-      const statementHTML = `
-        <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;">
-          <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2563eb; padding-bottom: 20px;">
-            <h1 style="color: #2563eb; margin: 0; font-size: 28px;">${school.name}</h1>
-            <p style="color: #6b7280; margin: 5px 0; font-size: 16px;">Family Statement</p>
-          </div>
-          
-          <div style="background: #f8fafc; padding: 25px; border-radius: 8px; margin-bottom: 25px;">
-            <h2 style="color: #1f2937; margin-top: 0; font-size: 22px;">Statement #${statementData.statementNumber}</h2>
-            
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0;">
-              <div>
-                <p style="margin: 5px 0;"><strong>Family:</strong> ${statementData.familyName}</p>
-                <p style="margin: 5px 0;"><strong>Children:</strong> ${statementData.children.map(c => c.name).join(', ')}</p>
-              </div>
-              <div>
-                <p style="margin: 5px 0;"><strong>Period:</strong> ${statementData.statementPeriod}</p>
-                <p style="margin: 5px 0;"><strong>Due Date:</strong> ${statementData.dueDate}</p>
-              </div>
-            </div>
-            
-            <div style="text-align: center; margin: 25px 0; padding: 20px; background: white; border-radius: 6px; border: 1px solid #e5e7eb;">
-              <p style="margin: 0; font-size: 14px; color: #6b7280;">Total Amount Due</p>
-              <p style="margin: 10px 0 0 0; font-size: 32px; font-weight: bold; color: #dc2626;">R${statementData.totalAmount.toFixed(2)}</p>
-            </div>
-          </div>
-        </div>
-      `;
-
-      const pdfResult = await PDFService.generateStatementPDF({
-        html: statementHTML,
-        fileName: `Statement_${statementData.statementNumber}.pdf`,
-        schoolId: schoolId
-      });
-
-      // Generate the statement email content
+      // Generate the statement email content with embedded HTML (no PDF needed)
       const emailContent = this.generateStatementEmailTemplate(statementData);
       
-      // Create email draft without attachments first
+      // Create email draft with embedded statement content (like invoices)
       const draft = await EmailService.createDraft(
         {
           subject: emailContent.subject,
-          body: emailContent.body,
+          body: emailContent.body, // This already contains the beautiful statement HTML
           recipients: [statementData.parentEmail],
           recipientType: 'parents',
-          attachments: [] // No attachments in draft creation
+          attachments: [] // No PDF attachments needed
         },
         senderId,
         schoolId
       );
 
-      // For now, skip PDF attachment until we properly implement object storage
-      // The issue is that EmailService expects files in object storage, not direct content
-      console.log(`PDF generated: ${pdfResult.fileName}, size: ${pdfResult.buffer?.length} bytes`);
-      console.log('Note: PDF attachment temporarily disabled - requires object storage integration');
+      console.log(`Statement #${statementData.statementNumber} email created for ${statementData.familyName}`);
 
       // Send the email
       await EmailService.sendEmail(draft.id);

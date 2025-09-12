@@ -7571,8 +7571,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       const currentUser = req.session.user;
-      if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+      if (!currentUser || !AuthService.isAdmin(currentUser)) {
         return res.status(403).json({ message: "Access denied" });
       }
 

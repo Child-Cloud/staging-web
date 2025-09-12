@@ -350,7 +350,7 @@ export class FinanceService {
           .where(eq(contactStudents.contactId, invoice.contactId));
 
           // Get actual item codes for proper discount matching
-          const itemIds = [...new Set(linesWithInvoiceId.map(line => line.itemId).filter(Boolean))];
+          const itemIds = Array.from(new Set(linesWithInvoiceId.map(line => line.itemId).filter(Boolean)));
           let itemCodeMap: Record<string, string> = {};
           
           if (itemIds.length > 0) {
@@ -436,7 +436,7 @@ export class FinanceService {
                       lineTotal: line.lineTotal,
                       taxAmount: line.taxAmount
                     })
-                    .where(eq(financeInvoiceLines.id, line.id));
+                    .where(eq(financeInvoiceLines.id, line.id!));
                 }
               }
               

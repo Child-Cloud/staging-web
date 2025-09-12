@@ -7789,7 +7789,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const currentUser = req.session.user;
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only admins can record payments" });
       }
 
@@ -7857,7 +7858,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const currentUser = req.session.user;
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only staff can view payment history" });
       }
 
@@ -7938,7 +7940,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const currentUser = req.session.user;
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only admins can view finance settings" });
       }
 
@@ -7963,7 +7966,8 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const currentUser = req.session.user;
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only admins can update finance settings" });
       }
 

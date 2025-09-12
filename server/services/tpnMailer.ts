@@ -29,7 +29,7 @@ class TPNMailer {
       return;
     }
 
-    this.transporter = nodemailer.createTransporter({
+    this.transporter = nodemailer.createTransport({
       host: SMTP_HOST,
       port: parseInt(SMTP_PORT),
       secure: false, // Use TLS
@@ -51,7 +51,7 @@ class TPNMailer {
     }
 
     const mailOptions = {
-      from: process.env.MAIL_FROM || 'no-reply@childcloud.co.za',
+      from: process.env.MAIL_FROM || 'noreply@child-cloud.com',
       to: config.to,
       cc: config.cc,
       subject: config.subject,

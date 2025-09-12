@@ -21,7 +21,7 @@ import {
   type EmailAttachment,
   type EmailDeliveryLog
 } from '@shared/schema';
-import { eq, and, inArray, ne } from 'drizzle-orm';
+import { eq, and, inArray, ne, or } from 'drizzle-orm';
 
 // Initialize services
 const mailService = new MailService();
@@ -196,19 +196,47 @@ IMPORTANT:
         }
       }
     } else if (recipientType === 'parents' || recipientType === 'mixed') {
-      const parentsQuery = recipientIds && recipientIds.length > 0
-        ? db.select().from(parents).where(and(
+      let parentsQuery;
+      if (recipientIds && recipientIds.length > 0) {
+        // Separate email addresses from IDs
+        const emails = recipientIds.filter(id => id.includes('@'));
+        const ids = recipientIds.filter(id => !id.includes('@'));
+        
+        if (emails.length > 0 && ids.length > 0) {
+          // Query by both email and ID
+          parentsQuery = db.select().from(parents).where(and(
             eq(parents.isActive, 1),
             ne(parents.status, 'archived'),
-            inArray(parents.id, recipientIds)
-          ))
-        : db.select().from(parents)
-            .innerJoin(students, eq(parents.studentId, students.id))
-            .where(and(
-              eq(students.schoolId, schoolId),
-              eq(parents.isActive, 1),
-              ne(parents.status, 'archived')
-            ));
+            or(
+              inArray(parents.email, emails),
+              inArray(parents.id, ids)
+            )
+          ));
+        } else if (emails.length > 0) {
+          // Query by email only
+          parentsQuery = db.select().from(parents).where(and(
+            eq(parents.isActive, 1),
+            ne(parents.status, 'archived'),
+            inArray(parents.email, emails)
+          ));
+        } else {
+          // Query by ID only (original behavior)
+          parentsQuery = db.select().from(parents).where(and(
+            eq(parents.isActive, 1),
+            ne(parents.status, 'archived'),
+            inArray(parents.id, ids)
+          ));
+        }
+      } else {
+        // Get all parents for school (original behavior)
+        parentsQuery = db.select().from(parents)
+          .innerJoin(students, eq(parents.studentId, students.id))
+          .where(and(
+            eq(students.schoolId, schoolId),
+            eq(parents.isActive, 1),
+            ne(parents.status, 'archived')
+          ));
+      }
 
       const parentResults = await parentsQuery;
       recipients.push(...parentResults.map((p: any) => ({
@@ -321,6 +349,17 @@ IMPORTANT:
         email.recipientType,
         email.recipients
       );
+      
+      // Guardrail: Fail if no recipients resolved
+      if (recipients.length === 0) {
+        console.warn(`No recipients resolved for email ${emailId}. Recipients: ${JSON.stringify(email.recipients)}, Type: ${email.recipientType}`);
+        await db.update(emails)
+          .set({ status: 'failed' })
+          .where(eq(emails.id, emailId));
+        throw new Error('No recipients resolved for email');
+      }
+      
+      console.log(`Sending email to ${recipients.length} recipients: ${recipients.map(r => r.email).join(', ')}`);
 
       // Get email attachments
       const attachmentRecords = await db.select()
@@ -697,7 +736,7 @@ export async function sendPasswordResetEmail(
 
   const emailData = {
     to: email,
-    from: process.env.FROM_EMAIL || 'noreply@childcloud.app',
+    from: process.env.FROM_EMAIL || 'noreply@child-cloud.com',
     subject: 'Password Reset Request - ChildCloud',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">

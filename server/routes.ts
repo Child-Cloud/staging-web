@@ -7746,7 +7746,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       const emailData = {
         to: contact.email,
-        from: process.env.FROM_EMAIL || 'noreply@childcloud.app',
+        from: process.env.FROM_EMAIL || 'noreply@child-cloud.com',
         subject: `Invoice ${invoice.number} from ${school.name}`,
         html: await generateProfessionalInvoiceEmailHtml(invoice, school, contact)
       };

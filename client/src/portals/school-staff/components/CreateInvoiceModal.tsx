@@ -148,8 +148,13 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
   const updateLineAmount = (index: number) => {
     const line = watchedLines[index];
     if (line) {
-      const amount = (line.quantity || 0) * (line.unitPrice || 0);
-      form.setValue(`lines.${index}.amount`, amount);
+      const quantity = Number(line.quantity) || 0;
+      const unitPrice = Number(line.unitPrice) || 0;
+      const amount = quantity * unitPrice;
+      
+      // Ensure the amount is a valid number
+      const validAmount = isNaN(amount) ? 0 : amount;
+      form.setValue(`lines.${index}.amount`, validAmount);
     }
   };
 
@@ -427,11 +432,11 @@ export default function CreateInvoiceModal({ open, onOpenChange }: CreateInvoice
                                 <Input 
                                   {...field}
                                   type="number"
-                                  step="0.01"
+                                  step="1"
                                   min="0"
                                   data-testid={`input-quantity-${index}`}
                                   onChange={(e) => {
-                                    field.onChange(parseFloat(e.target.value) || 0);
+                                    field.onChange(parseInt(e.target.value) || 0);
                                     setTimeout(() => updateLineAmount(index), 0);
                                   }}
                                 />

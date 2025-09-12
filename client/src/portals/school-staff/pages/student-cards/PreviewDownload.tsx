@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Download, FileText, Printer, Eye, Share2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { apiRequest } from "@/lib/queryClient";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 
 interface CardTemplate {
   id: string;
@@ -53,38 +54,204 @@ export default function PreviewDownload({
   const handleDownloadAll = async () => {
     setIsGenerating(true);
     try {
-      // Send request to generate PDF
-      const response = await apiRequest('/api/student-cards/generate-pdf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          students: selectedStudents,
-          template: template,
-          customization: customization
-        })
-      });
+      // Create a temporary container for generating the PDF
+      const tempContainer = document.createElement('div');
+      tempContainer.style.position = 'absolute';
+      tempContainer.style.left = '-9999px';
+      tempContainer.style.top = '0';
+      tempContainer.style.background = 'white';
+      tempContainer.style.padding = '20px';
+      tempContainer.style.width = '800px';
+      document.body.appendChild(tempContainer);
 
-      if (!response.ok) {
-        throw new Error('Failed to generate PDF');
+      // Create PDF
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      
+      let yPosition = 20;
+      let currentPage = 1;
+      const cardsPerRow = 2;
+      const cardWidth = 80;
+      const cardHeight = 100;
+      const margin = 10;
+
+      for (let i = 0; i < selectedStudents.length; i += cardsPerRow) {
+        // Check if we need a new page
+        if (yPosition + cardHeight > pageHeight - 20) {
+          pdf.addPage();
+          yPosition = 20;
+          currentPage++;
+        }
+
+        // Create row of cards
+        const rowStudents = selectedStudents.slice(i, i + cardsPerRow);
+        
+        for (let j = 0; j < rowStudents.length; j++) {
+          const student = rowStudents[j];
+          const xPosition = margin + (j * (cardWidth + margin));
+          
+          // Create card element
+          const cardElement = document.createElement('div');
+          cardElement.style.width = '240px';
+          cardElement.style.height = '300px';
+          cardElement.style.backgroundColor = 'white';
+          cardElement.style.borderRadius = '12px';
+          cardElement.style.overflow = 'hidden';
+          cardElement.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)';
+          cardElement.style.fontFamily = 'Arial, sans-serif';
+          
+          // Generate card HTML based on template
+          cardElement.innerHTML = generateCardHTML(student, template, customization);
+          tempContainer.appendChild(cardElement);
+
+          // Convert to canvas and add to PDF
+          const canvas = await html2canvas(cardElement, {
+            scale: 2,
+            backgroundColor: 'white',
+            allowTaint: true,
+            useCORS: true
+          });
+
+          const imgData = canvas.toDataURL('image/png');
+          pdf.addImage(imgData, 'PNG', xPosition, yPosition, cardWidth, cardHeight);
+          
+          tempContainer.removeChild(cardElement);
+        }
+        
+        yPosition += cardHeight + margin;
       }
 
-      // Download the PDF
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `student-cards-${new Date().toISOString().split('T')[0]}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      // Download PDF
+      pdf.save(`student-cards-${new Date().toISOString().split('T')[0]}.pdf`);
       
+      // Clean up
+      document.body.removeChild(tempContainer);
       onComplete();
     } catch (error) {
       console.error('Failed to generate cards:', error);
-      // You might want to add a toast notification here
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const generateCardHTML = (student: SelectedStudent, template: CardTemplate, customization: CustomizationSettings): string => {
+    switch (template.id) {
+      case 'template2':
+        return `
+          <div style="position: relative; height: 100%; background: white; border: 2px solid #e5e7eb;">
+            <!-- Blue gradient header -->
+            <div style="background: linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%); height: 60px; display: flex; align-items: center; justify-content: center; color: white;">
+              <div style="text-align: center;">
+                <div style="font-size: 14px; font-weight: bold;">Little People Montessori</div>
+                <div style="font-size: 10px; opacity: 0.9;">Student ID</div>
+              </div>
+            </div>
+            
+            <!-- Main content -->
+            <div style="padding: 16px; text-align: center;">
+              <!-- Photo -->
+              <div style="width: 80px; height: 80px; margin: 0 auto 12px auto; border-radius: 50%; border: 3px solid #3B82F6; overflow: hidden; background: #f3f4f6; display: flex; align-items: center; justify-content: center;">
+                ${student.photoUrl ? 
+                  `<img src="${student.photoUrl}" alt="${student.name}" style="width: 100%; height: 100%; object-fit: cover;">` :
+                  `<div style="font-size: 18px; font-weight: bold; color: #6b7280;">${student.name.split(' ').map(n => n[0]).join('')}</div>`
+                }
+              </div>
+              
+              <!-- Student name and class -->
+              <div style="margin-bottom: 12px;">
+                <div style="font-size: 16px; font-weight: bold; color: #1e40af; margin-bottom: 2px;">${student.name}</div>
+                <div style="font-size: 12px; color: #6b7280;">${student.className ? `Grade ${student.className}` : 'Student'}</div>
+              </div>
+              
+              <!-- Student details -->
+              <div style="text-align: left; font-size: 10px; line-height: 1.4;">
+                ${customization.selectedFields.includes("admissionNo") && student.admissionNo ? 
+                  `<div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span style="color: #6b7280;">Student ID:</span>
+                    <span style="color: #111827; font-weight: 500;">${student.admissionNo}</span>
+                  </div>` : ''
+                }
+                ${customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth ? 
+                  `<div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span style="color: #6b7280;">DOB:</span>
+                    <span style="color: #111827; font-weight: 500;">${new Date(student.dateOfBirth).toLocaleDateString()}</span>
+                  </div>` : ''
+                }
+                ${customization.selectedFields.includes("bloodGroup") && student.bloodGroup ? 
+                  `<div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                    <span style="color: #6b7280;">Blood:</span>
+                    <span style="color: #111827; font-weight: 500;">${student.bloodGroup}</span>
+                  </div>` : ''
+                }
+              </div>
+              
+              <!-- Website footer -->
+              <div style="text-align: center; margin-top: 12px; font-size: 10px; color: #3B82F6; font-weight: 500;">
+                www.school.edu
+              </div>
+            </div>
+          </div>
+        `;
+      
+      case 'playful':
+        return `
+          <div style="background: linear-gradient(135deg, #FFF5F5 0%, #FFE8E8 100%); position: relative; height: 100%;">
+            <!-- Decorative bunting -->
+            <div style="position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center;">
+              <svg width="120" height="20" viewBox="0 0 120 20">
+                <polygon points="5,2 15,2 10,12" fill="#FF6B6B"/>
+                <polygon points="15,2 25,2 20,12" fill="#4ECDC4"/>
+                <polygon points="25,2 35,2 30,12" fill="#45B7D1"/>
+                <polygon points="35,2 45,2 40,12" fill="#96CEB4"/>
+                <polygon points="45,2 55,2 50,12" fill="#FECA57"/>
+                <polygon points="55,2 65,2 60,12" fill="#FF9FF3"/>
+                <polygon points="65,2 75,2 70,12" fill="#54A0FF"/>
+              </svg>
+            </div>
+            
+            <!-- School name -->
+            <div style="text-align: center; margin-top: 40px; margin-bottom: 16px;">
+              <div style="font-size: 14px; font-weight: bold; color: #4b5563;">Little People Montessori</div>
+            </div>
+            
+            <!-- Photo -->
+            <div style="width: 60px; height: 60px; margin: 0 auto 16px auto; border-radius: 12px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden; background: #f3f4f6; display: flex; align-items: center; justify-content: center;">
+              ${student.photoUrl ? 
+                `<img src="${student.photoUrl}" alt="${student.name}" style="width: 100%; height: 100%; object-fit: cover;">` :
+                `<div style="font-size: 14px; font-weight: bold; color: #6b7280;">${student.name.split(' ').map(n => n[0]).join('')}</div>`
+              }
+            </div>
+            
+            <!-- Student info -->
+            <div style="text-align: center; padding: 0 16px;">
+              <div style="font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 6px;">${student.name}</div>
+              <div style="font-size: 12px; color: #6b7280; font-weight: 500; margin-bottom: 12px;">STUDENT</div>
+              <div style="font-size: 10px; color: #ea580c; font-weight: 500; line-height: 1.4;">
+                ${customization.selectedFields.includes("admissionNo") && student.admissionNo ? `Admission No. : ${student.admissionNo}<br>` : ''}
+                ${customization.selectedFields.includes("bloodGroup") && student.bloodGroup ? `Blood Group : ${student.bloodGroup}<br>` : ''}
+                ${customization.selectedFields.includes("dateOfBirth") && student.dateOfBirth ? `Date of Birth : ${new Date(student.dateOfBirth).toLocaleDateString()}` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      
+      default:
+        return `
+          <div style="background: white; border: 1px solid #e5e7eb; height: 100%;">
+            <div style="padding: 16px; text-align: center;">
+              <div style="font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 12px;">Little People Montessori</div>
+              <div style="width: 60px; height: 60px; margin: 0 auto 12px auto; border-radius: 50%; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: #6b7280;">
+                ${student.photoUrl ? 
+                  `<img src="${student.photoUrl}" alt="${student.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">` :
+                  student.name.split(' ').map(n => n[0]).join('')
+                }
+              </div>
+              <div style="font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 4px;">${student.name}</div>
+              <div style="font-size: 12px; color: #6b7280;">STUDENT</div>
+            </div>
+          </div>
+        `;
     }
   };
 

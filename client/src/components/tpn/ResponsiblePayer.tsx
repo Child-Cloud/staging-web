@@ -375,7 +375,7 @@ const ResponsiblePayer = forwardRef<ResponsiblePayerRef, ResponsiblePayerProps>(
             <div>
               <p className="text-gray-600 mb-2">No parents/guardians found for this student.</p>
               <Button 
-                onClick={() => setLocation(`/student/${studentId}/edit#parents`)}
+                onClick={() => setLocation(`/students/${studentId}/edit#parents`)}
                 className="flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />

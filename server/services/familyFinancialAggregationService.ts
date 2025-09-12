@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { 
   financeContacts, financeInvoices, financeInvoiceLines, financePayments, 
-  contactStudents, students, financeStatements, statementLineItems
+  contactStudents, students, financeStatements, statementLineItems, paymentAllocations
 } from '../../shared/schema.js';
 import { eq, and, sql, gte, lte, desc, isNotNull } from 'drizzle-orm';
 
@@ -286,28 +286,38 @@ export class FamilyFinancialAggregationService {
     const ninetyDaysAgo = new Date(today.getTime() - 90 * 24 * 60 * 60 * 1000);
     const onetwentyDaysAgo = new Date(today.getTime() - 120 * 24 * 60 * 60 * 1000);
 
-    // Get outstanding invoices with aging
-    const outstandingInvoices = await db.select({
+    // Get all invoices for the family
+    const familyInvoices = await db.select({
+      id: financeInvoices.id,
       total: financeInvoices.total,
-      issueDate: financeInvoices.issueDate,
-      paidAmount: sql<number>`COALESCE(SUM(${financePayments.amount}), 0)`
+      issueDate: financeInvoices.issueDate
     })
     .from(financeInvoices)
-    .leftJoin(financePayments, eq(financePayments.contactId, financeInvoices.contactId))
     .where(and(
       eq(financeInvoices.contactId, contactId),
       eq(financeInvoices.schoolId, schoolId)
-    ))
-    .groupBy(financeInvoices.id, financeInvoices.total, financeInvoices.issueDate);
+    ));
 
     let current = 0, thirtyDays = 0, sixtyDays = 0, ninetyDays = 0, overOneTwenty = 0;
 
-    for (const invoice of outstandingInvoices) {
-      const outstanding = Number(invoice.total) - Number(invoice.paidAmount);
+    // Calculate outstanding amount for each invoice by checking payment allocations
+    for (const invoice of familyInvoices) {
+      // Get total amount paid for this specific invoice via payment allocations
+      const paidResult = await db.select({
+        totalPaid: sql<number>`COALESCE(SUM(${paymentAllocations.amount}), 0)`
+      })
+      .from(paymentAllocations)
+      .where(eq(paymentAllocations.invoiceId, invoice.id));
+
+      const totalPaid = Number(paidResult[0]?.totalPaid || 0);
+      const outstanding = Number(invoice.total) - totalPaid;
+      
+      // Skip if invoice is fully paid or overpaid
       if (outstanding <= 0) continue;
 
       const issueDate = new Date(invoice.issueDate);
       
+      // Bucket outstanding amount based on invoice age
       if (issueDate >= thirtyDaysAgo) {
         current += outstanding;
       } else if (issueDate >= sixtyDaysAgo) {

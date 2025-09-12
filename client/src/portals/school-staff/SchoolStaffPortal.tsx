@@ -33,6 +33,7 @@ import ContentCreate from "./pages/ContentCreate";
 import Applications from "./pages/Applications";
 import { Terms } from "./pages/Terms";
 import Finance from "./pages/Finance";
+import CreateInvoice from "./pages/CreateInvoice";
 import Homework from "./pages/Homework";
 import Activities from "./pages/Activities";
 import Groups from "./pages/Groups";
@@ -239,6 +240,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/schools" component={SchoolProfile} />
         <Route path="/terms" component={Terms} />
         <Route path="/finance" component={Finance} />
+        <Route path="/finance/invoices/create" component={() => <CreateInvoice />} />
         <Route path="/homework" component={() => <Homework onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/learning-progress" component={LearningProgress} />
         <Route path="/curriculum" component={Curriculum} />

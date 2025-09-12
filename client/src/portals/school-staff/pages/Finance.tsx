@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -115,6 +116,7 @@ interface AgingAnalysisItem {
 }
 
 export default function Finance() {
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
@@ -607,7 +609,7 @@ export default function Finance() {
                   <Button 
                     variant="outline" 
                     className="h-20 flex flex-col items-center gap-2"
-                    onClick={() => setCreateInvoiceOpen(true)}
+                    onClick={() => setLocation('/finance/invoices/create')}
                   >
                     <FileText className="h-6 w-6" />
                     <span className="text-sm">Create Invoice</span>
@@ -687,7 +689,7 @@ export default function Finance() {
             <>
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold">Invoices</h2>
-                <Button onClick={() => setCreateInvoiceOpen(true)} data-testid="button-new-invoice">
+                <Button onClick={() => setLocation('/finance/invoices/create')} data-testid="button-new-invoice">
                   <Plus className="h-4 w-4 mr-2" />
                   New Invoice
                 </Button>

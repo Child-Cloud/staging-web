@@ -300,10 +300,16 @@ export class FinanceService {
 
       // Create invoice lines with proper validation and tax adjustment
       const linesWithInvoiceId = lines.map((line, index) => {
+        // Calculate lineTotal = quantity * unitPrice (both should be in cents)
+        const quantity = Number(line.quantity) || 0;
+        const unitPrice = Number(line.unitPrice) || 0;
+        const calculatedLineTotal = Math.round(quantity * unitPrice);
+        
         const adjustedLine = {
           ...line,
           invoiceId: createdInvoice.id,
-          sortOrder: index + 1
+          sortOrder: index + 1,
+          lineTotal: calculatedLineTotal
         };
         
         // If school is VAT exempt, set tax amount to 0

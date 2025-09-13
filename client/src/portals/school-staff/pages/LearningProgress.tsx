@@ -69,11 +69,11 @@ interface Classroom {
 }
 
 const STATUS_COLORS = {
-  not_introduced: 'bg-white border-gray-200 text-gray-600',
-  introduced: 'bg-white border-gray-200 text-blue-800',
-  practiced_alone: 'bg-white border-gray-200 text-yellow-800', 
-  mastered: 'bg-white border-gray-200 text-green-800',
-  needs_more: 'bg-white border-gray-200 text-orange-800'
+  not_introduced: 'bg-gray-100 border-gray-200 text-gray-600',
+  introduced: 'bg-blue-500 border-blue-600 text-white',
+  practiced_alone: 'bg-yellow-500 border-yellow-600 text-white', 
+  mastered: 'bg-green-500 border-green-600 text-white',
+  needs_more: 'bg-orange-500 border-orange-600 text-white'
 };
 
 const STATUS_LABELS = {

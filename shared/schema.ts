@@ -4078,6 +4078,16 @@ export type InsertTaxSettings = z.infer<typeof insertTaxSettingsSchema>;
 export type TaxRatesRef = typeof taxRatesRef.$inferSelect;
 export type InsertTaxRatesRef = z.infer<typeof insertTaxRatesRefSchema>;
 
+// Progress Reports API Request Schema
+export const progressReportRequestSchema = z.object({
+  studentId: z.string().uuid("Invalid student ID format"),
+  fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format, expected YYYY-MM-DD"),
+  toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format, expected YYYY-MM-DD"),
+  frameworkId: z.string().uuid("Invalid framework ID format").optional(),
+});
+
+export type ProgressReportRequest = z.infer<typeof progressReportRequestSchema>;
+
 // Type exports for TPN Integration
 export type Guardian = typeof guardians.$inferSelect;
 export type InsertGuardian = z.infer<typeof insertGuardianSchema>;

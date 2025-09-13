@@ -51,6 +51,7 @@ export interface ProgressReportData {
     photoUrl?: string;
   };
   school: {
+    id: string;
     name: string;
     logoUrl?: string;
   };
@@ -252,6 +253,7 @@ export class ProgressReportsService {
           photoUrl: student.photoUrl || undefined
         },
         school: {
+          id: school.id,
           name: school.name,
           logoUrl: school.logoUrl || undefined
         },

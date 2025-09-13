@@ -15,7 +15,7 @@ export class ProgressReportsPDFService {
     const result = await PDFService.generateStatementPDF({
       html,
       fileName: `progress-report-${data.student.firstName}-${data.student.lastName}`,
-      schoolId: data.student.id, // Using student ID as placeholder
+      schoolId: data.school.id, // Correct school ID for tenant isolation
       format: 'A4',
       margin: { top: '20mm', right: '15mm', bottom: '20mm', left: '15mm' }
     });

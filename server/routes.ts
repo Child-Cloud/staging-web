@@ -70,7 +70,8 @@ import {
   studentJournalAcknowledgements,
   insertStudentJournalEntrySchema,
   insertStudentJournalTagSchema,
-  insertStudentJournalAcknowledgementSchema
+  insertStudentJournalAcknowledgementSchema,
+  progressReportRequestSchema
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
 import { progressReportsService } from "./services/progressReportsService";
@@ -11637,17 +11638,22 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
   // POST /api/reports/student-progress - Generate progress report PDF
   app.post('/api/reports/student-progress', requireAuth, async (req: any, res) => {
     try {
-      const { studentId, fromDate, toDate, frameworkId } = req.body;
       const currentUser = req.session.user;
       
       if (!currentUser?.schoolId) {
         return res.status(403).json({ message: "School access required" });
       }
 
-      // Basic validation
-      if (!studentId || !fromDate || !toDate) {
-        return res.status(400).json({ message: "studentId, fromDate, and toDate are required" });
+      // Validate request body with Zod
+      const validationResult = progressReportRequestSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request data", 
+          errors: validationResult.error.errors 
+        });
       }
+
+      const { studentId, fromDate, toDate, frameworkId } = validationResult.data;
 
       // Verify student access
       const student = await storage.getStudent(studentId);

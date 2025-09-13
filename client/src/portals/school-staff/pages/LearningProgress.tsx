@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Textarea } from "@/components/ui/textarea";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, Users, ChevronRight, ChevronDown, X, Flag } from "lucide-react";
+import { BookOpen, Users, ChevronRight, ChevronDown, X, Flag, ArrowUpAZ } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface LearningFramework {
@@ -50,6 +50,9 @@ interface LessonPlan {
 interface Student {
   id: string;
   name: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: string;
   photoUrl?: string;
   progress: StudentProgress[];
   lessonPlans: LessonPlan[];
@@ -97,6 +100,9 @@ export default function LearningProgress() {
     notes?: string;
   } | null>(null);
   
+  // Sorting state
+  const [sortByAge, setSortByAge] = useState(true); // true = age, false = alphabetical
+  
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -125,6 +131,22 @@ export default function LearningProgress() {
   const filteredLessons = selectedSubject && selectedSubject !== 'all'
     ? lessons.filter(l => l.subject === selectedSubject)
     : lessons;
+    
+  // Sort students based on current sorting preference
+  const sortedStudents = [...students].sort((a, b) => {
+    if (sortByAge) {
+      // Sort by age (youngest first) - if no dateOfBirth, use name as fallback
+      if (!a.dateOfBirth && !b.dateOfBirth) {
+        return a.name.localeCompare(b.name);
+      }
+      if (!a.dateOfBirth) return 1;
+      if (!b.dateOfBirth) return -1;
+      return new Date(b.dateOfBirth).getTime() - new Date(a.dateOfBirth).getTime();
+    } else {
+      // Sort alphabetically by first name
+      return a.firstName.localeCompare(b.firstName);
+    }
+  });
   
   // Group lessons by subject and category (using filtered lessons)
   const lessonsBySubjectAndCategory = filteredLessons.reduce((acc, lesson) => {
@@ -413,17 +435,45 @@ export default function LearningProgress() {
                 {/* Student Header Row */}
                 <div className="sticky top-0 bg-white border-b z-10 flex">
                   <div className="w-80 p-4 border-r bg-gray-50">
-                    <div className="flex items-center">
-                      <Users className="w-4 h-4 mr-2 text-gray-500" />
-                      <span className="font-semibold">
-                        {students.length} Students
-                      </span>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center">
+                        <Users className="w-4 h-4 mr-2 text-gray-500" />
+                        <span className="font-semibold">
+                          {students.length} Students
+                        </span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSortByAge(!sortByAge)}
+                        className="h-8 w-8 p-0"
+                        title={sortByAge ? "Sort alphabetically" : "Sort by age"}
+                        data-testid="button-sort-toggle"
+                      >
+                        <ArrowUpAZ className={`w-4 h-4 ${sortByAge ? 'text-gray-400' : 'text-blue-600'}`} />
+                      </Button>
                     </div>
                   </div>
-                  {students.map(student => (
-                    <div key={student.id} className="w-20 p-2 border-r text-center">
-                      <div className="text-xs font-medium truncate" title={student.name}>
-                        {student.name}
+                  {sortedStudents.map(student => (
+                    <div key={student.id} className="w-24 p-1 border-r text-center relative">
+                      {/* Initials at top */}
+                      <div className="text-xs font-bold text-gray-600 mb-1">
+                        {student.firstName.charAt(0)}{student.lastName.charAt(0)}
+                      </div>
+                      {/* Vertical name */}
+                      <div className="flex justify-center">
+                        <div 
+                          className="text-xs font-medium text-gray-800 whitespace-nowrap"
+                          style={{
+                            writingMode: 'vertical-rl',
+                            textOrientation: 'mixed',
+                            height: '120px',
+                            overflow: 'hidden'
+                          }}
+                          title={student.name || `${student.firstName} ${student.lastName}`}
+                        >
+                          {student.firstName}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -487,7 +537,7 @@ export default function LearningProgress() {
                                         {lesson.description}
                                       </div>
                                     </div>
-                                    {students.map(student => {
+                                    {sortedStudents.map(student => {
                                       if (mode === 'plan') {
                                         const lessonPlan = getLessonPlan(student.id, lesson.id);
                                         const isPlanned = lessonPlan?.isPlanned || false;
@@ -496,7 +546,7 @@ export default function LearningProgress() {
                                         return (
                                           <div
                                             key={`${student.id}-${lesson.id}`}
-                                            className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${STATUS_COLORS[status]}`}
+                                            className={`w-24 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${STATUS_COLORS[status]}`}
                                             onClick={() => handleCellClick(student.id, lesson.id)}
                                             data-testid={`plan-cell-${student.id}-${lesson.id}`}
                                             title={`${student.name}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} - ${isPlanned ? 'Planned' : 'Not Planned'} (Click to toggle plan)`}
@@ -519,7 +569,7 @@ export default function LearningProgress() {
                                         return (
                                           <div
                                             key={`${student.id}-${lesson.id}`}
-                                            className={`w-20 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
+                                            className={`w-24 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
                                             onClick={() => handleCellClick(student.id, lesson.id)}
                                             onContextMenu={(e) => handleCellRightClick(e, student.id, lesson.id)}
                                             data-testid={`progress-cell-${student.id}-${lesson.id}`}

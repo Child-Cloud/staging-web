@@ -85,7 +85,7 @@ export default function LearningProgress() {
   const [mode, setMode] = useState<'record' | 'plan'>('record');
   const [selectedClassroom, setSelectedClassroom] = useState<string>('');
   const [selectedFramework, setSelectedFramework] = useState<string>('');
-  const [selectedSubject, setSelectedSubject] = useState<string>('');
+  const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [selectedStudentLesson, setSelectedStudentLesson] = useState<{
@@ -122,7 +122,7 @@ export default function LearningProgress() {
   const subjects = Array.from(new Set(lessons.map(l => l.subject)));
   
   // Filter lessons by selected subject
-  const filteredLessons = selectedSubject 
+  const filteredLessons = selectedSubject && selectedSubject !== 'all'
     ? lessons.filter(l => l.subject === selectedSubject)
     : lessons;
   
@@ -139,7 +139,7 @@ export default function LearningProgress() {
   }, {} as Record<string, Record<string, FrameworkLesson[]>>);
   
   // Get subjects for display (filtered)
-  const displaySubjects = selectedSubject ? [selectedSubject] : subjects;
+  const displaySubjects = selectedSubject && selectedSubject !== 'all' ? [selectedSubject] : subjects;
 
   // Auto-expand all subjects and categories when lessons load
   useEffect(() => {
@@ -160,7 +160,7 @@ export default function LearningProgress() {
 
   // Reset subject selection when framework changes
   useEffect(() => {
-    setSelectedSubject('');
+    setSelectedSubject('all');
   }, [selectedFramework]);
 
   const toggleSubject = (subject: string) => {
@@ -302,7 +302,7 @@ export default function LearningProgress() {
       setSelectedStudentLesson({
         studentId,
         lessonId,
-        studentName: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
+        studentName: student.name,
         lessonKey: lesson.lessonKey,
         currentStatus: progress?.status,
         notes: progress?.notes
@@ -389,7 +389,7 @@ export default function LearningProgress() {
                   <SelectValue placeholder="All subjects" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All subjects</SelectItem>
+                  <SelectItem value="all">All subjects</SelectItem>
                   {subjects.map(subject => {
                     const subjectLessons = lessons.filter(l => l.subject === subject);
                     return (
@@ -422,8 +422,8 @@ export default function LearningProgress() {
                   </div>
                   {students.map(student => (
                     <div key={student.id} className="w-20 p-2 border-r text-center">
-                      <div className="text-xs font-medium truncate" title={[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}>
-                        {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+                      <div className="text-xs font-medium truncate" title={student.name}>
+                        {student.name}
                       </div>
                     </div>
                   ))}

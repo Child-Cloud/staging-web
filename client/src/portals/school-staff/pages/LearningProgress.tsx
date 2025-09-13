@@ -455,7 +455,7 @@ export default function LearningProgress() {
                     </div>
                   </div>
                   {sortedStudents.map(student => (
-                    <div key={student.id} className="w-24 p-1 border-r text-center relative">
+                    <div key={student.id} className="w-12 p-1 border-r text-center relative">
                       {/* Initials at top */}
                       <div className="text-xs font-bold text-gray-600 mb-1">
                         {student.firstName.charAt(0)}{student.lastName.charAt(0)}
@@ -546,7 +546,7 @@ export default function LearningProgress() {
                                         return (
                                           <div
                                             key={`${student.id}-${lesson.id}`}
-                                            className={`w-24 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${STATUS_COLORS[status]}`}
+                                            className={`w-12 p-2 border-r cursor-pointer hover:shadow-sm transition-all relative ${STATUS_COLORS[status]}`}
                                             onClick={() => handleCellClick(student.id, lesson.id)}
                                             data-testid={`plan-cell-${student.id}-${lesson.id}`}
                                             title={`${student.name}: ${status === 'not_introduced' ? 'Not Introduced' : STATUS_LABELS[status]} - ${isPlanned ? 'Planned' : 'Not Planned'} (Click to toggle plan)`}
@@ -569,7 +569,7 @@ export default function LearningProgress() {
                                         return (
                                           <div
                                             key={`${student.id}-${lesson.id}`}
-                                            className={`w-24 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
+                                            className={`w-12 p-2 border-r cursor-pointer hover:shadow-sm transition-all ${STATUS_COLORS[status]}`}
                                             onClick={() => handleCellClick(student.id, lesson.id)}
                                             onContextMenu={(e) => handleCellRightClick(e, student.id, lesson.id)}
                                             data-testid={`progress-cell-${student.id}-${lesson.id}`}

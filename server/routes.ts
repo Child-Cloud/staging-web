@@ -10150,6 +10150,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       // Organize progress and lesson plans by student and lesson (only for this framework)
       const studentsWithProgress = studentList.map(student => ({
         ...student,
+        name: `${student.firstName} ${student.lastName}`.trim(), // Add combined name field for frontend
         progress: progress.filter(p => 
           p.studentId === student.id && 
           p.lesson && 

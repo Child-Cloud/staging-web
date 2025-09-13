@@ -73,7 +73,6 @@ import {
   insertStudentJournalAcknowledgementSchema
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
-import { PDFService } from "./services/pdfService";
 import { progressReportsService } from "./services/progressReportsService";
 import { progressReportsPDFService } from "./services/progressReportsPDF";
 import authRoutes from "./auth-routes";
@@ -11651,7 +11650,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Verify student access
-      const student = await storage.getStudentById(studentId);
+      const student = await storage.getStudent(studentId);
       if (!student || student.schoolId !== currentUser.schoolId) {
         return res.status(403).json({ message: "Access denied" });
       }
@@ -11671,19 +11670,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       // Generate PDF
       const pdfResult = await progressReportsPDFService.generateProgressReportPDF(reportData);
       
-      // Upload to Firebase Storage using existing signature storage service
-      const storagePath = `reports/${currentUser.schoolId}/${studentId}/${Date.now()}.pdf`;
-      const uploadResult = await signatureStorageService.uploadFile(
-        pdfResult.buffer,
-        storagePath,
-        'application/pdf'
-      );
-
-      res.json({
-        message: 'Progress report generated successfully',
-        downloadUrl: uploadResult.downloadUrl,
-        fileName: pdfResult.fileName
-      });
+      // Return PDF directly to user (same pattern as student cards)
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${pdfResult.fileName}"`);
+      res.send(pdfResult.buffer);
 
     } catch (error) {
       console.error('Error generating progress report:', error);
@@ -11702,7 +11692,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Verify student access
-      const student = await storage.getStudentById(studentId);
+      const student = await storage.getStudent(studentId);
       if (!student || student.schoolId !== currentUser.schoolId) {
         return res.status(403).json({ message: "Access denied" });
       }

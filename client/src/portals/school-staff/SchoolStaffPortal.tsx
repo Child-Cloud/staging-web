@@ -51,6 +51,7 @@ import AuditLog from "./pages/AuditLog";
 import EditStaff from "./pages/EditStaff";
 import EditParent from "./pages/EditParent";
 import Birthdays from "./pages/Birthdays";
+import ProgressReports from "./pages/ProgressReports";
 import Tools from "./pages/Tools";
 import StudentCards from "./pages/StudentCards";
 
@@ -249,6 +250,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/finance/invoices/create" component={() => <CreateInvoice />} />
         <Route path="/homework" component={() => <Homework onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/learning-progress" component={LearningProgress} />
+        <Route path="/progress-reports" component={ProgressReports} />
         <Route path="/curriculum" component={Curriculum} />
         <Route path="/academic/curriculum" component={() => {
           setLocation('/curriculum');

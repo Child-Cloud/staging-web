@@ -53,22 +53,45 @@ export default function ProgressReports() {
       toDate: string;
       frameworkId?: string;
     }) => {
-      return apiRequest('/api/reports/student-progress', {
+      const response = await fetch('/api/reports/student-progress', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(data)
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to generate report');
+      }
+
+      // Get the PDF blob from the response
+      const blob = await response.blob();
+      
+      // Extract filename from Content-Disposition header
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filenameMatch = contentDisposition?.match(/filename="([^"]+)"/);
+      const filename = filenameMatch ? filenameMatch[1] : 'progress-report.pdf';
+
+      return { blob, filename };
     },
-    onSuccess: (data: any) => {
+    onSuccess: ({ blob, filename }: { blob: Blob; filename: string }) => {
       toast({
         title: 'Report Generated!',
         description: 'Your progress report has been created successfully.',
         className: 'bg-green-50 border-green-200 text-green-800'
       });
       
-      // Download the file
-      if (data.downloadUrl) {
-        window.open(data.downloadUrl, '_blank');
-      }
+      // Create download link for the PDF
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
     },
     onError: (error: any) => {
       toast({

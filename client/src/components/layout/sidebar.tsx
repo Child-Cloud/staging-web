@@ -77,6 +77,7 @@ const navigation: NavigationItem[] = [
       { name: "Curriculum", href: "/curriculum", icon: Layers },
       { name: "Homework", href: "/homework", icon: BookOpen },
       { name: "Learning Progress", href: "/learning-progress", icon: TrendingUp },
+      { name: "Progress Reports", href: "/progress-reports", icon: FileText },
     ]
   },
   { name: "Activities", href: "/activities", icon: Activity },

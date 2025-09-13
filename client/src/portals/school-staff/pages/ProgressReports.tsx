@@ -114,8 +114,8 @@ export default function ProgressReports() {
 
     generateReportMutation.mutate({
       studentId: selectedStudent,
-      fromDate: fromDate.toISOString(),
-      toDate: toDate.toISOString(),
+      fromDate: fromDate.toISOString().split('T')[0], // Send only YYYY-MM-DD part
+      toDate: toDate.toISOString().split('T')[0], // Send only YYYY-MM-DD part
       frameworkId: selectedFramework === 'auto' ? undefined : selectedFramework
     });
   };

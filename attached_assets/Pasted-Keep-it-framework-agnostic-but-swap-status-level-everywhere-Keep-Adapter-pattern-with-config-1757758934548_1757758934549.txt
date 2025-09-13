@@ -1,0 +1,101 @@
+Keep it framework-agnostic, but swap “status” → level everywhere.
+
+Keep
+
+Adapter pattern with config JSON.
+
+View-model → HTML → PDF pipeline.
+
+Batch endpoint and preview UI.
+
+Fixes
+
+Canonical term: use level not status. Canonical set: not_started | introduced | practising | mastered | needs_support.
+
+EYFS mapping: use judgement set emerging | expected | exceeding → map to canonical. Avoid “proficient/secure” unless you add legacy toggles.
+
+Montessori mapping: introduced | practised | mastered → direct map.
+
+CAPS adapter: add 1–7 “Achievement Levels” → map 1–2→needs_support, 3→practising, 4–5→practising/mastered per rubric, 6–7→mastered.
+
+Seed configs: your EYFS seed is inconsistent. Provide full level_map, subjects_order, labels, rubric.
+
+API names: /api/reports/progress OK; expose adapters only to admins.
+
+Evidence: store as JSON array with url, type, caption, createdAt. TEXT[] is too thin.
+
+Dates & TZ: enforce Africa/Johannesburg in server aggregation to avoid off-by-one ranges.
+
+Security: signed URLs with expiry; do not store public links in DB.
+
+Performance: queue batch in a worker; do not promise ETAs in payload.
+
+Accessibility: ensure templates render without color (icons + text labels).
+
+Privacy: role checks on student scope; include audit log for report generation.
+
+Minimal schema adjustments (conceptual, no code)
+
+framework_adapters(id, framework_id, level_map, subjects_order, rubric, labels, created_at)
+
+student_progress(+evidence JSONB, +observed_at TIMESTAMP, +level TEXT)
+
+Optional: reports(id, student_id, from, to, framework, url_signed, created_at)
+
+Adapter seeds (conceptual)
+
+EYFS_2025
+
+level_map: { "emerging":"introduced", "expected":"practising", "exceeding":"mastered" }
+
+subjects_order: C&L, PSED, PD, Literacy, Maths, UW, EAD
+
+labels.level: { introduced:"Emerging", practising:"Expected", mastered:"Exceeding" }
+
+rubric: { mastered_min:0.8, practising_min:0.5 }
+
+Montessori_3_6
+
+level_map: { "introduced":"introduced","practised":"practising","mastered":"mastered" }
+
+subjects: Practical Life, Sensorial, Language, Mathematics, Culture
+
+CAPS_G1_G3
+
+level_map: { "1":"needs_support","2":"needs_support","3":"practising","4":"practising","5":"mastered","6":"mastered","7":"mastered" }
+
+subjects per phase
+
+View-model deltas
+
+Rename overall.masteryPercent → overall.levelPercent.mastered and include practising.
+
+Add coveragePercent = outcomes with any level / outcomes available.
+
+Add emptyRange flag with friendly message.
+
+Templates
+
+Base works alone. Framework partials only override labels/order.
+
+Add a monochrome fallback stylesheet for printing.
+
+Test matrix
+
+EYFS, Montessori, CAPS each render correct labels and order.
+
+Empty data, only introduced, evidence heavy, long names, RTL text.
+
+Batch of 30 completes within resource limits without blocking UI.
+
+Build order
+
+Canonical level model + adapter seeds.
+
+Aggregation service and JSON view-model.
+
+Base templates + PDF.
+
+Staff page /staff/reports/progress with preview.
+
+Batch + storage + history.

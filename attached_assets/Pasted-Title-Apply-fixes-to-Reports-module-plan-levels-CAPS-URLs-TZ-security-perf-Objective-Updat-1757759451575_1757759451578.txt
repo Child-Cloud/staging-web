@@ -1,0 +1,141 @@
+Title: Apply fixes to Reports module plan (levels, CAPS, URLs, TZ, security, perf)
+
+Objective: Update schema, adapters, services, API, and UI behavior to align with canonical level model and cross-region readiness.
+
+Scope:
+
+Backend (Node/TS + Drizzle + Neon)
+
+PDF pipeline (Puppeteer)
+
+Storage (Firebase)
+
+No UI redesign; only behavior and contracts
+
+Tasks:
+
+Canonical term and mappings
+
+Rename any “status” to level in code, DB, endpoints, and templates.
+
+Canonical levels: not_started | introduced | practising | mastered | needs_support.
+
+EYFS map: emerging→introduced, expected→practising, exceeding→mastered.
+
+Montessori map: introduced→introduced, practised→practising, mastered→mastered.
+
+CAPS map (1–7): 1–2→needs_support, 3–4→practising, 5–7→mastered.
+
+CAPS subjects correction
+
+For CAPS_G1_G3 set subjects to: Languages, Mathematics, Life Skills.
+
+Remove “Natural Sciences” from Foundation Phase.
+
+Schema updates (Drizzle migrations)
+
+Use UUID PKs, not VARCHAR.
+
+Tables:
+
+framework_adapters(id UUID PK, framework_id UUID FK, level_map JSONB NOT NULL, subjects_order TEXT[] NOT NULL, rubric JSONB NOT NULL, labels JSONB NOT NULL, created_at TIMESTAMP DEFAULT now())
+
+Extend student_progress: add level TEXT, evidence JSONB (array of {url, type, caption, createdAt, lessonId?}), observed_at TIMESTAMP
+
+reports(id UUID PK, student_id UUID FK, from_date DATE, to_date DATE, framework_id UUID FK, storage_path TEXT, created_by UUID FK, created_at TIMESTAMP DEFAULT now())
+
+Indexes:
+
+student_progress(student_id, observed_at)
+
+student_progress(framework, observed_at)
+
+reports(student_id, created_at)
+
+Signed URL policy
+
+Do not store signed URLs. Store storage_path only.
+
+Add helper: getSignedUrl(storage_path, expiresIn='24h') used at read/download time.
+
+Timezone correctness
+
+Server default TZ handling: parse input as Africa/Johannesburg for SA schools, else use school’s timezone field.
+
+Convert to UTC for DB writes/queries. Convert back to school TZ for rendering/PDF.
+
+Add school.timezone column if missing; default to Africa/Johannesburg.
+
+Access control and audit
+
+validateStudentAccess(userId, studentId):
+
+platform_admin: allow
+
+school_admin: same school_id
+
+teacher: same school_id and classroom membership with student
+
+Log all /api/reports/progress/pdf and batch generations in audit log.
+
+Batch worker and perf
+
+Move batch generation to a worker process/queue.
+
+Limit concurrent Puppeteer jobs (e.g., 2–3).
+
+No ETAs in API payloads. Only job status: queued | processing | completed | failed.
+
+Templates and accessibility
+
+Base templates render without framework overrides.
+
+Labels come from adapter labels.level.
+
+Include monochrome CSS with icon/text fallbacks (no color dependency).
+
+Adapter seeds (update existing):
+
+EYFS_2025: keep Emerging/Expected/Exceeding only.
+
+Montessori_3_6: Practised→Practising label “Working Independently”.
+
+CAPS_G1_G3: subjects = Languages, Mathematics, Life Skills; level_map per Task 1.
+
+API contracts (confirm/adjust if needed):
+
+GET /api/reports/progress/:studentId?from&to&framework=auto → JSON view model
+
+POST /api/reports/progress/pdf → accepts view model or studentId+range, returns { storagePath }
+
+GET /api/reports/:reportId/url → returns signed URL for download
+
+POST /api/reports/progress/batch → queues job, returns job id; separate endpoint to poll results
+
+Acceptance criteria:
+
+Canonical level used end-to-end.
+
+CAPS FP subjects correct.
+
+Signed URLs generated on demand only.
+
+TZ correct per school; SA uses Africa/Johannesburg.
+
+Access control enforced and audited.
+
+Batch runs in worker with concurrency limits.
+
+Base templates render for EYFS, Montessori, CAPS using adapters.
+
+Deliverables:
+
+Migrations + seeds
+
+Adapter loader + validation
+
+Aggregation service update
+
+Worker + queue wiring
+
+Tests for mappings, TZ, access, batch happy-path, empty-range

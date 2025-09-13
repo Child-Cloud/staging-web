@@ -74,6 +74,8 @@ import {
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
 import { PDFService } from "./services/pdfService";
+import { progressReportsService } from "./services/progressReportsService";
+import { progressReportsPDFService } from "./services/progressReportsPDF";
 import authRoutes from "./auth-routes";
 
 // Generate student cards HTML for PDF generation
@@ -11631,6 +11633,88 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // ====== PROGRESS REPORTS API ======
+  
+  // POST /api/reports/student-progress - Generate progress report PDF
+  app.post('/api/reports/student-progress', requireAuth, async (req: any, res) => {
+    try {
+      const { studentId, fromDate, toDate, frameworkId } = req.body;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Basic validation
+      if (!studentId || !fromDate || !toDate) {
+        return res.status(400).json({ message: "studentId, fromDate, and toDate are required" });
+      }
+
+      // Verify student access
+      const student = await storage.getStudentById(studentId);
+      if (!student || student.schoolId !== currentUser.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Generate report data
+      const reportData = await progressReportsService.generateProgressReport(
+        studentId,
+        new Date(fromDate),
+        new Date(toDate),
+        frameworkId
+      );
+
+      if (!reportData) {
+        return res.status(404).json({ message: "Could not generate report - no framework or data found" });
+      }
+
+      // Generate PDF
+      const pdfResult = await progressReportsPDFService.generateProgressReportPDF(reportData);
+      
+      // Upload to Firebase Storage using existing signature storage service
+      const storagePath = `reports/${currentUser.schoolId}/${studentId}/${Date.now()}.pdf`;
+      const uploadResult = await signatureStorageService.uploadFile(
+        pdfResult.buffer,
+        storagePath,
+        'application/pdf'
+      );
+
+      res.json({
+        message: 'Progress report generated successfully',
+        downloadUrl: uploadResult.downloadUrl,
+        fileName: pdfResult.fileName
+      });
+
+    } catch (error) {
+      console.error('Error generating progress report:', error);
+      res.status(500).json({ message: 'Failed to generate progress report' });
+    }
+  });
+
+  // GET /api/reports/student/:studentId/recent - Get recent reports for student
+  app.get('/api/reports/student/:studentId/recent', requireAuth, async (req: any, res) => {
+    try {
+      const { studentId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Verify student access
+      const student = await storage.getStudentById(studentId);
+      if (!student || student.schoolId !== currentUser.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // For now, return empty array - will implement report history later
+      res.json([]);
+
+    } catch (error) {
+      console.error('Error fetching recent reports:', error);
+      res.status(500).json({ message: 'Failed to fetch recent reports' });
+    }
+  });
 
   // API endpoint to serve locale files
   app.get("/api/locales/:language/:namespace", async (req, res) => {

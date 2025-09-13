@@ -1,0 +1,145 @@
+Title: Build framework-agnostic Student Progress Report generator
+
+Objective: Generate a professional PDF “Learning Progress Report” for any framework (EYFS, Montessori, CAPS, etc.) for a given student and date range, using a canonical status model plus optional framework-specific adapters and partial templates.
+
+Tech context:
+
+Frontend: React + TypeScript + Tailwind + shadcn/ui
+
+Backend: Node/Express + TypeScript
+
+ORM: Drizzle + Neon Postgres
+
+PDF: Existing Puppeteer HTML→PDF service
+
+Storage: Firebase Storage (signed URLs)
+
+Deliverables:
+
+Canonical data pipeline
+
+Normalize each observation into: studentId, framework, subject, outcomeId, status, note, evidenceUrls[], observedAt, teacherId.
+
+Canonical statuses: introduced, practicing, mastered, needs_support, not_started.
+
+Adapter layer (config driven)
+
+Per-framework config with: status_map, subjects_order, rubric thresholds, labels.
+
+Loader: given a framework id, return mapping and labels.
+
+Seed configs for EYFS_2025 and Montessori_3_6.
+
+Persistence
+
+Add Drizzle tables for: learning_progress, framework_outcomes, framework_adapters.
+
+Migrations created and applied.
+
+Seed minimal outcomes and two adapter configs.
+
+Aggregation service
+
+Inputs: studentId, from, to, framework (or auto from student).
+
+Outputs (view model):
+
+Header: student info, school logo, framework, date range.
+
+Totals per subject: counts by status, mastered/total, percent.
+
+Overall: mastery percent (via rubric), velocity (mastered/week), recent mastered items, oldest needs_support item.
+
+Evidence: latest 3 items with captions.
+
+Chart-ready arrays.
+
+Deterministic ordering via subjects_order and outcome sort.
+
+API
+
+GET /api/reports/progress/:studentId?from&to&framework=auto
+
+Returns view model JSON.
+
+POST /api/reports/progress/pdf
+
+Body: view model + template key.
+
+Returns Firebase signed URL.
+
+POST /api/reports/progress/batch
+
+Body: { studentIds[], from, to, framework? }.
+
+Queues job. Returns job ids and later URLs.
+
+Templates
+
+Base HTML template set: cover, summary, subject, footer, charts, evidence gallery.
+
+Works without overrides.
+
+Optional framework partials by key to adjust labels and order.
+
+Branding: school name, logo, colors from existing settings.
+
+UI: Staff report generator
+
+Route: /staff/reports/progress
+
+Controls: student selector, date range, framework=auto|specific, checkboxes to include sections.
+
+Live preview from view model.
+
+Generate PDF button and batch mode.
+
+Persist last selections per user.
+
+Storage and delivery
+
+Upload PDFs to Firebase Storage under /reports/{schoolId}/{studentId}/{timestamp}.pdf
+
+Return signed URL. Save URL in a simple reports table if needed.
+
+Validation and tests
+
+Unit tests: status mapping, rubric thresholds, velocity calc, empty-data handling.
+
+API schema validation for all endpoints.
+
+Performance: batch 30 students under 60 seconds via queued jobs.
+
+Env and wiring
+
+Use existing Neon connection strings and Puppeteer service.
+
+Confirm Firebase bucket and service account are configured.
+
+Feature flag: REPORTS_PROGRESS=true to gate UI and endpoints.
+
+Acceptance criteria:
+
+Base template renders for any framework using only canonical data.
+
+EYFS and Montessori each show correct labels and subject ordering via adapters.
+
+PDF generation returns a valid signed URL and opens with correct branding.
+
+Empty range produces a graceful “no data in period” report.
+
+Batch export completes and lists downloadable URLs.
+
+No hardcoded framework logic in aggregation; only adapters control differences.
+
+Hand-off:
+
+Short README with:
+
+Adapter config schema.
+
+Example API calls.
+
+How to add a new framework in under 10 minutes (drop a config, optional partials, seed outcomes).
+
+Known limits and next steps.

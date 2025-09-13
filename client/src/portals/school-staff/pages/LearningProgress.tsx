@@ -85,6 +85,7 @@ export default function LearningProgress() {
   const [mode, setMode] = useState<'record' | 'plan'>('record');
   const [selectedClassroom, setSelectedClassroom] = useState<string>('');
   const [selectedFramework, setSelectedFramework] = useState<string>('');
+  const [selectedSubject, setSelectedSubject] = useState<string>('');
   const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [selectedStudentLesson, setSelectedStudentLesson] = useState<{
@@ -120,8 +121,13 @@ export default function LearningProgress() {
   // Get unique subjects from lessons
   const subjects = Array.from(new Set(lessons.map(l => l.subject)));
   
-  // Group lessons by subject and category
-  const lessonsBySubjectAndCategory = lessons.reduce((acc, lesson) => {
+  // Filter lessons by selected subject
+  const filteredLessons = selectedSubject 
+    ? lessons.filter(l => l.subject === selectedSubject)
+    : lessons;
+  
+  // Group lessons by subject and category (using filtered lessons)
+  const lessonsBySubjectAndCategory = filteredLessons.reduce((acc, lesson) => {
     if (!acc[lesson.subject]) {
       acc[lesson.subject] = {};
     }
@@ -131,23 +137,31 @@ export default function LearningProgress() {
     acc[lesson.subject][lesson.category].push(lesson);
     return acc;
   }, {} as Record<string, Record<string, FrameworkLesson[]>>);
+  
+  // Get subjects for display (filtered)
+  const displaySubjects = selectedSubject ? [selectedSubject] : subjects;
 
   // Auto-expand all subjects and categories when lessons load
   useEffect(() => {
-    if (lessons.length > 0) {
+    if (filteredLessons.length > 0) {
       // Expand all subjects
-      setExpandedSubjects(new Set(subjects));
+      setExpandedSubjects(new Set(displaySubjects));
       
       // Expand all categories
       const allCategories = new Set<string>();
-      subjects.forEach(subject => {
+      displaySubjects.forEach(subject => {
         Object.keys(lessonsBySubjectAndCategory[subject] || {}).forEach(category => {
           allCategories.add(`${subject}-${category}`);
         });
       });
       setExpandedCategories(allCategories);
     }
-  }, [lessons.length, subjects.length]);
+  }, [filteredLessons.length, displaySubjects.length, selectedSubject]);
+
+  // Reset subject selection when framework changes
+  useEffect(() => {
+    setSelectedSubject('');
+  }, [selectedFramework]);
 
   const toggleSubject = (subject: string) => {
     const newExpanded = new Set(expandedSubjects);
@@ -362,12 +376,38 @@ export default function LearningProgress() {
               </Select>
             </div>
           )}
+
+          {selectedFramework && subjects.length > 0 && (
+            <div className="flex-1">
+              <label className="text-sm font-medium text-gray-700 mb-2 block">Subject</label>
+              <Select 
+                value={selectedSubject} 
+                onValueChange={setSelectedSubject}
+                data-testid="select-subject"
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="All subjects" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All subjects</SelectItem>
+                  {subjects.map(subject => {
+                    const subjectLessons = lessons.filter(l => l.subject === subject);
+                    return (
+                      <SelectItem key={subject} value={subject}>
+                        {subject} ({subjectLessons.length})
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
       </div>
 
       {selectedClassroom && selectedFramework ? (
         <div className="flex-1 overflow-hidden">
-          {lessons.length > 0 && students.length > 0 ? (
+          {filteredLessons.length > 0 && students.length > 0 ? (
             <div className="h-full overflow-auto">
               <div className="min-w-max">
                 {/* Student Header Row */}
@@ -390,7 +430,7 @@ export default function LearningProgress() {
                 </div>
 
                 {/* Expandable Subject/Category/Lesson Grid */}
-                {subjects.map(subject => (
+                {displaySubjects.map(subject => (
                   <div key={subject}>
                     {/* Subject Header */}
                     <div className="bg-blue-50 border-b">
@@ -406,7 +446,7 @@ export default function LearningProgress() {
                           ) : (
                             <ChevronRight className="w-4 h-4 mr-2" />
                           )}
-                          {subject} ({lessons.filter(l => l.subject === subject).length})
+                          {subject} ({filteredLessons.filter(l => l.subject === subject).length})
                         </Button>
                       </div>
                     </div>
@@ -509,11 +549,13 @@ export default function LearningProgress() {
               <div className="text-center">
                 <BookOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  {lessons.length === 0 ? 'No Lessons Found' : 'No Students Found'}
+                  {filteredLessons.length === 0 ? 'No Lessons Found' : 'No Students Found'}
                 </h3>
                 <p className="text-gray-600">
-                  {lessons.length === 0 
-                    ? 'The selected framework does not have any lessons yet.'
+                  {filteredLessons.length === 0 
+                    ? selectedSubject 
+                      ? `No lessons found for ${selectedSubject} in this framework.`
+                      : 'The selected framework does not have any lessons yet.'
                     : 'No students are enrolled in this classroom.'
                   }
                 </p>

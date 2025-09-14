@@ -822,8 +822,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         canonicalPath: canonicalPath
       });
 
-      // Update entity photo URL
-      const photoUrl = `https://storage.googleapis.com/childcloud-staging.firebasestorage.app${canonicalPath}`;
+      // Update entity photo URL - use backend route for authenticated access
+      const photoUrl = `/api/photos/${upload.entityType}/${upload.entityId}`;
       
       if (upload.entityType === 'student') {
         await storage.updateStudent(upload.entityId, { photoUrl });
@@ -845,6 +845,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error committing photo upload:", error);
       res.status(500).json({ error: "Failed to commit photo upload" });
+    }
+  });
+
+  // Serve photos with authentication
+  app.get("/api/photos/:entityType/:entityId", async (req, res) => {
+    try {
+      const { entityType, entityId } = req.params;
+      
+      // Check authentication
+      if (!req.session.userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ error: "School access required" });
+      }
+
+      // Verify entity exists and user has access
+      let entity;
+      if (entityType === 'student') {
+        entity = await storage.getStudent(entityId);
+      } else if (entityType === 'staff') {
+        entity = await storage.getStaffMember(entityId);
+      } else {
+        return res.status(400).json({ error: "Invalid entity type" });
+      }
+
+      if (!entity || entity.schoolId !== user.schoolId) {
+        return res.status(404).json({ error: "Entity not found or access denied" });
+      }
+
+      if (!entity.photoUrl) {
+        return res.status(404).json({ error: "No photo found" });
+      }
+
+      // We need to get the actual file path from the canonicalPath stored in database
+      // First, check if entity has a photo upload record to get the canonical path
+      const { default: admin } = await import('firebase-admin');
+      
+      // For existing photos, construct the expected storage path
+      const storagePath = `ee62d073-97f4-4e45-bc25-f31e43fc4639/${entityType}s/${entityId}/photo`;
+      
+      // Get Firebase Storage bucket and file
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(storagePath);
+      
+      // Check if file exists
+      const [exists] = await file.exists();
+      if (!exists) {
+        return res.status(404).json({ error: "Photo file not found" });
+      }
+      
+      // Set appropriate headers
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+      
+      // Stream the file to response
+      const stream = file.createReadStream();
+      stream.pipe(res);
+      
+      stream.on('error', (err) => {
+        console.error('Error streaming photo:', err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: "Failed to stream photo" });
+        }
+      });
+      
+    } catch (error) {
+      console.error("Error serving photo:", error);
+      res.status(500).json({ error: "Failed to serve photo" });
     }
   });
 

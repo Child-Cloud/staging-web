@@ -3626,11 +3626,9 @@ export const photoUploads = pgTable("photo_uploads", {
 });
 
 // Insert schema for photo uploads
-export const insertPhotoUploadSchema = createInsertSchema(photoUploads).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
+export const insertPhotoUploadSchema = createInsertSchema(photoUploads)
+  .omit({ createdAt: true, updatedAt: true })
+  .extend({ id: z.string().uuid().optional() });
 
 // Student media tags junction table for tagging students in media files
 export const studentMediaTags = pgTable("student_media_tags", {

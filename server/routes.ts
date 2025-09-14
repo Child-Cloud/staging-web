@@ -570,6 +570,287 @@ async function sendEmailNow(email: any): Promise<void> {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // ===== ATOMIC PHOTO UPLOAD ROUTES (MOVED TO TOP FOR PRIORITY REGISTRATION) =====
+  
+  // Atomic Photo Upload - Start Phase
+  app.post("/api/photos/start", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { entityType, entityId, contentType, size } = req.body;
+      
+      // Validate input
+      if (!entityType || !entityId || !contentType || !size) {
+        return res.status(400).json({ error: "entityType, entityId, contentType, and size are required" });
+      }
+      
+      if (!['student', 'staff'].includes(entityType)) {
+        return res.status(400).json({ error: "entityType must be 'student' or 'staff'" });
+      }
+
+      // Validate file type (images only)
+      if (!contentType.startsWith('image/')) {
+        return res.status(400).json({ error: "Only image files are allowed" });
+      }
+
+      // Validate file size (5MB limit)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (size > maxSize) {
+        return res.status(400).json({ error: "File size exceeds 5MB limit" });
+      }
+
+      // Authorization check - ensure user can edit this entity
+      if (entityType === 'student') {
+        const student = await storage.getStudent(entityId);
+        if (!student || (user.role !== 'platform_admin' && student.schoolId !== user.schoolId)) {
+          return res.status(403).json({ error: "Permission denied" });
+        }
+      } else if (entityType === 'staff') {
+        const staffMember = await storage.getStaff(entityId);
+        if (!staffMember || (user.role !== 'platform_admin' && staffMember.schoolId !== user.schoolId)) {
+          return res.status(403).json({ error: "Permission denied" });
+        }
+      }
+
+      // Generate temporary upload path
+      const uploadId = randomUUID();
+      const tempPath = `/objects/uploads/${user.schoolId}/${entityType}/${uploadId}`;
+      
+      // Create photo upload record
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
+      
+      await storage.createPhotoUpload({
+        schoolId: user.schoolId!,
+        entityType,
+        entityId,
+        tempPath,
+        status: 'initiated',
+        contentType,
+        size,
+        expiresAt,
+      });
+
+      // Use server-proxied upload to bypass CORS issues
+      const uploadURL = `/api/photos/upload/${uploadId}`;
+
+      res.json({
+        uploadId,
+        uploadURL,
+        tempPath,
+        headers: {
+          'Content-Type': contentType,
+        },
+      });
+    } catch (error) {
+      console.error("Error starting photo upload:", error);
+      res.status(500).json({ error: "Failed to start photo upload" });
+    }
+  });
+
+  // Server-Proxied Upload Endpoint (bypasses CORS)
+  app.put("/api/photos/upload/:uploadId", express.raw({ type: '*/*', limit: '25mb' }), async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { uploadId } = req.params;
+      
+      // Get upload record
+      const upload = await storage.getPhotoUploadById(uploadId);
+      if (!upload) {
+        return res.status(404).json({ error: "Upload not found" });
+      }
+
+      // Check authorization
+      if (user.role !== 'platform_admin' && upload.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: "Permission denied" });
+      }
+
+      // Check upload status
+      if (upload.status !== 'initiated') {
+        return res.status(400).json({ error: `Upload in invalid state: ${upload.status}` });
+      }
+
+      console.log(`PUT upload - uploadId: ${uploadId}, body size: ${req.body?.length}, content-type: ${upload.contentType}`);
+
+      // Import Firebase Admin SDK
+      const { default: admin } = await import('firebase-admin');
+      
+      // Convert object path to Firebase Storage path
+      const storagePath = upload.tempPath.startsWith('/objects/') 
+        ? upload.tempPath.slice(9) // Remove "/objects/" prefix
+        : upload.tempPath;
+      
+      // Get Firebase Storage bucket and upload directly
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(storagePath);
+      
+      await file.save(req.body, {
+        metadata: {
+          contentType: upload.contentType,
+          metadata: {
+            uploadId: uploadId,
+            schoolId: upload.schoolId,
+            entityType: upload.entityType,
+            entityId: upload.entityId,
+          },
+        },
+      });
+
+      // Update upload record to indicate file is uploaded
+      await storage.updatePhotoUpload(uploadId, { 
+        status: 'uploaded',
+        size: req.body.length
+      });
+
+      console.log(`PUT upload successful - bytes written: ${req.body.length}`);
+      res.status(200).json({ status: "ok", message: "File uploaded successfully", bytes: req.body.length });
+    } catch (error) {
+      console.error("Error in server-proxied upload:", error);
+      res.status(500).json({ error: "Failed to upload file" });
+    }
+  });
+
+  // Atomic Photo Upload - Abort Phase
+  app.post("/api/photos/abort", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { uploadId } = req.body;
+      if (!uploadId) {
+        return res.status(400).json({ error: "uploadId is required" });
+      }
+
+      // Get upload record (idempotent - always return 200)
+      const upload = await storage.getPhotoUploadById(uploadId);
+      if (!upload) {
+        console.log(`Abort: Upload ${uploadId} not found - already cleaned up or never existed`);
+        return res.status(200).json({ status: "ok", message: "Upload not found - already cleaned up" });
+      }
+
+      // Check authorization
+      if (user.role !== 'platform_admin' && upload.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: "Permission denied" });
+      }
+
+      // Mark as failed and cleanup temp file
+      await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+
+      // Try to cleanup temp file (non-fatal if fails)
+      try {
+        // Import Firebase Admin SDK
+        const { default: admin } = await import('firebase-admin');
+        const storagePath = upload.tempPath.startsWith('/objects/') 
+          ? upload.tempPath.slice(9) 
+          : upload.tempPath;
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(storagePath);
+        await file.delete();
+      } catch (cleanupError) {
+        console.warn('Failed to cleanup temp file during abort (non-fatal):', cleanupError);
+      }
+
+      res.status(200).json({ status: "ok", message: "Upload aborted successfully" });
+    } catch (error) {
+      console.error("Error aborting photo upload:", error);
+      res.status(500).json({ error: "Failed to abort photo upload" });
+    }
+  });
+
+  // Atomic Photo Upload - Commit Phase
+  app.post("/api/photos/commit", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { uploadId } = req.body;
+      if (!uploadId) {
+        return res.status(400).json({ error: "uploadId is required" });
+      }
+
+      // Get upload record
+      const upload = await storage.getPhotoUploadById(uploadId);
+      if (!upload) {
+        return res.status(404).json({ error: "Upload not found" });
+      }
+
+      // Check authorization
+      if (user.role !== 'platform_admin' && upload.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: "Permission denied" });
+      }
+
+      // Check if already committed
+      if (upload.status === 'committed') {
+        const entity = upload.entityType === 'student' 
+          ? await storage.getStudent(upload.entityId)
+          : await storage.getStaffMember(upload.entityId);
+        return res.json({ photoUrl: upload.canonicalPath, entity });
+      }
+
+      // Basic validation and atomic commit
+      const canonicalPath = `/objects/${user.schoolId}/${upload.entityType}s/${upload.entityId}/photo`;
+      
+      // Import Firebase Admin SDK for atomic move
+      const { default: admin } = await import('firebase-admin');
+      const bucket = admin.storage().bucket();
+      
+      const tempStoragePath = upload.tempPath.startsWith('/objects/') 
+        ? upload.tempPath.slice(9) 
+        : upload.tempPath;
+      const canonicalStoragePath = canonicalPath.startsWith('/objects/') 
+        ? canonicalPath.slice(9) 
+        : canonicalPath;
+      
+      // Atomic copy operation
+      await bucket.file(tempStoragePath).copy(bucket.file(canonicalStoragePath));
+      
+      // Update photo upload record
+      await storage.updatePhotoUpload(uploadId, { 
+        status: 'committed',
+        canonicalPath: canonicalPath
+      });
+
+      // Update entity photo URL
+      const photoUrl = `https://storage.googleapis.com/childcloud-staging.firebasestorage.app${canonicalPath}`;
+      
+      if (upload.entityType === 'student') {
+        await storage.updateStudent(upload.entityId, { photoUrl });
+        const student = await storage.getStudent(upload.entityId);
+        res.json({ photoUrl, entity: student });
+      } else {
+        await storage.updateStaff(upload.entityId, { photoUrl });
+        const staff = await storage.getStaffMember(upload.entityId);
+        res.json({ photoUrl, entity: staff });
+      }
+
+      // Clean up temp file
+      try {
+        await bucket.file(tempStoragePath).delete();
+      } catch (cleanupError) {
+        console.warn('Failed to cleanup temp file after commit (non-fatal):', cleanupError);
+      }
+
+    } catch (error) {
+      console.error("Error committing photo upload:", error);
+      res.status(500).json({ error: "Failed to commit photo upload" });
+    }
+  });
+
+  console.log("✅ Photo upload routes registered successfully!");
+  
+  // ===== END PHOTO UPLOAD ROUTES =====
+
   // Notifications routes
   app.get("/api/notifications", async (req, res) => {
     try {

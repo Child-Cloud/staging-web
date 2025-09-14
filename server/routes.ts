@@ -4344,7 +4344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : user.photoUrl,
         schoolId: user.schoolId,
         title: user.title,
-        jobTitle: user.jobTitle,
+        jobTitle: user.job_title,
         phone: user.phone_e164,
         dateOfBirth: user.date_of_birth,
         isActive: user.is_active ? 1 : 0,

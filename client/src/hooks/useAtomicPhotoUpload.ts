@@ -78,6 +78,7 @@ export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
         method: 'PUT',
         headers: uploadData.headers,
         body: file,
+        credentials: 'include',
       });
       
       if (!response.ok) {

@@ -1818,7 +1818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Server-Proxied Upload Endpoint (bypasses CORS)
-  app.put("/api/photos/upload/:uploadId", async (req, res) => {
+  app.put("/api/photos/upload/:uploadId", express.raw({ type: '*/*', limit: '25mb' }), async (req, res) => {
     try {
       const user = req.session?.user;
       if (!user) {
@@ -1842,6 +1842,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (upload.status !== 'initiated') {
         return res.status(400).json({ error: `Upload in invalid state: ${upload.status}` });
       }
+
+      console.log(`PUT upload - uploadId: ${uploadId}, body size: ${req.body?.length}, content-type: ${upload.contentType}`);
 
       // Import Firebase Admin SDK
       const { default: admin } = await import('firebase-admin');
@@ -1869,10 +1871,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Update upload record to indicate file is uploaded
       await storage.updatePhotoUpload(uploadId, { 
-        status: 'uploaded'
+        status: 'uploaded',
+        size: req.body.length
       });
 
-      res.status(200).json({ status: "ok", message: "File uploaded successfully" });
+      console.log(`PUT upload successful - bytes written: ${req.body.length}`);
+      res.status(200).json({ status: "ok", message: "File uploaded successfully", bytes: req.body.length });
     } catch (error) {
       console.error("Error in server-proxied upload:", error);
       res.status(500).json({ error: "Failed to upload file" });

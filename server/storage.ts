@@ -1479,7 +1479,9 @@ export class DatabaseStorage implements IStorage {
             user.role === 'General' ? 'General' :
             user.role === 'general' ? 'General' : 'Teacher',
       password: user.passwordHash || '',
-      photoUrl: user.photoUrl,
+      photoUrl: user.photoUrl?.includes('storage.googleapis.com') 
+        ? `/api/photos/staff/${user.id}` 
+        : user.photoUrl,
       isActive: user.isActive ? 1 : 0,
       dateOfBirth: user.dateOfBirth || '',
       notes: user.notes || '',
@@ -1529,7 +1531,9 @@ export class DatabaseStorage implements IStorage {
             user.role === 'General' ? 'General' :
             user.role === 'general' ? 'General' : 'Teacher',
       password: user.passwordHash || '',
-      photoUrl: user.photoUrl,
+      photoUrl: user.photoUrl?.includes('storage.googleapis.com') 
+        ? `/api/photos/staff/${user.id}` 
+        : user.photoUrl,
       isActive: user.isActive ? 1 : 0,
       dateOfBirth: user.dateOfBirth || '',
       notes: user.notes || '',
@@ -1576,7 +1580,9 @@ export class DatabaseStorage implements IStorage {
               userStaffMember.role === 'General' ? 'General' :
               userStaffMember.role === 'general' ? 'General' : 'Teacher',
         password: userStaffMember.passwordHash || '',
-        photoUrl: userStaffMember.photoUrl,
+        photoUrl: userStaffMember.photoUrl?.includes('storage.googleapis.com') 
+          ? `/api/photos/staff/${userStaffMember.id}` 
+          : userStaffMember.photoUrl,
         isActive: userStaffMember.isActive ? 1 : 0,
         dateOfBirth: userStaffMember.dateOfBirth || '',
         notes: userStaffMember.notes || '',

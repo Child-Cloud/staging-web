@@ -154,6 +154,124 @@ export class ObjectStorageService {
     });
   }
 
+  // Gets the upload URL for a specific object path (for atomic photo uploads)
+  async getSignedUploadURL(objectPath: string, contentType: string, contentLength: number): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    // Convert object path to full storage path
+    // objectPath format: "/objects/uploads/schoolId/entityType/uploadId"
+    // Remove leading "/objects" to get the relative path within private storage
+    const relativePath = objectPath.startsWith('/objects/') ? objectPath.slice(9) : objectPath;
+    const fullPath = `${privateObjectDir}/${relativePath}`;
+
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+
+    // Sign URL for PUT method with specific constraints to enforce security
+    return signObjectURL({
+      bucketName,
+      objectName,
+      method: "PUT",
+      ttlSec: 1800, // 30 minutes
+      contentType, // Enforce exact content type
+      contentLength, // Enforce exact content length
+    });
+  }
+
+  // Verify that an object exists at the specified path with expected metadata
+  async verifyObject(objectPath: string, expectedContentType?: string, expectedSize?: number): Promise<{ exists: boolean; metadata?: any; error?: string }> {
+    try {
+      const privateObjectDir = this.getPrivateObjectDir();
+      const relativePath = objectPath.startsWith('/objects/') ? objectPath.slice(9) : objectPath;
+      const fullPath = `${privateObjectDir}/${relativePath}`;
+
+      const { bucketName, objectName } = parseObjectPath(fullPath);
+      const bucket = objectStorageClient.bucket(bucketName);
+      const file = bucket.file(objectName);
+
+      const [exists] = await file.exists();
+      if (!exists) {
+        return { exists: false, error: 'Object not found' };
+      }
+
+      const [metadata] = await file.getMetadata();
+      
+      // Verify content type if specified
+      if (expectedContentType && metadata.contentType !== expectedContentType) {
+        return { 
+          exists: true, 
+          metadata, 
+          error: `Content type mismatch: expected ${expectedContentType}, got ${metadata.contentType}` 
+        };
+      }
+
+      // Verify size if specified (allow some tolerance for compression)
+      if (expectedSize && metadata.size && Math.abs(Number(metadata.size) - expectedSize) > expectedSize * 0.1) {
+        return { 
+          exists: true, 
+          metadata, 
+          error: `Size mismatch: expected ~${expectedSize}, got ${metadata.size}` 
+        };
+      }
+
+      return { exists: true, metadata };
+    } catch (error) {
+      return { exists: false, error: error instanceof Error ? error.message : 'Unknown error' };
+    }
+  }
+
+  // Copy object from one path to another (for moving temp uploads to canonical locations)
+  async copyObject(sourcePath: string, destinationPath: string): Promise<boolean> {
+    try {
+      const privateObjectDir = this.getPrivateObjectDir();
+      
+      const sourceRelative = sourcePath.startsWith('/objects/') ? sourcePath.slice(9) : sourcePath;
+      const destRelative = destinationPath.startsWith('/objects/') ? destinationPath.slice(9) : destinationPath;
+      
+      const sourceFullPath = `${privateObjectDir}/${sourceRelative}`;
+      const destFullPath = `${privateObjectDir}/${destRelative}`;
+
+      const { bucketName: sourceBucket, objectName: sourceObject } = parseObjectPath(sourceFullPath);
+      const { bucketName: destBucket, objectName: destObject } = parseObjectPath(destFullPath);
+
+      const sourceBucketRef = objectStorageClient.bucket(sourceBucket);
+      const sourceFile = sourceBucketRef.file(sourceObject);
+
+      const destBucketRef = objectStorageClient.bucket(destBucket);
+      const destFile = destBucketRef.file(destObject);
+
+      await sourceFile.copy(destFile);
+      return true;
+    } catch (error) {
+      console.error('Error copying object:', error);
+      return false;
+    }
+  }
+
+  // Delete an object at the specified path
+  async deleteObject(objectPath: string): Promise<boolean> {
+    try {
+      const privateObjectDir = this.getPrivateObjectDir();
+      const relativePath = objectPath.startsWith('/objects/') ? objectPath.slice(9) : objectPath;
+      const fullPath = `${privateObjectDir}/${relativePath}`;
+
+      const { bucketName, objectName } = parseObjectPath(fullPath);
+      const bucket = objectStorageClient.bucket(bucketName);
+      const file = bucket.file(objectName);
+
+      await file.delete();
+      return true;
+    } catch (error) {
+      console.error('Error deleting object:', error);
+      return false;
+    }
+  }
+
   // Gets the object entity file from the object path.
   async getObjectEntityFile(objectPath: string): Promise<File> {
     if (!objectPath.startsWith("/objects/")) {
@@ -265,18 +383,36 @@ async function signObjectURL({
   objectName,
   method,
   ttlSec,
+  contentType,
+  contentLength,
 }: {
   bucketName: string;
   objectName: string;
   method: "GET" | "PUT" | "DELETE" | "HEAD";
   ttlSec: number;
+  contentType?: string;
+  contentLength?: number;
 }): Promise<string> {
-  const request = {
+  const request: any = {
     bucket_name: bucketName,
     object_name: objectName,
     method,
     expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
   };
+
+  // Add content constraints for PUT operations (uploads)
+  if (method === "PUT" && (contentType || contentLength)) {
+    request.conditions = {};
+    
+    if (contentType) {
+      request.conditions["content-type"] = contentType;
+    }
+    
+    if (contentLength) {
+      request.conditions["content-length"] = contentLength.toString();
+    }
+  }
+
   const response = await fetch(
     `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
     {

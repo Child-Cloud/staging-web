@@ -412,6 +412,11 @@ export interface IStorage {
     compressionSavedPercentage: number;
   }>;
 
+  // Photo Upload (Atomic)
+  createPhotoUpload(photoUpload: InsertPhotoUpload): Promise<PhotoUpload>;
+  getPhotoUploadById(id: string): Promise<PhotoUpload | undefined>;
+  updatePhotoUpload(id: string, photoUpload: Partial<InsertPhotoUpload>): Promise<PhotoUpload | undefined>;
+
   // Photo consent management
   getStudentPhotoConsent(studentId: string): Promise<any>;
   updateStudentPhotoConsent(studentId: string, consentData: any): Promise<any>;
@@ -3454,6 +3459,32 @@ export class DatabaseStorage implements IStorage {
   async deleteMediaFile(id: string): Promise<boolean> {
     const result = await db.delete(mediaFiles).where(eq(mediaFiles.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Photo Upload (Atomic) methods
+  async createPhotoUpload(photoUpload: InsertPhotoUpload): Promise<PhotoUpload> {
+    const [result] = await db
+      .insert(photoUploads)
+      .values(photoUpload)
+      .returning();
+    return result;
+  }
+
+  async getPhotoUploadById(id: string): Promise<PhotoUpload | undefined> {
+    const [result] = await db
+      .select()
+      .from(photoUploads)
+      .where(eq(photoUploads.id, id));
+    return result || undefined;
+  }
+
+  async updatePhotoUpload(id: string, updateData: Partial<InsertPhotoUpload>): Promise<PhotoUpload | undefined> {
+    const [result] = await db
+      .update(photoUploads)
+      .set({ ...updateData, updatedAt: sql`NOW()` })
+      .where(eq(photoUploads.id, id))
+      .returning();
+    return result || undefined;
   }
 
   // Student media tagging methods

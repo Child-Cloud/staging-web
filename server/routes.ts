@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import path from 'path';
 import fs from 'fs';
 import bcrypt from "bcryptjs";
@@ -71,7 +71,8 @@ import {
   insertStudentJournalEntrySchema,
   insertStudentJournalTagSchema,
   insertStudentJournalAcknowledgementSchema,
-  progressReportRequestSchema
+  progressReportRequestSchema,
+  photoUploads
 } from "@shared/schema";
 import { SignatureStorageService } from "./signature-storage";
 import { progressReportsService } from "./services/progressReportsService";
@@ -1706,6 +1707,356 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting student photo:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Atomic Photo Upload - Start Phase
+  app.post("/api/photos/start", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { entityType, entityId, contentType, size } = req.body;
+      
+      // Validate input
+      if (!entityType || !entityId || !contentType || !size) {
+        return res.status(400).json({ error: "entityType, entityId, contentType, and size are required" });
+      }
+      
+      if (!['student', 'staff'].includes(entityType)) {
+        return res.status(400).json({ error: "entityType must be 'student' or 'staff'" });
+      }
+
+      // Validate file type (images only)
+      if (!contentType.startsWith('image/')) {
+        return res.status(400).json({ error: "Only image files are allowed" });
+      }
+
+      // Validate file size (5MB limit)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (size > maxSize) {
+        return res.status(400).json({ error: "File size exceeds 5MB limit" });
+      }
+
+      // Authorization check - ensure user can edit this entity
+      if (entityType === 'student') {
+        const student = await storage.getStudent(entityId);
+        if (!student || (user.role !== 'platform_admin' && student.schoolId !== user.schoolId)) {
+          return res.status(403).json({ error: "Permission denied" });
+        }
+      } else if (entityType === 'staff') {
+        const staffMember = await storage.getStaff(entityId);
+        if (!staffMember || (user.role !== 'platform_admin' && staffMember.schoolId !== user.schoolId)) {
+          return res.status(403).json({ error: "Permission denied" });
+        }
+      }
+
+      // Generate temporary upload path
+      const uploadId = randomUUID();
+      const tempPath = `/objects/uploads/${user.schoolId}/${entityType}/${uploadId}`;
+      
+      // Create photo upload record
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
+      
+      await storage.createPhotoUpload({
+        id: uploadId,
+        schoolId: user.schoolId!,
+        entityType,
+        entityId,
+        tempPath,
+        status: 'initiated',
+        contentType,
+        size,
+        expiresAt,
+      });
+
+      // Generate signed upload URL bound to the specific tempPath
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getSignedUploadURL(tempPath, contentType, size);
+
+      res.json({
+        uploadId,
+        uploadURL,
+        tempPath,
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': size.toString(),
+        },
+      });
+    } catch (error) {
+      console.error("Error starting photo upload:", error);
+      res.status(500).json({ error: "Failed to start photo upload" });
+    }
+  });
+
+  // Atomic Photo Upload - Commit Phase
+  app.post("/api/photos/commit", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { uploadId } = req.body;
+      if (!uploadId) {
+        return res.status(400).json({ error: "uploadId is required" });
+      }
+
+      // Get upload record
+      const upload = await storage.getPhotoUploadById(uploadId);
+      if (!upload) {
+        return res.status(404).json({ error: "Upload not found" });
+      }
+
+      // Check authorization
+      if (user.role !== 'platform_admin' && upload.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: "Permission denied" });
+      }
+
+      // Check if already committed
+      if (upload.status === 'committed') {
+        // Return existing result (idempotent)
+        const entity = upload.entityType === 'student' 
+          ? await storage.getStudent(upload.entityId)
+          : await storage.getStaffMember(upload.entityId);
+        return res.json({ photoUrl: upload.canonicalPath, entity });
+      }
+
+      // Verify expired uploads
+      if (upload.expiresAt && new Date() > upload.expiresAt) {
+        await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+        return res.status(410).json({ error: "Upload has expired" });
+      }
+
+      // Re-verify entity ownership in commit phase (security critical)
+      let entityVerification: any = null;
+      if (upload.entityType === 'student') {
+        const student = await storage.getStudent(upload.entityId);
+        if (!student || (user.role !== 'platform_admin' && student.schoolId !== user.schoolId)) {
+          await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+          return res.status(403).json({ error: "Entity access denied" });
+        }
+        // Additional check: ensure student belongs to the same school as upload record
+        if (student.schoolId !== upload.schoolId) {
+          await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+          return res.status(403).json({ error: "Entity school mismatch" });
+        }
+        entityVerification = student;
+      } else if (upload.entityType === 'staff') {
+        const staffMember = await storage.getStaffMember(upload.entityId);
+        if (!staffMember || (user.role !== 'platform_admin' && staffMember.schoolId !== user.schoolId)) {
+          await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+          return res.status(403).json({ error: "Entity access denied" });
+        }
+        // Additional check: ensure staff belongs to the same school as upload record
+        if (staffMember.schoolId !== upload.schoolId) {
+          await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+          return res.status(403).json({ error: "Entity school mismatch" });
+        }
+        entityVerification = staffMember;
+      } else {
+        await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+        return res.status(400).json({ error: "Invalid entity type" });
+      }
+
+      // Additional security: Check if user has permission to modify this specific entity
+      if (user.role !== 'platform_admin' && user.role !== 'school_admin') {
+        // Teachers can only modify their own photos, not student photos
+        if (upload.entityType === 'student' || (upload.entityType === 'staff' && upload.entityId !== user.id)) {
+          await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+          return res.status(403).json({ error: "Insufficient permissions to modify this entity" });
+        }
+      }
+
+      const objectStorageService = new ObjectStorageService();
+
+      // Step 1: Verify temp object exists and metadata matches expected values
+      const verification = await objectStorageService.verifyObject(
+        upload.tempPath, 
+        upload.contentType, 
+        upload.size
+      );
+      
+      if (!verification.exists) {
+        await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+        return res.status(400).json({ error: "Uploaded file not found at expected location" });
+      }
+      
+      if (verification.error) {
+        await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+        return res.status(400).json({ error: `File verification failed: ${verification.error}` });
+      }
+
+      // Step 2: Generate deterministic canonical path for idempotency
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+      const ext = upload.contentType.split('/')[1] || 'jpg';
+      const canonicalPath = `/objects/schools/${upload.schoolId}/${upload.entityType}s/${upload.entityId}/photo-${timestamp}.${ext}`;
+
+      // Step 3: Execute atomic operations using database transaction
+      
+      try {
+        await db.transaction(async (tx) => {
+          // Get current entity photo URL for cleanup
+          const currentEntity = upload.entityType === 'student'
+            ? await tx.select().from(students).where(eq(students.id, upload.entityId)).limit(1)
+            : await tx.select().from(staff).where(eq(staff.id, upload.entityId)).limit(1);
+          
+          const previousPhotoUrl = currentEntity[0]?.photoUrl;
+
+          // Update entity with new photo URL
+          if (upload.entityType === 'student') {
+            await tx.update(students)
+              .set({ photoUrl: canonicalPath })
+              .where(eq(students.id, upload.entityId));
+          } else {
+            await tx.update(staff)
+              .set({ photoUrl: canonicalPath })
+              .where(eq(staff.id, upload.entityId));
+          }
+
+          // Mark upload as committed
+          await tx.update(photoUploads)
+            .set({ 
+              status: 'committed',
+              canonicalPath: canonicalPath 
+            })
+            .where(eq(photoUploads.id, uploadId));
+
+          // Store previous photo URL for cleanup outside transaction
+          (upload as any).previousPhotoUrl = previousPhotoUrl;
+        });
+
+        // Step 4: Copy temp file to canonical location (outside transaction)
+        const copySuccess = await objectStorageService.copyObject(upload.tempPath, canonicalPath);
+        if (!copySuccess) {
+          // Rollback database changes if file copy fails
+          await storage.updatePhotoUpload(uploadId, { status: 'failed', canonicalPath: null });
+          if (upload.entityType === 'student') {
+            await storage.updateStudent(upload.entityId, { photoUrl: (upload as any).previousPhotoUrl });
+          } else {
+            await storage.updateStaff(upload.entityId, { photoUrl: (upload as any).previousPhotoUrl });
+          }
+          return res.status(500).json({ error: "Failed to copy file to canonical location" });
+        }
+
+        // Step 5: Cleanup old files (best effort, don't fail transaction)
+        try {
+          // Delete temporary file
+          await objectStorageService.deleteObject(upload.tempPath);
+          
+          // Delete previous photo if it exists and is different
+          if ((upload as any).previousPhotoUrl && (upload as any).previousPhotoUrl !== canonicalPath) {
+            await objectStorageService.deleteObject((upload as any).previousPhotoUrl);
+          }
+        } catch (cleanupError) {
+          console.warn('Cleanup error (non-fatal):', cleanupError);
+        }
+
+        // Step 6: Return success response
+        const entity = upload.entityType === 'student' 
+          ? await storage.getStudent(upload.entityId)
+          : await storage.getStaffMember(upload.entityId);
+
+        res.json({ photoUrl: canonicalPath, entity });
+
+      } catch (transactionError) {
+        // Mark upload as failed on transaction error
+        await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+        
+        // Try to cleanup canonical file if it was created
+        try {
+          await objectStorageService.deleteObject(canonicalPath);
+        } catch (cleanupError) {
+          console.warn('Failed to cleanup canonical file after transaction error:', cleanupError);
+        }
+        
+        throw transactionError;
+      }
+    } catch (error) {
+      console.error("Error committing photo upload:", error);
+      res.status(500).json({ error: "Failed to commit photo upload" });
+    }
+  });
+
+  // Atomic Photo Upload - Abort Phase
+  app.post("/api/photos/abort", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { uploadId } = req.body;
+      if (!uploadId) {
+        return res.status(400).json({ error: "uploadId is required" });
+      }
+
+      // Get upload record
+      const upload = await storage.getPhotoUploadById(uploadId);
+      if (!upload) {
+        return res.status(404).json({ error: "Upload not found" });
+      }
+
+      // Check authorization
+      if (user.role !== 'platform_admin' && upload.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: "Permission denied" });
+      }
+
+      // Mark as failed and cleanup temp file
+      await storage.updatePhotoUpload(uploadId, { status: 'failed' });
+      
+      // Delete temp file (best effort)
+      try {
+        const objectStorageService = new ObjectStorageService();
+        await objectStorageService.deleteObject(upload.tempPath);
+      } catch (cleanupError) {
+        console.warn('Failed to cleanup temp file during abort (non-fatal):', cleanupError);
+      }
+
+      res.json({ message: "Upload aborted successfully" });
+    } catch (error) {
+      console.error("Error aborting photo upload:", error);
+      res.status(500).json({ error: "Failed to abort photo upload" });
+    }
+  });
+
+  // Photo Upload Cleanup Admin Endpoints
+  app.post("/api/admin/photo-upload-cleanup", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user || !['platform_admin', 'school_admin'].includes(user.role)) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { photoUploadCleanupService } = await import('./services/photoUploadCleanup');
+      const results = await photoUploadCleanupService.runCleanup();
+      
+      res.json({
+        message: "Cleanup completed",
+        results
+      });
+    } catch (error) {
+      console.error("Error running photo upload cleanup:", error);
+      res.status(500).json({ error: "Failed to run cleanup" });
+    }
+  });
+
+  app.get("/api/admin/photo-upload-stats", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user || !['platform_admin', 'school_admin'].includes(user.role)) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { photoUploadCleanupService } = await import('./services/photoUploadCleanup');
+      const stats = await photoUploadCleanupService.getCleanupStats();
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error getting photo upload stats:", error);
+      res.status(500).json({ error: "Failed to get stats" });
     }
   });
 

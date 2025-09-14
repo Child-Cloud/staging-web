@@ -3621,6 +3621,7 @@ export const photoUploads = pgTable("photo_uploads", {
   contentType: text("content_type").notNull(),
   size: integer("size").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
   expiresAt: timestamp("expires_at").notNull(), // for cleanup of temp uploads
 });
 
@@ -3628,6 +3629,7 @@ export const photoUploads = pgTable("photo_uploads", {
 export const insertPhotoUploadSchema = createInsertSchema(photoUploads).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
 });
 
 // Student media tags junction table for tagging students in media files

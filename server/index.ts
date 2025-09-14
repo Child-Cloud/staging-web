@@ -16,6 +16,9 @@ import path from 'path';
 import './firebase-admin';
 import { startPresenceCleanupService } from './presence-cleanup';
 
+// Import and start job scheduler for photo upload cleanup and other maintenance tasks
+import { jobScheduler } from './scheduler';
+
 // Log email service status at startup
 if (process.env.SMTP_DISABLED === "true") {
   console.log("Email sending is disabled (staging)");
@@ -176,5 +179,9 @@ app.use("/api", publicApi);
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Start background job scheduler for maintenance tasks
+    jobScheduler.start();
+    console.log('Photo upload system initialized with cleanup jobs running');
   });
 })();

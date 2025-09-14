@@ -4352,6 +4352,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: user.created_at
       };
       
+      // DEBUG: Log the actual values being returned to troubleshoot form population
+      console.log(`Staff API Response for ${user.id}:`, {
+        title: user.title,
+        jobTitle: user.job_title,
+        staffMember: staffMember.title + ' / ' + staffMember.jobTitle
+      });
+      
+      // Prevent caching to ensure fresh data
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       res.json(staffMember);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch staff member" });

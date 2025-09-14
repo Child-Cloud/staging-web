@@ -90,7 +90,7 @@ function AtomicPhotoUploadField({ staff, form }: { staff: Staff, form: any }) {
               {field.value && (
                 <div className="flex items-center gap-3 p-2 bg-gray-50 border border-gray-200 rounded-lg">
                   <img 
-                    src={field.value} 
+                    src={field.value?.includes('storage.googleapis.com') ? `/api/photos/staff/${staff.id}` : field.value} 
                     alt="Staff photo" 
                     className="w-12 h-12 rounded-full object-cover"
                     data-testid="img-staff-photo-preview"

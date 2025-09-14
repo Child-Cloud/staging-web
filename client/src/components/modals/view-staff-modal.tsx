@@ -83,7 +83,7 @@ export default function ViewStaffModal({ open, onOpenChange, staff }: ViewStaffM
             <CardContent className="p-6">
               <div className="flex items-center space-x-4">
                 <img 
-                  src={staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([staff.firstName, staff.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=80`}
+                  src={staff.photoUrl?.includes('storage.googleapis.com') ? `/api/photos/staff/${staff.id}` : staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([staff.firstName, staff.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=80`}
                   alt={`${[staff.firstName, staff.lastName].filter(Boolean).join(' ')} - ${staff.role}`}
                   className="rounded-full w-20 h-20 object-cover"
                 />

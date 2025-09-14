@@ -135,7 +135,7 @@ export default function StaffProfile() {
           <CardContent className="space-y-6">
             <div className="flex items-center space-x-4">
               <img 
-                src={staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([staff.firstName, staff.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
+                src={staff.photoUrl?.includes('storage.googleapis.com') ? `/api/photos/staff/${staff.id}` : staff.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent([staff.firstName, staff.lastName].filter(Boolean).join(' '))}&background=3b82f6&color=fff&size=120`}
                 alt={[staff.firstName, staff.lastName].filter(Boolean).join(' ')}
                 className="rounded-full w-20 h-20 object-cover"
               />

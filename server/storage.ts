@@ -2001,7 +2001,15 @@ export class DatabaseStorage implements IStorage {
         schoolId: user.schoolId,
         name: user.name,
         email: user.email,
-        passwordHash: user.passwordHash
+        passwordHash: user.passwordHash,
+        title: user.title,
+        job_title: user.jobTitle,
+        date_of_birth: user.dateOfBirth,
+        phone_e164: user.phoneE164,
+        photoUrl: user.photoUrl,
+        notes: user.notes,
+        is_active: user.isActive,
+        created_at: user.createdAt
       };
     }
     

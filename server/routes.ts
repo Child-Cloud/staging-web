@@ -1708,6 +1708,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Firebase Storage signed URL generator
   async function generateFirebaseUploadURL(tempPath: string, contentType: string, size: number): Promise<string> {
     try {
+      // Import Firebase Admin SDK
+      const { default: admin } = await import('firebase-admin');
+      
       // Convert object path to Firebase Storage path
       // Remove leading "/objects" to get relative path: "/uploads/schoolId/entityType/uploadId"
       const storagePath = tempPath.startsWith('/objects/') 

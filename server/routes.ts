@@ -610,8 +610,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ error: "Permission denied" });
         }
       } else if (entityType === 'staff') {
-        const staffMember = await storage.getStaff(entityId);
-        if (!staffMember || (user.role !== 'platform_admin' && staffMember.schoolId !== user.schoolId)) {
+        // Staff are stored in the users table (not legacy staff table)
+        const staffUser = await storage.getUserById(entityId);
+        if (!staffUser || staffUser.role === 'parent') {
+          return res.status(404).json({ error: "Staff member not found" });
+        }
+        if (user.role !== 'platform_admin' && staffUser.schoolId !== user.schoolId) {
           return res.status(403).json({ error: "Permission denied" });
         }
       }
@@ -795,7 +799,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (upload.status === 'committed') {
         const entity = upload.entityType === 'student' 
           ? await storage.getStudent(upload.entityId)
-          : await storage.getStaffMember(upload.entityId);
+          : await storage.getUserById(upload.entityId);
         return res.json({ photoUrl: upload.canonicalPath, entity });
       }
 
@@ -830,8 +834,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const student = await storage.getStudent(upload.entityId);
         res.json({ photoUrl, entity: student });
       } else {
-        await storage.updateStaff(upload.entityId, { photoUrl });
-        const staff = await storage.getStaffMember(upload.entityId);
+        await storage.updateUser(upload.entityId, { photoUrl });
+        const staff = await storage.getUserById(upload.entityId);
         res.json({ photoUrl, entity: staff });
       }
 
@@ -2130,8 +2134,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ error: "Permission denied" });
         }
       } else if (entityType === 'staff') {
-        const staffMember = await storage.getStaff(entityId);
-        if (!staffMember || (user.role !== 'platform_admin' && staffMember.schoolId !== user.schoolId)) {
+        // Staff are stored in the users table (not legacy staff table)
+        const staffUser = await storage.getUserById(entityId);
+        if (!staffUser || staffUser.role === 'parent') {
+          return res.status(404).json({ error: "Staff member not found" });
+        }
+        if (user.role !== 'platform_admin' && staffUser.schoolId !== user.schoolId) {
           return res.status(403).json({ error: "Permission denied" });
         }
       }
@@ -2267,7 +2275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Return existing result (idempotent)
         const entity = upload.entityType === 'student' 
           ? await storage.getStudent(upload.entityId)
-          : await storage.getStaffMember(upload.entityId);
+          : await storage.getUserById(upload.entityId);
         return res.json({ photoUrl: upload.canonicalPath, entity });
       }
 
@@ -2292,7 +2300,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         entityVerification = student;
       } else if (upload.entityType === 'staff') {
-        const staffMember = await storage.getStaffMember(upload.entityId);
+        const staffMember = await storage.getUserById(upload.entityId);
         if (!staffMember || (user.role !== 'platform_admin' && staffMember.schoolId !== user.schoolId)) {
           await storage.updatePhotoUpload(uploadId, { status: 'failed' });
           return res.status(403).json({ error: "Entity access denied" });
@@ -2383,7 +2391,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (upload.entityType === 'student') {
             await storage.updateStudent(upload.entityId, { photoUrl: (upload as any).previousPhotoUrl });
           } else {
-            await storage.updateStaff(upload.entityId, { photoUrl: (upload as any).previousPhotoUrl });
+            await storage.updateUser(upload.entityId, { photoUrl: (upload as any).previousPhotoUrl });
           }
           return res.status(500).json({ error: "Failed to copy file to canonical location" });
         }
@@ -2404,7 +2412,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Step 6: Return success response
         const entity = upload.entityType === 'student' 
           ? await storage.getStudent(upload.entityId)
-          : await storage.getStaffMember(upload.entityId);
+          : await storage.getUserById(upload.entityId);
 
         res.json({ photoUrl: canonicalPath, entity });
 

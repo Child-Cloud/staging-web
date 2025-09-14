@@ -70,7 +70,9 @@ export interface ProgressReportData {
     recentMastered: Array<{
       lessonTitle: string;
       subject: string;
-      masteredAt: Date;
+      level: string;
+      levelLabel: string;
+      recordedAt: Date;
     }>;
   };
   subjects: Array<{
@@ -189,19 +191,21 @@ export class ProgressReportsService {
         needs_support: 0
       };
 
-      const recentMastered: Array<any> = [];
+      const recentAchievements: Array<any> = [];
       const subjectsMap: Record<string, any> = {};
 
       progressData.forEach(progress => {
         const canonicalLevel = levelMapping[progress.status] || progress.status;
         levelCounts[canonicalLevel]++;
 
-        // Track recently mastered lessons
-        if (canonicalLevel === 'mastered') {
-          recentMastered.push({
+        // Track all recent progress as achievements (not just mastered)
+        if (canonicalLevel !== 'not_started') {
+          recentAchievements.push({
             lessonTitle: progress.lessonTitle,
             subject: progress.lessonSubject,
-            masteredAt: progress.recordedAt
+            level: canonicalLevel,
+            levelLabel: labelMapping[canonicalLevel] || this.capitalizeLevel(canonicalLevel),
+            recordedAt: progress.recordedAt
           });
         }
 
@@ -241,8 +245,8 @@ export class ProgressReportsService {
         percentages[level] = totalLessons > 0 ? Math.round((count / totalLessons) * 100) : 0;
       });
 
-      // Sort recent mastered by date (most recent first)
-      recentMastered.sort((a, b) => new Date(b.masteredAt).getTime() - new Date(a.masteredAt).getTime());
+      // Sort recent achievements by date (most recent first)
+      recentAchievements.sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime());
 
       return {
         student: {
@@ -269,7 +273,7 @@ export class ProgressReportsService {
           totalLessons,
           levelCounts,
           percentages,
-          recentMastered: recentMastered.slice(0, 5) // Top 5 recent achievements
+          recentMastered: recentAchievements.slice(0, 10) // Top 10 recent achievements
         },
         subjects: Object.values(subjectsMap),
         generatedAt: new Date()

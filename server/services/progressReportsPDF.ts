@@ -359,14 +359,21 @@ export class ProgressReportsPDFService {
 
             ${data.overall.recentMastered.length > 0 ? `
             <div class="achievements">
-                <h4>🎉 Recent Achievements</h4>
+                <h4>🎉 Recent Learning Progress</h4>
                 ${data.overall.recentMastered.map(achievement => `
                     <div class="achievement-item">
-                        <span class="achievement-icon">✓</span>
+                        <span class="achievement-icon ${achievement.level}">
+                            ${achievement.level === 'mastered' ? '✓' : 
+                              achievement.level === 'practising' ? '◐' : 
+                              achievement.level === 'introduced' ? '○' : '△'}
+                        </span>
                         <strong>${achievement.lessonTitle}</strong> 
                         <span>(${achievement.subject})</span>
+                        <span class="level-badge level-${achievement.level.replace('_', '-')}" style="margin-left: 8px; font-size: 10px;">
+                            ${achievement.levelLabel}
+                        </span>
                         <span style="margin-left: auto; font-size: 12px; color: #6b7280;">
-                            ${new Date(achievement.masteredAt).toLocaleDateString()}
+                            ${new Date(achievement.recordedAt).toLocaleDateString()}
                         </span>
                     </div>
                 `).join('')}

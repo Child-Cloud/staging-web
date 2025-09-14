@@ -10,9 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertStaffSchema, type InsertStaff, type Staff } from "@shared/schema";
-import { ObjectUploader } from "@/components/ObjectUploader";
-import { useState } from "react";
-import imageCompression from "browser-image-compression";
+import { useAtomicPhotoUpload } from "@/hooks/useAtomicPhotoUpload";
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { Form } from "@/components/ui/form";
+import { Progress } from "@/components/ui/progress";
+import { ImageIcon, Upload } from "lucide-react";
 
 interface EditStaffModalProps {
   open: boolean;
@@ -20,9 +22,110 @@ interface EditStaffModalProps {
   staff: Staff;
 }
 
+// Atomic Photo Upload Component for Staff
+function AtomicPhotoUploadField({ staff, form }: { staff: Staff, form: any }) {
+  const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
+    entityType: 'staff',
+    entityId: staff.id,
+    onSuccess: (photoUrl) => {
+      form.setValue('photoUrl', photoUrl);
+    },
+  });
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      await uploadPhoto(file);
+    }
+  };
+
+  return (
+    <FormField
+      control={form.control}
+      name="photoUrl"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Profile Photo (optional)</FormLabel>
+          <FormControl>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                  id="staff-photo-upload"
+                  disabled={isUploading}
+                  data-testid="input-staff-photo-upload"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => document.getElementById('staff-photo-upload')?.click()}
+                  disabled={isUploading}
+                  className="w-full"
+                  data-testid="button-upload-staff-photo"
+                >
+                  {isUploading ? (
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                      {progress.message}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <Upload className="w-4 h-4" />
+                      Upload Profile Photo
+                    </div>
+                  )}
+                </Button>
+              </div>
+              
+              {isUploading && progress.percent > 0 && (
+                <div className="space-y-2">
+                  <Progress value={progress.percent} className="w-full" data-testid="progress-staff-photo-upload" />
+                  <p className="text-xs text-gray-500 text-center">{progress.message} - {Math.round(progress.percent)}%</p>
+                </div>
+              )}
+              
+              {field.value && (
+                <div className="flex items-center gap-3 p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                  <img 
+                    src={field.value} 
+                    alt="Staff photo" 
+                    className="w-12 h-12 rounded-full object-cover"
+                    data-testid="img-staff-photo-preview"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-700">Current Photo</p>
+                    <p className="text-xs text-gray-500">Click upload button above to replace</p>
+                  </div>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => {
+                      form.setValue('photoUrl', '');
+                    }}
+                    data-testid="button-remove-staff-photo"
+                  >
+                    Remove
+                  </Button>
+                </div>
+              )}
+            </div>
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffModalProps) {
   const { toast } = useToast();
-  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string>(staff.photoUrl || "");
   
 
   const form = useForm<InsertStaff>({
@@ -87,7 +190,8 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
           <DialogTitle>Edit Staff Member</DialogTitle>
         </DialogHeader>
         
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="col-span-1 md:col-span-2">
               <div className="grid grid-cols-2 gap-4">
@@ -119,7 +223,7 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
             </div>
             <div>
               <Label htmlFor="title">Title (Optional)</Label>
-              <Select onValueChange={(value) => form.setValue("title", value)} defaultValue={form.watch("title")}>
+              <Select onValueChange={(value) => form.setValue("title", value)} defaultValue={form.watch("title") || undefined}>
                 <SelectTrigger className="mt-1" data-testid="select-title">
                   <SelectValue placeholder="Please choose..." />
                 </SelectTrigger>
@@ -222,80 +326,7 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.password.message}</p>
               )}
             </div>
-            <div className="md:col-span-2">
-              <Label htmlFor="photoUrl">Profile Photo (optional)</Label>
-              <div className="mt-2 space-y-4">
-                {uploadedPhotoUrl && (
-                  <div className="flex items-center gap-4">
-                    <img 
-                      src={uploadedPhotoUrl.startsWith('/objects/') ? uploadedPhotoUrl : `/objects/${uploadedPhotoUrl}`}
-                      alt="Profile preview" 
-                      className="w-16 h-16 rounded-full object-cover border-2 border-gray-200"
-                    />
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => {
-                        setUploadedPhotoUrl("");
-                        form.setValue("photoUrl", "");
-                      }}
-                    >
-                      Remove Photo
-                    </Button>
-                  </div>
-                )}
-                <ObjectUploader
-                  maxNumberOfFiles={1}
-                  maxFileSize={5242880} // 5MB
-                  onGetUploadParameters={async () => {
-                    const response = await fetch('/api/objects/upload', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' }
-                    });
-                    if (!response.ok) throw new Error('Failed to get upload URL');
-                    const { uploadURL } = await response.json();
-                    return { method: 'PUT' as const, url: uploadURL };
-                  }}
-                  onComplete={async (result) => {
-                    if (result.successful && result.successful.length > 0) {
-                      const uploadedFile = result.successful[0];
-                      const imageUrl = uploadedFile.uploadURL;
-                      
-                      // Set the ACL policy for the staff photo
-                      try {
-                        const response = await fetch('/api/staff-photos', {
-                          method: 'PUT',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ photoURL: imageUrl })
-                        });
-                        
-                        if (response.ok) {
-                          const { objectPath } = await response.json();
-                          // Use the object path for display and storage
-                          setUploadedPhotoUrl(objectPath);
-                          form.setValue("photoUrl", objectPath);
-                        } else {
-                          console.error('Failed to process staff photo');
-                          // Fallback to original URL
-                          setUploadedPhotoUrl(imageUrl);
-                          form.setValue("photoUrl", imageUrl);
-                        }
-                      } catch (error) {
-                        console.error('Error processing staff photo:', error);
-                        // Fallback: try to use object path format
-                        const fallbackPath = '/objects/uploads/' + imageUrl.split('/').pop();
-                        setUploadedPhotoUrl(fallbackPath);
-                        form.setValue("photoUrl", fallbackPath);
-                      }
-                    }
-                  }}
-                  buttonClassName="w-full"
-                >
-                  <span>Upload Profile Photo</span>
-                </ObjectUploader>
-              </div>
-            </div>
+            {staff && <AtomicPhotoUploadField staff={staff} form={form} />}
           </div>
 
           <div className="flex justify-end space-x-2 pt-4">
@@ -306,7 +337,8 @@ export default function EditStaffModal({ open, onOpenChange, staff }: EditStaffM
               {editStaffMutation.isPending ? "Updating..." : "Update Staff Member"}
             </Button>
           </div>
-        </form>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

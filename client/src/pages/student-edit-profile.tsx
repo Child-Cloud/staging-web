@@ -34,7 +34,9 @@ import {
   EyeOff,
   BookOpen
 } from "lucide-react";
-import { ObjectUploader } from "@/components/ObjectUploader";
+import { useAtomicPhotoUpload } from "@/hooks/useAtomicPhotoUpload";
+import { Progress } from "@/components/ui/progress";
+import { CheckCircle2 } from "lucide-react";
 import { StudentJournal } from "@/components/StudentJournal";
 import ResponsiblePayer, { type ResponsiblePayerRef } from "@/components/tpn/ResponsiblePayer";
 import { useToast } from "@/hooks/use-toast";
@@ -133,6 +135,134 @@ const studentEditSchema = z.object({
 });
 
 type StudentEditFormData = z.infer<typeof studentEditSchema>;
+
+// Atomic Photo Upload Component for Profile Page
+function AtomicPhotoUploadSection({ 
+  studentId, 
+  form, 
+  onSuccess 
+}: { 
+  studentId: string, 
+  form: any, 
+  onSuccess: () => void 
+}) {
+  const { toast } = useToast();
+  const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
+    entityType: 'student',
+    entityId: studentId,
+    onSuccess: (photoUrl) => {
+      form.setValue('photoUrl', photoUrl);
+      toast({
+        title: "Success",
+        description: "Photo uploaded and saved successfully",
+        className: "bg-green-50 border-green-200 text-green-800",
+      });
+      onSuccess();
+    },
+    onError: (error) => {
+      console.error('Photo upload failed:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload photo",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Error",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "File size must be less than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    await uploadPhoto(file);
+    // Clear input for re-selection
+    event.target.value = '';
+  };
+
+  return (
+    <div className="space-y-4">
+      <FormLabel>Profile Photo</FormLabel>
+      <div className="space-y-2">
+        <input
+          type="file"
+          accept="image/*"
+          onChange={handleFileSelect}
+          disabled={isUploading}
+          className="hidden"
+          id="atomic-photo-upload"
+          data-testid="input-profile-photo-upload"
+        />
+        <label
+          htmlFor="atomic-photo-upload"
+          className={`flex items-center justify-center px-4 py-2 rounded-md transition-colors ${
+            isUploading 
+              ? 'bg-gray-400 cursor-not-allowed text-white'
+              : 'bg-blue-600 hover:bg-blue-700 cursor-pointer text-white'
+          }`}
+          data-testid="button-profile-photo-upload"
+        >
+          {isUploading ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+              Uploading...
+            </>
+          ) : (
+            <>
+              <Camera className="w-4 h-4 mr-2" />
+              Upload Photo
+            </>
+          )}
+        </label>
+        
+        {/* Progress Bar */}
+        {isUploading && (
+          <div className="space-y-2" data-testid="upload-progress-profile">
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-600 capitalize">{progress.phase.replace('_', ' ')}</span>
+              <span className="text-blue-600 font-medium">{progress.percent}%</span>
+            </div>
+            <Progress value={progress.percent} className="h-2" />
+            <p className="text-xs text-gray-500">{progress.message}</p>
+          </div>
+        )}
+        
+        {/* Success State */}
+        {form.watch('photoUrl') && !isUploading && (
+          <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg" data-testid="upload-success-profile">
+            <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-green-800">Using atomic upload system - photo saved securely!</p>
+              <p className="text-xs text-green-600">Photo will appear in the header above</p>
+            </div>
+          </div>
+        )}
+        
+        <p className="text-xs text-gray-500">
+          Maximum 5MB. <span className="font-medium text-blue-600">Uses atomic upload system</span> - prevents photo loss.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 interface StudentProfileData {
   student: Student;
@@ -591,93 +721,18 @@ export default function StudentEditProfile() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Photo Upload */}
-                  <div className="space-y-4">
-                    <FormLabel>Profile Photo</FormLabel>
-                    <div className="space-y-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-
-                          try {
-                            // Create FormData for file upload
-                            const formData = new FormData();
-                            formData.append('file', file);
-                            formData.append('firebaseFileId', crypto.randomUUID());
-                            formData.append('type', 'image');
-                            formData.append('galleryType', 'profile');
-                            formData.append('visibility', 'school');
-
-                            // Upload to Firebase via media service
-                            const response = await fetch('/api/media/upload', {
-                              method: 'POST',
-                              body: formData,
-                            });
-
-                            if (response.ok) {
-                              const data = await response.json();
-                              const photoUrl = data.originalUrl;
-                              
-                              form.setValue("photoUrl", photoUrl);
-                              setHasUnsavedChanges(true);
-                              
-                              // Immediately persist the photoUrl to the database
-                              try {
-                                const cleanedData = cleanFormData({ ...form.getValues(), photoUrl });
-                                await apiRequest(`/api/students/${id}`, {
-                                  method: "PUT",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify(cleanedData),
-                                });
-                                
-                                // Reset form dirty state after successful save
-                                form.reset(form.getValues());
-                                setHasUnsavedChanges(false);
-                              } catch (saveError) {
-                                console.error('Failed to save photo URL:', saveError);
-                                // Continue with toast but mention save issue
-                              }
-                              
-                              // Invalidate student cache to refresh the profile view immediately
-                              queryClient.invalidateQueries({ queryKey: [`/api/students/${id}`] });
-                              queryClient.invalidateQueries({ queryKey: [`/api/students/${id}/profile`] });
-                              queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-                              
-                              toast({
-                                title: "Success",
-                                description: "Photo uploaded and saved successfully",
-                                className: "bg-green-50 border-green-200 text-green-800",
-                              });
-                            } else {
-                              throw new Error('Upload failed');
-                            }
-                          } catch (error) {
-                            console.error('Photo upload error:', error);
-                            toast({
-                              title: "Error",
-                              description: "Failed to upload photo",
-                              variant: "destructive",
-                            });
-                          }
-                        }}
-                        className="hidden"
-                        id="photo-upload"
-                      />
-                      <label
-                        htmlFor="photo-upload"
-                        className="flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
-                      >
-                        <Camera className="w-4 h-4 mr-2" />
-                        Upload Photo
-                      </label>
-                      <p className="text-xs text-gray-500">
-                        Maximum 5MB. Photo will appear in the header above after upload.
-                      </p>
-                    </div>
-                  </div>
+                  {/* Atomic Photo Upload */}
+                  <AtomicPhotoUploadSection 
+                    studentId={id} 
+                    form={form} 
+                    onSuccess={() => {
+                      setHasUnsavedChanges(false);
+                      // Invalidate student cache to refresh the profile view immediately
+                      queryClient.invalidateQueries({ queryKey: ["/api/students", id, "profile"] });
+                      queryClient.invalidateQueries({ queryKey: ["/api/students", id] });
+                      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+                    }}
+                  />
 
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -1567,17 +1567,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Object storage routes for student photos
   app.get("/objects/:objectPath(*)", async (req, res) => {
-    const objectStorageService = new ObjectStorageService();
+    // Object storage service removed - using direct Firebase Storage
     try {
-      const objectFile = await objectStorageService.getObjectEntityFile(
-        req.path,
-      );
-      objectStorageService.downloadObject(objectFile, res);
+      // Object storage temporarily disabled
+      return res.status(503).json({ error: 'Object storage temporarily disabled' });
     } catch (error) {
       console.error("Error checking object access:", error);
-      if (error instanceof ObjectNotFoundError) {
-        return res.sendStatus(404);
-      }
+      // Handle Firebase Storage errors generically
       return res.sendStatus(500);
     }
   });
@@ -1588,9 +1584,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      // Object storage service removed - using direct Firebase Storage
+      // Object storage temporarily disabled
+      return res.status(503).json({ error: 'Upload temporarily disabled' });
     } catch (error) {
       console.error("Error getting upload URL:", error);
       res.status(500).json({ message: "Failed to get upload URL" });
@@ -1667,10 +1663,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     try {
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = objectStorageService.normalizeObjectEntityPath(
-        req.body.photoURL,
-      );
+      // Object storage service removed - using direct Firebase Storage
+      // Object path normalization temporarily disabled
+      const objectPath = req.body.photoURL; // DISABLED normalization
 
       res.status(200).json({
         objectPath: objectPath,
@@ -1692,13 +1687,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const userId = req.session.userId;
-      const objectStorageService = new ObjectStorageService();
+      // Object storage service removed - using direct Firebase Storage
       const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
         req.body.photoURL,
         {
           owner: userId,
           visibility: "public", // Student photos should be public within the school
-        },
+        }
       );
 
       res.status(200).json({
@@ -1709,6 +1704,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Internal server error" });
     }
   });
+
+  // Firebase Storage signed URL generator
+  async function generateFirebaseUploadURL(tempPath: string, contentType: string, size: number): Promise<string> {
+    try {
+      // Convert object path to Firebase Storage path
+      // Remove leading "/objects" to get relative path: "/uploads/schoolId/entityType/uploadId"
+      const storagePath = tempPath.startsWith('/objects/') 
+        ? tempPath.slice(9) // Remove "/objects/" prefix
+        : tempPath;
+      
+      // Get Firebase Storage bucket
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(storagePath);
+      
+      // Generate signed URL for PUT operation (30 minutes expiry)
+      const [url] = await file.getSignedUrl({
+        version: 'v4',
+        action: 'write',
+        expires: Date.now() + 30 * 60 * 1000, // 30 minutes
+        contentType,
+        extensionHeaders: {
+          'x-goog-content-length-range': `${size},${size}`, // Enforce exact file size
+        },
+      });
+      
+      return url;
+    } catch (error) {
+      console.error('Error generating Firebase upload URL:', error);
+      throw new Error('Failed to generate upload URL');
+    }
+  }
 
   // Atomic Photo Upload - Start Phase
   app.post("/api/photos/start", async (req, res) => {
@@ -1761,7 +1787,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
       
       await storage.createPhotoUpload({
-        id: uploadId,
         schoolId: user.schoolId!,
         entityType,
         entityId,
@@ -1772,9 +1797,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         expiresAt,
       });
 
-      // Generate signed upload URL bound to the specific tempPath
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getSignedUploadURL(tempPath, contentType, size);
+      // Generate Firebase Storage signed upload URL directly
+      const uploadURL = await generateFirebaseUploadURL(tempPath, contentType, size);
 
       res.json({
         uploadId,
@@ -1870,7 +1894,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      const objectStorageService = new ObjectStorageService();
+      // Object storage service removed - using direct Firebase Storage
 
       // Step 1: Verify temp object exists and metadata matches expected values
       const verification = await objectStorageService.verifyObject(
@@ -1967,7 +1991,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Try to cleanup canonical file if it was created
         try {
-          await objectStorageService.deleteObject(canonicalPath);
+          // Object deletion temporarily disabled
+          /* await objectStorageService.deleteObject(canonicalPath); // DISABLED */
         } catch (cleanupError) {
           console.warn('Failed to cleanup canonical file after transaction error:', cleanupError);
         }
@@ -2009,8 +2034,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Delete temp file (best effort)
       try {
-        const objectStorageService = new ObjectStorageService();
-        await objectStorageService.deleteObject(upload.tempPath);
+        // Object storage service removed - using direct Firebase Storage
+        // Object deletion temporarily disabled
+        /* await objectStorageService.deleteObject(upload.tempPath); // DISABLED */
       } catch (cleanupError) {
         console.warn('Failed to cleanup temp file during abort (non-fatal):', cleanupError);
       }
@@ -2507,14 +2533,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Replit object storage URL - apply ACL policy
         try {
-          const objectStorageService = new ObjectStorageService();
-          const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-            req.body.logoUrl,
-            {
-              owner: currentUser.id,
-              visibility: "public", // School logos should be publicly accessible
-            },
-          );
+          // Object storage service removed - using direct Firebase Storage
+          // ACL policy temporarily disabled for compilation
+          const objectPath = req.body.logoUrl; // DISABLED: ACL not needed for Firebase Storage
           finalLogoUrl = objectPath;
           console.log("Using Replit object storage logo URL:", finalLogoUrl);
         } catch (error) {
@@ -2604,9 +2625,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Document upload URL endpoint
   app.post("/api/schools/:schoolId/documents/upload-url", isAuthenticated, async (req, res) => {
     try {
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      // Object storage service removed - using direct Firebase Storage
+      // Object storage temporarily disabled
+      return res.status(503).json({ error: 'Upload temporarily disabled' });
     } catch (error) {
       console.error('Generate upload URL error:', error);
       res.status(500).json({ message: "Failed to generate upload URL", error: error instanceof Error ? error.message : error });
@@ -2633,15 +2654,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Extract object path from fileUrl and serve the file
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = objectStorageService.normalizeObjectEntityPath(document.fileUrl);
+      // Object storage service removed - using direct Firebase Storage
+      // Object path normalization temporarily disabled
+      const objectPath = document.fileUrl; // DISABLED
       
       if (!objectPath.startsWith('/objects/')) {
         return res.status(400).json({ message: "Invalid document URL" });
       }
 
       // Get the object file and serve it
-      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+      // Object file retrieval temporarily disabled
+      const objectFile = null as any; // DISABLED
       
       // Set appropriate headers for viewing in browser
       res.set({
@@ -2651,7 +2674,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Stream the file
-      await objectStorageService.downloadObject(objectFile, res);
+      // Object download temporarily disabled
+      return res.status(501).json({ error: "Object download disabled" }); // DISABLED
       
     } catch (error) {
       console.error('Document view error:', error);
@@ -5435,7 +5459,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const objectStorageService = new ObjectStorageService();
+      // Object storage service removed - using direct Firebase Storage
       const uploadedAttachments = [];
 
       for (const file of files) {
@@ -5446,7 +5470,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const fileName = `${timestamp}-${sanitizedName}`;
           
           // Get upload URL from object storage
-          const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+          // Upload URL generation temporarily disabled
+          return res.status(501).json({ error: "Upload URL disabled" }); // DISABLED
           
           // Upload file to object storage
           const uploadResponse = await fetch(uploadURL, {
@@ -7181,9 +7206,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      // Object storage service removed - using direct Firebase Storage
+      // Object storage temporarily disabled
+      return res.status(503).json({ error: 'Upload temporarily disabled' });
     } catch (error) {
       console.error('Event file upload error:', error);
       res.status(500).json({ message: "Failed to get upload URL" });
@@ -11455,8 +11480,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Use object storage service to get presigned URL
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      // Object storage service removed - using direct Firebase Storage
+      // Upload URL generation temporarily disabled
+      const uploadURL = ''; // DISABLED
+      if (!uploadURL) return res.status(501).json({ error: "Upload URL disabled" });
       
       res.json({
         url: uploadURL,

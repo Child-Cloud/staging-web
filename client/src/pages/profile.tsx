@@ -47,6 +47,7 @@ const profileUpdateSchema = z.object({
   phone: z.string().optional(),
   dateOfBirth: z.string().optional(),
   title: z.string().optional(),
+  jobTitle: z.string().optional(),
   photoUrl: z.string().optional(),
 });
 
@@ -238,6 +239,7 @@ export default function ProfilePage() {
       phone: '',
       dateOfBirth: '',
       title: '',
+      jobTitle: '',
       photoUrl: '',
     },
   });
@@ -251,6 +253,7 @@ export default function ProfilePage() {
         phone: staffProfile.phone || '',
         dateOfBirth: staffProfile.dateOfBirth || '',
         title: staffProfile.title || '',
+        jobTitle: staffProfile.jobTitle || '',
         photoUrl: staffProfile.photoUrl || '',
       });
     }
@@ -276,6 +279,10 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
       queryClient.invalidateQueries({ queryKey: ['/api/staff', staffProfile?.id] });
       queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
+      // Also invalidate by user ID to ensure edit page updates
+      if (user?.id) {
+        queryClient.invalidateQueries({ queryKey: ['/api/staff', user.id] });
+      }
       
       toast({
         title: 'Profile Updated',
@@ -570,6 +577,15 @@ export default function ProfilePage() {
                               <SelectItem value="Dr">Dr</SelectItem>
                               <SelectItem value="Prof">Prof</SelectItem>
                               <SelectItem value="Rev">Rev</SelectItem>
+                              <SelectItem value="Lady">Lady</SelectItem>
+                              <SelectItem value="Sir">Sir</SelectItem>
+                              <SelectItem value="Capt">Capt</SelectItem>
+                              <SelectItem value="Col">Col</SelectItem>
+                              <SelectItem value="Hon">Hon</SelectItem>
+                              <SelectItem value="Brgdr">Brgdr</SelectItem>
+                              <SelectItem value="Lord">Lord</SelectItem>
+                              <SelectItem value="Father">Father</SelectItem>
+                              <SelectItem value="Canon">Canon</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -597,6 +613,21 @@ export default function ProfilePage() {
                           <FormLabel>Last Name</FormLabel>
                           <FormControl>
                             <Input {...field} data-testid="input-last-name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div>
+                    <FormField
+                      control={profileForm.control}
+                      name="jobTitle"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Job Title (Optional)</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="e.g., Head Teacher, Assistant Principal, Subject Coordinator" data-testid="input-job-title" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

@@ -75,10 +75,12 @@ function AtomicPhotoUploadField({ staffProfile, form, uploadedPhotoUrl, setUploa
       form.setValue('photoUrl', photoUrl);
       setUploadedPhotoUrl(photoUrl);
       
-      // Force immediate refresh of profile data
+      // Force immediate refresh of all staff-related data
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
         queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/staff', staffProfile?.id] });
+        queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
       }, 100);
     },
   });
@@ -269,12 +271,16 @@ export default function ProfilePage() {
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate all staff-related queries to sync data across all views  
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/staff', staffProfile?.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
+      
       toast({
         title: 'Profile Updated',
         description: 'Your profile information has been updated successfully.',
       });
-      // Invalidate queries to refresh data
-      queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
       // Also invalidate the individual staff member query for the edit page
       if (user?.id) {
         queryClient.invalidateQueries({ queryKey: ['/api/staff', user.id] });

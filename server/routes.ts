@@ -4272,7 +4272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : staffMember.photoUrl,
         schoolId: staffMember.schoolId,
         title: staffMember.title,
-        jobTitle: staffMember.jobTitle,
+        jobTitle: staffMember.job_title,
         phone: staffMember.phone_e164,
         dateOfBirth: staffMember.date_of_birth,
         isActive: staffMember.is_active ? 1 : 0,
@@ -4299,6 +4299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastName: req.body.lastName,
         phone: req.body.phone || undefined, // Convert empty string to undefined
         title: req.body.title || undefined, // Convert empty string to undefined
+        jobTitle: req.body.jobTitle || undefined, // Convert empty string to undefined
         dateOfBirth: req.body.dateOfBirth || undefined, // Convert empty string to undefined
         photoUrl: req.body.photoUrl || undefined, // Convert empty string to undefined
       };
@@ -4310,6 +4311,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : undefined,
         phone_e164: profileData.phone,
         title: profileData.title,
+        jobTitle: profileData.jobTitle,
         date_of_birth: profileData.dateOfBirth,
         photoUrl: profileData.photoUrl
       });

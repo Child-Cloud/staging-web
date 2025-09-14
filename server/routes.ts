@@ -1809,7 +1809,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tempPath,
         headers: {
           'Content-Type': contentType,
-          'Content-Length': size.toString(),
         },
       });
     } catch (error) {
@@ -2021,10 +2020,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "uploadId is required" });
       }
 
-      // Get upload record
+      // Get upload record (idempotent - return 200 if not found)
       const upload = await storage.getPhotoUploadById(uploadId);
       if (!upload) {
-        return res.status(404).json({ error: "Upload not found" });
+        console.log(`Abort: Upload ${uploadId} not found - already cleaned up or never existed`);
+        return res.status(200).json({ status: "noop", message: "Upload not found - already cleaned up" });
       }
 
       // Check authorization

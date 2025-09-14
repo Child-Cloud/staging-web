@@ -11,7 +11,6 @@ interface UploadPhase1Response {
   tempPath: string;
   headers: {
     'Content-Type': string;
-    'Content-Length': string;
   };
 }
 

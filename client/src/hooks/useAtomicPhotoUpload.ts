@@ -39,7 +39,7 @@ interface AtomicUploadState {
 }
 
 export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
-  const { entityType, entityId, onSuccess, onError, maxSizeMB = 0.5, maxWidthOrHeight = 800 } = options;
+  const { entityType, entityId, onSuccess, onError, maxSizeMB = 1.5, maxWidthOrHeight = 1200 } = options;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   

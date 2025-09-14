@@ -106,12 +106,20 @@ export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
       return response.json();
     },
     onSuccess: (data) => {
-      // Invalidate relevant queries using app's API endpoint convention
+      // Invalidate ALL relevant queries for comprehensive cache refresh
       queryClient.invalidateQueries({ queryKey: ['/api/students'] });
       queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
       queryClient.invalidateQueries({ queryKey: [`/api/students/${entityId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/staff/${entityId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/students/${entityId}/profile`] });
+      
+      // Critical: Invalidate profile and auth queries for real-time sync
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+      
+      // Force refresh staff listings in all portals
+      queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: [`/api/staff/${entityId}/profile`] });
     },
   });

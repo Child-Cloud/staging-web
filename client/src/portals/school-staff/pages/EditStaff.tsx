@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,12 +25,21 @@ function AtomicPhotoUploadFieldFullPage({ staff, form, uploadedPhotoUrl, setUplo
   uploadedPhotoUrl: string,
   setUploadedPhotoUrl: (url: string) => void 
 }) {
+  const queryClient = useQueryClient();
   const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
     entityType: 'staff',
     entityId: staff.id,
     onSuccess: (photoUrl) => {
       form.setValue('photoUrl', photoUrl);
       setUploadedPhotoUrl(photoUrl);
+      
+      // Force immediate refresh of all staff-related data
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+        queryClient.invalidateQueries({ queryKey: [`/api/staff/${staff.id}`] });
+        queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
+      }, 100);
     },
   });
 

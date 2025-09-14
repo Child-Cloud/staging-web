@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAtomicPhotoUpload } from '@/hooks/useAtomicPhotoUpload';
+import { useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Shield, Key, User as UserIcon, Eye, EyeOff, Phone, Pen } from 'lucide-react';
 import { DigitalSignature } from '@/components/DigitalSignature';
@@ -66,12 +67,19 @@ function AtomicPhotoUploadField({ staffProfile, form, uploadedPhotoUrl, setUploa
   uploadedPhotoUrl: string,
   setUploadedPhotoUrl: (url: string) => void 
 }) {
+  const queryClient = useQueryClient();
   const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
     entityType: 'staff',
     entityId: staffProfile?.id || '',
     onSuccess: (photoUrl) => {
       form.setValue('photoUrl', photoUrl);
       setUploadedPhotoUrl(photoUrl);
+      
+      // Force immediate refresh of profile data
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['/api/auth/staff-profile'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
+      }, 100);
     },
   });
 

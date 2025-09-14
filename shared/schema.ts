@@ -3609,6 +3609,27 @@ export const insertMediaFileSchema = createInsertSchema(mediaFiles).omit({
   updatedAt: true,
 });
 
+// Photo uploads table for atomic photo upload process
+export const photoUploads = pgTable("photo_uploads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  entityType: text("entity_type").notNull(), // 'student' or 'staff'
+  entityId: varchar("entity_id").notNull(), // student.id or staff.id
+  tempPath: text("temp_path").notNull(), // temporary storage path
+  canonicalPath: text("canonical_path"), // final storage path (set on commit)
+  status: text("status").notNull().default('initiated'), // 'initiated', 'uploaded', 'committed', 'failed', 'orphaned'
+  contentType: text("content_type").notNull(),
+  size: integer("size").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(), // for cleanup of temp uploads
+});
+
+// Insert schema for photo uploads
+export const insertPhotoUploadSchema = createInsertSchema(photoUploads).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Student media tags junction table for tagging students in media files
 export const studentMediaTags = pgTable("student_media_tags", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -3991,6 +4012,8 @@ export type InsertStudentJournalAcknowledgement = z.infer<typeof insertStudentJo
 // Type exports for media files and galleries
 export type MediaFile = typeof mediaFiles.$inferSelect;
 export type InsertMediaFile = z.infer<typeof insertMediaFileSchema>;
+export type PhotoUpload = typeof photoUploads.$inferSelect;
+export type InsertPhotoUpload = z.infer<typeof insertPhotoUploadSchema>;
 export type StudentMediaTag = typeof studentMediaTags.$inferSelect;
 export type InsertStudentMediaTag = z.infer<typeof insertStudentMediaTagSchema>;
 export type Gallery = typeof galleries.$inferSelect;

@@ -624,6 +624,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
       
       await storage.createPhotoUpload({
+        id: uploadId, // Use the uploadId as the database record ID
         schoolId: user.schoolId!,
         entityType,
         entityId,
@@ -2072,6 +2073,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
       
       await storage.createPhotoUpload({
+        id: uploadId, // Use the uploadId as the database record ID
         schoolId: user.schoolId!,
         entityType,
         entityId,

@@ -889,8 +889,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // First, check if entity has a photo upload record to get the canonical path
       const { default: admin } = await import('firebase-admin');
       
-      // For existing photos, construct the expected storage path
-      const storagePath = `ee62d073-97f4-4e45-bc25-f31e43fc4639/${entityType}s/${entityId}/photo`;
+      // For existing photos, construct the expected storage path using entity's school
+      const storagePath = `${entity.schoolId}/${entityType}s/${entityId}/photo`;
       
       // Get Firebase Storage bucket and file
       const bucket = admin.storage().bucket();
@@ -902,9 +902,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Photo file not found" });
       }
       
-      // Set appropriate headers
+      // Set appropriate headers with no caching for immediate photo updates
       res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       
       // Stream the file to response
       const stream = file.createReadStream();

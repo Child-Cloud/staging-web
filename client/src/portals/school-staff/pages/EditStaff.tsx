@@ -52,9 +52,10 @@ function AtomicPhotoUploadFieldFullPage({ staff, form, uploadedPhotoUrl, setUplo
 
   // Current photo with proper authenticated route
   const currentPhotoUrl = uploadedPhotoUrl || form.watch("photoUrl") || staff.photoUrl;
+  // Preserve version query parameters when transforming Firebase URLs to API routes
   const displayPhotoUrl = currentPhotoUrl?.includes('storage.googleapis.com') 
     ? `/api/photos/staff/${staff.id}` 
-    : currentPhotoUrl;
+    : currentPhotoUrl; // Keep versioned API URLs as-is
 
   return (
     <div className="space-y-4">

@@ -826,8 +826,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         canonicalPath: canonicalPath
       });
 
-      // Update entity photo URL - use backend route for authenticated access
-      const photoUrl = `/api/photos/${upload.entityType}/${upload.entityId}`;
+      // Update entity photo URL with versioning to prevent browser caching
+      const photoVersion = Date.now(); // Use timestamp for cache-busting
+      const photoUrl = `/api/photos/${upload.entityType}/${upload.entityId}?v=${photoVersion}`;
       
       if (upload.entityType === 'student') {
         await storage.updateStudent(upload.entityId, { photoUrl });
@@ -902,11 +903,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Photo file not found" });
       }
       
-      // Set appropriate headers with no caching for immediate photo updates
+      // Set appropriate headers with aggressive no-caching for immediate photo updates
       res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
+      
+      // Disable Express ETags and Last-Modified headers to prevent 304 responses
+      res.removeHeader('ETag');
+      res.removeHeader('Last-Modified');
+      res.setHeader('Vary', 'Authorization, Cookie'); // Prevent CDN sharing across users
       
       // Stream the file to response
       const stream = file.createReadStream();
@@ -2416,7 +2422,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? await storage.getStudent(upload.entityId)
           : await storage.getUserById(upload.entityId);
 
-        res.json({ photoUrl: canonicalPath, entity });
+        // Return versioned photo URL to prevent browser caching
+        const photoVersion = Date.now();
+        const versionedPhotoUrl = `/api/photos/${upload.entityType}/${upload.entityId}?v=${photoVersion}`;
+        res.json({ photoUrl: versionedPhotoUrl, entity });
 
       } catch (transactionError) {
         // Mark upload as failed on transaction error

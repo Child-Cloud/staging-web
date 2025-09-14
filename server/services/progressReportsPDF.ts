@@ -28,7 +28,7 @@ export class ProgressReportsPDFService {
     };
   }
 
-  private generateHTML(data: ProgressReportData): string {
+  public generateHTML(data: ProgressReportData): string {
     const studentName = `${data.student.firstName} ${data.student.lastName}`.trim();
     const dateRange = `${data.dateRange.from.toLocaleDateString()} - ${data.dateRange.to.toLocaleDateString()}`;
     

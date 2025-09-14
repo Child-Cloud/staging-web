@@ -11636,7 +11636,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
   // ====== PROGRESS REPORTS API ======
   
-  // POST /api/reports/student-progress - Generate progress report PDF
+  // POST /api/reports/student-progress - Generate progress report with preview
   app.post('/api/reports/student-progress', requireAuth, async (req: any, res) => {
     try {
       const currentUser = req.session.user;
@@ -11674,17 +11674,72 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(404).json({ message: "Could not generate report - no framework or data found" });
       }
 
+      // Generate HTML for preview
+      const htmlContent = progressReportsPDFService.generateHTML(reportData);
+      
+      // Return report data and HTML preview
+      res.json({
+        success: true,
+        reportData,
+        htmlPreview: htmlContent,
+        downloadUrl: `/api/reports/student-progress/download?studentId=${studentId}&fromDate=${fromDate}&toDate=${toDate}${frameworkId ? `&frameworkId=${frameworkId}` : ''}`,
+        student: {
+          id: student.id,
+          name: `${student.firstName} ${student.lastName}`,
+          className: student.className
+        }
+      });
+
+    } catch (error) {
+      console.error('Error generating progress report:', error);
+      res.status(500).json({ message: 'Failed to generate progress report' });
+    }
+  });
+
+  // GET /api/reports/student-progress/download - Download PDF
+  app.get('/api/reports/student-progress/download', requireAuth, async (req: any, res) => {
+    try {
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      const { studentId, fromDate, toDate, frameworkId } = req.query;
+
+      if (!studentId || !fromDate || !toDate) {
+        return res.status(400).json({ message: "Missing required parameters" });
+      }
+
+      // Verify student access
+      const student = await storage.getStudent(studentId as string);
+      if (!student || student.schoolId !== currentUser.schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Generate report data
+      const reportData = await progressReportsService.generateProgressReport(
+        studentId as string,
+        new Date(fromDate as string),
+        new Date(toDate as string),
+        frameworkId as string
+      );
+
+      if (!reportData) {
+        return res.status(404).json({ message: "Could not generate report - no framework or data found" });
+      }
+
       // Generate PDF
       const pdfResult = await progressReportsPDFService.generateProgressReportPDF(reportData);
       
-      // Return PDF directly to user (same pattern as student cards)
+      // Return PDF directly to user
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${pdfResult.fileName}"`);
       res.send(pdfResult.buffer);
 
     } catch (error) {
-      console.error('Error generating progress report:', error);
-      res.status(500).json({ message: 'Failed to generate progress report' });
+      console.error('Error downloading progress report:', error);
+      res.status(500).json({ message: 'Failed to download progress report' });
     }
   });
 

@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { CalendarIcon, FileText, Download, Users, BookOpen } from 'lucide-react';
+import { CalendarIcon, FileText, Download, Users, BookOpen, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
+import { ReportPreviewDialog } from '@/components/ReportPreviewDialog';
 
 interface Student {
   id: string;
@@ -28,11 +29,25 @@ interface Framework {
   ageGroup: string;
 }
 
+interface ReportPreviewData {
+  success: boolean;
+  reportData: any;
+  htmlPreview: string;
+  downloadUrl: string;
+  student: {
+    id: string;
+    name: string;
+    className?: string;
+  };
+}
+
 export default function ProgressReports() {
   const [selectedStudent, setSelectedStudent] = useState<string>('');
   const [selectedFramework, setSelectedFramework] = useState<string>('auto');
   const [fromDate, setFromDate] = useState<Date>();
   const [toDate, setToDate] = useState<Date>();
+  const [previewData, setPreviewData] = useState<ReportPreviewData | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const { toast } = useToast();
 
   // Fetch students
@@ -66,32 +81,17 @@ export default function ProgressReports() {
         throw new Error(errorData.message || 'Failed to generate report');
       }
 
-      // Get the PDF blob from the response
-      const blob = await response.blob();
-      
-      // Extract filename from Content-Disposition header
-      const contentDisposition = response.headers.get('Content-Disposition');
-      const filenameMatch = contentDisposition?.match(/filename="([^"]+)"/);
-      const filename = filenameMatch ? filenameMatch[1] : 'progress-report.pdf';
-
-      return { blob, filename };
+      const reportData = await response.json();
+      return reportData as ReportPreviewData;
     },
-    onSuccess: ({ blob, filename }: { blob: Blob; filename: string }) => {
+    onSuccess: (reportData: ReportPreviewData) => {
+      setPreviewData(reportData);
+      setShowPreview(true);
       toast({
         title: 'Report Generated!',
-        description: 'Your progress report has been created successfully.',
+        description: 'Your progress report preview is ready.',
         className: 'bg-green-50 border-green-200 text-green-800'
       });
-      
-      // Create download link for the PDF
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
     },
     onError: (error: any) => {
       toast({
@@ -337,7 +337,7 @@ export default function ProgressReports() {
                     </>
                   ) : (
                     <>
-                      <Download className="mr-2 h-4 w-4" />
+                      <Eye className="mr-2 h-4 w-4" />
                       Generate Progress Report
                     </>
                   )}
@@ -431,6 +431,14 @@ export default function ProgressReports() {
           </Card>
         </div>
       </div>
+
+      {/* Report Preview Dialog */}
+      <ReportPreviewDialog
+        isOpen={showPreview}
+        onClose={() => setShowPreview(false)}
+        previewData={previewData}
+        isLoading={generateReportMutation.isPending}
+      />
     </div>
   );
 }

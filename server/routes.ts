@@ -4315,10 +4315,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/staff/:id", async (req, res) => {
     try {
-      const staffMember = await storage.getStaffMember(req.params.id);
-      if (!staffMember) {
+      // Staff data is stored in users table, not legacy staff table
+      const user = await storage.getUserById(req.params.id);
+      if (!user || user.role === 'parent') {
         return res.status(404).json({ message: "Staff member not found" });
       }
+      
+      // Transform user data to match expected staff format
+      const staffMember = {
+        id: user.id,
+        firstName: user.name?.split(' ')[0] || '',
+        lastName: user.name?.split(' ').slice(1).join(' ') || '',
+        email: user.email,
+        role: user.role,
+        photoUrl: user.photoUrl?.includes('storage.googleapis.com') 
+          ? `/api/photos/staff/${user.id}` 
+          : user.photoUrl,
+        schoolId: user.schoolId,
+        title: user.title,
+        jobTitle: user.jobTitle,
+        phone: user.phone_e164,
+        dateOfBirth: user.date_of_birth,
+        isActive: user.is_active ? 1 : 0,
+        notes: user.notes,
+        createdAt: user.created_at
+      };
+      
       res.json(staffMember);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch staff member" });
@@ -4370,10 +4392,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/staff/:id", async (req, res) => {
     try {
       const validatedData = insertStaffSchema.partial().parse(req.body);
-      const staffMember = await storage.updateStaff(req.params.id, validatedData);
-      if (!staffMember) {
+      
+      // Staff data is stored in users table, not legacy staff table
+      const updatedUser = await storage.updateUser(req.params.id, {
+        name: validatedData.firstName && validatedData.lastName 
+          ? `${validatedData.firstName} ${validatedData.lastName}`.trim()
+          : undefined,
+        phone_e164: validatedData.phone,
+        title: validatedData.title,
+        date_of_birth: validatedData.dateOfBirth,
+        photoUrl: validatedData.photoUrl,
+        jobTitle: validatedData.jobTitle,
+        notes: validatedData.notes,
+        is_active: validatedData.isActive === 1
+      });
+      
+      if (!updatedUser) {
         return res.status(404).json({ message: "Staff member not found" });
       }
+      
+      // Transform updated user back to staff format for response
+      const staffMember = {
+        id: updatedUser.id,
+        firstName: updatedUser.name?.split(' ')[0] || '',
+        lastName: updatedUser.name?.split(' ').slice(1).join(' ') || '',
+        email: updatedUser.email,
+        role: updatedUser.role,
+        photoUrl: updatedUser.photoUrl?.includes('storage.googleapis.com') 
+          ? `/api/photos/staff/${updatedUser.id}` 
+          : updatedUser.photoUrl,
+        schoolId: updatedUser.schoolId,
+        title: updatedUser.title,
+        jobTitle: updatedUser.jobTitle,
+        phone: updatedUser.phone_e164,
+        dateOfBirth: updatedUser.date_of_birth,
+        isActive: updatedUser.is_active ? 1 : 0,
+        notes: updatedUser.notes,
+        createdAt: updatedUser.created_at
+      };
+      
       res.json(staffMember);
     } catch (error) {
       console.error('Staff update error:', error);

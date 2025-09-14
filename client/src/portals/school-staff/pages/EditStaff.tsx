@@ -12,10 +12,105 @@ import { Badge } from "@/components/ui/badge";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertStaffSchema, type InsertStaff, type Staff } from "@shared/schema";
-import { ObjectUploader } from "@/components/ObjectUploader";
+import { useAtomicPhotoUpload } from "@/hooks/useAtomicPhotoUpload";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, ImageIcon, FileText } from "lucide-react";
+import { ArrowLeft, Save, Eye, User, Phone, Mail, Shield, ImageIcon, FileText, Upload } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { EnhancedEmailInput } from "@/components/ui/enhanced-email-input";
+
+// Atomic Photo Upload Component for Full Page Staff Edit
+function AtomicPhotoUploadFieldFullPage({ staff, form, uploadedPhotoUrl, setUploadedPhotoUrl }: { 
+  staff: Staff, 
+  form: any, 
+  uploadedPhotoUrl: string,
+  setUploadedPhotoUrl: (url: string) => void 
+}) {
+  const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
+    entityType: 'staff',
+    entityId: staff.id,
+    onSuccess: (photoUrl) => {
+      form.setValue('photoUrl', photoUrl);
+      setUploadedPhotoUrl(photoUrl);
+    },
+  });
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      await uploadPhoto(file);
+    }
+  };
+
+  // Current photo with proper authenticated route
+  const currentPhotoUrl = uploadedPhotoUrl || form.watch("photoUrl") || staff.photoUrl;
+  const displayPhotoUrl = currentPhotoUrl?.includes('storage.googleapis.com') 
+    ? `/api/photos/staff/${staff.id}` 
+    : currentPhotoUrl;
+
+  return (
+    <div className="space-y-4">
+      {displayPhotoUrl && (
+        <div className="flex flex-col items-center gap-4">
+          <img 
+            src={displayPhotoUrl}
+            alt="Profile preview" 
+            className="w-24 h-24 rounded-full object-cover border-4 border-gray-200 shadow-sm"
+          />
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            onClick={() => {
+              setUploadedPhotoUrl("");
+              form.setValue("photoUrl", "");
+            }}
+          >
+            Remove Photo
+          </Button>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <div className="flex items-center gap-4">
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            className="hidden"
+            id="staff-photo-upload-fullpage"
+            disabled={isUploading}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => document.getElementById('staff-photo-upload-fullpage')?.click()}
+            disabled={isUploading}
+            className="w-full"
+          >
+            {isUploading ? (
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                {progress.message}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center gap-2">
+                <Upload className="h-4 w-4" />
+                <span>Upload New Photo</span>
+              </div>
+            )}
+          </Button>
+        </div>
+        
+        {isUploading && progress.percent > 0 && (
+          <div className="space-y-2">
+            <Progress value={progress.percent} className="w-full" />
+            <p className="text-xs text-gray-500 text-center">{progress.message} - {Math.round(progress.percent)}%</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function EditStaff() {
   const { id } = useParams();
@@ -468,78 +563,12 @@ export default function EditStaff() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {uploadedPhotoUrl && (
-                  <div className="flex flex-col items-center gap-4">
-                    <img 
-                      src={uploadedPhotoUrl.startsWith('/objects/') ? uploadedPhotoUrl : `/objects/${uploadedPhotoUrl}`}
-                      alt="Profile preview" 
-                      className="w-24 h-24 rounded-full object-cover border-4 border-gray-200 shadow-sm"
-                    />
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => {
-                        setUploadedPhotoUrl("");
-                        form.setValue("photoUrl", "");
-                      }}
-                    >
-                      Remove Photo
-                    </Button>
-                  </div>
-                )}
-                <ObjectUploader
-                  maxNumberOfFiles={1}
-                  maxFileSize={5242880} // 5MB
-                  onGetUploadParameters={async () => {
-                    const response = await fetch('/api/objects/upload', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' }
-                    });
-                    if (!response.ok) throw new Error('Failed to get upload URL');
-                    const { uploadURL } = await response.json();
-                    return { method: 'PUT' as const, url: uploadURL };
-                  }}
-                  onComplete={async (result) => {
-                    if (result.successful && result.successful.length > 0) {
-                      const uploadedFile = result.successful[0];
-                      const imageUrl = uploadedFile.uploadURL;
-                      
-                      // Set the ACL policy for the staff photo
-                      try {
-                        const response = await fetch('/api/staff-photos', {
-                          method: 'PUT',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ photoURL: imageUrl })
-                        });
-                        
-                        if (response.ok) {
-                          const { objectPath } = await response.json();
-                          // Use the object path for display and storage
-                          setUploadedPhotoUrl(objectPath || "");
-                          form.setValue("photoUrl", objectPath || "");
-                        } else {
-                          console.error('Failed to process staff photo');
-                          // Fallback to original URL
-                          setUploadedPhotoUrl(imageUrl || "");
-                          form.setValue("photoUrl", imageUrl || "");
-                        }
-                      } catch (error) {
-                        console.error('Error processing staff photo:', error);
-                        // Fallback: try to use object path format
-                        const fallbackPath = '/objects/uploads/' + (imageUrl || '').split('/').pop();
-                        setUploadedPhotoUrl(fallbackPath);
-                        form.setValue("photoUrl", fallbackPath);
-                      }
-                    }
-                  }}
-                  buttonClassName="w-full"
-                >
-                  <div className="flex items-center justify-center gap-2">
-                    <ImageIcon className="h-4 w-4" />
-                    <span>Upload New Photo</span>
-                  </div>
-                </ObjectUploader>
+                <AtomicPhotoUploadFieldFullPage 
+                  staff={staff} 
+                  form={form} 
+                  uploadedPhotoUrl={uploadedPhotoUrl} 
+                  setUploadedPhotoUrl={setUploadedPhotoUrl} 
+                />
               </CardContent>
             </Card>
 

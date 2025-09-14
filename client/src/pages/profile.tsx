@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ObjectUploader } from '@/components/ObjectUploader';
+import { useAtomicPhotoUpload } from '@/hooks/useAtomicPhotoUpload';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Shield, Key, User as UserIcon, Eye, EyeOff, Phone, Pen } from 'lucide-react';
 import { DigitalSignature } from '@/components/DigitalSignature';
@@ -57,6 +57,95 @@ interface Country {
   code: string;
   name: string;
   dialCode: string;
+}
+
+// Atomic Photo Upload Field Component for Profile Page
+function AtomicPhotoUploadField({ staffProfile, form, uploadedPhotoUrl, setUploadedPhotoUrl }: { 
+  staffProfile: Staff | undefined, 
+  form: any, 
+  uploadedPhotoUrl: string,
+  setUploadedPhotoUrl: (url: string) => void 
+}) {
+  const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
+    entityType: 'staff',
+    entityId: staffProfile?.id || '',
+    onSuccess: (photoUrl) => {
+      form.setValue('photoUrl', photoUrl);
+      setUploadedPhotoUrl(photoUrl);
+    },
+  });
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      await uploadPhoto(file);
+    }
+  };
+
+  // Current photo with proper authenticated route
+  const currentPhotoUrl = uploadedPhotoUrl || form.watch("photoUrl") || staffProfile?.photoUrl;
+  const displayPhotoUrl = currentPhotoUrl?.includes('storage.googleapis.com') 
+    ? `/api/photos/staff/${staffProfile?.id}` 
+    : currentPhotoUrl;
+
+  return (
+    <div className="space-y-4">
+      <Label>Profile Photo</Label>
+      <div className="flex items-center gap-4">
+        {displayPhotoUrl && (
+          <div className="flex items-center gap-4">
+            <img 
+              src={displayPhotoUrl}
+              alt="Profile preview" 
+              className="w-20 h-20 rounded-full object-cover border-2 border-gray-200 dark:border-gray-600"
+            />
+            <Button 
+              type="button" 
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                setUploadedPhotoUrl("");
+                form.setValue("photoUrl", "");
+              }}
+            >
+              Remove Photo
+            </Button>
+          </div>
+        )}
+        {!displayPhotoUrl && (
+          <div className="w-20 h-20 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center">
+            <UserIcon className="w-8 h-8 text-gray-400" />
+          </div>
+        )}
+        <div className="flex flex-col gap-2">
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            className="hidden"
+            id="profile-photo-upload"
+            disabled={isUploading}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => document.getElementById('profile-photo-upload')?.click()}
+            disabled={isUploading}
+            className="flex-shrink-0"
+          >
+            {isUploading ? (
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                {progress.message}
+              </div>
+            ) : (
+              <span>Upload Photo</span>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function ProfilePage() {
@@ -437,81 +526,12 @@ export default function ProfilePage() {
               <Form {...profileForm}>
                 <form onSubmit={profileForm.handleSubmit((data) => updateProfileMutation.mutate(data))} className="space-y-6">
                   {/* Profile Photo Section */}
-                  <div className="space-y-4">
-                    <Label>Profile Photo</Label>
-                    <div className="flex items-center gap-4">
-                      {(uploadedPhotoUrl || staffProfile?.photoUrl) ? (
-                        <div className="flex items-center gap-4">
-                          <img 
-                            src={(uploadedPhotoUrl || staffProfile?.photoUrl || '')?.startsWith('/objects/') 
-                              ? (uploadedPhotoUrl || staffProfile?.photoUrl || '') 
-                              : `/objects/${uploadedPhotoUrl || staffProfile?.photoUrl || ''}`}
-                            alt="Profile preview" 
-                            className="w-20 h-20 rounded-full object-cover border-2 border-gray-200 dark:border-gray-600"
-                          />
-                          <Button 
-                            type="button" 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => {
-                              setUploadedPhotoUrl("");
-                              profileForm.setValue("photoUrl", "");
-                            }}
-                          >
-                            Remove Photo
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="w-20 h-20 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center">
-                          <UserIcon className="w-8 h-8 text-gray-400" />
-                        </div>
-                      )}
-                      <ObjectUploader
-                        maxNumberOfFiles={1}
-                        maxFileSize={5242880} // 5MB
-                        onGetUploadParameters={async () => {
-                          const response = await fetch('/api/objects/upload', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' }
-                          });
-                          if (!response.ok) throw new Error('Failed to get upload URL');
-                          const { uploadURL } = await response.json();
-                          return { method: 'PUT' as const, url: uploadURL };
-                        }}
-                        onComplete={async (result) => {
-                          if (result.successful && result.successful.length > 0) {
-                            const uploadedFile = result.successful[0];
-                            const imageUrl = uploadedFile.uploadURL;
-                            
-                            try {
-                              const response = await fetch('/api/staff-photos', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ photoURL: imageUrl })
-                              });
-                              
-                              if (response.ok) {
-                                const { objectPath } = await response.json();
-                                setUploadedPhotoUrl(objectPath || '');
-                                profileForm.setValue("photoUrl", objectPath);
-                              } else {
-                                setUploadedPhotoUrl(imageUrl || '');
-                                profileForm.setValue("photoUrl", imageUrl);
-                              }
-                            } catch (error) {
-                              console.error('Error processing staff photo:', error);
-                              const fallbackPath = '/objects/uploads/' + (imageUrl || '').split('/').pop();
-                              setUploadedPhotoUrl(fallbackPath);
-                              profileForm.setValue("photoUrl", fallbackPath);
-                            }
-                          }
-                        }}
-                        buttonClassName="flex-shrink-0"
-                      >
-                        <span>Upload Photo</span>
-                      </ObjectUploader>
-                    </div>
-                  </div>
+                  <AtomicPhotoUploadField 
+                    staffProfile={staffProfile}
+                    form={profileForm}
+                    uploadedPhotoUrl={uploadedPhotoUrl}
+                    setUploadedPhotoUrl={setUploadedPhotoUrl}
+                  />
 
                   {/* Personal Information */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

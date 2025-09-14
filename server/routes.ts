@@ -4243,11 +4243,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      const staffMember = await storage.getStaffMember(req.session.userId);
-      if (!staffMember) {
+      // Staff data is stored in users table, not legacy staff table
+      const staffMember = await storage.getUserById(req.session.userId);
+      if (!staffMember || staffMember.role === 'parent') {
         return res.status(404).json({ message: "Staff profile not found" });
       }
-      res.json(staffMember);
+      
+      // Transform user data to match expected staff profile format
+      const staffProfile = {
+        id: staffMember.id,
+        firstName: staffMember.name?.split(' ')[0] || '',
+        lastName: staffMember.name?.split(' ').slice(1).join(' ') || '',
+        email: staffMember.email,
+        role: staffMember.role,
+        photoUrl: staffMember.photoUrl?.includes('storage.googleapis.com') 
+          ? `/api/photos/staff/${staffMember.id}` 
+          : staffMember.photoUrl,
+        schoolId: staffMember.schoolId,
+        title: staffMember.title,
+        jobTitle: staffMember.jobTitle,
+        phone: staffMember.phone_e164,
+        dateOfBirth: staffMember.date_of_birth,
+        isActive: staffMember.is_active ? 1 : 0,
+        notes: staffMember.notes,
+        createdAt: staffMember.created_at
+      };
+      
+      res.json(staffProfile);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch staff profile" });
     }
@@ -4270,8 +4292,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         photoUrl: req.body.photoUrl || undefined, // Convert empty string to undefined
       };
 
-      // Update the staff member
-      const updatedStaff = await storage.updateStaff(req.session.userId, profileData);
+      // Update the user record (staff data is in users table)
+      const updatedStaff = await storage.updateUser(req.session.userId, {
+        name: profileData.firstName && profileData.lastName 
+          ? `${profileData.firstName} ${profileData.lastName}`.trim()
+          : undefined,
+        phone_e164: profileData.phone,
+        title: profileData.title,
+        date_of_birth: profileData.dateOfBirth,
+        photoUrl: profileData.photoUrl
+      });
       if (!updatedStaff) {
         return res.status(404).json({ message: "Staff profile not found" });
       }

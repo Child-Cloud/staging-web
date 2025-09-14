@@ -344,7 +344,7 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
               {user?.photoUrl ? (
                 <>
                   <img 
-                    src={user.photoUrl.startsWith('/objects/') ? user.photoUrl : `/objects/${user.photoUrl}`}
+                    src={user.photoUrl}
                     alt={user.name || 'Profile'} 
                     className="w-8 h-8 rounded-full object-cover border border-gray-200"
                     onError={(e) => {

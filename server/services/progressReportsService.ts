@@ -154,7 +154,7 @@ export class ProgressReportsService {
 
       if (!framework) return null;
 
-      // Get all progress data for the date range
+      // Get all progress data for the student (show all progress, not just within date range)
       const progressData = await db.select({
         progressId: studentProgress.id,
         status: studentProgress.status,
@@ -172,7 +172,7 @@ export class ProgressReportsService {
       .where(and(
         eq(studentProgress.studentId, studentId),
         eq(frameworkLessons.frameworkId, framework.id),
-        gte(studentProgress.recordedAt, fromDate),
+        // Show all progress up to the end date (not filtered by from date)
         lte(studentProgress.recordedAt, toDate)
       ))
       .orderBy(frameworkLessons.subject, frameworkLessons.sequence);
@@ -194,7 +194,24 @@ export class ProgressReportsService {
       const recentAchievements: Array<any> = [];
       const subjectsMap: Record<string, any> = {};
 
+      // Group progress by lesson to get latest status per lesson (avoid duplicate counting)
+      const lessonProgressMap = new Map<string, any>();
+      
       progressData.forEach(progress => {
+        const lessonId = progress.lessonId;
+        if (!lessonId) return; // Skip if lessonId is null
+        
+        const existing = lessonProgressMap.get(lessonId);
+        
+        // Keep only the latest progress entry per lesson
+        if (!existing || 
+            (progress.recordedAt && existing.recordedAt && new Date(progress.recordedAt) > new Date(existing.recordedAt))) {
+          lessonProgressMap.set(lessonId, progress);
+        }
+      });
+
+      // Process unique lessons only (latest status per lesson)
+      Array.from(lessonProgressMap.values()).forEach(progress => {
         const canonicalLevel = levelMapping[progress.status] || progress.status;
         levelCounts[canonicalLevel]++;
 
@@ -238,8 +255,10 @@ export class ProgressReportsService {
         subjectsMap[subject].summary.levelCounts[canonicalLevel]++;
       });
 
-      // Calculate percentages
-      const totalLessons = progressData.length;
+      // Calculate totals based on unique lessons only
+      const totalLessons = lessonProgressMap.size;
+
+      // Calculate percentages based on unique lessons
       const percentages: Record<string, number> = {};
       Object.entries(levelCounts).forEach(([level, count]) => {
         percentages[level] = totalLessons > 0 ? Math.round((count / totalLessons) * 100) : 0;

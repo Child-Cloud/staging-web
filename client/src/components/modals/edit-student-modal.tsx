@@ -11,7 +11,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertStudentSchema, type Student, type School } from "@shared/schema";
-import { ObjectUploader } from "@/components/ObjectUploader";
+import { useAtomicPhotoUpload } from "@/hooks/useAtomicPhotoUpload";
+import { Progress } from "@/components/ui/progress";
+import { Upload, CheckCircle2, AlertCircle } from "lucide-react";
 import { z } from "zod";
 
 interface Classroom {
@@ -29,6 +31,134 @@ const editStudentSchema = insertStudentSchema.extend({
 });
 
 type EditStudentFormData = z.infer<typeof editStudentSchema>;
+
+// Atomic Photo Upload Component
+function AtomicPhotoUploadField({ student, form }: { student: Student, form: any }) {
+  const { uploadPhoto, isUploading, progress } = useAtomicPhotoUpload({
+    entityType: 'student',
+    entityId: student.id,
+    onSuccess: (photoUrl) => {
+      form.setValue('photoUrl', photoUrl);
+    },
+    onError: (error) => {
+      console.error('Photo upload failed:', error);
+    },
+  });
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file');
+      return;
+    }
+    
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size must be less than 5MB');
+      return;
+    }
+    
+    await uploadPhoto(file);
+    // Clear input for re-selection
+    event.target.value = '';
+  };
+
+  return (
+    <FormField
+      control={form.control}
+      name="photoUrl"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Profile Photo (Optional)</FormLabel>
+          <FormControl>
+            <div className="space-y-3">
+              {/* Upload Button */}
+              <div className="relative">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  disabled={isUploading}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                  data-testid="input-photo-upload"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isUploading}
+                  className="w-full h-12 border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                  data-testid="button-photo-upload"
+                >
+                  <div className="flex items-center gap-2">
+                    {isUploading ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                        <span>Uploading...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4" />
+                        <span>Upload Student Photo</span>
+                      </>
+                    )}
+                  </div>
+                </Button>
+              </div>
+
+              {/* Progress Bar */}
+              {isUploading && (
+                <div className="space-y-2" data-testid="upload-progress">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600 capitalize">{progress.phase.replace('_', ' ')}</span>
+                    <span className="text-blue-600 font-medium">{progress.percent}%</span>
+                  </div>
+                  <Progress value={progress.percent} className="h-2" />
+                  <p className="text-xs text-gray-500">{progress.message}</p>
+                </div>
+              )}
+
+              {/* Success State */}
+              {field.value && !isUploading && (
+                <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg" data-testid="upload-success">
+                  <CheckCircle2 className="w-4 h-4 text-green-600" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-green-800">Photo uploaded successfully</p>
+                    <p className="text-xs text-green-600">Using atomic upload system - no data loss possible</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Current Photo Preview */}
+              {field.value && (
+                <div className="flex items-center gap-3 p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                  <img 
+                    src={field.value} 
+                    alt="Student photo" 
+                    className="w-12 h-12 rounded-full object-cover"
+                    data-testid="img-photo-preview"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-700">Current Photo</p>
+                    <p className="text-xs text-gray-500">Click to replace</p>
+                  </div>
+                </div>
+              )}
+              
+              <p className="text-xs text-gray-500">
+                Upload a profile photo for the student. Supports JPEG, PNG, WebP (max 5MB). 
+                <span className="font-medium text-blue-600">Uses atomic upload system</span> - prevents photo loss.
+              </p>
+            </div>
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
 
 interface EditStudentModalProps {
   student: Student | null;
@@ -443,72 +573,9 @@ export default function EditStudentModal({ student, isOpen, onClose }: EditStude
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="photoUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Profile Photo (Optional)</FormLabel>
-                  <FormControl>
-                    <div className="space-y-2">
-                      <ObjectUploader
-                        maxNumberOfFiles={1}
-                        maxFileSize={5242880} // 5MB
-                        onGetUploadParameters={async () => {
-                          const response = await fetch('/api/objects/upload', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                          });
-                          const data = await response.json();
-                          return {
-                            method: 'PUT' as const,
-                            url: data.uploadURL,
-                          };
-                        }}
-                        onComplete={async (result: any) => {
-                          if (result.successful.length > 0) {
-                            const uploadURL = result.successful[0].uploadURL;
-                            
-                            // Set ACL policy for the uploaded photo
-                            const aclResponse = await fetch('/api/student-photos', {
-                              method: 'PUT',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ photoURL: uploadURL }),
-                            });
-                            
-                            if (aclResponse.ok) {
-                              const aclData = await aclResponse.json();
-                              field.onChange(aclData.objectPath);
-                              toast({
-                                title: "Success",
-                                description: "Photo uploaded successfully",
-                              });
-                            }
-                          }
-                        }}
-                        buttonClassName="w-full"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span>📁</span>
-                          <span>Upload Photo</span>
-                        </div>
-                      </ObjectUploader>
-                      
-                      {field.value && (
-                        <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-lg">
-                          <span className="text-green-600">✓</span>
-                          <span className="text-sm text-green-800">Photo uploaded successfully</span>
-                        </div>
-                      )}
-                      
-                      <p className="text-xs text-gray-500">
-                        Upload a profile photo for the student (max 5MB, images only)
-                      </p>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+            <AtomicPhotoUploadField 
+              student={student} 
+              form={form} 
             />
 
             <div className="flex justify-end space-x-2 pt-4">

@@ -106,11 +106,13 @@ export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
       return response.json();
     },
     onSuccess: (data) => {
-      // Invalidate relevant queries
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
-      queryClient.invalidateQueries({ queryKey: ['student', entityId] });
-      queryClient.invalidateQueries({ queryKey: ['staff', entityId] });
+      // Invalidate relevant queries using app's API endpoint convention
+      queryClient.invalidateQueries({ queryKey: ['/api/students'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/staff'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${entityId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/staff/${entityId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/students/${entityId}/profile`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/staff/${entityId}/profile`] });
     },
   });
 

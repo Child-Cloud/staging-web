@@ -4404,19 +4404,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertStaffSchema.partial().parse(req.body);
       
+      // Build update object with only provided fields (partial merge)
+      // Never touch photoUrl - that's handled exclusively by /api/photos/commit
+      const updateData: any = {};
+      
+      if (validatedData.firstName && validatedData.lastName) {
+        updateData.name = `${validatedData.firstName} ${validatedData.lastName}`.trim();
+      }
+      if (validatedData.phone && validatedData.phone.trim()) {
+        updateData.phone_e164 = validatedData.phone;
+      }
+      if (validatedData.title && validatedData.title.trim()) {
+        updateData.title = validatedData.title;
+      }
+      if (validatedData.dateOfBirth && validatedData.dateOfBirth.trim()) {
+        updateData.date_of_birth = validatedData.dateOfBirth;
+      }
+      if (validatedData.jobTitle && validatedData.jobTitle.trim()) {
+        updateData.jobTitle = validatedData.jobTitle;
+      }
+      if (validatedData.notes !== undefined) {
+        updateData.notes = validatedData.notes;
+      }
+      if (validatedData.isActive !== undefined) {
+        updateData.is_active = validatedData.isActive === 1;
+      }
+      
       // Staff data is stored in users table, not legacy staff table
-      const updatedUser = await storage.updateUser(req.params.id, {
-        name: validatedData.firstName && validatedData.lastName 
-          ? `${validatedData.firstName} ${validatedData.lastName}`.trim()
-          : undefined,
-        phone_e164: validatedData.phone,
-        title: validatedData.title,
-        date_of_birth: validatedData.dateOfBirth,
-        photoUrl: validatedData.photoUrl,
-        jobTitle: validatedData.jobTitle,
-        notes: validatedData.notes,
-        is_active: validatedData.isActive === 1
-      });
+      const updatedUser = await storage.updateUser(req.params.id, updateData);
       
       if (!updatedUser) {
         return res.status(404).json({ message: "Staff member not found" });

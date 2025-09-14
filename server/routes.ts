@@ -1800,8 +1800,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         expiresAt,
       });
 
-      // Generate Firebase Storage signed upload URL directly
-      const uploadURL = await generateFirebaseUploadURL(tempPath, contentType, size);
+      // Use server-proxied upload to bypass CORS issues
+      const uploadURL = `/api/photos/upload/${uploadId}`;
 
       res.json({
         uploadId,
@@ -1814,6 +1814,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error starting photo upload:", error);
       res.status(500).json({ error: "Failed to start photo upload" });
+    }
+  });
+
+  // Server-Proxied Upload Endpoint (bypasses CORS)
+  app.put("/api/photos/upload/:uploadId", async (req, res) => {
+    try {
+      const user = req.session?.user;
+      if (!user) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { uploadId } = req.params;
+      
+      // Get upload record
+      const upload = await storage.getPhotoUploadById(uploadId);
+      if (!upload) {
+        return res.status(404).json({ error: "Upload not found" });
+      }
+
+      // Check authorization
+      if (user.role !== 'platform_admin' && upload.schoolId !== user.schoolId) {
+        return res.status(403).json({ error: "Permission denied" });
+      }
+
+      // Check upload status
+      if (upload.status !== 'initiated') {
+        return res.status(400).json({ error: `Upload in invalid state: ${upload.status}` });
+      }
+
+      // Import Firebase Admin SDK
+      const { default: admin } = await import('firebase-admin');
+      
+      // Convert object path to Firebase Storage path
+      const storagePath = upload.tempPath.startsWith('/objects/') 
+        ? upload.tempPath.slice(9) // Remove "/objects/" prefix
+        : upload.tempPath;
+      
+      // Get Firebase Storage bucket and upload directly
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(storagePath);
+      
+      await file.save(req.body, {
+        metadata: {
+          contentType: upload.contentType,
+          metadata: {
+            uploadId: uploadId,
+            schoolId: upload.schoolId,
+            entityType: upload.entityType,
+            entityId: upload.entityId,
+          },
+        },
+      });
+
+      // Update upload record to indicate file is uploaded
+      await storage.updatePhotoUpload(uploadId, { 
+        status: 'uploaded'
+      });
+
+      res.status(200).json({ status: "ok", message: "File uploaded successfully" });
+    } catch (error) {
+      console.error("Error in server-proxied upload:", error);
+      res.status(500).json({ error: "Failed to upload file" });
     }
   });
 
@@ -2020,11 +2082,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "uploadId is required" });
       }
 
-      // Get upload record (idempotent - return 200 if not found)
+      // Get upload record (idempotent - always return 200)
       const upload = await storage.getPhotoUploadById(uploadId);
       if (!upload) {
         console.log(`Abort: Upload ${uploadId} not found - already cleaned up or never existed`);
-        return res.status(200).json({ status: "noop", message: "Upload not found - already cleaned up" });
+        return res.status(200).json({ status: "ok", message: "Upload not found - already cleaned up" });
       }
 
       // Check authorization
@@ -2044,7 +2106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn('Failed to cleanup temp file during abort (non-fatal):', cleanupError);
       }
 
-      res.json({ message: "Upload aborted successfully" });
+      res.status(200).json({ status: "ok", message: "Upload aborted successfully" });
     } catch (error) {
       console.error("Error aborting photo upload:", error);
       res.status(500).json({ error: "Failed to abort photo upload" });

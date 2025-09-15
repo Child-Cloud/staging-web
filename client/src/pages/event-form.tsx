@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Clock, X, Save, AlertTriangle } from "lucide-react";
+import { Calendar, Clock, X, Save, AlertTriangle, MapPin } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Event, User, School } from "@shared/schema";
 
@@ -164,19 +164,29 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
     };
   }, [hasUnsavedChanges, formData]);
 
-  // Load draft on mount
+  // Initialize form - clear draft if starting fresh
   useEffect(() => {
     if (mode === 'create') {
-      const draft = localStorage.getItem('event-draft-new');
-      if (draft) {
-        try {
-          const draftData = JSON.parse(draft);
-          setFormData(draftData);
-          setHasUnsavedChanges(true);
-        } catch (error) {
-          console.error('Failed to load draft:', error);
-        }
-      }
+      // Clear any existing draft and start fresh
+      localStorage.removeItem('event-draft-new');
+      setFormData({
+        eventName: "",
+        description: "",
+        startDate: "",
+        startTime: "",
+        endDate: "",
+        endTime: "",
+        classroomName: "",
+        isStaffOnly: false,
+        notifyParents: true,
+        isRecurring: false,
+        recurrencePattern: "",
+        recurrenceEndDate: "",
+        attachments: [],
+        schoolId: "",
+        isAllDay: false
+      });
+      setHasUnsavedChanges(false);
     }
   }, [mode]);
 
@@ -295,7 +305,7 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
       localStorage.removeItem(draftKey);
     }
     
-    setLocation('/events');
+    setLocation('/calendar');
   };
 
   // Handle ESC key and body scroll lock

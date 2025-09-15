@@ -1,10 +1,13 @@
 import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
-import { randomBytes, randomUUID } from "crypto";
+import { randomBytes, randomUUID, createHash } from "crypto";
 import path from 'path';
 import fs from 'fs';
 import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray } from "drizzle-orm";
+import { db } from "./db";
 import { storage } from "./storage";
 import { 
   schools,
@@ -43,6 +46,7 @@ import {
   insertFinancePaymentSchema,
   insertFinanceSettingsSchema,
   financeSettings,
+  financeContacts,
   contactStudents,
   // Messaging schemas
   insertFcmTokenSchema,
@@ -7759,6 +7763,220 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Event file upload error:', error);
       res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  // Calendar API endpoints - Fixed critical security issues
+  app.get("/api/calendar/items", async (req, res) => {
+    try {
+      // Authentication check
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const user = await storage.getUser(req.session.userId);
+      if (!user?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Get school for timezone context
+      const school = await storage.getSchool(user.schoolId);
+      if (!school) {
+        return res.status(403).json({ message: "Invalid school access" });
+      }
+
+      // Zod validation schema for query parameters
+      const calendarQuerySchema = z.object({
+        start: z.string().refine(val => !isNaN(Date.parse(val)), "Invalid start date format"),
+        end: z.string().refine(val => !isNaN(Date.parse(val)), "Invalid end date format"),
+        types: z.string().default('event,homework,birthday,term'),
+        limit: z.string().default('100'),
+        cache: z.string().default('true'),
+        cursor: z.string().optional()
+      });
+
+      // Validate query parameters
+      const queryResult = calendarQuerySchema.safeParse(req.query);
+      if (!queryResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid query parameters",
+          errors: queryResult.error.errors
+        });
+      }
+
+      const { start, end, types, limit, cache, cursor } = queryResult.data;
+
+      // Parse and validate dates using school timezone
+      const startDate = new Date(start);
+      const endDate = new Date(end);
+      
+      if (startDate >= endDate) {
+        return res.status(400).json({ 
+          message: "Start date must be before end date" 
+        });
+      }
+
+      // Validate date range (max 1 year)
+      const maxRange = 365 * 24 * 60 * 60 * 1000;
+      if (endDate.getTime() - startDate.getTime() > maxRange) {
+        return res.status(400).json({ 
+          message: "Date range cannot exceed 1 year" 
+        });
+      }
+
+      // Parse types filter
+      const typeArray = types.split(',').map(t => t.trim()).filter(Boolean);
+      const validTypes = ['event', 'homework', 'birthday', 'term'];
+      const invalidTypes = typeArray.filter(t => !validTypes.includes(t));
+      
+      if (invalidTypes.length > 0) {
+        return res.status(400).json({ 
+          message: `Invalid types: ${invalidTypes.join(', ')}. Valid types: ${validTypes.join(', ')}` 
+        });
+      }
+
+      // Parse limit
+      const limitNum = parseInt(limit, 10);
+      if (isNaN(limitNum) || limitNum <= 0 || limitNum > 1000) {
+        return res.status(400).json({ 
+          message: "Limit must be a number between 1 and 1000" 
+        });
+      }
+
+      // For parents: Get their children's IDs for proper authorization
+      let userChildrenIds: string[] = [];
+      if (user.role === 'parent') {
+        // Get finance contact linked to this user (by email matching)
+        const financeContact = await db.select()
+          .from(financeContacts)
+          .where(and(
+            eq(financeContacts.schoolId, user.schoolId),
+            eq(financeContacts.email, user.email)
+          ))
+          .limit(1);
+        
+        if (financeContact.length > 0) {
+          // Get children linked to this finance contact
+          const childrenQuery = await db.select({ studentId: contactStudents.studentId })
+            .from(contactStudents)
+            .where(eq(contactStudents.contactId, financeContact[0].id));
+          
+          userChildrenIds = childrenQuery.map(c => c.studentId);
+        }
+      }
+
+      // Build calendar query with timezone context
+      const calendarQuery = {
+        start: startDate.toISOString(),
+        end: endDate.toISOString(),
+        types: typeArray.length > 0 ? typeArray as ('event' | 'homework' | 'birthday' | 'term')[]: validTypes as ('event' | 'homework' | 'birthday' | 'term')[]
+      };
+
+      // Fetch calendar items
+      let calendarItems = await storage.getCalendarItems(user.schoolId, calendarQuery);
+
+      // CRITICAL FIX: Proper parent authorization - restrict to children's data only
+      if (user.role === 'parent' && userChildrenIds.length > 0) {
+        calendarItems = calendarItems.filter(item => {
+          // Allow school-wide parent items
+          if (item.audience === 'parent') {
+            return true;
+          }
+          
+          // Allow public events (non-staff)
+          if (item.audience !== 'staff') {
+            return true;
+          }
+          
+          // For staff items, only show if related to parent's children
+          if (item.type === 'birthday' && item.source === 'students') {
+            return userChildrenIds.includes(item.sourceId);
+          }
+          
+          if (item.type === 'homework' && item.metadata?.classroomId) {
+            // Check if any of parent's children are in this classroom
+            // This would need additional query - for now, hide all staff homework
+            return false;
+          }
+          
+          // Hide all other staff-only items from parents
+          return false;
+        });
+      } else if (user.role === 'parent') {
+        // Parent with no children - only show public items
+        calendarItems = calendarItems.filter(item => item.audience !== 'staff');
+      }
+
+      // Stable ordering for pagination: start date ASC, then ID
+      calendarItems.sort((a, b) => {
+        const startDiff = new Date(a.start).getTime() - new Date(b.start).getTime();
+        if (startDiff !== 0) return startDiff;
+        return a.id.localeCompare(b.id);
+      });
+
+      // Cursor-based pagination
+      let paginatedItems = calendarItems;
+      let nextCursor: string | undefined;
+      
+      if (cursor) {
+        const cursorIndex = calendarItems.findIndex(item => item.id === cursor);
+        if (cursorIndex >= 0) {
+          paginatedItems = calendarItems.slice(cursorIndex + 1);
+        }
+      }
+      
+      if (paginatedItems.length > limitNum) {
+        nextCursor = paginatedItems[limitNum - 1].id;
+        paginatedItems = paginatedItems.slice(0, limitNum);
+      }
+
+      // Generate response payload
+      const responsePayload = {
+        items: paginatedItems,
+        pagination: {
+          total: calendarItems.length,
+          returned: paginatedItems.length,
+          limit: limitNum,
+          hasMore: !!nextCursor,
+          nextCursor
+        },
+        dateRange: {
+          start: calendarQuery.start,
+          end: calendarQuery.end,
+          timezone: school.timezone
+        },
+        types: calendarQuery.types
+      };
+
+      // Generate proper ETag from response payload hash
+      const payloadHash = createHash('sha256').update(JSON.stringify(responsePayload)).digest('hex');
+      const etag = `"${payloadHash.substring(0, 16)}"`;
+
+      // Check If-None-Match for 304 response
+      const clientETag = req.headers['if-none-match'];
+      if (clientETag === etag) {
+        return res.status(304).end();
+      }
+
+      // CRITICAL FIX: Set secure cache headers
+      if (cache === 'true') {
+        res.setHeader('Cache-Control', 'private, must-revalidate, max-age=60'); // Private cache only
+        res.setHeader('Vary', 'Cookie, Authorization'); // Prevent cache pollution
+        res.setHeader('ETag', etag);
+      } else {
+        res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+
+      res.json(responsePayload);
+
+    } catch (error: any) {
+      console.error('Calendar items error:', error);
+      res.status(500).json({ 
+        message: "Failed to fetch calendar items",
+        error: process.env.NODE_ENV === 'development' ? error.message : undefined
+      });
     }
   });
 

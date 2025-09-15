@@ -37,13 +37,6 @@ const contentTypeConfigs = {
     description: 'Share school photos and memories',
     color: 'bg-green-100 text-green-700 border-green-200',
     placeholder: 'Caption your photos and share special moments from school activities...'
-  },
-  event: {
-    icon: Calendar,
-    title: 'Create Event',
-    description: 'Announce school events and activities',
-    color: 'bg-purple-100 text-purple-700 border-purple-200',
-    placeholder: 'Provide event details, date, time, and what parents need to know...'
   }
 };
 
@@ -84,7 +77,7 @@ export default function ContentCreate() {
   useEffect(() => {
     if (existingContent) {
       form.reset({
-        type: existingContent.type as 'news' | 'reminder' | 'gallery' | 'event',
+        type: existingContent.type as 'news' | 'reminder' | 'gallery',
         title: existingContent.title,
         content: existingContent.content || '',
         summary: existingContent.summary || '',
@@ -321,7 +314,6 @@ export default function ContentCreate() {
                         <SelectItem value="news">📰 News Article</SelectItem>
                         <SelectItem value="reminder">🔔 Reminder</SelectItem>
                         <SelectItem value="gallery">📸 Photo Gallery</SelectItem>
-                        <SelectItem value="event">📅 Event</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

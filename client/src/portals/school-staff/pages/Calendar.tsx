@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -327,6 +328,7 @@ function MonthView({ items, currentDate, onDateChange }: {
 
 // Main calendar component
 export default function Calendar() {
+  const [, setLocation] = useLocation();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [activeTypes, setActiveTypes] = useState<string[]>(['event', 'homework', 'birthday', 'term']);
   const [view, setView] = useState<'agenda' | 'month'>('agenda');
@@ -375,7 +377,11 @@ export default function Calendar() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Calendar</h1>
         <div className="flex items-center gap-2">
-          <Button size="sm" data-testid="button-create-event">
+          <Button 
+            size="sm" 
+            data-testid="button-create-event"
+            onClick={() => setLocation('/events/new')}
+          >
             <Plus className="h-4 w-4 mr-2" />
             Create Event
           </Button>

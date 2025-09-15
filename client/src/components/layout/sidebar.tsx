@@ -83,7 +83,7 @@ const navigation: NavigationItem[] = [
   { name: "Activities", href: "/activities", icon: Activity },
   { name: "Finance", href: "/finance", icon: DollarSign },
   { name: "Communication", href: "/communication", icon: MessageCircle },
-  { name: "Events", href: "/events", icon: Calendar },
+  { name: "Calendar", href: "/calendar", icon: Calendar },
   { name: "Birthdays", href: "/birthdays", icon: Cake },
   { name: "Attendance", href: "/attendance", icon: UserCheck },
   { name: "Tools", href: "/tools", icon: Wrench },

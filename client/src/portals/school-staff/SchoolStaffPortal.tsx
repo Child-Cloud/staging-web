@@ -54,6 +54,7 @@ import Birthdays from "./pages/Birthdays";
 import ProgressReports from "./pages/ProgressReports";
 import Tools from "./pages/Tools";
 import StudentCards from "./pages/StudentCards";
+import Calendar from "./pages/Calendar";
 
 interface User {
   id: string;
@@ -222,6 +223,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/sms" component={SMS} />
         <Route path="/sms/compose" component={SMSCompose} />
         <Route path="/whatsapp" component={WhatsApp} />
+        <Route path="/calendar" component={() => <Calendar />} />
         <Route path="/events" component={() => <Events onModalOpen={() => setMobileMenuOpen(false)} />} />
         <Route path="/events/new" component={() => <EventForm mode="create" />} />
         <Route path="/events/:id/edit" component={({ params }: { params: { id: string } }) => <EventForm eventId={params.id} mode="edit" />} />

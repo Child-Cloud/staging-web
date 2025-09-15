@@ -138,6 +138,13 @@ import {
   type InsertFramework,
   type InsertFrameworkVersion,
   type InsertCurriculumItem,
+  // Calendar types
+  termDates,
+  homeworkAssignments,
+  type TermDates,
+  type InsertTermDates,
+  type CalendarItem,
+  type CalendarQuery,
 } from "@shared/schema";
 import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray } from "drizzle-orm";
 import { db } from "./db";
@@ -451,6 +458,9 @@ export interface IStorage {
 
   // Parent-student relationships (for access control)
   getParentStudentRelation(parentId: string, studentId: string): Promise<any>;
+
+  // Calendar methods
+  getCalendarItems(schoolId: string, query: CalendarQuery): Promise<CalendarItem[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -4338,6 +4348,219 @@ export class DatabaseStorage implements IStorage {
         ne(parents.status, 'archived')
       ));
     return relation;
+  }
+
+  // Calendar methods
+  async getCalendarItems(schoolId: string, query: CalendarQuery): Promise<CalendarItem[]> {
+    const { start, end, types = ['event', 'homework', 'birthday', 'term'] } = query;
+    
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    
+    // Get school timezone for proper conversion
+    const school = await this.getSchool(schoolId);
+    const timezone = school?.timezone || 'UTC';
+    
+    const calendarItems: CalendarItem[] = [];
+    
+    // Helper to create stable uid
+    const createUid = (type: string, sourceId: string) => `${type}:${sourceId}`;
+    
+    // Helper to convert UTC to school timezone
+    const toSchoolTime = (date: Date) => {
+      return new Intl.DateTimeFormat('en', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).formatToParts(date).reduce((acc, part) => {
+        if (part.type !== 'literal') acc[part.type] = part.value;
+        return acc;
+      }, {} as any);
+    };
+
+    // Adapter for Events
+    if (types.includes('event')) {
+      const eventsData = await db.select()
+        .from(events)
+        .where(and(
+          eq(events.schoolId, schoolId),
+          sql`${events.startDate} BETWEEN ${start} AND ${end}`
+        ));
+      
+      for (const event of eventsData) {
+        const startDateTime = new Date(`${event.startDate}T${event.startTime}`);
+        const endDateTime = new Date(`${event.endDate}T${event.endTime}`);
+        
+        calendarItems.push({
+          id: createUid('event', event.id),
+          type: 'event',
+          title: event.eventName,
+          start: startDateTime.toISOString(),
+          end: endDateTime.toISOString(),
+          allDay: false,
+          location: event.classroomName || undefined,
+          source: 'events',
+          sourceId: event.id,
+          updatedAt: event.updatedAt?.toISOString() || (event.createdAt?.toISOString() ?? new Date().toISOString()),
+          url: `/events/${event.id}/edit`,
+          audience: event.isStaffOnly ? 'staff' : 'parent',
+          color: '#8b5cf6',
+          metadata: {
+            description: event.description,
+            isRecurring: event.isRecurring,
+            notifyParents: event.notifyParents
+          }
+        });
+      }
+    }
+
+    // Adapter for Homework
+    if (types.includes('homework')) {
+      const homeworkData = await db.select()
+        .from(homeworkAssignments)
+        .where(and(
+          eq(homeworkAssignments.schoolId, schoolId),
+          sql`DATE(${homeworkAssignments.dueDate}) BETWEEN ${start} AND ${end}`
+        ));
+      
+      for (const homework of homeworkData) {
+        calendarItems.push({
+          id: createUid('homework', homework.id),
+          type: 'homework',
+          title: `${homework.subject}: ${homework.title}`,
+          start: homework.dueDate.toISOString(),
+          allDay: true,
+          source: 'homework_assignments',
+          sourceId: homework.id,
+          updatedAt: homework.updatedAt?.toISOString() || homework.createdAt.toISOString(),
+          url: `/homework`,
+          audience: 'parent',
+          color: '#f59e0b',
+          metadata: {
+            subject: homework.subject,
+            maxGrade: homework.maxGrade
+          }
+        });
+      }
+    }
+
+    // Adapter for Term Dates
+    if (types.includes('term')) {
+      const termData = await db.select()
+        .from(termDates)
+        .where(and(
+          eq(termDates.schoolId, schoolId),
+          or(
+            sql`${termDates.startDate} BETWEEN ${start} AND ${end}`,
+            sql`${termDates.endDate} BETWEEN ${start} AND ${end}`,
+            sql`${start} BETWEEN ${termDates.startDate} AND ${termDates.endDate}`
+          )
+        ));
+      
+      for (const term of termData) {
+        calendarItems.push({
+          id: createUid('term', term.id),
+          type: 'term',
+          title: term.name,
+          start: new Date(`${term.startDate}T00:00:00`).toISOString(),
+          end: new Date(`${term.endDate}T23:59:59`).toISOString(),
+          allDay: true,
+          source: 'term_dates',
+          sourceId: term.id,
+          updatedAt: term.updatedAt?.toISOString() || (term.createdAt?.toISOString() ?? new Date().toISOString()),
+          audience: 'staff',
+          color: term.color || '#3b82f6',
+          metadata: {
+            description: term.description,
+            termType: term.termType,
+            academicYear: term.academicYear
+          }
+        });
+      }
+    }
+
+    // Adapter for Birthdays
+    if (types.includes('birthday')) {
+      // Get students in date range
+      const studentsData = await db.select()
+        .from(students)
+        .where(eq(students.schoolId, schoolId));
+      
+      // Get staff in date range  
+      const staffData = await db.select()
+        .from(users)
+        .where(and(
+          eq(users.schoolId, schoolId),
+          ne(users.role, 'parent'),
+          isNotNull(users.dateOfBirth)
+        ));
+      
+      const currentYear = new Date().getFullYear();
+      
+      // Process student birthdays
+      for (const student of studentsData) {
+        if (student.dateOfBirth) {
+          const birthDate = new Date(student.dateOfBirth);
+          const thisYearBirthday = new Date(currentYear, birthDate.getMonth(), birthDate.getDate());
+          
+          if (thisYearBirthday >= startDate && thisYearBirthday <= endDate) {
+            calendarItems.push({
+              id: createUid('birthday', `student-${student.id}`),
+              type: 'birthday',
+              title: `🎂 ${student.firstName} ${student.lastName}`,
+              start: thisYearBirthday.toISOString(),
+              allDay: true,
+              source: 'students',
+              sourceId: student.id,
+              updatedAt: new Date().toISOString(),
+              url: `/students/${student.id}`,
+              audience: 'staff',
+              color: '#ef4444',
+              metadata: {
+                age: currentYear - birthDate.getFullYear(),
+                type: 'student'
+              }
+            });
+          }
+        }
+      }
+      
+      // Process staff birthdays
+      for (const staff of staffData) {
+        if (staff.dateOfBirth) {
+          const birthDate = new Date(staff.dateOfBirth);
+          const thisYearBirthday = new Date(currentYear, birthDate.getMonth(), birthDate.getDate());
+          
+          if (thisYearBirthday >= startDate && thisYearBirthday <= endDate) {
+            calendarItems.push({
+              id: createUid('birthday', `staff-${staff.id}`),
+              type: 'birthday',
+              title: `🎂 ${staff.name}`,
+              start: thisYearBirthday.toISOString(),
+              allDay: true,
+              source: 'users',
+              sourceId: staff.id,
+              updatedAt: new Date().toISOString(),
+              url: `/staff/${staff.id}`,
+              audience: 'staff',
+              color: '#10b981',
+              metadata: {
+                age: currentYear - birthDate.getFullYear(),
+                type: 'staff'
+              }
+            });
+          }
+        }
+      }
+    }
+    
+    // Sort by start date
+    return calendarItems.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
   }
 }
 

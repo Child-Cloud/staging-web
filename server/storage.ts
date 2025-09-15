@@ -4451,7 +4451,19 @@ export class DatabaseStorage implements IStorage {
 
     // Adapter for Term Dates
     if (types.includes('term')) {
-      const termData = await db.select()
+      const termData = await db.select({
+        id: termDates.id,
+        schoolId: termDates.schoolId,
+        name: termDates.name,
+        description: termDates.description,
+        startDate: termDates.startDate,
+        endDate: termDates.endDate,
+        termType: termDates.termType,
+        academicYear: termDates.academicYear,
+        color: termDates.color,
+        createdAt: termDates.createdAt,
+        updatedAt: termDates.updatedAt
+      })
         .from(termDates)
         .where(and(
           eq(termDates.schoolId, schoolId),

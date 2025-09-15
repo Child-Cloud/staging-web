@@ -37,6 +37,13 @@ const contentTypeConfigs = {
     description: 'Share school photos and memories',
     color: 'bg-green-100 text-green-700 border-green-200',
     placeholder: 'Caption your photos and share special moments from school activities...'
+  },
+  event: {
+    icon: Calendar,
+    title: 'Create Event',
+    description: 'Create calendar events and activities',
+    color: 'bg-purple-100 text-purple-700 border-purple-200',
+    placeholder: 'This will redirect to the calendar event creator...'
   }
 };
 
@@ -77,7 +84,7 @@ export default function ContentCreate() {
   useEffect(() => {
     if (existingContent) {
       form.reset({
-        type: existingContent.type as 'news' | 'reminder' | 'gallery',
+        type: existingContent.type as 'news' | 'reminder' | 'gallery' | 'event',
         title: existingContent.title,
         content: existingContent.content || '',
         summary: existingContent.summary || '',
@@ -304,7 +311,13 @@ export default function ContentCreate() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Content Type</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={(value) => {
+                      if (value === 'event') {
+                        setLocation('/events/new');
+                        return;
+                      }
+                      field.onChange(value);
+                    }} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select content type" />
@@ -314,6 +327,7 @@ export default function ContentCreate() {
                         <SelectItem value="news">📰 News Article</SelectItem>
                         <SelectItem value="reminder">🔔 Reminder</SelectItem>
                         <SelectItem value="gallery">📸 Photo Gallery</SelectItem>
+                        <SelectItem value="event">📅 Event</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

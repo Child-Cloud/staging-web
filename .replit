@@ -3,3 +3,12 @@ run = "bash -lc 'npm run build && npm run serve:staging'"
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[nix]
+packages = ["psmisc"]
+[deployment]
+build = "sh -c 'npm ci && npm run build'"
+run = "sh -c 'NODE_ENV=production HOST=0.0.0.0 PORT=$PORT node dist/index.js'"
+port = 5000
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120

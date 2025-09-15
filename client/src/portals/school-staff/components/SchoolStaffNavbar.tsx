@@ -327,9 +327,7 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={() => { 
-                setCreateModalType('event'); 
-                setShowCreateModal(true);
-                onModalOpen?.();
+                setLocation('/events/new');
               }}
             >
               <Calendar className="w-4 h-4 mr-2" />

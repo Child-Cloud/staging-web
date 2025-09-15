@@ -1,24 +1,19 @@
-run = "bash -lc 'npm run build && npm run serve:staging'"
+# Replit config (TOML)
 
-[[ports]]
-localPort = 5000
-externalPort = 80
+run = "npm run dev"  # local dev runner (safe placeholder)
 
-[nix]
-packages = ["psmisc"]
-[deployment]
-build = "sh -c 'npm ci && npm run build'"
-run = "sh -c 'NODE_ENV=production HOST=0.0.0.0 PORT=$PORT node dist/index.js'"
-port = 5000
-healthcheckPath = "/api/health"
-healthcheckTimeout = 120
 [nix]
 channel = "stable-23_11"
 packages = ["nodejs-20_x"]
 
 [deployment]
+# Build in Cloud Run container
 build = "sh -c 'npm ci && npm run build'"
+
+# Start server (Cloud Run injects $PORT)
 run = "sh -c 'NODE_ENV=production HOST=0.0.0.0 PORT=$PORT node dist/index.js'"
+
+# Health/port hints
 port = 5000
 healthcheckPath = "/api/health"
 healthcheckTimeout = 120

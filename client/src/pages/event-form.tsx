@@ -184,6 +184,7 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
     mutationFn: (eventData: any) => apiRequest('/api/events', 'POST', eventData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/calendar/items'] });
       localStorage.removeItem('event-draft-new');
       toast({ title: "Event created successfully" });
       setLocation('/events');
@@ -201,6 +202,7 @@ export default function EventForm({ eventId, mode }: EventFormProps) {
     mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest(`/api/events/${id}`, 'PUT', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/calendar/items'] });
       localStorage.removeItem(`event-draft-edit-${eventId}`);
       toast({ title: "Event updated successfully" });
       setLocation('/events');

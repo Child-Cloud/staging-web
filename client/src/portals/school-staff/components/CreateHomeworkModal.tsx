@@ -108,6 +108,7 @@ export default function CreateHomeworkModal({ isOpen, onClose }: CreateHomeworkM
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/homework/assignments"] });
       queryClient.invalidateQueries({ queryKey: ["/api/homework/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/items"] });
       toast({
         title: "Assignment created",
         description: "Homework assignment has been created successfully.",

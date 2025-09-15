@@ -20,6 +20,7 @@ function EventCard({ event, onModalOpen }: { event: Event; onModalOpen?: () => v
     mutationFn: (id: string) => apiRequest(`/api/events/${id}`, 'DELETE'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/events'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/calendar/items'] });
       toast({ title: "Event deleted successfully" });
     },
     onError: () => {

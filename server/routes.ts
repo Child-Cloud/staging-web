@@ -7599,7 +7599,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Only staff can create events
       if (!currentUser || (currentUser.role !== 'platform_admin' && 
-          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher')) {
+          currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+          currentUser.role !== 'Master Administrator')) {
         return res.status(403).json({ message: "Access denied - only staff can create events" });
       }
 
@@ -7700,7 +7701,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check permissions
       if (currentUser?.role !== 'platform_admin' && 
           (currentUser?.schoolId !== existingEvent.schoolId || 
-           (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher'))) {
+           (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+            currentUser.role !== 'Master Administrator'))) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -7734,7 +7736,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check permissions
       if (currentUser?.role !== 'platform_admin' && 
           (currentUser?.schoolId !== existingEvent.schoolId || 
-           (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher'))) {
+           (currentUser.role !== 'school_admin' && currentUser.role !== 'teacher' && 
+            currentUser.role !== 'Master Administrator'))) {
         return res.status(403).json({ message: "Access denied" });
       }
 

@@ -565,22 +565,34 @@ function EventFormContent({
 
           <div>
             <Label htmlFor="classroomName">Location</Label>
-            <Select 
-              value={formData.classroomName} 
-              onValueChange={(value) => onInputChange('classroomName', value)}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Select location or classroom" />
-              </SelectTrigger>
-              <SelectContent className="z-[60]">
-                <SelectItem value="none">No specific location</SelectItem>
-                {classrooms.map((classroom) => (
-                  <SelectItem key={classroom.id} value={classroom.name}>
-                    {classroom.name} {classroom.location && `(${classroom.location})`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex gap-2 mt-1">
+              <Input
+                id="classroomName"
+                value={formData.classroomName}
+                onChange={(e) => onInputChange('classroomName', e.target.value)}
+                onBlur={onBlur}
+                placeholder="Enter location or address"
+                className="flex-1"
+              />
+              {formData.classroomName && formData.classroomName !== 'none' && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const searchQuery = encodeURIComponent(formData.classroomName);
+                    window.open(`https://www.google.com/maps/search/${searchQuery}`, '_blank');
+                  }}
+                  className="shrink-0"
+                >
+                  <MapPin className="h-4 w-4 mr-1" />
+                  View Map
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Enter an address or location name. Click "View Map" to see it on Google Maps.
+            </p>
           </div>
 
           <div>

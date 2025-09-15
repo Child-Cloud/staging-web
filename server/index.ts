@@ -84,6 +84,10 @@ app.use((req, res, next) => {
 
   next();
 });
+
+// Health check route
+app.get('/api/health', (_req, res) => res.status(200).json({ ok: true, env: process.env.NODE_ENV }));
+
 // --- PUBLIC API (no auth) ---
 const publicApi = express.Router();
 

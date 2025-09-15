@@ -12,3 +12,13 @@ run = "sh -c 'NODE_ENV=production HOST=0.0.0.0 PORT=$PORT node dist/index.js'"
 port = 5000
 healthcheckPath = "/api/health"
 healthcheckTimeout = 120
+[nix]
+channel = "stable-23_11"
+packages = ["nodejs-20_x"]
+
+[deployment]
+build = "sh -c 'npm ci && npm run build'"
+run = "sh -c 'NODE_ENV=production HOST=0.0.0.0 PORT=$PORT node dist/index.js'"
+port = 5000
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120

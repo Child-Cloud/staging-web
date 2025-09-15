@@ -4118,3 +4118,57 @@ export type Account = typeof accounts.$inferSelect;
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type TpnExport = typeof tpnExports.$inferSelect;
 export type InsertTpnExport = z.infer<typeof insertTpnExportSchema>;
+
+// Term Dates table for academic year planning
+export const termDates = pgTable("term_dates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  name: text("name").notNull(), // "Term 1", "Winter Break", "Exams"
+  description: text("description"),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  termType: text("term_type").notNull(), // 'term', 'break', 'exam_period', 'holiday'
+  academicYear: integer("academic_year").notNull(),
+  color: text("color").default('#3b82f6'), // For calendar display
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Calendar API schemas (not database tables, just API response types)
+export const calendarItemSchema = z.object({
+  id: z.string(),
+  type: z.enum(['event', 'homework', 'birthday', 'term']),
+  title: z.string(),
+  start: z.string(), // ISO datetime in school timezone
+  end: z.string().optional(), // ISO datetime, null for all-day events like birthdays
+  allDay: z.boolean(),
+  location: z.string().optional(),
+  source: z.string(), // Source table/system
+  sourceId: z.string(), // ID in source system
+  updatedAt: z.string(), // ISO datetime for cache busting
+  url: z.string().optional(), // Deep link to source page
+  color: z.string().optional(),
+  audience: z.enum(['staff', 'parent', 'student']).optional(),
+  metadata: z.record(z.any()).optional(), // Additional type-specific data
+});
+
+export const calendarQuerySchema = z.object({
+  start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format, expected YYYY-MM-DD"),
+  end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format, expected YYYY-MM-DD"),
+  types: z.array(z.enum(['event', 'homework', 'birthday', 'term'])).optional(),
+  audience: z.enum(['staff', 'parent', 'student']).optional(),
+});
+
+// Insert schemas for term dates
+export const insertTermDatesSchema = createInsertSchema(termDates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Type exports for calendar
+export type CalendarItem = z.infer<typeof calendarItemSchema>;
+export type CalendarQuery = z.infer<typeof calendarQuerySchema>;
+export type TermDates = typeof termDates.$inferSelect;
+export type InsertTermDates = z.infer<typeof insertTermDatesSchema>;

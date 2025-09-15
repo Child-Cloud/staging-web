@@ -4393,8 +4393,17 @@ export class DatabaseStorage implements IStorage {
         ));
       
       for (const event of eventsData) {
-        const startDateTime = new Date(`${event.startDate}T${event.startTime}`);
-        const endDateTime = new Date(`${event.endDate}T${event.endTime}`);
+        // Handle missing times - default to all-day event if no time specified
+        const startTime = event.startTime || '00:00';
+        const endTime = event.endTime || '23:59';
+        const startDateTime = new Date(`${event.startDate}T${startTime}`);
+        const endDateTime = new Date(`${event.endDate || event.startDate}T${endTime}`);
+        
+        // Validate dates before using them
+        if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+          console.error('Invalid date for event:', event.id, 'startDate:', event.startDate, 'startTime:', event.startTime);
+          continue; // Skip this event if dates are invalid
+        }
         
         calendarItems.push({
           id: createUid('event', event.id),

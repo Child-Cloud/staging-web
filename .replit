@@ -1,4 +1,5 @@
 run = "bash -lc 'npm run build && npm run serve:staging'"
+modules = ["nodejs-20"]
 
 [[ports]]
 localPort = 5000

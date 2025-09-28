@@ -333,20 +333,15 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
               <Calendar className="w-4 h-4 mr-2" />
               Event
             </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => window.open('/sms/compose', '_blank')}
+              data-testid="button-sms"
+            >
+              <MessageSquare className="w-4 h-4 mr-2" />
+              SMS
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        {/* SMS Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => window.open('/sms/compose', '_blank')}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          data-testid="button-sms"
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span className="hidden md:inline">SMS</span>
-        </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

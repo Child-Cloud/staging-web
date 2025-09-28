@@ -17,3 +17,7 @@ port = 5000
 healthcheckPath = "/api/health"
 healthcheckTimeout = 120
 
+[[ports]]
+localPort = 5173
+externalPort = 80
+

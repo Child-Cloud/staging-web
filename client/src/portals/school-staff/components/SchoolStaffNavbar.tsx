@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar, Moon, Sun, Search, Users, GraduationCap, UserCheck } from "lucide-react";
+import { Menu, LogOut, User, Settings, School, Plus, FileText, Bell, ImageIcon, Calendar, Moon, Sun, Search, Users, GraduationCap, UserCheck, MessageSquare } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -335,6 +335,18 @@ export default function SchoolStaffNavbar({ user, onMenuClick, onModalOpen }: Sc
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {/* SMS Button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => window.open('/sms/compose', '_blank')}
+          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+          data-testid="button-sms"
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span className="hidden md:inline">SMS</span>
+        </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UserCheck, Clock, UserX, AlertCircle, Users, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import { apiRequest } from "@/lib/queryClient";
 
 interface AttendanceSummaryData {
   totalStudents: number;
@@ -25,7 +26,12 @@ export function AttendanceSummaryCard({ userRole, schoolId }: AttendanceSummaryC
   const today = format(new Date(), 'yyyy-MM-dd');
   
   const { data: attendanceData, isLoading, isError, error } = useQuery<AttendanceSummaryData>({
-    queryKey: ['/api/attendance-summary', { schoolId, startDate: today, endDate: today }],
+    queryKey: ['/api/attendance-summary', schoolId, today],
+    queryFn: async () => {
+      if (!schoolId) throw new Error('School ID is required');
+      const url = `/api/attendance-summary/${schoolId}?startDate=${today}&endDate=${today}`;
+      return await apiRequest(url);
+    },
     enabled: !!schoolId && userRole !== 'platform_admin',
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });

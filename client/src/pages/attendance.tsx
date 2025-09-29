@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, Users, CheckCircle, XCircle, Clock, FileText, Settings, UserCheck, MinusCircle, LogOut } from "lucide-react";
+import { CalendarDays, Users, CheckCircle, XCircle, Clock, FileText, Settings, UserCheck, MinusCircle, LogOut, BarChart3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { Student, AttendanceRecord, AttendanceSettings, Classroom } from "@shared/schema";
@@ -180,6 +180,14 @@ export function AttendancePage() {
           <p className="text-gray-600 mt-2">Track and manage daily student attendance</p>
         </div>
         <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            onClick={() => window.open('/attendance/reports', '_blank')}
+            data-testid="button-attendance-reports"
+          >
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Attendance Report
+          </Button>
           <Button
             variant="outline"
             onClick={() => setShowSettings(!showSettings)}

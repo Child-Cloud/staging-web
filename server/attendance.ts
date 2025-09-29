@@ -276,4 +276,84 @@ export function registerAttendanceRoutes(app: Express) {
       res.status(500).json({ message: "Failed to fetch attendance summary" });
     }
   });
+
+  // Get detailed attendance report for a school across date range
+  app.get("/api/attendance/reports/:schoolId", async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { schoolId } = req.params;
+      const { startDate, endDate, classroom } = req.query;
+      const currentUser = req.session.user;
+
+      // Check access permissions
+      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      if (!startDate || !endDate) {
+        return res.status(400).json({ message: "Start date and end date are required" });
+      }
+
+      // Get all students in the school
+      let students = await storage.getStudentsBySchool(schoolId);
+      
+      // Filter by classroom if specified
+      if (classroom && classroom !== 'all') {
+        const classrooms = await storage.getClassroomsBySchool(schoolId);
+        const selectedClassroom = classrooms.find(c => c.id === classroom);
+        if (selectedClassroom) {
+          students = students.filter(student => student.className === selectedClassroom.name);
+        }
+      }
+
+      // Get attendance records for the date range
+      const allRecords = await storage.getAttendanceRecordsBySchool(schoolId);
+      const filteredRecords = allRecords.filter(record => 
+        record.date >= startDate && record.date <= endDate
+      );
+
+      // Create date range array
+      const dates = [];
+      const start = new Date(startDate as string);
+      const end = new Date(endDate as string);
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(d.toISOString().split('T')[0]);
+      }
+
+      // Build report data for each student
+      const reportData = students.map(student => {
+        // Get all attendance records for this student in the date range
+        const studentRecords = filteredRecords.filter(record => record.studentId === student.id);
+        
+        // Build attendance records map (date -> status)
+        const attendanceRecords: Record<string, string> = {};
+        studentRecords.forEach(record => {
+          attendanceRecords[record.date] = record.status;
+        });
+
+        // Calculate statistics
+        const stats = {
+          present: studentRecords.filter(r => r.status === 'present').length,
+          absent: studentRecords.filter(r => r.status === 'absent').length,
+          late: studentRecords.filter(r => r.status === 'late').length,
+          excused: studentRecords.filter(r => r.status === 'excused').length,
+          total: dates.length
+        };
+
+        return {
+          student,
+          attendanceRecords,
+          stats
+        };
+      });
+
+      res.json(reportData);
+    } catch (error) {
+      console.error("Error generating attendance report:", error);
+      res.status(500).json({ message: "Failed to generate attendance report" });
+    }
+  });
 }

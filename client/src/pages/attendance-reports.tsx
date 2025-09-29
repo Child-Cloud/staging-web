@@ -75,8 +75,6 @@ export function AttendanceReports() {
 
     setIsGenerating(true);
     try {
-      // For now, we'll use the existing single-date endpoint multiple times
-      // In task 3, we'll create a proper range endpoint
       const response = await fetch(`/api/attendance/reports/${currentSchoolId}?startDate=${startDate}&endDate=${endDate}&classroom=${selectedClassroom}`);
       
       if (!response.ok) {
@@ -91,24 +89,11 @@ export function AttendanceReports() {
         description: "Attendance report generated successfully",
       });
     } catch (error) {
-      // For demo purposes, let's create mock data for now
-      const mockData: AttendanceReportData[] = filteredStudents.map(student => ({
-        student,
-        attendanceRecords: generateMockAttendanceData(startDate, endDate),
-        stats: {
-          present: Math.floor(Math.random() * 15) + 10,
-          absent: Math.floor(Math.random() * 3),
-          late: Math.floor(Math.random() * 2),
-          excused: Math.floor(Math.random() * 2),
-          total: 20
-        }
-      }));
-      
-      setReportData(mockData);
-      
+      console.error("Error generating report:", error);
       toast({
-        title: "Demo Mode",
-        description: "Showing sample attendance report data",
+        title: "Error",
+        description: "Failed to generate attendance report. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsGenerating(false);

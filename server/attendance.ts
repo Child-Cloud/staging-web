@@ -288,9 +288,28 @@ export function registerAttendanceRoutes(app: Express) {
       const { startDate, endDate, classroom } = req.query;
       const currentUser = req.session.user;
 
-      // Check access permissions
+      // Check access permissions with detailed logging
+      console.log('ATTENDANCE REPORT ACCESS CHECK:', {
+        userRole: currentUser?.role,
+        userSchoolId: currentUser?.schoolId,
+        requestedSchoolId: schoolId,
+        userSchoolIdType: typeof currentUser?.schoolId,
+        requestedSchoolIdType: typeof schoolId,
+        areEqual: currentUser?.schoolId === schoolId,
+        userId: currentUser?.id
+      });
+
       if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
-        return res.status(403).json({ message: "Access denied" });
+        console.log('ACCESS DENIED - Permission check failed');
+        return res.status(403).json({ 
+          message: "Access denied",
+          debug: {
+            userRole: currentUser?.role,
+            userSchoolId: currentUser?.schoolId,
+            requestedSchoolId: schoolId,
+            comparison: `${currentUser?.schoolId} !== ${schoolId}`
+          }
+        });
       }
 
       if (!startDate || !endDate) {

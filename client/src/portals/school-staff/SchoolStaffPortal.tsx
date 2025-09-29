@@ -23,6 +23,7 @@ import Events from "@/pages/events";
 import EventForm from "@/pages/event-form";
 import EmailCompose from "@/pages/email-compose";
 import Attendance from "@/pages/attendance";
+import AttendanceReports from "@/pages/attendance-reports";
 import Search from "@/pages/search";
 // import XeroInvoicing from "@/pages/xero-invoicing"; // Deprecated - moved to Finance → Integrations
 import Profile from "@/pages/profile";
@@ -229,6 +230,7 @@ export default function SchoolStaffPortal({ user }: SchoolStaffPortalProps) {
         <Route path="/events/:id/edit" component={({ params }: { params: { id: string } }) => <EventForm eventId={params.id} mode="edit" />} />
         <Route path="/birthdays" component={Birthdays} />
         <Route path="/attendance" component={Attendance} />
+        <Route path="/attendance/reports" component={AttendanceReports} />
         <Route path="/tools" component={Tools} />
         <Route path="/tools/student-cards" component={StudentCards} />
         <Route path="/search" component={Search} />

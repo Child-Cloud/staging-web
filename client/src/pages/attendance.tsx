@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarDays, Users, CheckCircle, XCircle, Clock, FileText, Settings, UserCheck, MinusCircle, LogOut, BarChart3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import type { Student, AttendanceRecord, AttendanceSettings, Classroom } from "@shared/schema";
 
 export function AttendancePage() {
@@ -17,6 +18,7 @@ export function AttendancePage() {
   const [showSettings, setShowSettings] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   // Get current user for school context
   const { data: user } = useQuery<{ id: string; schoolId?: string; role?: string }>({
@@ -182,7 +184,7 @@ export function AttendancePage() {
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
-            onClick={() => window.open('/attendance/reports', '_blank')}
+            onClick={() => setLocation('/attendance/reports')}
             data-testid="button-attendance-reports"
           >
             <BarChart3 className="w-4 h-4 mr-2" />

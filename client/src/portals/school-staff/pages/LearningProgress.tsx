@@ -558,7 +558,7 @@ export default function LearningProgress() {
                                               </span>
                                               {/* Show flag overlay when planned */}
                                               {isPlanned && (
-                                                <Flag className="w-4 h-4 text-blue-600 absolute top-0 right-0 drop-shadow-sm" fill="currentColor" />
+                                                <Flag className="w-4 h-4 text-black absolute top-0 right-0 drop-shadow-sm" fill="currentColor" />
                                               )}
                                             </div>
                                           </div>

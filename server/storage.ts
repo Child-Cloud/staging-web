@@ -161,6 +161,7 @@ export interface IStorage {
   getSchools(): Promise<School[]>;
   getSchoolsByGroup(groupId: string): Promise<School[]>;
   getSchool(id: string): Promise<School | undefined>;
+  getSchoolByIdOrSlugOrCode(identifier: string): Promise<School | undefined>;
   getSoftDeletedSchools(): Promise<School[]>;
   createSchool(school: InsertSchool): Promise<School>;
   updateSchool(id: string, school: Partial<InsertSchool>): Promise<School | undefined>;
@@ -177,6 +178,7 @@ export interface IStorage {
   getStaff(): Promise<Staff[]>;
   getStaffBySchool(schoolId: string): Promise<Staff[]>;
   getStaffMember(id: string): Promise<Staff | undefined>;
+  getStaffByUserId(userId: string): Promise<Staff | undefined>;
   createStaff(staff: InsertStaff): Promise<Staff>;
   updateStaff(id: string, staff: Partial<InsertStaff>): Promise<Staff | undefined>;
   deleteStaff(id: string): Promise<boolean>;
@@ -659,6 +661,20 @@ export class DatabaseStorage implements IStorage {
 
   async getSchool(id: string): Promise<School | undefined> {
     const [school] = await db.select().from(schools).where(eq(schools.id, id));
+    return school || undefined;
+  }
+
+  async getSchoolByIdOrSlugOrCode(identifier: string): Promise<School | undefined> {
+    // Try to find school by ID, slug, or campus code
+    const [school] = await db.select()
+      .from(schools)
+      .where(
+        or(
+          eq(schools.id, identifier),
+          eq(schools.slug, identifier),
+          eq(schools.campusCode, identifier)
+        )
+      );
     return school || undefined;
   }
 
@@ -1559,6 +1575,56 @@ export class DatabaseStorage implements IStorage {
     const [userStaffMember] = await db.select().from(users).where(
       and(
         eq(users.id, id),
+        or(
+          eq(users.role, 'Master Administrator'),
+          eq(users.role, 'Administrator'),
+          eq(users.role, 'Teacher'),
+          eq(users.role, 'General'),
+          // Legacy role support
+          eq(users.role, 'school_admin'),
+          eq(users.role, 'teacher'),
+          eq(users.role, 'general')
+        )
+      )
+    );
+    
+    if (userStaffMember) {
+      // Convert user to staff format for compatibility
+      return {
+        id: userStaffMember.id,
+        schoolId: userStaffMember.schoolId || '',
+        firstName: userStaffMember.name.split(' ')[0] || userStaffMember.name,
+        lastName: userStaffMember.name.split(' ').slice(1).join(' ') || '',
+        title: userStaffMember.title || '',
+        jobTitle: userStaffMember.jobTitle || '',
+        email: userStaffMember.email.includes('@placeholder.local') ? '' : userStaffMember.email,
+        phone: userStaffMember.phoneE164 || '',
+        role: userStaffMember.role === 'school_admin' ? 'Master Administrator' :
+              userStaffMember.role === 'Master Administrator' ? 'Master Administrator' :
+              userStaffMember.role === 'Administrator' ? 'Administrator' :
+              userStaffMember.role === 'Teacher' ? 'Teacher' :
+              userStaffMember.role === 'General' ? 'General' :
+              userStaffMember.role === 'general' ? 'General' : 'Teacher',
+        password: userStaffMember.passwordHash || '',
+        photoUrl: userStaffMember.photoUrl?.includes('storage.googleapis.com') 
+          ? `/api/photos/staff/${userStaffMember.id}` 
+          : userStaffMember.photoUrl,
+        isActive: userStaffMember.isActive ? 1 : 0,
+        dateOfBirth: userStaffMember.dateOfBirth || '',
+        notes: userStaffMember.notes || '',
+        isSchoolFounder: userStaffMember.isSchoolFounder || false,
+        createdAt: userStaffMember.createdAt
+      };
+    }
+    
+    return undefined;
+  }
+
+  async getStaffByUserId(userId: string): Promise<Staff | undefined> {
+    // Get staff member by user ID from users table
+    const [userStaffMember] = await db.select().from(users).where(
+      and(
+        eq(users.id, userId),
         or(
           eq(users.role, 'Master Administrator'),
           eq(users.role, 'Administrator'),

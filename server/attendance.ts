@@ -284,30 +284,42 @@ export function registerAttendanceRoutes(app: Express) {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      const { schoolId } = req.params;
+      const { schoolId: schoolParam } = req.params;
       const { startDate, endDate, classroom } = req.query;
       const currentUser = req.session.user;
 
-      // Check access permissions with detailed logging
+      // Step 1: Resolve school parameter to canonical ID
+      const school = await storage.getSchoolByIdOrSlugOrCode(schoolParam);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      const schoolId = school.id;
+
+      // Step 2: Get staff record to determine permitted schools
+      const staff = await storage.getStaffByUserId(currentUser?.id);
+      const allowedSchoolIds = new Set([currentUser?.schoolId, staff?.schoolId].filter(Boolean));
+
+      // Step 3: Check access permissions with detailed logging
       console.log('ATTENDANCE REPORT ACCESS CHECK:', {
+        schoolParam,
+        resolvedSchoolId: schoolId,
         userRole: currentUser?.role,
         userSchoolId: currentUser?.schoolId,
-        requestedSchoolId: schoolId,
-        userSchoolIdType: typeof currentUser?.schoolId,
-        requestedSchoolIdType: typeof schoolId,
-        areEqual: currentUser?.schoolId === schoolId,
+        staffSchoolId: staff?.schoolId,
+        allowedSchoolIds: Array.from(allowedSchoolIds),
         userId: currentUser?.id
       });
 
-      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
+      if (currentUser?.role !== 'platform_admin' && !allowedSchoolIds.has(schoolId)) {
         console.log('ACCESS DENIED - Permission check failed');
         return res.status(403).json({ 
           message: "Access denied",
           debug: {
             userRole: currentUser?.role,
             userSchoolId: currentUser?.schoolId,
+            staffSchoolId: staff?.schoolId,
             requestedSchoolId: schoolId,
-            comparison: `${currentUser?.schoolId} !== ${schoolId}`
+            allowedSchoolIds: Array.from(allowedSchoolIds)
           }
         });
       }

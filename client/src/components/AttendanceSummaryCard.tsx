@@ -24,10 +24,26 @@ interface AttendanceSummaryCardProps {
 export function AttendanceSummaryCard({ userRole, schoolId }: AttendanceSummaryCardProps) {
   const today = format(new Date(), 'yyyy-MM-dd');
   
-  const { data: attendanceData, isLoading } = useQuery<AttendanceSummaryData>({
+  const { data: attendanceData, isLoading, isError, error } = useQuery<AttendanceSummaryData>({
     queryKey: ['/api/attendance-summary', { schoolId, startDate: today, endDate: today }],
     enabled: !!schoolId && userRole !== 'platform_admin',
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
+
+  // Don't show for platform admin
+  if (userRole === 'platform_admin') {
+    return null;
+  }
+
+  // Debug logging
+  console.log('AttendanceSummaryCard Debug:', {
+    userRole,
+    schoolId,
+    isLoading,
+    isError,
+    hasData: !!attendanceData,
+    today,
+    error: error?.message
   });
 
   if (isLoading) {
@@ -56,9 +72,50 @@ export function AttendanceSummaryCard({ userRole, schoolId }: AttendanceSummaryC
     );
   }
 
-  // Don't show for platform admin or if no school data
-  if (userRole === 'platform_admin' || !attendanceData) {
-    return null;
+  // Error state - show card with error message instead of disappearing
+  if (isError) {
+    return (
+      <Card data-testid="attendance-summary-card">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg">Today's Attendance</CardTitle>
+            <Badge variant="outline" className="text-xs">
+              {format(new Date(), 'MMM dd')}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-gray-500">
+            <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Unable to load attendance data</p>
+            <p className="text-xs">Please try refreshing the page</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Handle undefined data - show empty state instead of disappearing
+  if (!attendanceData) {
+    return (
+      <Card data-testid="attendance-summary-card">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg">Today's Attendance</CardTitle>
+            <Badge variant="outline" className="text-xs">
+              {format(new Date(), 'MMM dd')}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-gray-500">
+            <Clock className="w-8 h-8 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">No attendance data available</p>
+            <p className="text-xs">Data will appear when attendance is recorded</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   const attendanceStats = [

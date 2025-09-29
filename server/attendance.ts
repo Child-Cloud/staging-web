@@ -288,27 +288,9 @@ export function registerAttendanceRoutes(app: Express) {
       const { startDate, endDate, classroom } = req.query;
       const currentUser = req.session.user;
 
-      // Debug logging
-      console.log('Report request:', { 
-        schoolId, 
-        userSchoolId: currentUser?.schoolId, 
-        userRole: currentUser?.role,
-        userId: currentUser?.id 
-      });
-
       // Check access permissions
       if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
-        console.log('Access denied - role:', currentUser?.role, 'userSchoolId:', currentUser?.schoolId, 'requestedSchoolId:', schoolId);
-        return res.status(403).json({ 
-          message: "Access denied",
-          debug: {
-            userRole: currentUser?.role,
-            userSchoolId: currentUser?.schoolId,
-            requestedSchoolId: schoolId,
-            userSchoolIdType: typeof currentUser?.schoolId,
-            requestedSchoolIdType: typeof schoolId
-          }
-        });
+        return res.status(403).json({ message: "Access denied" });
       }
 
       if (!startDate || !endDate) {
@@ -320,7 +302,7 @@ export function registerAttendanceRoutes(app: Express) {
       
       // Filter by classroom if specified
       if (classroom && classroom !== 'all') {
-        const classrooms = await storage.getClassroomsBySchool(schoolId);
+        const classrooms = await storage.getClassrooms(schoolId);
         const selectedClassroom = classrooms.find(c => c.id === classroom);
         if (selectedClassroom) {
           students = students.filter(student => student.className === selectedClassroom.name);

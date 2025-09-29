@@ -25,7 +25,7 @@ export function AttendanceSummaryCard({ userRole, schoolId }: AttendanceSummaryC
   const today = format(new Date(), 'yyyy-MM-dd');
   
   const { data: attendanceData, isLoading } = useQuery<AttendanceSummaryData>({
-    queryKey: ['/api/attendance-summary', schoolId, { startDate: today, endDate: today }],
+    queryKey: ['/api/attendance-summary', { schoolId, startDate: today, endDate: today }],
     enabled: !!schoolId && userRole !== 'platform_admin',
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });

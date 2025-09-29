@@ -463,34 +463,36 @@ export function AttendanceReports() {
       )}
 
       {/* Print Styles */}
-      <style jsx>{`
-        @media print {
-          .print\\:hidden {
-            display: none !important;
-          }
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          @media print {
+            .print\\:hidden {
+              display: none !important;
+            }
 
-          body {
-            print-color-adjust: exact;
-            -webkit-print-color-adjust: exact;
-          }
+            body {
+              print-color-adjust: exact;
+              -webkit-print-color-adjust: exact;
+            }
 
-          table {
-            border-collapse: collapse;
-            width: 100%;
-          }
+            table {
+              border-collapse: collapse;
+              width: 100%;
+            }
 
-          th,
-          td {
-            border: 1px solid #ddd;
-            padding: 4px 8px;
-            font-size: 10px;
-          }
+            th,
+            td {
+              border: 1px solid #ddd;
+              padding: 4px 8px;
+              font-size: 10px;
+            }
 
-          .sticky {
-            position: static !important;
+            .sticky {
+              position: static !important;
+            }
           }
-        }
-      `}</style>
+        `
+      }} />
     </div>
   );
 }

@@ -296,7 +296,7 @@ export function registerAttendanceRoutes(app: Express) {
       const schoolId = school.id;
 
       // Step 2: Get staff record to determine permitted schools
-      const staff = await storage.getStaffByUserId(currentUser?.id);
+      const staff = currentUser?.id ? await storage.getStaffByUserId(currentUser.id) : null;
       const allowedSchoolIds = new Set([currentUser?.schoolId, staff?.schoolId].filter(Boolean));
 
       // Step 3: Check access permissions with detailed logging

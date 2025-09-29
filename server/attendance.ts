@@ -288,8 +288,17 @@ export function registerAttendanceRoutes(app: Express) {
       const { startDate, endDate, classroom } = req.query;
       const currentUser = req.session.user;
 
-      // Check access permissions
-      if (currentUser?.role !== 'platform_admin' && currentUser?.schoolId !== schoolId) {
+      // Debug logging
+      console.log('Report request:', { 
+        schoolId, 
+        userSchoolId: currentUser?.schoolId, 
+        userRole: currentUser?.role,
+        userId: currentUser?.id 
+      });
+
+      // Check access permissions - convert to string for comparison
+      if (currentUser?.role !== 'platform_admin' && String(currentUser?.schoolId) !== String(schoolId)) {
+        console.log('Access denied - role:', currentUser?.role, 'userSchoolId:', currentUser?.schoolId, 'requestedSchoolId:', schoolId);
         return res.status(403).json({ message: "Access denied" });
       }
 

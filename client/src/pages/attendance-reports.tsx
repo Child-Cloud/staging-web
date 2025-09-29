@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { CalendarDays, Download, Printer, FileSpreadsheet, ArrowLeft, BarChart3, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Student, AttendanceRecord, Classroom } from "@shared/schema";
+import { getAuth } from "firebase/auth";
 
 interface AttendanceReportData {
   student: Student;
@@ -25,15 +25,15 @@ interface AttendanceReportData {
 
 export function AttendanceReports() {
   const [selectedClassroom, setSelectedClassroom] = useState<string>("all");
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
+  const [endDate, setEndDate] = useState(new Date().toISOString().split("T")[0]);
   const [reportData, setReportData] = useState<AttendanceReportData[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
 
   // Get current user for school context
   const { data: user } = useQuery<{ id: string; schoolId?: string; role?: string }>({
-    queryKey: ['/api/auth/me'],
+    queryKey: ["/api/auth/me"],
     retry: false,
   });
 
@@ -41,27 +41,28 @@ export function AttendanceReports() {
 
   // Fetch students for the school
   const { data: students = [] } = useQuery<Student[]>({
-    queryKey: ['/api/students'],
+    queryKey: ["/api/students"],
     enabled: !!currentSchoolId,
   });
 
   // Fetch classrooms for the school
   const { data: classrooms = [] } = useQuery<Classroom[]>({
-    queryKey: ['/api/classrooms'],
+    queryKey: ["/api/classrooms"],
     enabled: !!currentSchoolId,
   });
 
   // Filter students and classrooms by school
-  const schoolStudents = students.filter(s => s.schoolId === currentSchoolId);
-  const schoolClassrooms = classrooms.filter(c => c.schoolId === currentSchoolId);
+  const schoolStudents = students.filter((s) => s.schoolId === currentSchoolId);
+  const schoolClassrooms = classrooms.filter((c) => c.schoolId === currentSchoolId);
 
   // Filter students by classroom selection
-  const filteredStudents = selectedClassroom === "all" 
-    ? schoolStudents 
-    : schoolStudents.filter(s => {
-        const selectedClassroomName = schoolClassrooms.find(c => c.id === selectedClassroom)?.name;
-        return s.className === selectedClassroomName;
-      });
+  const filteredStudents =
+    selectedClassroom === "all"
+      ? schoolStudents
+      : schoolStudents.filter((s) => {
+          const selectedClassroomName = schoolClassrooms.find((c) => c.id === selectedClassroom)?.name;
+          return s.className === selectedClassroomName;
+        });
 
   const generateReport = async () => {
     if (!currentSchoolId || !startDate || !endDate) {
@@ -75,15 +76,26 @@ export function AttendanceReports() {
 
     setIsGenerating(true);
     try {
-      const response = await fetch(`/api/attendance/reports/${currentSchoolId}?startDate=${startDate}&endDate=${endDate}&classroom=${selectedClassroom}`);
-      
+      // Add Firebase ID token for backend authorization
+      const token = await getAuth().currentUser?.getIdToken();
+      if (!token) throw new Error("Not signed in");
+
+      const url = `/api/attendance/reports/${currentSchoolId}?startDate=${startDate}&endDate=${endDate}&classroom=${selectedClassroom}`;
+
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
       if (!response.ok) {
-        throw new Error('Failed to generate report');
+        const txt = await response.text().catch(() => "");
+        throw new Error(`Failed to generate report: ${response.status} ${txt}`);
       }
-      
+
       const data = await response.json();
       setReportData(data);
-      
+
       toast({
         title: "Success",
         description: "Attendance report generated successfully",
@@ -104,15 +116,15 @@ export function AttendanceReports() {
     const records: Record<string, string> = {};
     const startDate = new Date(start);
     const endDate = new Date(end);
-    
+
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-      const dateStr = d.toISOString().split('T')[0];
-      const statuses = ['present', 'absent', 'late', 'excused'];
+      const dateStr = d.toISOString().split("T")[0];
+      const statuses = ["present", "absent", "late", "excused"];
       const weights = [0.8, 0.1, 0.05, 0.05]; // 80% present, 10% absent, etc.
-      
+
       let randomValue = Math.random();
-      let selectedStatus = 'present';
-      
+      let selectedStatus = "present";
+
       for (let i = 0; i < statuses.length; i++) {
         randomValue -= weights[i];
         if (randomValue <= 0) {
@@ -120,22 +132,22 @@ export function AttendanceReports() {
           break;
         }
       }
-      
+
       records[dateStr] = selectedStatus;
     }
-    
+
     return records;
   };
 
   const getDateRange = () => {
     const start = new Date(startDate);
     const end = new Date(endDate);
-    const dates = [];
-    
+    const dates: string[] = [];
+
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      dates.push(d.toISOString().split('T')[0]);
+      dates.push(d.toISOString().split("T")[0]);
     }
-    
+
     return dates;
   };
 
@@ -146,7 +158,7 @@ export function AttendanceReports() {
       absent: "A",
       excused: "E",
       not_scheduled: "N",
-      left_early: "→"
+      left_early: "→",
     };
     return icons[status as keyof typeof icons] || "-";
   };
@@ -158,7 +170,7 @@ export function AttendanceReports() {
       absent: "text-red-600 bg-red-50",
       excused: "text-blue-600 bg-blue-50",
       not_scheduled: "text-gray-600 bg-gray-50",
-      left_early: "text-orange-600 bg-orange-50"
+      left_early: "text-orange-600 bg-orange-50",
     };
     return colors[status as keyof typeof colors] || "text-gray-400 bg-gray-50";
   };
@@ -174,28 +186,30 @@ export function AttendanceReports() {
     }
 
     const dates = getDateRange();
-    const headers = ['Student Name', 'Class', ...dates, 'Present', 'Absent', 'Late', 'Excused', 'Total'];
-    
-    const csvContent = [
-      headers.join(','),
-      ...reportData.map(item => [
-        `"${[item.student.firstName, item.student.middleName, item.student.lastName].filter(Boolean).join(' ')}"`,
-        `"${item.student.className || 'No Class'}"`,
-        ...dates.map(date => getStatusIcon(item.attendanceRecords[date] || '-')),
-        item.stats.present,
-        item.stats.absent,
-        item.stats.late,
-        item.stats.excused,
-        item.stats.total
-      ].join(','))
-    ].join('\n');
+    const headers = ["Student Name", "Class", ...dates, "Present", "Absent", "Late", "Excused", "Total"];
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    const csvContent = [
+      headers.join(","),
+      ...reportData.map((item) =>
+        [
+          `"${[item.student.firstName, item.student.middleName, item.student.lastName].filter(Boolean).join(" ")}"`,
+          `"${item.student.className || "No Class"}"`,
+          ...dates.map((date) => getStatusIcon(item.attendanceRecords[date] || "-")),
+          item.stats.present,
+          item.stats.absent,
+          item.stats.late,
+          item.stats.excused,
+          item.stats.total,
+        ].join(","),
+      ),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `attendance-report-${startDate}-to-${endDate}.csv`);
-    link.style.visibility = 'hidden';
+    link.setAttribute("href", url);
+    link.setAttribute("download", `attendance-report-${startDate}-to-${endDate}.csv`);
+    link.style.visibility = "hidden";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -226,11 +240,7 @@ export function AttendanceReports() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            onClick={() => window.history.back()}
-            data-testid="button-back"
-          >
+          <Button variant="outline" onClick={() => window.history.back()} data-testid="button-back">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Attendance
           </Button>
@@ -239,22 +249,14 @@ export function AttendanceReports() {
             <p className="text-gray-600 mt-2">Generate and export attendance reports by date range</p>
           </div>
         </div>
-        
+
         {reportData.length > 0 && (
           <div className="flex items-center gap-3">
-            <Button
-              onClick={downloadCSV}
-              variant="outline"
-              data-testid="button-download-csv"
-            >
+            <Button onClick={downloadCSV} variant="outline" data-testid="button-download-csv">
               <FileSpreadsheet className="w-4 h-4 mr-2" />
               Download CSV
             </Button>
-            <Button
-              onClick={printReport}
-              variant="outline"
-              data-testid="button-print"
-            >
+            <Button onClick={printReport} variant="outline" data-testid="button-print">
               <Printer className="w-4 h-4 mr-2" />
               Print
             </Button>
@@ -282,7 +284,7 @@ export function AttendanceReports() {
                 data-testid="input-start-date"
               />
             </div>
-            
+
             <div>
               <Label htmlFor="end-date">End Date</Label>
               <Input
@@ -293,7 +295,7 @@ export function AttendanceReports() {
                 data-testid="input-end-date"
               />
             </div>
-            
+
             <div>
               <Label htmlFor="classroom-select">Classroom</Label>
               <Select value={selectedClassroom} onValueChange={setSelectedClassroom}>
@@ -310,14 +312,9 @@ export function AttendanceReports() {
                 </SelectContent>
               </Select>
             </div>
-            
+
             <div className="flex items-end">
-              <Button
-                onClick={generateReport}
-                className="w-full"
-                disabled={isGenerating}
-                data-testid="button-generate-report"
-              >
+              <Button onClick={generateReport} className="w-full" disabled={isGenerating} data-testid="button-generate-report">
                 {isGenerating ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
@@ -332,12 +329,13 @@ export function AttendanceReports() {
               </Button>
             </div>
           </div>
-          
+
           <div className="mt-4 text-sm text-gray-600">
-            {selectedClassroom === "all" 
+            {selectedClassroom === "all"
               ? `Showing ${filteredStudents.length} students from all classrooms`
-              : `Showing ${filteredStudents.length} students from ${schoolClassrooms.find(c => c.id === selectedClassroom)?.name || 'selected classroom'}`
-            }
+              : `Showing ${filteredStudents.length} students from ${
+                  schoolClassrooms.find((c) => c.id === selectedClassroom)?.name || "selected classroom"
+                }`}
           </div>
         </CardContent>
       </Card>
@@ -390,7 +388,7 @@ export function AttendanceReports() {
                   <TableRow>
                     <TableHead className="sticky left-0 bg-white min-w-[200px]">Student</TableHead>
                     <TableHead className="sticky left-[200px] bg-white min-w-[100px]">Class</TableHead>
-                    {dates.map(date => (
+                    {dates.map((date) => (
                       <TableHead key={date} className="min-w-[40px] text-center">
                         {new Date(date).getDate()}
                       </TableHead>
@@ -403,21 +401,17 @@ export function AttendanceReports() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reportData.map((item, index) => (
+                  {reportData.map((item) => (
                     <TableRow key={item.student.id}>
                       <TableCell className="sticky left-0 bg-white font-medium">
-                        {[item.student.firstName, item.student.middleName, item.student.lastName]
-                          .filter(Boolean)
-                          .join(' ')}
+                        {[item.student.firstName, item.student.middleName, item.student.lastName].filter(Boolean).join(" ")}
                       </TableCell>
-                      <TableCell className="sticky left-[200px] bg-white">
-                        {item.student.className || 'No Class'}
-                      </TableCell>
-                      {dates.map(date => {
-                        const status = item.attendanceRecords[date] || 'not_scheduled';
+                      <TableCell className="sticky left-[200px] bg-white">{item.student.className || "No Class"}</TableCell>
+                      {dates.map((date) => {
+                        const status = item.attendanceRecords[date] || "not_scheduled";
                         return (
                           <TableCell key={date} className="text-center">
-                            <span 
+                            <span
                               className={`inline-flex items-center justify-center w-6 h-6 text-xs font-medium rounded ${getStatusColor(status)}`}
                               title={`${new Date(date).toLocaleDateString()}: ${status}`}
                             >
@@ -474,23 +468,24 @@ export function AttendanceReports() {
           .print\\:hidden {
             display: none !important;
           }
-          
+
           body {
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
           }
-          
+
           table {
             border-collapse: collapse;
             width: 100%;
           }
-          
-          th, td {
+
+          th,
+          td {
             border: 1px solid #ddd;
             padding: 4px 8px;
             font-size: 10px;
           }
-          
+
           .sticky {
             position: static !important;
           }

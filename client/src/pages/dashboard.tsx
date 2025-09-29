@@ -4,6 +4,7 @@ import { School, Users, GraduationCap, UserCheck, TrendingUp, Building, AlertCir
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OnlinePresenceCard } from "@/components/OnlinePresenceCard";
+import { AttendanceSummaryCard } from "@/components/AttendanceSummaryCard";
 import { ActiveStudentsChart } from "@/components/ActiveStudentsChart";
 import { GenderRatioCard } from "@/components/GenderRatioCard";
 import { useLocation } from "wouter";
@@ -276,7 +277,7 @@ export default function Dashboard() {
         </div>
 
         {/* Recent Activity and Current Online */}
-        <div className={`grid grid-cols-1 gap-6 ${stats?.userRole === 'platform_admin' ? 'lg:grid-cols-8' : 'lg:grid-cols-2'}`}>
+        <div className={`grid grid-cols-1 gap-6 ${stats?.userRole === 'platform_admin' ? 'lg:grid-cols-8' : 'lg:grid-cols-3'}`}>
           <div className={stats?.userRole === 'platform_admin' ? 'lg:col-span-4' : 'lg:col-span-1'}>
             <Card>
               <CardHeader>
@@ -348,6 +349,16 @@ export default function Dashboard() {
               schoolId={stats?.schoolId} 
             />
           </div>
+          
+          {/* Today's Attendance Card - Only for school staff */}
+          {stats?.userRole !== 'platform_admin' && (
+            <div className="lg:col-span-1">
+              <AttendanceSummaryCard 
+                userRole={stats?.userRole || ''} 
+                schoolId={stats?.schoolId} 
+              />
+            </div>
+          )}
           
           {/* Only show Global Schools to platform admin */}
           {stats?.userRole === 'platform_admin' && (

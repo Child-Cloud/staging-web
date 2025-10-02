@@ -12808,11 +12808,16 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Convert date strings to full date ranges (start of fromDate to end of toDate)
+      // This ensures we capture all progress on the toDate regardless of timezone
+      const fromDateObj = new Date(fromDate + 'T00:00:00.000Z');
+      const toDateObj = new Date(toDate + 'T23:59:59.999Z');
+
       // Generate report data
       const reportData = await progressReportsService.generateProgressReport(
         studentId,
-        new Date(fromDate),
-        new Date(toDate),
+        fromDateObj,
+        toDateObj,
         frameworkId
       );
 
@@ -12863,11 +12868,16 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Convert date strings to full date ranges (start of fromDate to end of toDate)
+      // This ensures we capture all progress on the toDate regardless of timezone
+      const fromDateObj = new Date((fromDate as string) + 'T00:00:00.000Z');
+      const toDateObj = new Date((toDate as string) + 'T23:59:59.999Z');
+
       // Generate report data
       const reportData = await progressReportsService.generateProgressReport(
         studentId as string,
-        new Date(fromDate as string),
-        new Date(toDate as string),
+        fromDateObj,
+        toDateObj,
         frameworkId as string
       );
 

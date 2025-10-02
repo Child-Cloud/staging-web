@@ -2,7 +2,7 @@
 
 # Run button: build then start the production server on port 5000
 run = "bash -lc 'npm run build && NODE_ENV=production HOST=0.0.0.0 PORT=5000 node dist/index.js'"
-modules = ["nodejs-20"]
+modules = ["nodejs-20", "postgresql-16"]
 
 [nix]
 channel = "stable-23_11"

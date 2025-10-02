@@ -12876,9 +12876,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Generate PDF
-      console.log('Generating PDF for student:', studentId);
       const pdfResult = await progressReportsPDFService.generateProgressReportPDF(reportData);
-      console.log('PDF generated successfully:', pdfResult.fileName);
       
       // Return PDF directly to user
       res.setHeader('Content-Type', 'application/pdf');
@@ -12887,7 +12885,6 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
     } catch (error) {
       console.error('Error downloading progress report:', error);
-      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       res.status(500).json({ 
         message: 'Failed to download progress report',
         error: error instanceof Error ? error.message : 'Unknown error'

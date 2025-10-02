@@ -1,6 +1,7 @@
 import puppeteer, { Browser, Page } from 'puppeteer';
 import { promises as fs } from 'fs';
 import path from 'path';
+import htmlPdfNode from 'html-pdf-node';
 
 interface PDFGenerationOptions {
   html: string;
@@ -47,13 +48,50 @@ export class PDFService {
   }
 
   /**
+   * Fallback PDF generation using html-pdf-node (no Chrome required)
+   */
+  private static async generatePDFWithFallback(options: PDFGenerationOptions): Promise<PDFResult> {
+    console.log('Using fallback PDF generator (html-pdf-node)');
+    
+    try {
+      const file = { content: options.html };
+      const pdfOptions = {
+        format: options.format || 'A4',
+        margin: options.margin || {
+          top: '15mm',
+          right: '15mm',
+          bottom: '15mm',
+          left: '15mm'
+        },
+        printBackground: true,
+        preferCSSPageSize: true
+      };
+
+      const pdfBuffer = await htmlPdfNode.generatePdf(file, pdfOptions);
+      const sanitizedFileName = path.basename(options.fileName).replace(/[^a-zA-Z0-9\-_.]/g, '_');
+
+      return {
+        filePath: '',
+        fileName: sanitizedFileName,
+        buffer: Buffer.from(pdfBuffer)
+      };
+    } catch (error) {
+      console.error('Fallback PDF generation error:', error);
+      throw new Error(`Fallback PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
    * Generate PDF from HTML content with professional styling
+   * Uses Puppeteer with automatic fallback to html-pdf-node if Chrome fails
    */
   public static async generateStatementPDF(options: PDFGenerationOptions): Promise<PDFResult> {
-    const browser = await this.getBrowser();
-    const page = await browser.newPage();
-
+    // Try Puppeteer first
     try {
+      const browser = await this.getBrowser();
+      const page = await browser.newPage();
+
+      try {
       // Set viewport for consistent rendering
       await page.setViewport({ width: 1200, height: 800 });
 
@@ -217,11 +255,16 @@ export class PDFService {
         buffer
       };
 
-    } catch (error) {
-      console.error('PDF generation error:', error);
-      throw new Error(`Failed to generate PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      await page.close();
+      } catch (error) {
+        console.error('PDF generation error:', error);
+        throw new Error(`Failed to generate PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      } finally {
+        await page.close();
+      }
+    } catch (puppeteerError) {
+      console.error('Puppeteer failed, using fallback PDF generator:', puppeteerError);
+      // Fallback to html-pdf-node if Puppeteer fails
+      return await this.generatePDFWithFallback(options);
     }
   }
 

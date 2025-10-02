@@ -12,7 +12,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import { ReportPreviewDialog } from '@/components/ReportPreviewDialog';
+// ReportPreviewDialog removed - using dedicated page now
 
 interface Student {
   id: string;
@@ -46,8 +46,7 @@ export default function ProgressReports() {
   const [selectedFramework, setSelectedFramework] = useState<string>('auto');
   const [fromDate, setFromDate] = useState<Date>();
   const [toDate, setToDate] = useState<Date>();
-  const [previewData, setPreviewData] = useState<ReportPreviewData | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
+  // Preview state removed - using dedicated page now
   const { toast } = useToast();
 
   // Fetch students
@@ -85,11 +84,13 @@ export default function ProgressReports() {
       return reportData as ReportPreviewData;
     },
     onSuccess: (reportData: ReportPreviewData) => {
-      setPreviewData(reportData);
-      setShowPreview(true);
+      // Navigate to dedicated report view page with report data
+      window.history.pushState({ reportData }, '', '/progress-reports/view');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      
       toast({
         title: 'Report Generated!',
-        description: 'Your progress report preview is ready.',
+        description: 'Opening full report view...',
         className: 'bg-green-50 border-green-200 text-green-800'
       });
     },
@@ -432,13 +433,7 @@ export default function ProgressReports() {
         </div>
       </div>
 
-      {/* Report Preview Dialog */}
-      <ReportPreviewDialog
-        isOpen={showPreview}
-        onClose={() => setShowPreview(false)}
-        previewData={previewData}
-        isLoading={generateReportMutation.isPending}
-      />
+      {/* Report Preview moved to dedicated page at /progress-reports/view */}
     </div>
   );
 }

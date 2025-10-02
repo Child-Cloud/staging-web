@@ -47,17 +47,6 @@ export function AttendanceSummaryCard({
     staleTime: 1000 * 60 * 5,
   });
 
-  // Debug
-  console.log("AttendanceSummaryCard Debug:", {
-    userRole,
-    schoolId,
-    isLoading,
-    isError,
-    hasData: !!attendanceData,
-    today,
-    error: (error as Error | undefined)?.message,
-  });
-
   if (isLoading) {
     return (
       <Card>

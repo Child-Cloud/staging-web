@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { students, studentProgress, frameworkLessons, learningFrameworks, users, schools } from "../../shared/schema";
-import { eq, and, gte, lte, lt, isNotNull } from "drizzle-orm";
+import { eq, and, gte, lt, isNotNull } from "drizzle-orm";
 
 // Simple level mapping from current status to canonical levels
 const LEVEL_MAPPINGS: Record<string, Record<string, string>> = {
@@ -172,8 +172,8 @@ export class ProgressReportsService {
       .where(and(
         eq(studentProgress.studentId, studentId),
         eq(frameworkLessons.frameworkId, framework.id),
-        // Show all progress before the exclusive upper bound (toDate is start of next day)
-        lt(studentProgress.recordedAt, toDate)
+        gte(studentProgress.recordedAt, fromDate), // inclusive start
+        lt(studentProgress.recordedAt, toDate)     // exclusive end
       ))
       .orderBy(frameworkLessons.subject, frameworkLessons.sequence);
 

@@ -154,7 +154,7 @@ export class ProgressReportsService {
 
       if (!framework) return null;
 
-      // Get all progress data for the student (show all progress, not just within date range)
+      // Get all progress data for the student filtered by date range
       const progressData = await db.select({
         progressId: studentProgress.id,
         status: studentProgress.status,

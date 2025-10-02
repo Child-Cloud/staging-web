@@ -12814,7 +12814,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Get school for timezone
-      const school = await storage.getSchoolById(student.schoolId);
+      const school = await storage.getSchool(student.schoolId);
       const schoolTz = getSchoolTimezone(school);
 
       // Convert dates to UTC bounds respecting school timezone
@@ -12877,7 +12877,7 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       }
 
       // Get school for timezone
-      const school = await storage.getSchoolById(student.schoolId);
+      const school = await storage.getSchool(student.schoolId);
       const schoolTz = getSchoolTimezone(school);
 
       // Convert dates to UTC bounds respecting school timezone

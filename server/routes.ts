@@ -6,6 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { DateTime } from "luxon";
 import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray } from "drizzle-orm";
 import { db } from "./db";
 import { storage } from "./storage";
@@ -83,6 +84,31 @@ import { SignatureStorageService } from "./signature-storage";
 import { progressReportsService } from "./services/progressReportsService";
 import { progressReportsPDFService } from "./services/progressReportsPDF";
 import authRoutes from "./auth-routes";
+
+/**
+ * Convert date string to timezone-aware date range [startOfDay, startOfNextDay)
+ * Uses exclusive upper bound for proper filtering
+ * @param dateStr - Date in YYYY-MM-DD format
+ * @param timezone - IANA timezone (e.g., "Africa/Johannesburg")
+ * @returns { start: Date, end: Date } - Start of day and start of next day in UTC
+ */
+function getDateRangeInTimezone(dateStr: string, timezone: string): { start: Date; end: Date } {
+  // Parse date in the school's timezone
+  const dt = DateTime.fromISO(dateStr, { zone: timezone });
+  
+  // Start of day in school timezone (e.g., 2025-10-02 00:00 SAST)
+  const startOfDay = dt.startOf('day');
+  
+  // Start of next day in school timezone (e.g., 2025-10-03 00:00 SAST)
+  // This creates an exclusive upper bound
+  const startOfNextDay = startOfDay.plus({ days: 1 });
+  
+  // Convert to JavaScript Date objects (which are in UTC)
+  return {
+    start: startOfDay.toJSDate(),
+    end: startOfNextDay.toJSDate()
+  };
+}
 
 // Generate student cards HTML for PDF generation
 function generateStudentCardsHTML(students: any[], template: any, customization: any, school: any): string {
@@ -12808,16 +12834,20 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Convert date strings to full date ranges (start of fromDate to end of toDate)
-      // This ensures we capture all progress on the toDate regardless of timezone
-      const fromDateObj = new Date(fromDate + 'T00:00:00.000Z');
-      const toDateObj = new Date(toDate + 'T23:59:59.999Z');
+      // Get school for timezone
+      const school = await storage.getSchoolById(student.schoolId);
+      const schoolTimezone = school?.timezone || 'UTC';
 
-      // Generate report data
+      // Convert dates to school timezone bounds [startOfDay, startOfNextDay)
+      // Uses exclusive upper bound for accurate filtering
+      const fromRange = getDateRangeInTimezone(fromDate, schoolTimezone);
+      const toRange = getDateRangeInTimezone(toDate, schoolTimezone);
+
+      // Generate report data using timezone-aware date bounds
       const reportData = await progressReportsService.generateProgressReport(
         studentId,
-        fromDateObj,
-        toDateObj,
+        fromRange.start,
+        toRange.end,  // Exclusive upper bound (start of next day)
         frameworkId
       );
 
@@ -12868,16 +12898,20 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Convert date strings to full date ranges (start of fromDate to end of toDate)
-      // This ensures we capture all progress on the toDate regardless of timezone
-      const fromDateObj = new Date((fromDate as string) + 'T00:00:00.000Z');
-      const toDateObj = new Date((toDate as string) + 'T23:59:59.999Z');
+      // Get school for timezone
+      const school = await storage.getSchoolById(student.schoolId);
+      const schoolTimezone = school?.timezone || 'UTC';
 
-      // Generate report data
+      // Convert dates to school timezone bounds [startOfDay, startOfNextDay)
+      // Uses exclusive upper bound for accurate filtering
+      const fromRange = getDateRangeInTimezone(fromDate as string, schoolTimezone);
+      const toRange = getDateRangeInTimezone(toDate as string, schoolTimezone);
+
+      // Generate report data using timezone-aware date bounds
       const reportData = await progressReportsService.generateProgressReport(
         studentId as string,
-        fromDateObj,
-        toDateObj,
+        fromRange.start,
+        toRange.end,  // Exclusive upper bound (start of next day)
         frameworkId as string
       );
 

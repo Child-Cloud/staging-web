@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRoute, useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Download, ArrowLeft, Share2, Mail, Loader2 } from 'lucide-react';
@@ -23,15 +24,61 @@ export default function ProgressReportView() {
   const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
   
-  // Get report data from location state
-  const reportData = (window.history.state as any)?.reportData as ReportViewData | null;
+  // Get report params from URL search params
+  const urlParams = new URLSearchParams(window.location.search);
+  const studentId = urlParams.get('studentId');
+  const fromDate = urlParams.get('fromDate');
+  const toDate = urlParams.get('toDate');
+  const frameworkId = urlParams.get('frameworkId') || undefined;
   
-  if (!reportData) {
+  // Fetch report data if we have the params
+  const { data: reportData, isLoading, isError } = useQuery<ReportViewData>({
+    queryKey: ['/api/reports/student-progress', studentId, fromDate, toDate, frameworkId],
+    queryFn: async () => {
+      const response = await fetch('/api/reports/student-progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId,
+          fromDate,
+          toDate,
+          frameworkId
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch report');
+      }
+      
+      return response.json();
+    },
+    enabled: !!(studentId && fromDate && toDate),
+    staleTime: 1000 * 60 * 10, // Cache for 10 minutes
+  });
+  
+  // Loading state
+  if (isLoading) {
     return (
-      <div className="p-6">
-        <Card>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <Card className="w-96">
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <p className="text-gray-500 mb-4">No report data available</p>
+            <Loader2 className="w-12 h-12 animate-spin text-blue-600 mb-4" />
+            <p className="text-gray-700 dark:text-gray-300">Generating report...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Error or no data state
+  if (isError || !reportData || !studentId) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <Card className="w-96">
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <p className="text-gray-500 mb-4">
+              {isError ? 'Failed to load report' : 'No report parameters provided'}
+            </p>
             <Button onClick={() => setLocation('/progress-reports')}>
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Progress Reports

@@ -84,15 +84,15 @@ export default function ProgressReports() {
       return reportData as ReportPreviewData;
     },
     onSuccess: (reportData: ReportPreviewData) => {
-      // Navigate to dedicated report view page with report data
-      window.history.pushState({ reportData }, '', '/progress-reports/view');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      
-      toast({
-        title: 'Report Generated!',
-        description: 'Opening full report view...',
-        className: 'bg-green-50 border-green-200 text-green-800'
+      // Navigate to dedicated report view page with URL params
+      const params = new URLSearchParams({
+        studentId: selectedStudent,
+        fromDate: fromDate!.toISOString().split('T')[0],
+        toDate: toDate!.toISOString().split('T')[0],
+        ...(selectedFramework !== 'auto' && { frameworkId: selectedFramework })
       });
+      
+      window.location.href = `/progress-reports/view?${params.toString()}`;
     },
     onError: (error: any) => {
       toast({

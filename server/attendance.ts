@@ -6,6 +6,7 @@ import {
   type AttendanceSettings 
 } from "@shared/schema";
 import { storage } from "./storage";
+import { dayRangeUTC, getSchoolTimezone } from "./lib/time";
 
 export function registerAttendanceRoutes(app: Express) {
   // Get attendance records for a school on a specific date
@@ -341,6 +342,8 @@ export function registerAttendanceRoutes(app: Express) {
       }
 
       // Get attendance records for the date range
+      // Note: Attendance records use date strings (YYYY-MM-DD), not timestamps
+      // String comparison is timezone-agnostic for date-only fields
       const allRecords = await storage.getAttendanceRecordsBySchool(schoolId);
       const filteredRecords = allRecords.filter(record => 
         record.date >= startDate && record.date <= endDate
@@ -348,9 +351,9 @@ export function registerAttendanceRoutes(app: Express) {
 
       // Create date range array
       const dates = [];
-      const start = new Date(startDate as string);
-      const end = new Date(endDate as string);
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const start = new Date(startDate as string + 'T00:00:00Z');
+      const end = new Date(endDate as string + 'T00:00:00Z');
+      for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
         dates.push(d.toISOString().split('T')[0]);
       }
 

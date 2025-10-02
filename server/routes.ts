@@ -6,8 +6,8 @@ import path from 'path';
 import fs from 'fs';
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { DateTime } from "luxon";
-import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray } from "drizzle-orm";
+import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray, gte, lt } from "drizzle-orm";
+import { dayRangeUTC, getSchoolTimezone } from "./lib/time";
 import { db } from "./db";
 import { storage } from "./storage";
 import { 
@@ -85,30 +85,7 @@ import { progressReportsService } from "./services/progressReportsService";
 import { progressReportsPDFService } from "./services/progressReportsPDF";
 import authRoutes from "./auth-routes";
 
-/**
- * Convert date string to timezone-aware date range [startOfDay, startOfNextDay)
- * Uses exclusive upper bound for proper filtering
- * @param dateStr - Date in YYYY-MM-DD format
- * @param timezone - IANA timezone (e.g., "Africa/Johannesburg")
- * @returns { start: Date, end: Date } - Start of day and start of next day in UTC
- */
-function getDateRangeInTimezone(dateStr: string, timezone: string): { start: Date; end: Date } {
-  // Parse date in the school's timezone
-  const dt = DateTime.fromISO(dateStr, { zone: timezone });
-  
-  // Start of day in school timezone (e.g., 2025-10-02 00:00 SAST)
-  const startOfDay = dt.startOf('day');
-  
-  // Start of next day in school timezone (e.g., 2025-10-03 00:00 SAST)
-  // This creates an exclusive upper bound
-  const startOfNextDay = startOfDay.plus({ days: 1 });
-  
-  // Convert to JavaScript Date objects (which are in UTC)
-  return {
-    start: startOfDay.toJSDate(),
-    end: startOfNextDay.toJSDate()
-  };
-}
+// Timezone utilities moved to server/lib/time.ts
 
 // Generate student cards HTML for PDF generation
 function generateStudentCardsHTML(students: any[], template: any, customization: any, school: any): string {
@@ -7570,6 +7547,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "School ID is required" });
       }
 
+      // Note: Events are stored with date strings (YYYY-MM-DD), not timestamps
+      // Storage layer handles string comparison which is timezone-agnostic for date-only fields
       const events = await storage.getEvents(targetSchoolId, startDate, endDate);
       
       // Filter staff-only events for parents
@@ -12836,18 +12815,17 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       // Get school for timezone
       const school = await storage.getSchoolById(student.schoolId);
-      const schoolTimezone = school?.timezone || 'UTC';
+      const schoolTz = getSchoolTimezone(school);
 
-      // Convert dates to school timezone bounds [startOfDay, startOfNextDay)
-      // Uses exclusive upper bound for accurate filtering
-      const fromRange = getDateRangeInTimezone(fromDate, schoolTimezone);
-      const toRange = getDateRangeInTimezone(toDate, schoolTimezone);
+      // Convert dates to UTC bounds respecting school timezone
+      const fromRange = dayRangeUTC(fromDate, schoolTz);
+      const toRange = dayRangeUTC(toDate, schoolTz);
 
       // Generate report data using timezone-aware date bounds
       const reportData = await progressReportsService.generateProgressReport(
         studentId,
-        fromRange.start,
-        toRange.end,  // Exclusive upper bound (start of next day)
+        fromRange.startUTC,
+        toRange.endUTC,  // Exclusive upper bound (start of next day in school TZ)
         frameworkId
       );
 
@@ -12900,18 +12878,17 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       // Get school for timezone
       const school = await storage.getSchoolById(student.schoolId);
-      const schoolTimezone = school?.timezone || 'UTC';
+      const schoolTz = getSchoolTimezone(school);
 
-      // Convert dates to school timezone bounds [startOfDay, startOfNextDay)
-      // Uses exclusive upper bound for accurate filtering
-      const fromRange = getDateRangeInTimezone(fromDate as string, schoolTimezone);
-      const toRange = getDateRangeInTimezone(toDate as string, schoolTimezone);
+      // Convert dates to UTC bounds respecting school timezone
+      const fromRange = dayRangeUTC(fromDate as string, schoolTz);
+      const toRange = dayRangeUTC(toDate as string, schoolTz);
 
       // Generate report data using timezone-aware date bounds
       const reportData = await progressReportsService.generateProgressReport(
         studentId as string,
-        fromRange.start,
-        toRange.end,  // Exclusive upper bound (start of next day)
+        fromRange.startUTC,
+        toRange.endUTC,  // Exclusive upper bound (start of next day in school TZ)
         frameworkId as string
       );
 

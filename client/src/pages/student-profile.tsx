@@ -257,7 +257,7 @@ export default function StudentProfile() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         {/* Mobile: Horizontal scrollable tabs */}
         <div className="w-full overflow-x-auto md:overflow-x-visible pb-1">
-          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-10 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
+          <TabsList className="inline-flex md:grid w-max md:w-full md:grid-cols-11 h-auto md:h-10 p-1 bg-muted rounded-md gap-1 min-w-max">
             <TabsTrigger 
               value="student" 
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
@@ -299,6 +299,12 @@ export default function StudentProfile() {
               className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
             >
               Gallery
+            </TabsTrigger>
+            <TabsTrigger 
+              value="progress"
+              className="flex-shrink-0 whitespace-nowrap px-3 py-2 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              Progress
             </TabsTrigger>
             <TabsTrigger 
               value="journal"

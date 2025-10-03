@@ -1,0 +1,75 @@
+Task: A progress entry added today (Oct 3, 2025 SAST) for student 565d9445-bbcc-4e7b-b6e9-854f52334cca shows in the student’s journal, but does not appear in the generated progress report. Example pages:
+
+Journal view (shows today’s entry):
+https://staging.child-cloud.com/students/565d9445-bbcc-4e7b-b6e9-854f52334cca
+
+Report view (missing today’s entry):
+https://staging.child-cloud.com/progress-reports/view?studentId=565d9445-bbcc-4e7b-b6e9-854f52334cca&fromDate=2025-10-01&toDate=2025-10-03
+
+Follow README.md & CONTRIBUTING.md EXACTLY. Show grep hits → propose unified diff → prove with snippets. No deploys.
+
+What to verify (in order)
+
+DB row exists & timestamp:
+Run a read-only query for the newest student_progress rows for this student and print:
+
+recorded_at (UTC) and recorded_at AT TIME ZONE 'Africa/Johannesburg'
+
+lesson_id / title
+Ensure today’s row exists.
+
+Report date window math:
+Print the computed UTC bounds used by the report for fromDate=2025-10-01 and toDate=2025-10-03 via dayRangeUTC(dateISO,'Africa/Johannesburg').
+Confirm the service uses gte(recordedAt, startUTC) AND lt(recordedAt, endUTC) where endUTC is start of 2025-10-04 SAST in UTC.
+
+Creation timestamp path:
+Grep & show the code that creates the progress entry (controller/service/storage). Confirm it writes recordedAt in UTC (not local server time) and isn’t defaulting to midnight via new Date("YYYY-MM-DD"). If it relies on DB now(), confirm DB is UTC.
+
+Caching/staleness checks:
+
+Client: any TanStack Query staleTime/cacheTime making the report reuse stale data?
+
+Server: any cache headers (Cache-Control) or in-memory cache around the report endpoint?
+
+PDF/“view” endpoints: ensure they query fresh data and don’t read from a cached snapshot.
+
+No leftover lte(endDate) or missing lower bound:
+Grep proof there’s no lte(recordedAt, ...) on timestamps and that lower bound gte(recordedAt, fromDate) is present.
+
+Commands to run (read-only proofs)
+
+grep -RIn "generateProgressReport|studentProgress|recordedAt" server
+
+grep -RIn "new Date(\"[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}\")" server
+
+grep -RIn "lte(.*recordedAt" server || echo "ok"
+
+SQL (print rows): last 5 progress rows for the student with UTC and SAST:
+
+SELECT recorded_at AS utc_time,
+       recorded_at AT TIME ZONE 'Africa/Johannesburg' AS sast_time,
+       lesson_id
+FROM student_progress
+WHERE student_id = '565d9445-bbcc-4e7b-b6e9-854f52334cca'
+ORDER BY recorded_at DESC
+LIMIT 5;
+
+Acceptance criteria
+
+Root cause identified (e.g., wrong end bound, creation uses local time, or caching).
+
+If code change needed, provide one small unified diff only (git-apply format), touching the minimal files:
+
+Use dayRangeUTC for bounds.
+
+Ensure gte(startUTC) + lt(endUTC).
+
+If creation path is wrong, fix to store UTC (new Date() as UTC or DB now()), never new Date("YYYY-MM-DD").
+
+Post-edit proofs:
+
+Show new grep/snippets of the exact where-clause.
+
+Re-run SQL demonstrating today’s row falls inside [startUTC, endUTC) and appears in the report response.
+
+Do not deploy. Provide the diff and verification only.

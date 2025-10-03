@@ -53,7 +53,9 @@ export default function ProgressReportView() {
       return response.json();
     },
     enabled: !!(studentId && fromDate && toDate),
-    staleTime: 0, // Always fetch fresh data to show latest progress entries
+    staleTime: 15_000,            // Small cache (15s) for quick re-renders
+    refetchOnMount: 'always',     // Always refetch when component mounts
+    refetchOnWindowFocus: true,   // Refetch when user returns to tab
   });
   
   // Loading state

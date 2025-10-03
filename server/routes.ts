@@ -12836,6 +12836,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       // Generate HTML for preview
       const htmlContent = progressReportsPDFService.generateHTML(reportData);
       
+      // Prevent caching to ensure fresh data
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      
       // Return report data and HTML preview
       res.json({
         success: true,
@@ -12898,6 +12902,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
 
       // Generate PDF
       const pdfResult = await progressReportsPDFService.generateProgressReportPDF(reportData);
+      
+      // Prevent caching to ensure fresh data
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
       
       // Return PDF directly to user
       res.setHeader('Content-Type', 'application/pdf');

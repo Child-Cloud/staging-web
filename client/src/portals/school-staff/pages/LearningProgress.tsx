@@ -224,6 +224,8 @@ export default function LearningProgress() {
     },
     onSuccess: () => {
       refetchStudents();
+      // Invalidate progress reports so they show new data immediately
+      queryClient.invalidateQueries({ queryKey: ['/api/reports/student-progress'] });
       setSelectedStudentLesson(null);
       toast({
         title: "Progress Updated",

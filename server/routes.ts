@@ -6,7 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray, gte, lt } from "drizzle-orm";
+import { eq, and, or, isNull, isNotNull, sql, desc, ne, inArray, gte, lt, asc } from "drizzle-orm";
 import { dayRangeUTC, getSchoolTimezone } from "./lib/time";
 import { db } from "./db";
 import { storage } from "./storage";
@@ -11333,6 +11333,17 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         return res.status(403).json({ message: "School access required" });
       }
 
+      // Ensure the student belongs to this school (GDPR/POPIA compliance)
+      const student = await db.query.students.findFirst({
+        where: (students, { eq, and }) => and(
+          eq(students.id, studentId),
+          eq(students.schoolId, currentUser.schoolId)
+        )
+      });
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+
       // Fetch all progress entries with lesson details
       const progressEntries = await db.select({
         id: studentProgress.id,
@@ -11353,10 +11364,13 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
       })
         .from(studentProgress)
         .leftJoin(frameworkLessons, eq(studentProgress.lessonId, frameworkLessons.id))
-        .where(eq(studentProgress.studentId, studentId))
-        .orderBy(frameworkLessons.subject, frameworkLessons.sequence);
+        .where(and(
+          eq(studentProgress.studentId, studentId),
+          isNotNull(frameworkLessons.subject)
+        ))
+        .orderBy(asc(frameworkLessons.subject), asc(frameworkLessons.sequence));
 
-      res.json(progressEntries);
+      return res.json(progressEntries);
     } catch (error) {
       console.error('Error fetching student progress:', error);
       res.status(500).json({ error: 'Failed to fetch progress' });

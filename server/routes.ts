@@ -11319,6 +11319,50 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
     }
   });
 
+  // Get all progress entries for a student
+  app.get('/api/students/:studentId/progress', async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { studentId } = req.params;
+      const currentUser = req.session.user;
+      
+      if (!currentUser?.schoolId) {
+        return res.status(403).json({ message: "School access required" });
+      }
+
+      // Fetch all progress entries with lesson details
+      const progressEntries = await db.select({
+        id: studentProgress.id,
+        studentId: studentProgress.studentId,
+        lessonId: studentProgress.lessonId,
+        status: studentProgress.status,
+        notes: studentProgress.notes,
+        recordedAt: studentProgress.recordedAt,
+        updatedAt: studentProgress.updatedAt,
+        lessonKey: frameworkLessons.lessonKey,
+        subject: frameworkLessons.subject,
+        category: frameworkLessons.category,
+        subcategory: frameworkLessons.subcategory,
+        title: frameworkLessons.title,
+        description: frameworkLessons.description,
+        grade: frameworkLessons.grade,
+        sequence: frameworkLessons.sequence,
+      })
+        .from(studentProgress)
+        .leftJoin(frameworkLessons, eq(studentProgress.lessonId, frameworkLessons.id))
+        .where(eq(studentProgress.studentId, studentId))
+        .orderBy(frameworkLessons.subject, frameworkLessons.sequence);
+
+      res.json(progressEntries);
+    } catch (error) {
+      console.error('Error fetching student progress:', error);
+      res.status(500).json({ error: 'Failed to fetch progress' });
+    }
+  });
+
   // Update student progress for a lesson
   app.put('/api/student-progress/:studentId/:lessonId', async (req, res) => {
     try {

@@ -271,10 +271,137 @@ interface StudentProfileData {
   groups: Group[];
 }
 
+// Progress entry type
+interface ProgressEntry {
+  id: string;
+  studentId: string;
+  lessonId: string;
+  status: string;
+  notes: string | null;
+  recordedAt: string;
+  updatedAt: string;
+  lessonKey: string;
+  subject: string;
+  category: string | null;
+  subcategory: string | null;
+  title: string | null;
+  description: string;
+  grade: string | null;
+  sequence: number;
+}
+
+// Progress status badge component
+function ProgressBadge({ status }: { status: string }) {
+  const statusConfig = {
+    'introduced': { label: 'I', color: 'bg-yellow-500', fullLabel: '1st Presentation' },
+    'practiced_alone': { label: 'P', color: 'bg-blue-500', fullLabel: 'Practiced Alone' },
+    'mastered': { label: 'M', color: 'bg-green-500', fullLabel: 'Mastered' },
+    'needs_more': { label: 'N', color: 'bg-orange-500', fullLabel: 'Needs More' },
+    '2nd_presentation': { label: '2', color: 'bg-purple-500', fullLabel: '2nd Presentation' },
+    'planned': { label: 'P', color: 'bg-gray-400', fullLabel: 'Planned' },
+    'planned_by_someone_else': { label: 'P', color: 'bg-gray-300', fullLabel: 'Planned by someone else' },
+    'not_introduced': { label: '', color: 'bg-gray-200', fullLabel: 'Not Introduced' },
+  };
+
+  const config = statusConfig[status as keyof typeof statusConfig] || statusConfig['not_introduced'];
+
+  return (
+    <div 
+      className={`w-6 h-6 rounded-full ${config.color} flex items-center justify-center text-white text-xs font-bold`}
+      title={config.fullLabel}
+    >
+      {config.label}
+    </div>
+  );
+}
+
+// Student Progress View Component
+function StudentProgressView({ studentId, studentName }: { studentId: string; studentName: string }) {
+  const { data: progressData, isLoading } = useQuery<ProgressEntry[]>({
+    queryKey: ['/api/students', studentId, 'progress'],
+    enabled: !!studentId,
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{studentName}'s Progress</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-500">Loading progress data...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!progressData || progressData.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{studentName}'s Progress</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-500">No progress entries recorded yet.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Group progress by subject
+  const progressBySubject = progressData.reduce((acc, entry) => {
+    if (!acc[entry.subject]) {
+      acc[entry.subject] = [];
+    }
+    acc[entry.subject].push(entry);
+    return acc;
+  }, {} as Record<string, ProgressEntry[]>);
+
+  const subjects = Object.keys(progressBySubject).sort();
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{studentName}'s Progress</CardTitle>
+        <p className="text-sm text-gray-500 mt-1">
+          Legend: I = Introduced, P = Practiced Alone, M = Mastered, N = Needs More, 2 = 2nd Presentation
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {subjects.map((subject) => (
+            <div key={subject} className="space-y-3">
+              <h3 className="font-semibold text-lg border-b pb-2">{subject}</h3>
+              <div className="space-y-2">
+                {progressBySubject[subject].map((entry) => (
+                  <div key={entry.id} className="flex items-start gap-2" data-testid={`progress-entry-${entry.id}`}>
+                    <ProgressBadge status={entry.status} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900">
+                        {entry.title || entry.description}
+                      </p>
+                      {entry.category && (
+                        <p className="text-xs text-gray-500">{entry.category}</p>
+                      )}
+                      {entry.notes && (
+                        <p className="text-xs text-gray-600 mt-1 italic">{entry.notes}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function StudentEditProfile() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState<'student' | 'parents' | 'medical' | 'emergency' | 'consents' | 'documents' | 'billing' | 'journal' | 'admin'>('student');
+  const [activeTab, setActiveTab] = useState<'student' | 'parents' | 'medical' | 'emergency' | 'consents' | 'documents' | 'gallery' | 'progress' | 'billing' | 'journal' | 'admin'>('student');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
@@ -285,7 +412,7 @@ export default function StudentEditProfile() {
   // Handle URL hash for tab navigation
   useEffect(() => {
     const hash = window.location.hash.replace('#', '');
-    const validTabs: Array<typeof activeTab> = ['student', 'parents', 'medical', 'emergency', 'consents', 'documents', 'billing', 'journal', 'admin'];
+    const validTabs: Array<typeof activeTab> = ['student', 'parents', 'medical', 'emergency', 'consents', 'documents', 'gallery', 'progress', 'billing', 'journal', 'admin'];
     
     if (hash && validTabs.includes(hash as typeof activeTab)) {
       setActiveTab(hash as typeof activeTab);
@@ -699,13 +826,15 @@ export default function StudentEditProfile() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSave)} className="space-y-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-9">
+            <TabsList className="grid w-full grid-cols-11">
               <TabsTrigger value="student">Student</TabsTrigger>
               <TabsTrigger value="parents">Parents</TabsTrigger>
               <TabsTrigger value="medical">Medical</TabsTrigger>
               <TabsTrigger value="emergency">Emergency</TabsTrigger>
               <TabsTrigger value="consents">Consents</TabsTrigger>
               <TabsTrigger value="documents">Documents</TabsTrigger>
+              <TabsTrigger value="gallery">Gallery</TabsTrigger>
+              <TabsTrigger value="progress">Progress</TabsTrigger>
               <TabsTrigger value="billing">Billing</TabsTrigger>
               <TabsTrigger value="journal">Journal</TabsTrigger>
               <TabsTrigger value="admin">Admin</TabsTrigger>
@@ -1988,6 +2117,25 @@ export default function StudentEditProfile() {
                   </p>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* Gallery Tab */}
+            <TabsContent value="gallery" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Student Gallery</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-gray-600">
+                    Photo gallery features will be implemented in a future update.
+                  </p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Progress Tab */}
+            <TabsContent value="progress" className="space-y-6">
+              <StudentProgressView studentId={student.id} studentName={[student.firstName, student.lastName].filter(Boolean).join(' ')} />
             </TabsContent>
 
             <TabsContent value="billing" className="space-y-6">

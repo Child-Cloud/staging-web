@@ -62,6 +62,118 @@ interface StudentProfileData {
   fees: StudentFee[];
 }
 
+interface ProgressEntry {
+  id: string;
+  status: string;
+  lessonKey: string;
+  subject: string;
+  category: string;
+  title: string;
+  notes?: string;
+  recordedAt: string;
+}
+
+const STATUS_COLORS = {
+  not_introduced: 'bg-gray-200',
+  introduced: 'bg-blue-500',
+  practiced_alone: 'bg-yellow-500',
+  mastered: 'bg-green-500',
+  needs_more: 'bg-orange-500'
+};
+
+const STATUS_LABELS = {
+  not_introduced: '',
+  introduced: 'I',
+  practiced_alone: 'P',
+  mastered: 'M',
+  needs_more: 'N'
+};
+
+// Student Progress View Component
+function StudentProgressView({ studentId }: { studentId: string }) {
+  const { data: progressData = [], isLoading } = useQuery<ProgressEntry[]>({
+    queryKey: ['/api/students', studentId, 'progress'],
+    enabled: !!studentId,
+  });
+
+  if (isLoading) {
+    return <div className="p-6">Loading progress data...</div>;
+  }
+
+  // Group progress by subject
+  const progressBySubject = progressData.reduce((acc, entry) => {
+    if (!acc[entry.subject]) {
+      acc[entry.subject] = [];
+    }
+    acc[entry.subject].push(entry);
+    return acc;
+  }, {} as Record<string, ProgressEntry[]>);
+
+  const subjects = Object.keys(progressBySubject).sort();
+
+  if (subjects.length === 0) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <p className="text-gray-500 text-center">No progress recorded yet</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Legend */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-wrap gap-4 items-center">
+            <span className="text-sm font-medium text-gray-700">Legend:</span>
+            {Object.entries(STATUS_LABELS).map(([status, label]) => {
+              if (status === 'not_introduced') return null;
+              return (
+                <div key={status} className="flex items-center gap-2">
+                  <div className={`w-6 h-6 rounded-full ${STATUS_COLORS[status as keyof typeof STATUS_COLORS]} flex items-center justify-center text-white text-xs font-bold`}>
+                    {label}
+                  </div>
+                  <span className="text-sm text-gray-600">
+                    {status === 'introduced' && '1st Presentation'}
+                    {status === 'practiced_alone' && 'Practiced Alone'}
+                    {status === 'mastered' && 'Mastered'}
+                    {status === 'needs_more' && 'Needs More'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Progress Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {subjects.map(subject => (
+          <Card key={subject}>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">{subject}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {progressBySubject[subject].map(entry => (
+                <div key={entry.id} className="flex items-center gap-2 text-sm">
+                  <div className={`w-6 h-6 rounded-full flex-shrink-0 ${STATUS_COLORS[entry.status as keyof typeof STATUS_COLORS]} flex items-center justify-center text-white text-xs font-bold`}>
+                    {STATUS_LABELS[entry.status as keyof typeof STATUS_LABELS]}
+                  </div>
+                  <span className="text-gray-700 truncate flex-1" title={entry.title}>
+                    {entry.title || entry.lessonKey}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function StudentProfile() {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState("student");

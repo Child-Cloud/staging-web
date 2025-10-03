@@ -5,6 +5,7 @@
 - No silent behavior changes.
 - Never deploy from Replit.
 - Do not add role-based hides without explicit approval.
+- 
 
 ---
 

@@ -28,10 +28,10 @@ export function dayRangeUTC(dateISO: string, tz: string): { startUTC: Date; endU
   // Get start of next day (creates exclusive upper bound)
   const startOfNextDay = startOfDay.plus({ days: 1 });
   
-  // Convert both to UTC and return as JavaScript Date objects
+  // Convert to UTC BEFORE converting to JSDate to ensure proper serialization
   return {
-    startUTC: startOfDay.toJSDate(),
-    endUTC: startOfNextDay.toJSDate()
+    startUTC: startOfDay.toUTC().toJSDate(),
+    endUTC: startOfNextDay.toUTC().toJSDate()
   };
 }
 

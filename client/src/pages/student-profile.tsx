@@ -978,6 +978,11 @@ export default function StudentProfile() {
           </Card>
         </TabsContent>
 
+        {/* Progress Tab */}
+        <TabsContent value="progress" className="space-y-6">
+          <StudentProgressView studentId={student.id} />
+        </TabsContent>
+
         {/* Journal Tab */}
         <TabsContent value="journal" className="space-y-6">
           <StudentJournal 

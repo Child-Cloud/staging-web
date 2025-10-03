@@ -11,6 +11,8 @@ See **CONTRIBUTING.md** for workflow rules.
 - CDN/Edge: Cloudflare (cache static assets; APIs not cached)
 - Static hosting: GCS with Cloudflare in front
 - Replit: dev only; proxy for preview. No deploys
+- ⚠️ Agent guardrail: Do NOT run, start, stop, or configure Replit workflows; do NOT modify .replit or workflows.json. No deploys. Output code diffs only.
+
 
 ## Repo structure
 /client # React app

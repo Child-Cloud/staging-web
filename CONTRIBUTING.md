@@ -5,8 +5,7 @@
 - No silent behavior changes.
 - Never deploy from Replit.
 - Do not add role-based hides without explicit approval.
-- 
-
+- ⚠️ Agent guardrail: Do NOT run, start, stop, or configure Replit workflows; do NOT modify .replit or workflows.json. No deploys. Output code diffs only.
 ---
 
 ## Mandatory workflow

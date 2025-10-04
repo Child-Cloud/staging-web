@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StudentJournal } from "@/components/StudentJournal";
 import { Button } from "@/components/ui/button";
@@ -30,7 +32,12 @@ import {
   EyeOff,
   Image,
   Filter,
-  Play
+  Play,
+  ChevronDown,
+  ChevronRight,
+  List,
+  Grid3x3,
+  Flag
 } from "lucide-react";
 import type { 
   Student, 
@@ -73,6 +80,26 @@ interface ProgressEntry {
   recordedAt: string;
 }
 
+interface FrameworkLesson {
+  id: string;
+  lessonKey: string;
+  subject: string;
+  category: string;
+  subcategory?: string;
+  title?: string;
+  description: string;
+  grade?: string;
+  sequence: number;
+}
+
+interface LessonWithProgress extends FrameworkLesson {
+  progressId?: string;
+  status?: string;
+  notes?: string;
+  recordedAt?: string;
+  isPlanned?: boolean;
+}
+
 const STATUS_COLORS = {
   not_introduced: 'bg-gray-200',
   introduced: 'bg-blue-500',
@@ -90,39 +117,301 @@ const STATUS_LABELS = {
 };
 
 // Student Progress View Component
-function StudentProgressView({ studentId }: { studentId: string }) {
-  const { data: progressData = [], isLoading } = useQuery<ProgressEntry[]>({
+function StudentProgressView({ studentId, frameworkId }: { studentId: string, frameworkId?: string }) {
+  const [viewMode, setViewMode] = useState<'recorded' | 'full'>('recorded');
+  const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const [filterMode, setFilterMode] = useState<'all' | 'mastered' | 'needs_attention' | 'planned'>('all');
+  const { toast } = useToast();
+
+  // Fetch recorded progress
+  const { data: progressData = [], isLoading: progressLoading } = useQuery<ProgressEntry[]>({
     queryKey: ['/api/students', studentId, 'progress'],
     enabled: !!studentId,
   });
+
+  // Fetch full framework lessons (only when in full mode)
+  const { data: frameworkLessons = [], isLoading: lessonsLoading } = useQuery<FrameworkLesson[]>({
+    queryKey: ['/api/frameworks', frameworkId, 'lessons'],
+    enabled: !!(frameworkId && viewMode === 'full'),
+  });
+
+  const isLoading = viewMode === 'recorded' ? progressLoading : (progressLoading || lessonsLoading);
+
+  // Mutation for updating progress
+  const updateProgressMutation = useMutation({
+    mutationFn: async ({ lessonId, status }: { lessonId: string; status: string | null }) => {
+      if (status === null) {
+        // Remove progress - set to not_introduced to effectively clear it
+        await apiRequest(`/api/student-progress/${studentId}/${lessonId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'not_introduced', notes: '' })
+        });
+      } else {
+        await apiRequest(`/api/student-progress/${studentId}/${lessonId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status, notes: '' })
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/students', studentId, 'progress'] });
+      toast({
+        title: "Progress Updated",
+        description: "Student progress has been recorded successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update progress. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Cycle through progress statuses (including empty state)
+  const cycleStatus = (currentStatus?: string): string | null => {
+    // Cycle: empty → introduced → practiced_alone → mastered → needs_more → empty
+    if (!currentStatus || currentStatus === 'not_introduced') {
+      return 'introduced';
+    }
+    const statusCycle = ['introduced', 'practiced_alone', 'mastered', 'needs_more'];
+    const currentIndex = statusCycle.indexOf(currentStatus);
+    if (currentIndex === statusCycle.length - 1) {
+      return null; // Return to empty after needs_more
+    }
+    return statusCycle[currentIndex + 1];
+  };
+
+  const handleProgressClick = (lessonId: string, currentStatus?: string) => {
+    const nextStatus = cycleStatus(currentStatus);
+    updateProgressMutation.mutate({ lessonId, status: nextStatus });
+  };
+
+  const toggleSubject = (subject: string) => {
+    const newExpanded = new Set(expandedSubjects);
+    if (newExpanded.has(subject)) {
+      newExpanded.delete(subject);
+      // Also collapse all categories in this subject
+      const categoriesToRemove = Array.from(expandedCategories).filter(cat => cat.startsWith(subject + '-'));
+      categoriesToRemove.forEach(cat => expandedCategories.delete(cat));
+      setExpandedCategories(new Set(expandedCategories));
+    } else {
+      newExpanded.add(subject);
+    }
+    setExpandedSubjects(newExpanded);
+  };
+
+  const toggleCategory = (subject: string, category: string) => {
+    const key = `${subject}-${category}`;
+    const newExpanded = new Set(expandedCategories);
+    if (newExpanded.has(key)) {
+      newExpanded.delete(key);
+    } else {
+      newExpanded.add(key);
+    }
+    setExpandedCategories(newExpanded);
+  };
 
   if (isLoading) {
     return <div className="p-6">Loading progress data...</div>;
   }
 
-  // Group progress by subject
-  const progressBySubject = progressData.reduce((acc, entry) => {
-    if (!acc[entry.subject]) {
-      acc[entry.subject] = [];
-    }
-    acc[entry.subject].push(entry);
-    return acc;
-  }, {} as Record<string, ProgressEntry[]>);
+  if (viewMode === 'recorded') {
+    // Recorded Only View (Greg's design)
+    const progressBySubject = progressData.reduce((acc, entry) => {
+      if (!acc[entry.subject]) {
+        acc[entry.subject] = [];
+      }
+      acc[entry.subject].push(entry);
+      return acc;
+    }, {} as Record<string, ProgressEntry[]>);
 
-  const subjects = Object.keys(progressBySubject).sort();
+    const subjects = Object.keys(progressBySubject).sort();
 
-  if (subjects.length === 0) {
     return (
-      <Card>
-        <CardContent className="p-6">
-          <p className="text-gray-500 text-center">No progress recorded yet</p>
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        {/* View Toggle and Controls */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div className="flex items-center gap-3">
+                <Button
+                  variant={viewMode === 'recorded' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('recorded')}
+                  className="gap-2"
+                >
+                  <List className="w-4 h-4" />
+                  Recorded Only
+                </Button>
+                <Button
+                  variant={viewMode === 'full' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('full')}
+                  className="gap-2"
+                  disabled={!frameworkId}
+                >
+                  <Grid3x3 className="w-4 h-4" />
+                  Full Framework
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Legend */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-wrap gap-4 items-center">
+              <span className="text-sm font-medium text-gray-700">Legend:</span>
+              {Object.entries(STATUS_LABELS).map(([status, label]) => {
+                if (status === 'not_introduced') return null;
+                return (
+                  <div key={status} className="flex items-center gap-2">
+                    <div className={`w-6 h-6 rounded-full ${STATUS_COLORS[status as keyof typeof STATUS_COLORS]} flex items-center justify-center text-white text-xs font-bold`}>
+                      {label}
+                    </div>
+                    <span className="text-sm text-gray-600">
+                      {status === 'introduced' && '1st Presentation'}
+                      {status === 'practiced_alone' && 'Practiced Alone'}
+                      {status === 'mastered' && 'Mastered'}
+                      {status === 'needs_more' && 'Needs More'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {subjects.length === 0 ? (
+          <Card>
+            <CardContent className="p-6">
+              <p className="text-gray-500 text-center">No progress recorded yet</p>
+            </CardContent>
+          </Card>
+        ) : (
+          /* Progress Grid */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {subjects.map(subject => (
+              <Card key={subject}>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">{subject}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {progressBySubject[subject].map(entry => (
+                    <div key={entry.id} className="flex items-center gap-2 text-sm">
+                      <div className={`w-6 h-6 rounded-full flex-shrink-0 ${STATUS_COLORS[entry.status as keyof typeof STATUS_COLORS]} flex items-center justify-center text-white text-xs font-bold`}>
+                        {STATUS_LABELS[entry.status as keyof typeof STATUS_LABELS]}
+                      </div>
+                      <span className="text-gray-700 truncate flex-1" title={entry.title}>
+                        {entry.title || entry.lessonKey}
+                      </span>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
     );
   }
 
+  // Full Framework View (Caleb's design)
+  // Merge framework lessons with progress data
+  const lessonsWithProgress: LessonWithProgress[] = frameworkLessons.map(lesson => {
+    const progress = progressData.find(p => p.lessonKey === lesson.lessonKey);
+    return {
+      ...lesson,
+      progressId: progress?.id,
+      status: progress?.status,
+      notes: progress?.notes,
+      recordedAt: progress?.recordedAt,
+    };
+  });
+
+  // Group by subject and category
+  const lessonsBySubjectAndCategory = lessonsWithProgress.reduce((acc, lesson) => {
+    if (!acc[lesson.subject]) {
+      acc[lesson.subject] = {};
+    }
+    if (!acc[lesson.subject][lesson.category]) {
+      acc[lesson.subject][lesson.category] = [];
+    }
+    acc[lesson.subject][lesson.category].push(lesson);
+    return acc;
+  }, {} as Record<string, Record<string, LessonWithProgress[]>>);
+
+  // Apply filters
+  const filteredSubjects = Object.keys(lessonsBySubjectAndCategory).sort();
+
   return (
     <div className="space-y-6">
+      {/* View Toggle and Controls */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="flex items-center gap-3">
+              <Button
+                variant={viewMode === 'recorded' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('recorded')}
+                className="gap-2"
+              >
+                <List className="w-4 h-4" />
+                Recorded Only
+              </Button>
+              <Button
+                variant={viewMode === 'full' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('full')}
+                className="gap-2"
+              >
+                <Grid3x3 className="w-4 h-4" />
+                Full Framework
+              </Button>
+            </div>
+
+            {/* Filters */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant={filterMode === 'all' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setFilterMode('all')}
+              >
+                All
+              </Button>
+              <Button
+                variant={filterMode === 'mastered' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setFilterMode('mastered')}
+              >
+                Mastered
+              </Button>
+              <Button
+                variant={filterMode === 'needs_attention' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setFilterMode('needs_attention')}
+              >
+                Needs Attention
+              </Button>
+              <Button
+                variant={filterMode === 'planned' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setFilterMode('planned')}
+              >
+                Planned
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Legend */}
       <Card>
         <CardContent className="p-4">
@@ -144,32 +433,115 @@ function StudentProgressView({ studentId }: { studentId: string }) {
                 </div>
               );
             })}
+            <div className="flex items-center gap-2">
+              <Flag className="w-4 h-4 text-blue-500" />
+              <span className="text-sm text-gray-600">Planned</span>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Progress Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {subjects.map(subject => (
-          <Card key={subject}>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">{subject}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {progressBySubject[subject].map(entry => (
-                <div key={entry.id} className="flex items-center gap-2 text-sm">
-                  <div className={`w-6 h-6 rounded-full flex-shrink-0 ${STATUS_COLORS[entry.status as keyof typeof STATUS_COLORS]} flex items-center justify-center text-white text-xs font-bold`}>
-                    {STATUS_LABELS[entry.status as keyof typeof STATUS_LABELS]}
-                  </div>
-                  <span className="text-gray-700 truncate flex-1" title={entry.title}>
-                    {entry.title || entry.lessonKey}
-                  </span>
+      {/* Full Framework List */}
+      <Card>
+        <CardContent className="p-0">
+          {filteredSubjects.map(subject => (
+            <div key={subject} className="border-b last:border-b-0">
+              {/* Subject Header */}
+              <button
+                onClick={() => toggleSubject(subject)}
+                className="w-full flex items-center justify-between p-4 hover:bg-gray-50 text-left"
+              >
+                <div className="flex items-center gap-2">
+                  {expandedSubjects.has(subject) ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                  <span className="font-semibold text-gray-900">{subject}</span>
+                  <Badge variant="secondary">
+                    {Object.values(lessonsBySubjectAndCategory[subject]).flat().length} lessons
+                  </Badge>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </button>
+
+              {/* Subject Content */}
+              {expandedSubjects.has(subject) && (
+                <div className="bg-gray-50">
+                  {Object.entries(lessonsBySubjectAndCategory[subject]).map(([category, lessons]) => (
+                    <div key={`${subject}-${category}`} className="border-t">
+                      {/* Category Header */}
+                      <button
+                        onClick={() => toggleCategory(subject, category)}
+                        className="w-full flex items-center justify-between p-3 pl-8 hover:bg-gray-100 text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          {expandedCategories.has(`${subject}-${category}`) ? (
+                            <ChevronDown className="w-3 h-3" />
+                          ) : (
+                            <ChevronRight className="w-3 h-3" />
+                          )}
+                          <span className="text-sm font-medium text-gray-800">{category}</span>
+                          <Badge variant="outline" className="text-xs">
+                            {lessons.length}
+                          </Badge>
+                        </div>
+                      </button>
+
+                      {/* Category Lessons */}
+                      {expandedCategories.has(`${subject}-${category}`) && (
+                        <div className="bg-white">
+                          {lessons
+                            .sort((a, b) => a.sequence - b.sequence)
+                            .map(lesson => {
+                              // Apply filters
+                              if (filterMode === 'mastered' && lesson.status !== 'mastered') return null;
+                              if (filterMode === 'needs_attention' && lesson.status !== 'needs_more') return null;
+                              if (filterMode === 'planned' && !lesson.isPlanned) return null;
+
+                              const statusColor = lesson.status ? STATUS_COLORS[lesson.status as keyof typeof STATUS_COLORS] : 'bg-gray-200';
+                              const statusLabel = lesson.status ? STATUS_LABELS[lesson.status as keyof typeof STATUS_LABELS] : '';
+
+                              return (
+                                <div key={lesson.id} className="flex items-start gap-3 p-3 pl-12 border-t hover:bg-gray-50">
+                                  <button
+                                    onClick={() => handleProgressClick(lesson.id, lesson.status)}
+                                    disabled={updateProgressMutation.isPending}
+                                    className={`w-7 h-7 rounded-full flex-shrink-0 ${statusColor} flex items-center justify-center text-white text-xs font-bold border-2 border-transparent hover:border-gray-400 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+                                    title="Click to update progress"
+                                  >
+                                    {statusLabel}
+                                  </button>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-sm text-gray-900">
+                                      {lesson.title || lesson.description}
+                                    </div>
+                                    {lesson.lessonKey && (
+                                      <div className="text-xs text-gray-500 mt-1">
+                                        {lesson.lessonKey}
+                                      </div>
+                                    )}
+                                    {lesson.notes && (
+                                      <div className="text-xs text-gray-600 mt-1 italic">
+                                        Note: {lesson.notes}
+                                      </div>
+                                    )}
+                                  </div>
+                                  {lesson.isPlanned && (
+                                    <Flag className="w-4 h-4 text-blue-500 flex-shrink-0" title="Planned" />
+                                  )}
+                                </div>
+                              );
+                            })}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -980,7 +1352,7 @@ export default function StudentProfile() {
 
         {/* Progress Tab */}
         <TabsContent value="progress" className="space-y-6">
-          <StudentProgressView studentId={student.id} />
+          <StudentProgressView studentId={student.id} frameworkId={student.frameworkId || undefined} />
         </TabsContent>
 
         {/* Journal Tab */}

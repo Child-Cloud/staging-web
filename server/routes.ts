@@ -11312,6 +11312,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         )
       }));
 
+      // Prevent caching to ensure fresh data
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      
       res.json(studentsWithProgress);
     } catch (error) {
       console.error('Error fetching students with progress:', error);
@@ -11370,6 +11374,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         ))
         .orderBy(asc(frameworkLessons.subject), asc(frameworkLessons.sequence));
 
+      // Prevent caching to ensure fresh data
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      
       return res.json(progressEntries);
     } catch (error) {
       console.error('Error fetching student progress:', error);
@@ -11450,6 +11458,10 @@ Marketing consent: ${formData.marketingConsent ? 'Yes' : 'No'}
         }
       }
 
+      // Prevent caching to ensure fresh data
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      
       res.json(result[0]);
     } catch (error) {
       console.error('Error updating student progress:', error);

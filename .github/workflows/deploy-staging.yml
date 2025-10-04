@@ -1,0 +1,43 @@
+name: Deploy staging to Cloud Run
+on:
+  push:
+    branches: [ staging ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID_STAGING }}
+
+      - name: Build and push image
+        env:
+          REGION: ${{ secrets.GCP_REGION }}
+          PROJECT: ${{ secrets.GCP_PROJECT_ID_STAGING }}
+        run: |
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/childcloud-repo/api:${GITHUB_SHA}
+          gcloud builds submit --tag "$IMAGE"
+
+      - name: Deploy to Cloud Run
+        env:
+          REGION: ${{ secrets.GCP_REGION }}
+          PROJECT: ${{ secrets.GCP_PROJECT_ID_STAGING }}
+          SERVICE: ${{ secrets.CLOUD_RUN_SERVICE_STAGING }}
+        run: |
+          IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/childcloud-repo/api:${GITHUB_SHA}
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE" \
+            --platform managed \
+            --region "$REGION" \
+            --allow-unauthenticated

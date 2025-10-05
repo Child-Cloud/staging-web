@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { ReactNode } from "react";
 import StudentSidebar from "../components/StudentSidebar";
 import StudentNavbar from "../components/StudentNavbar";

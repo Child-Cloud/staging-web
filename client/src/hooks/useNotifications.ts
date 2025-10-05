@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useEffect } from 'react';
 import { requestNotificationPermission, onForegroundMessage } from '@/lib/firebase';
 import { apiRequest } from '@/lib/queryClient';

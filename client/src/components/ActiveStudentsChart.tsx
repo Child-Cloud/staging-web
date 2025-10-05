@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,7 +52,7 @@ export function ActiveStudentsChart({ userRole, schoolId }: ActiveStudentsChartP
       if (!response.ok) {
         throw new Error(`Failed to fetch enrollment data: ${response.status}`);
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     retry: false,
     refetchInterval: 30000, // Refresh every 30 seconds to pick up changes

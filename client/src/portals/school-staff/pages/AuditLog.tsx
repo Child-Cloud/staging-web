@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -58,7 +59,7 @@ export default function SchoolAuditLog() {
     queryFn: async () => {
       const response = await fetch("/api/staff");
       if (!response.ok) throw new Error("Failed to fetch staff");
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -73,7 +74,7 @@ export default function SchoolAuditLog() {
       
       const response = await fetch(`/api/audit-logs?${params}`);
       if (!response.ok) throw new Error("Failed to fetch audit logs");
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -83,7 +84,7 @@ export default function SchoolAuditLog() {
     queryFn: async () => {
       const response = await fetch("/api/audit-stats");
       if (!response.ok) throw new Error("Failed to fetch audit stats");
-      return response.json();
+      return parseJsonSafe(response);
     },
     refetchInterval: 60000, // Refresh every minute
   });

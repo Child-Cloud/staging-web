@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Send, Paperclip, Smile, MoreVertical, Phone, Video, Info } from "lucide-react";
@@ -177,7 +178,7 @@ export function ChatWindow({ chatId, parentInfo, onBack, onConversationCreated }
           throw new Error('Failed to create conversation');
         }
 
-        const conversation = await conversationResponse.json();
+        const conversation = await parseJsonSafe(conversationResponse);
         console.log('Conversation created/found:', conversation);
 
         // Update the conversation mapping if this was a parent-based chat

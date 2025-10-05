@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Download, Eye, FileImage, FileText, ExternalLink, Filter, Library } from "lucide-react";

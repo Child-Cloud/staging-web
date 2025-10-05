@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useLocation, Link } from "wouter";
@@ -484,7 +485,7 @@ export default function StudentEditProfile() {
     try {
       const response = await fetch(`/api/students/${id}/photo-consent`);
       if (response.ok) {
-        const consent = await response.json();
+        const consent = await parseJsonSafe(response);
         setPhotoConsent(consent);
       }
     } catch (error) {

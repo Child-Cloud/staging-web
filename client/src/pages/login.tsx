@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -108,10 +109,10 @@ export default function LoginPage() {
         }),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Login failed');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: (data) => {
       if (data.requireTwoFA) {

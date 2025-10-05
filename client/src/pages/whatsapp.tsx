@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export function WhatsAppPage() {
       if (!response.ok) {
         throw new Error('Failed to fetch recipients');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!currentSchoolId && whatsappStatus?.configured,
   });
@@ -110,10 +111,10 @@ export function WhatsAppPage() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.message);
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/whatsapp/messages'] });
@@ -147,10 +148,10 @@ export function WhatsAppPage() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.message);
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/whatsapp/messages'] });
@@ -182,10 +183,10 @@ export function WhatsAppPage() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.message);
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/whatsapp/messages'] });

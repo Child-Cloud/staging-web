@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent } from '@/components/ui/card';
@@ -105,7 +106,7 @@ export default function MediaGallery({
       if (!response.ok) {
         throw new Error('Failed to fetch media files');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!schoolId,
     staleTime: 0,

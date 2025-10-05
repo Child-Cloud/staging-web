@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { Link, useLocation } from "wouter";
 import { Home, Users, Calendar, MessageSquare, GraduationCap, BarChart3, X, Menu, BookOpen, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";

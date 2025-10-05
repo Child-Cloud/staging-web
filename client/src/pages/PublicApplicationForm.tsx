@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -78,7 +79,7 @@ export default function PublicApplicationForm() {
       if (!response.ok) {
         throw new Error('Invalid or expired application link');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -132,7 +133,7 @@ export default function PublicApplicationForm() {
         }),
       });
       if (!response.ok) throw new Error('Failed to save draft');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({
@@ -162,7 +163,7 @@ export default function PublicApplicationForm() {
         }),
       });
       if (!response.ok) throw new Error('Failed to submit application');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({

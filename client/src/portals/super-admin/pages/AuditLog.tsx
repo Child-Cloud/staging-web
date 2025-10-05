@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,7 +76,7 @@ export default function AuditLog() {
       
       const response = await fetch(`/api/audit-logs?${params}`);
       if (!response.ok) throw new Error("Failed to fetch audit logs");
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -85,7 +86,7 @@ export default function AuditLog() {
     queryFn: async () => {
       const response = await fetch("/api/audit-stats");
       if (!response.ok) throw new Error("Failed to fetch audit stats");
-      return response.json() as AuditStats;
+      return parseJsonSafe(response) as AuditStats;
     },
     refetchInterval: 30000, // Refresh every 30 seconds
   });

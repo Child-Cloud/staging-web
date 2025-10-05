@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 "use client"
 
 import { GripVertical } from "lucide-react"

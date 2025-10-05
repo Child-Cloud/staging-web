@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -66,11 +67,11 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
       });
 
       if (!emailValidationResponse.ok) {
-        const emailError = await emailValidationResponse.json();
+        const emailError = await parseJsonSafe(emailValidationResponse);
         throw new Error(emailError.message || 'Email validation failed');
       }
 
-      const emailValidation = await emailValidationResponse.json();
+      const emailValidation = await parseJsonSafe(emailValidationResponse);
       if (!emailValidation.isValid) {
         throw new Error(emailValidation.error || 'Invalid email address');
       }
@@ -98,11 +99,11 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
         });
 
         if (!phoneValidationResponse.ok) {
-          const phoneError = await phoneValidationResponse.json();
+          const phoneError = await parseJsonSafe(phoneValidationResponse);
           throw new Error(phoneError.message || 'Phone validation failed');
         }
 
-        const phoneValidation = await phoneValidationResponse.json();
+        const phoneValidation = await parseJsonSafe(phoneValidationResponse);
         if (!phoneValidation.isValid) {
           throw new Error(phoneValidation.error || 'Invalid mobile number format');
         }
@@ -128,13 +129,13 @@ export default function AddParentModal({ open, onOpenChange }: AddParentModalPro
         }),
       });
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
+        const errorData = await parseJsonSafe(response).catch(() => ({}));
         if (response.status === 400 && errorData.error?.includes('foreign key')) {
           throw new Error('Please select a valid student to assign this parent to');
         }
         throw new Error(errorData.message || 'Failed to create parent');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/parents"] });

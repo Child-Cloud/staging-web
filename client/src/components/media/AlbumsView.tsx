@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
@@ -130,7 +131,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
     queryFn: async () => {
       const response = await fetch('/api/classrooms');
       if (!response.ok) throw new Error('Failed to fetch classrooms');
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -139,7 +140,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
     queryFn: async () => {
       const response = await fetch('/api/groups');
       if (!response.ok) throw new Error('Failed to fetch groups');
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -148,7 +149,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
     queryFn: async () => {
       const response = await fetch('/api/students');
       if (!response.ok) throw new Error('Failed to fetch students');
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -159,7 +160,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
       if (!selectedAlbum) return [];
       const response = await fetch(`/api/galleries/${selectedAlbum}/media`);
       if (!response.ok) throw new Error('Failed to fetch album media');
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!selectedAlbum && !!schoolId && albumViewMode === 'detail',
     staleTime: 0,
@@ -179,14 +180,14 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
         if (!galleriesResponse.ok) {
           throw new Error('Failed to fetch galleries');
         }
-        const apiGalleries = await galleriesResponse.json();
+        const apiGalleries = await parseJsonSafe(galleriesResponse);
         
         // Get all media files to build album associations for existing albums
         const mediaResponse = await fetch('/api/media');
         if (!mediaResponse.ok) {
           throw new Error('Failed to fetch media');
         }
-        const mediaFiles = await mediaResponse.json();
+        const mediaFiles = await parseJsonSafe(mediaResponse);
         
         // Combine API galleries with legacy mock albums
         const albumsMap = new Map();
@@ -201,7 +202,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
             try {
               const galleryMediaResponse = await fetch(`/api/galleries/${gallery.id}/media`);
               if (galleryMediaResponse.ok) {
-                galleryMediaFiles = await galleryMediaResponse.json();
+                galleryMediaFiles = await parseJsonSafe(galleryMediaResponse);
                 // Set cover image from first media file
                 if (galleryMediaFiles.length > 0) {
                   const firstMedia = galleryMediaFiles[0];
@@ -249,7 +250,7 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
       if (!response.ok) {
         throw new Error('Failed to fetch media');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: showExistingMediaModal, // Only fetch when modal is open
   });
@@ -323,11 +324,11 @@ export default function AlbumsView({ albumType = 'school', schoolId }: AlbumsVie
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Upload failed');
       }
 
-      const result = await response.json();
+      const result = await parseJsonSafe(response);
       
       toast({
         title: "Upload completed",

@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,7 +41,7 @@ export default function AddSchoolModal({ open, onOpenChange }: AddSchoolModalPro
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error('Failed to create school');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schools"] });

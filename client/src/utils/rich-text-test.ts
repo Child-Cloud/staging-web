@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 // Simple test utilities for rich text editor functionality
 import { emailUtils } from '@/components/rich-text-editor';
 

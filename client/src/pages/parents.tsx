@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -211,7 +212,7 @@ export default function Parents() {
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error('Failed to create sibling parent record');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/parents"] });
@@ -279,7 +280,7 @@ export default function Parents() {
         body: JSON.stringify({ email }),
       });
       if (!response.ok) throw new Error('Failed to consolidate duplicates');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/parents"] });

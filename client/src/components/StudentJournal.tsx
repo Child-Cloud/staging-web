@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -131,7 +132,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
       const url = `/api/journals/${studentId}${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await fetch(url);
       if (!response.ok) throw new Error('Failed to fetch journal entries');
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!studentId
   });
@@ -391,7 +392,7 @@ export function StudentJournal({ studentId, studentName, schoolId, userRole }: S
           throw new Error(`Failed to upload ${file.name}`);
         }
         
-        const uploadResult = await response.json();
+        const uploadResult = await parseJsonSafe(response);
         console.log('Upload result:', uploadResult); // Debug log
         
         // Handle different response formats - Firebase media service vs object storage

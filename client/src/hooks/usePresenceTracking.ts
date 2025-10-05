@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useEffect } from 'react';
 import { presenceService } from '@/services/presenceService';
 

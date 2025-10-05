@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function MobileQuickLauncher({ user, onClose }: MobileQuickLauncherProps)
         credentials: "include",
       });
       if (!response.ok) throw new Error("Logout failed");
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });

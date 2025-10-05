@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { Search, Download, Eye, FileImage, FileText, ExternalLink, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";

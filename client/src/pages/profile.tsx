@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -268,10 +269,10 @@ export default function ProfilePage() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.message || 'Failed to update profile');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       // Invalidate all staff-related queries to sync data across all views  
@@ -316,10 +317,10 @@ export default function ProfilePage() {
         }),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to change password');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({
@@ -345,10 +346,10 @@ export default function ProfilePage() {
         headers: { 'Content-Type': 'application/json' },
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to setup 2FA');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: (data) => {
       setTwoFASetup(data);
@@ -374,10 +375,10 @@ export default function ProfilePage() {
         }),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to enable 2FA');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({
@@ -406,10 +407,10 @@ export default function ProfilePage() {
         body: JSON.stringify({ currentPassword }),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to disable 2FA');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({
@@ -436,10 +437,10 @@ export default function ProfilePage() {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.message || 'Failed to update phone number');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: (data) => {
       toast({

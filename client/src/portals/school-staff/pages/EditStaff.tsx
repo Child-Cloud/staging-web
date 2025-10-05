@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -134,10 +135,10 @@ export default function EditStaff() {
     queryFn: async () => {
       const response = await fetch(`/api/staff/${id}`);
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
+        const errorData = await parseJsonSafe(response).catch(() => ({}));
         throw new Error(errorData.message || 'Staff member not found');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!id,
   });
@@ -193,7 +194,7 @@ export default function EditStaff() {
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error('Failed to update staff member');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });

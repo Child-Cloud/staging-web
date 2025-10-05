@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { Switch, Route, useLocation } from "wouter";
 import { useState, useEffect } from "react";
 

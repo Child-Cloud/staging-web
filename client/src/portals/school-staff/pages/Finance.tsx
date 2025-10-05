@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -291,7 +292,7 @@ export default function Finance() {
         },
       });
 
-      const result = await response.json();
+      const result = await parseJsonSafe(response);
 
       if (result.ok) {
         toast({
@@ -329,7 +330,7 @@ export default function Finance() {
       });
 
       if (response.ok) {
-        const result = await response.json();
+        const result = await parseJsonSafe(response);
         
         // Check if any changes were made
         const totalChanges = (result.created || 0) + (result.updated || 0) + (result.linked || 0);
@@ -350,7 +351,7 @@ export default function Finance() {
         // Refresh the contacts list
         queryClient.invalidateQueries({ queryKey: ["/api/finance/contacts"] });
       } else {
-        const errorData = await response.json();
+        const errorData = await parseJsonSafe(response);
         toast({
           title: "Sync Failed",
           description: errorData.message || "Failed to sync parents to finance contacts",

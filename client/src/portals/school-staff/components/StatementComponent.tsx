@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Printer, Download } from 'lucide-react';

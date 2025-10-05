@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useEffect } from "react";

@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 // Debug hook to test theme functionality
 import { useTheme } from "@/contexts/ThemeContext";
 

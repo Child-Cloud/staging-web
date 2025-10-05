@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from 'react';
 import { useRoute, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
@@ -50,7 +51,7 @@ export default function ProgressReportView() {
         throw new Error('Failed to fetch report');
       }
       
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!(studentId && fromDate && toDate),
     staleTime: 15_000,            // Small cache (15s) for quick re-renders

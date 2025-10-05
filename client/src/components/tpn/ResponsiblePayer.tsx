@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useEffect, useState, useImperativeHandle, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -94,14 +95,14 @@ const ResponsiblePayer = forwardRef<ResponsiblePayerRef, ResponsiblePayerProps>(
       // Load guardians (parents) for this student
       const guardiansResponse = await fetch(`/api/students/${studentId}/guardians`);
       if (guardiansResponse.ok) {
-        const guardiansData = await guardiansResponse.json();
+        const guardiansData = await parseJsonSafe(guardiansResponse);
         setGuardians(guardiansData);
       }
 
       // Load or create account for this student
       const accountResponse = await fetch(`/api/students/${studentId}/account`);
       if (accountResponse.ok) {
-        const accountData = await accountResponse.json();
+        const accountData = await parseJsonSafe(accountResponse);
         setAccount(accountData);
         const payerId = accountData.responsiblePayerId || "";
         setSelectedGuardianId(payerId);
@@ -136,7 +137,7 @@ const ResponsiblePayer = forwardRef<ResponsiblePayerRef, ResponsiblePayerProps>(
       });
 
       if (response.ok) {
-        const result = await response.json();
+        const result = await parseJsonSafe(response);
         if (result.success) {
           // Update local state
           setAccount({ ...account, responsiblePayerId: selectedGuardianId });
@@ -147,7 +148,7 @@ const ResponsiblePayer = forwardRef<ResponsiblePayerRef, ResponsiblePayerProps>(
           throw new Error(result.error || "Failed to save");
         }
       } else {
-        const errorData = await response.json();
+        const errorData = await parseJsonSafe(response);
         throw new Error(errorData.error || "Failed to save");
       }
     } catch (error) {

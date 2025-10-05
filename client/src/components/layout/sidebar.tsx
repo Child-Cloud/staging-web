@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { Link, useLocation } from "wouter";
 import { 
   Home, 

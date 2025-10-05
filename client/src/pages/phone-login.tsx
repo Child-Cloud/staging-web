@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -127,7 +128,7 @@ export default function PhoneLoginPage() {
         });
 
         if (response.ok) {
-          const data = await response.json();
+          const data = await parseJsonSafe(response);
           toast({
             title: 'Login Successful',
             description: `Welcome ${data.user?.name || 'back'}!`,
@@ -135,7 +136,7 @@ export default function PhoneLoginPage() {
           // Redirect to dashboard
           window.location.href = '/dashboard';
         } else {
-          const errorData = await response.json();
+          const errorData = await parseJsonSafe(response);
           setError(errorData.error || 'Authentication failed');
           setAttemptsLeft(Math.max(0, attemptsLeft - 1));
         }

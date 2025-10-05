@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { Bell, Search, Menu, ChevronDown, User, Settings, LogOut, Users, GraduationCap, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,10 +92,10 @@ export default function Navbar({ onMobileMenuToggle }: NavbarProps) {
         headers: { 'Content-Type': 'application/json' },
       });
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Logout failed');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({

@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Uppy from "@uppy/core";
@@ -123,7 +124,7 @@ export function ObjectUploader({
             throw new Error(`Server error: ${response.status}`);
           }
           
-          const result = await response.json();
+          const result = await parseJsonSafe(response);
           console.log('ObjectUploader: Server upload complete:', result);
           
           // Mark as uploaded successfully

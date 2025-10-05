@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -110,7 +111,7 @@ export default function ClassroomsPage() {
       if (!response.ok) {
         throw new Error('Failed to create classroom');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });
@@ -136,7 +137,7 @@ export default function ClassroomsPage() {
       if (!response.ok) {
         throw new Error('Failed to update classroom');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/classrooms'] });

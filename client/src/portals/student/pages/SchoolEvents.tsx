@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 export default function SchoolEvents() {
   return (
     <div className="p-6">

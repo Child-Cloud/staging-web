@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -149,7 +150,7 @@ export function AttachmentUpload({
         throw new Error(`Upload failed: ${response.statusText}`);
       }
 
-      const result = await response.json() as { message: string; attachments: UploadedFile[] };
+      const result = await parseJsonSafe(response) as { message: string; attachments: UploadedFile[] };
 
       setUploadProgress(100);
       

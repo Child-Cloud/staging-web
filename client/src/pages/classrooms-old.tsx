@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -161,7 +162,7 @@ export default function Classrooms() {
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error("Failed to create classroom");
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });
@@ -190,7 +191,7 @@ export default function Classrooms() {
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error("Failed to update classroom");
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classrooms"] });

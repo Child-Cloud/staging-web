@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
@@ -63,11 +64,11 @@ export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
       });
       
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to start upload');
       }
       
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 
@@ -99,11 +100,11 @@ export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
       });
       
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to commit upload');
       }
       
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: (data) => {
       // Invalidate ALL relevant queries for comprehensive cache refresh
@@ -134,11 +135,11 @@ export function useAtomicPhotoUpload(options: UseAtomicPhotoUploadOptions) {
       });
       
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to abort upload');
       }
       
-      return response.json();
+      return parseJsonSafe(response);
     },
   });
 

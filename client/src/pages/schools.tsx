@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,10 +47,10 @@ export default function Schools() {
         method: 'DELETE',
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await parseJsonSafe(response);
         throw new Error(errorData.message || 'Failed to delete school');
       }
-      return await response.json();
+      return await parseJsonSafe(response);
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/schools"] });

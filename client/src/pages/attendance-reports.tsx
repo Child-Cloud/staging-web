@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ export function AttendanceReports() {
         throw new Error(`Failed to generate report: ${response.status} ${txt}`);
       }
 
-      const data = await response.json();
+      const data = await parseJsonSafe(response);
       setReportData(data);
 
       toast({

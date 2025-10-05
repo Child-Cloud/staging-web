@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,11 +49,11 @@ export default function PlatformSettings() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await parseJsonSafe(response);
         throw new Error(error.error || 'Failed to change password');
       }
 
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       toast({

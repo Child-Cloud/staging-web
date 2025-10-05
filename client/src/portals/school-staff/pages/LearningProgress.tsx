@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -220,7 +221,7 @@ export default function LearningProgress() {
         body: JSON.stringify({ status, notes })
       });
       if (!response.ok) throw new Error('Failed to update progress');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       refetchStudents();
@@ -254,7 +255,7 @@ export default function LearningProgress() {
         body: JSON.stringify({ isPlanned })
       });
       if (!response.ok) throw new Error('Failed to update lesson plan');
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       refetchStudents();

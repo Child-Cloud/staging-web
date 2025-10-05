@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,11 +77,11 @@ export default function ProgressReports() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await parseJsonSafe(response);
         throw new Error(errorData.message || 'Failed to generate report');
       }
 
-      const reportData = await response.json();
+      const reportData = await parseJsonSafe(response);
       return reportData as ReportPreviewData;
     },
     onSuccess: (reportData: ReportPreviewData) => {

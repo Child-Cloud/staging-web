@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 // Global country list organized by regions for the "Other Country" dropdown
 export const globalCountries = {
   "Africa": [

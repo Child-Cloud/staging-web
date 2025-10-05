@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { Loader2 } from "lucide-react";
 
 interface LoadingSpinnerProps {

@@ -1,3 +1,5 @@
+import { parseJsonSafe } from "./http";
+import { parseJsonSafe } from "@/lib/http";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
@@ -45,7 +47,7 @@ export async function apiRequest(
 
   await throwIfResNotOk(res);
   if (res.headers.get('content-type')?.includes('application/json')) {
-    return await res.json();
+    return await parseJsonSafe(res);
   }
   return res;
 }
@@ -65,7 +67,7 @@ export const getQueryFn: <T>(options: {
     }
 
     await throwIfResNotOk(res);
-    return await res.json();
+    return await parseJsonSafe(res);
   };
 
 export const queryClient = new QueryClient({

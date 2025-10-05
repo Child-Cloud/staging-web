@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
@@ -583,7 +584,7 @@ export default function StudentProfile() {
     queryFn: async () => {
       const response = await fetch(`/api/media?studentId=${id}`);
       if (!response.ok) throw new Error('Failed to fetch media');
-      return response.json();
+      return parseJsonSafe(response);
     },
     enabled: !!id,
   });

@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -54,10 +55,10 @@ export default function AddStudentPage() {
         body: JSON.stringify(studentData),
       });
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: 'Failed to create student' }));
+        const errorData = await parseJsonSafe(response).catch(() => ({ message: 'Failed to create student' }));
         throw new Error(errorData.message || 'Failed to create student');
       }
-      return response.json();
+      return parseJsonSafe(response);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });

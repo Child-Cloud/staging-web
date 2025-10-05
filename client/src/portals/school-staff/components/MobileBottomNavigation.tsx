@@ -1,3 +1,4 @@
+import { parseJsonSafe } from "@/lib/http";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Home, Users, Calendar, MoreHorizontal } from "lucide-react";
